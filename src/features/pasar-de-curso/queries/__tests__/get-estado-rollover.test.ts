@@ -62,14 +62,17 @@ const ORDEN: Paso[] = [
   'finaliza',
 ]
 
-function cliente(falla: Paso | null, sinDestino = false) {
+// `corta`: esa lectura llega sin error con una fila menos que su recuento exacto (el `max_rows` de la API).
+function cliente(falla: Paso | null, sinDestino = false, corta: Paso | null = null) {
   let i = 0
   const from = () => {
     const paso = ORDEN[i++]!
+    const data = paso === 'destino' && sinDestino ? null : BIEN[paso]
+    const count = Array.isArray(data) ? data.length + (paso === corta ? 1 : 0) : null
     const r =
       paso === falla
-        ? { data: null, error: { code: 'XX000', message: `caída: ${paso}` } }
-        : { data: paso === 'destino' && sinDestino ? null : BIEN[paso], error: null }
+        ? { data: null, error: { code: 'XX000', message: `caída: ${paso}` }, count: null }
+        : { data, error: null, count }
     const b: Record<string, unknown> = {}
     for (const m of ['select', 'eq', 'is', 'in']) b[m] = () => b
     b.maybeSingle = () => Promise.resolve(r)
@@ -99,6 +102,21 @@ describe('getEstadoRolloverCore · una lectura caída no es «no hay»', () => {
         (x: unknown) => x
       )
       expect(esLecturaFallida(e), String(e)).toBe(true)
+    })
+  }
+})
+
+// Medido el 2026-11-28: con más filas que `max_rows`, la lectura llega cortada y SIN error. Las tres de las que
+// sale qué se propone y quién se pinta sin destino piden el recuento exacto; si no coincide, no se sigue.
+describe('getEstadoRolloverCore · una lectura cortada no es completa', () => {
+  for (const paso of ['ninos_activos', 'pendientes', 'finaliza'] as const) {
+    it(`si ${paso} llega con menos filas que su recuento → LecturaFallida`, async () => {
+      const e = await getEstadoRolloverCore(cliente(null, false, paso), DESTINO).then(
+        () => null,
+        (x: unknown) => x
+      )
+      expect(esLecturaFallida(e), String(e)).toBe(true)
+      expect(String(e)).toContain('cortada')
     })
   }
 })

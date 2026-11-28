@@ -73,14 +73,21 @@ export async function getEstadoRolloverCore(
   //    (FK compuesta a `aulas_curso`), así que el nombre se resuelve por id aparte.
   let ninosActivos: NinoActivoRollover[] = []
   if (origen) {
-    const { data: matRaw, error: errMat } = await supabase
+    const {
+      data: matRaw,
+      error: errMat,
+      count: countMat,
+    } = await supabase
       .from('matriculas')
-      .select('aula_id, nino:ninos!inner(id, nombre, apellidos, fecha_nacimiento, deleted_at)')
+      .select('aula_id, nino:ninos!inner(id, nombre, apellidos, fecha_nacimiento, deleted_at)', {
+        count: 'exact',
+      })
       .eq('curso_academico_id', origen.id)
       .eq('estado', 'activa')
       .is('fecha_baja', null)
       .is('deleted_at', null)
     if (errMat) throw new LecturaFallida('getEstadoRollover: niños activos', errMat)
+    exigeCompleta('niños activos', matRaw, countMat)
 
     const filas = (
       (matRaw ?? []) as unknown as Array<{
@@ -111,22 +118,32 @@ export async function getEstadoRolloverCore(
   }
 
   // 5. Pendientes ya creadas en el destino (propuesta persistida → idempotencia).
-  const { data: pendRaw, error: errPend } = await supabase
+  const {
+    data: pendRaw,
+    error: errPend,
+    count: countPend,
+  } = await supabase
     .from('matriculas')
-    .select('nino_id, aula_id')
+    .select('nino_id, aula_id', { count: 'exact' })
     .eq('curso_academico_id', cursoDestinoId)
     .eq('estado', 'pendiente')
     .is('deleted_at', null)
   if (errPend) throw new LecturaFallida('getEstadoRollover: pendientes del destino', errPend)
+  exigeCompleta('pendientes del destino', pendRaw, countPend)
 
   const pendientes = (pendRaw ?? []) as PendienteDestino[]
 
   // 6. F-3-A: niños marcados "Finaliza" en el destino (destino real, no ausencia de aula).
-  const { data: finRaw, error: errFin } = await supabase
+  const {
+    data: finRaw,
+    error: errFin,
+    count: countFin,
+  } = await supabase
     .from('rollover_finaliza')
-    .select('nino_id')
+    .select('nino_id', { count: 'exact' })
     .eq('curso_academico_id', cursoDestinoId)
   if (errFin) throw new LecturaFallida('getEstadoRollover: los que finalizan', errFin)
+  exigeCompleta('los que finalizan', finRaw, countFin)
   const finalizados = (finRaw ?? []).map((r) => r.nino_id)
 
   return {
@@ -142,4 +159,15 @@ export async function getEstadoRolloverCore(
     pendientes,
     finalizados,
   }
+}
+
+/**
+ * El límite de filas de la API (`max_rows`, 1000 en producción y en la CI) corta una lectura SIN error.
+ * Medido el 2026-11-28 (`cerrar-curso-lectura-corta`): con 1001 activos la lectura trae 1000. Con lo
+ * cortado, la pantalla y `proponerMatriculas` decidirían sobre una lista a la que le falta gente; se pide
+ * el recuento exacto y, si no coincide, no se sigue. (El cierre no depende de esto: lo comprueba la base.)
+ */
+function exigeCompleta(que: string, filas: unknown[] | null, total: number | null) {
+  if (total === null || (filas?.length ?? 0) !== total)
+    throw new LecturaFallida(`getEstadoRollover: ${que} cortada`, { code: 'lectura_cortada' })
 }

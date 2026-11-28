@@ -1,3 +1,5 @@
+import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+
 /**
  * F11-H-2 "pasar de curso" — lógica PURA de propuesta de matrículas por edad.
  *
@@ -188,26 +190,36 @@ export interface FilaRollover {
 }
 
 /**
- * Construye las filas de la tabla de revisión: UNA por niño activo del curso
- * origen, con su sala actual y su destino PERSISTIDO. Solo cuenta lo guardado en
- * BD (matrícula `pendiente` = aula; fila `rollover_finaliza` = Finaliza); un niño
- * sin ninguno queda `sin_resolver` y el `<select>` arranca en placeholder. La
- * propuesta calculada NO pre-rellena aquí: se materializa al pulsar "Proponer".
- * Pura y testeable.
+ * Construye las filas de la tabla de revisión: UNA por niño activo del curso origen, con su sala
+ * actual y su destino PERSISTIDO (matrícula `pendiente` = aula; fila `rollover_finaliza` = Finaliza).
+ *
+ * Quién está `sin_resolver` NO lo decide esta función: lo dice la base (`sinResolver`, de
+ * `ninos_sin_resolver_rollover`), con la misma regla que comprueba `cerrar_curso` (censo C, 2026-11-28,
+ * «una sola definición de resuelto»). Aquí solo se pinta, y si lo que dice la base no cuadra con lo
+ * leído (un niño sin destino que la lectura ve resuelto, uno resuelto sin destino leído, o uno que la
+ * lectura no trajo), lanza `LecturaFallida`: la tabla no sale antes que salir distinta de lo que
+ * decidirá el cierre. Pura y testeable.
  */
 export function construirFilasRollover(
   ninos: NinoActivoRollover[],
   pendientes: ReadonlyMap<string, string>,
-  finalizados: ReadonlySet<string>
+  finalizados: ReadonlySet<string>,
+  sinResolver: ReadonlySet<string>
 ): FilaRollover[] {
+  const vistos = new Set(ninos.map((n) => n.nino_id))
+  for (const id of sinResolver) {
+    if (!vistos.has(id)) throw divergencia('un niño sin destino que la lectura no trajo')
+  }
   return ninos.map((n) => {
     const aulaPersistida = pendientes.get(n.nino_id) ?? null
-    const accion: 'continua' | 'finaliza' | 'sin_resolver' =
-      aulaPersistida !== null
+    const destinoLeido = aulaPersistida !== null || finalizados.has(n.nino_id)
+    if (sinResolver.has(n.nino_id) === destinoLeido)
+      throw divergencia(destinoLeido ? 'sin destino según la base' : 'con destino sin leer')
+    const accion: 'continua' | 'finaliza' | 'sin_resolver' = sinResolver.has(n.nino_id)
+      ? 'sin_resolver'
+      : aulaPersistida !== null
         ? 'continua'
-        : finalizados.has(n.nino_id)
-          ? 'finaliza'
-          : 'sin_resolver'
+        : 'finaliza'
     return {
       nino_id: n.nino_id,
       nombre: n.nombre,
@@ -220,17 +232,6 @@ export function construirFilasRollover(
   })
 }
 
-/**
- * F-3-A — niños activos del curso origen SIN destino resuelto: ni matrícula
- * `pendiente` (aula) ni fila `rollover_finaliza`. Predicado puro del gate de
- * completitud que bloquea `confirmarRollover`. Devuelve los `nino_id` pendientes.
- */
-export function ninosSinResolver(
-  ninos: NinoActivoRollover[],
-  pendientes: ReadonlySet<string>,
-  finalizados: ReadonlySet<string>
-): string[] {
-  return ninos
-    .filter((n) => !pendientes.has(n.nino_id) && !finalizados.has(n.nino_id))
-    .map((n) => n.nino_id)
+function divergencia(que: string): LecturaFallida {
+  return new LecturaFallida(`construirFilasRollover: ${que}`, { code: 'divergencia' })
 }

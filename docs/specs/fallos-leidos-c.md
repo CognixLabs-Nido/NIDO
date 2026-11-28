@@ -759,6 +759,133 @@ Y que el catálogo lo diga con esas palabras, no con «pendiente»: el criterio 
 estado de nuestro proceso no es un dato del interesado, y una que describe a la familia o al niño sí. Ese criterio
 sirve para la siguiente columna que alguien añada.»
 
+### 2026-11-28 · El cierre de curso con una lectura caída (decisión del usuario, literal; PR propio desde main)
+
+«EL DEFECTO
+cerrar_curso da de baja a TODOS los niños activos del centro si una lectura falla. Es la
+primera forma del censo en el sitio donde más duele: un fallo de lectura se interpreta
+como "este niño no sigue". Si pasa en septiembre, la directora se encuentra el centro
+vacío y no sabe por qué.
+
+LO QUE QUIERO
+
+1. Mídelo primero y escribe las predicciones ANTES de mutar. Quiero ver, con el log, qué
+   lectura es la que falla, qué se da de baja y qué ve la directora cuando pasa. Una
+   sonda, una mutación.
+2. Si una lectura falla, no se da de baja a nadie: el cierre de curso se para entero y la
+   directora lo ve. Ni a medias, ni "algunos sí". Y lo ve en su pantalla, no en Sentry.
+3. CONTROL POSITIVO obligatorio: un cierre de curso normal, con niños que siguen y niños
+   que se van, tiene que seguir funcionando igual. No quiero que al tapar esto me dejes el
+   paso de curso bloqueado: eso ya nos ha pasado tres veces y no se repite.
+4. CONTROL NEGATIVO por cada defensa que pongas.
+5. Si el cierre se queda a medias por cualquier otra razón, que se pueda reintentar y que
+   el reintento no dé por bueno lo que no hizo. Mismo problema que acabamos de cerrar en
+   la cola de cambios: míralo ahí y no lo reinventes distinto.
+
+MÉTODO
+
+- La premisa se afirma antes de medir, y la monta una sesión real, no postgres.
+- Migración con guardas de entrada y salida por md5 normalizado; ensayo en producción que
+  acaba en RAISE EXCEPTION; me das el md5 del fichero commiteado. Jose la aplica a mano.
+- Tú no escribes en producción.
+- El repo es público: no detalles el agujero en el PR ni en el código hasta que esté
+  cerrado.
+- Se cierra entero en ese PR. Nada a follow-ups.
+- Actualiza docs/specs/fallos-leidos-c.md.
+
+Primero la medición con el log. Luego el PR.»
+
+### 2026-11-28 · El cierre de curso: quién llama a la función, y la lectura que llega corta (decisión del usuario, literal)
+
+«Las dos mediciones bien. Dos cosas sobre cerrar_curso, y la segunda puede que sea el
+defecto real.
+
+1 · Dices que la función se puede llamar directamente y dejar niños sin matrícula. Eso
+cambia según QUIÉN puede llamarla. ¿La puede invocar por RPC una sesión real —la
+directora con su cuenta— o solo la acción del servidor? Si la alcanza una sesión real, es
+un agujero y se cierra aquí. Si solo la alcanza la acción, es un cinturón y lo dices como
+tal. Mídelo con una sesión real, no como postgres.
+
+2 · Lo que has escrito de pasada es lo que más me preocupa: "if the gate ever gets a short
+answer without an error". Para eso no hace falta que falle nada. ¿Alguna de esas 8
+lecturas puede devolver MENOS filas de las que hay sin dar error —el límite de filas por
+defecto, paginación, un .range, un .limit heredado— y el gate darlo por resuelto? Si la
+respuesta es sí, el centro no necesita un fallo: le basta con crecer, y el paso 8 da de
+baja a los niños que la lectura no vio. Míralo lectura por lectura y dime el número exacto
+a partir del cual pasa, si pasa. Eso no se deduce: se mide con un centro por encima del
+límite.
+
+Si el 2 sale positivo, es el defecto principal del PR y el resto son cinturones. No
+escribas el PR hasta tener las dos respuestas.»
+
+### 2026-11-28 · El cierre de curso: el límite de filas en producción, y la lectura que cruza centros (decisión del usuario, literal)
+
+«Jose ha confirmado en el panel: Max rows = 1000 en producción, el mismo que en CI.
+
+Qué significa eso para Q2a: el umbral es 1001 niños activos en el curso saliente de UN
+centro. En una escuela infantil eso no existe —hablamos de decenas de niños, no de mil—
+así que Q2a NO es el defecto principal del PR y no quiero que se lleve el tiempo. Pon la
+defensa porque es barata (que la lectura no pueda darse por completa si pudo venir
+cortada: pide una fila más del límite, o cuenta exacto, como prefieras, pero si pudo venir
+cortada no se cierra el curso) y pasa a lo que sí muerde.
+
+Lo que sí quiero medido, y es la variante que no has mirado: ¿esas tres lecturas están
+acotadas al centro, o pueden traer filas de varios centros? Porque con el multicentro en
+marcha, veinte centros de sesenta niños son mil doscientas filas, y ahí 1000 se pasa sin
+que ningún centro sea grande. Mídelo con centros reales montados por las acciones
+reales, no con un centro gigante. Si una lectura cruza centros, eso sí es el defecto
+principal y además es el que nos vamos a comer en cuanto ANAIA exista.
+
+El orden de importancia del PR queda así:
+
+1. Si alguna de las tres lecturas cruza centros.
+2. La pregunta 1: quién alcanza cerrar_curso por RPC con una sesión real.
+3. Los 8 fallos de lectura y el control positivo.
+4. El corte a 1000 dentro de un centro, como cinturón.
+
+Nada de PR hasta tener 1, 2 y 3 medidos.»
+
+### 2026-11-28 · El cierre de curso: una sola definición de «resuelto» (decisión del usuario, literal)
+
+«2 · Sobre cerrar_curso, una cosa del arreglo. Vas a meter la comprobación de completitud
+dentro de la función, y la misma comprobación ya existe en el gate de TypeScript. No
+quiero dos definiciones de "este niño está resuelto" en dos sitios: el día que cambie una,
+nadie se acordará de la otra y volvemos aquí. Que haya UNA definición y que los dos la
+usen —la función como fuente y el gate llamándola, o como lo veas— y que un test falle si
+dejan de coincidir. Si eso no se puede hacer limpiamente, dímelo y lo discutimos, pero no
+me dejes dos copias.
+
+El resto como estaba: el PR espera el cross-centre.»
+
+### 2026-11-28 · El cierre de curso: el texto se queda verbatim, y el detalle de un agujero espera a la migración aplicada (decisión del usuario, literal)
+
+«Déjalo verbatim. Razón: para usarlo hace falta una cuenta de admin de centro, que no se
+consigue leyendo el repo, y lo que permite es saltarse la comprobación de completitud en una
+acción que esa persona ya puede ejecutar de todas formas; no da acceso a datos de nadie más. Y
+suavizar el texto ahora tampoco lo despublica: el commit ya está pusheado y sigue accesible por
+su SHA. Suavizar daría la sensación de haberlo arreglado sin arreglar nada.
+
+La lección sí la quiero aplicada a partir de ahora: el detalle de un agujero no entra en
+un commit que se pushea hasta que la migración que lo cierra esté aplicada. Si vuelve a
+coincidir, el orden es: migración aplicada primero, y el texto verbatim de la spec en el
+mismo PR, después. No al revés.
+
+Lo de la definición única me vale, y me gusta que hayas borrado la copia de TypeScript en
+vez de sincronizar dos. D7 y D10 son justo las dos que hacían falta.»
+
+La razón del primer párrafo es la corregida por el usuario el mismo día («Corrección aceptada, y
+es mi error: afirmé "cuenta de administrador de plataforma, y esas son de Jose" sin haberlo medido.
+Lo alcanza el admin del centro, que en producción es una cuenta distinta del superusuario. La
+decisión no cambia, pero la razón escrita sí, y quiero la razón correcta en la spec»). La primera
+decía que solo la alcanzaba una cuenta de administrador de plataforma, y que esas eran de Jose.
+
+Medido (2026-11-28): la función la alcanza la cuenta con rol `admin` del centro
+(`privado.es_responsable`: la admin del centro o el superusuario), no solo el superusuario: en la
+base efímera la cerró una cuenta con solo el rol `admin` del centro, y en el ensayo en producción
+(terminado en RAISE), la admin del centro. En producción hay 1 superusuario y 1 admin de centro, y no
+son la misma cuenta (lectura en solo lectura). Este apartado se commitea en local y se sube cuando la
+migración `20270210120000` esté aplicada, por la lección de arriba.
+
 ## Orden de trabajo (de las decisiones de arriba)
 
 1. Sólidos del pase de comidas (forma regla; valor por defecto «no come sólidos»).
