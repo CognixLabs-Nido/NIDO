@@ -6,6 +6,7 @@ import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-
 import { getCursosPlanificados } from '@/features/cursos/queries/get-cursos'
 import { computarPropuesta, construirFilasRollover } from '@/features/pasar-de-curso/lib/proponer'
 import { getEstadoRollover } from '@/features/pasar-de-curso/queries/get-estado-rollover'
+import { getSinResolver } from '@/features/pasar-de-curso/queries/get-sin-resolver'
 import { PasarDeCursoWizard } from '@/features/pasar-de-curso/components/PasarDeCursoWizard'
 import { EmptyState } from '@/shared/components/EmptyState'
 
@@ -57,11 +58,13 @@ export default async function PasarDeCursoPage({ params, searchParams }: PagePro
     new Set(pendientesMap.keys())
   )
   // Tabla de revisión (decisión H-2-1): 1 fila por niño activo. F-3-A: el destino
-  // refleja lo PERSISTIDO (aula pendiente / Finaliza / sin resolver).
+  // refleja lo PERSISTIDO (aula pendiente / Finaliza); quién está sin resolver lo dice
+  // la base, con la regla que comprueba el cierre (censo C, 2026-11-28).
   const filas = construirFilasRollover(
     estado.ninosActivos,
     pendientesMap,
-    new Set(estado.finalizados)
+    new Set(estado.finalizados),
+    await getSinResolver(target.id)
   )
 
   return (

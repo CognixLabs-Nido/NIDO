@@ -519,6 +519,31 @@ Migración `20270209120000_fix_cola_no_sale_sin_aplicar`; spec `docs/specs/fallo
 - Tests: `aprobar-cambio-doble-fallo.rls.test.ts`, `cola-invita-tutor2.rls.test.ts`,
   `aplicar-cambio-dos-veces.rls.test.ts` y `src/test/guards/reserva-cola.test.ts`.
 
+### El curso no se cierra con un niño sin destino (censo C)
+
+Migración `20270210120000_fix_cerrar_curso_completo`; spec `docs/specs/fallos-leidos-c.md`, «El cierre de
+curso…» (2026-11-28) y «una sola definición de «resuelto»».
+
+- **Una sola regla:** `privado.ninos_sin_resolver(destino)`, cerrada a todas las sesiones y a
+  `service_role`. Sin destino es el niño vivo con matrícula activa, sin baja y viva en el curso activo
+  del centro del destino, que no tiene matrícula pendiente viva en el destino ni fila en
+  `rollover_finaliza`.
+- **El cierre la pregunta:** `cerrar_curso` (reescrita desde su definición viva, guarda de md5
+  normalizado), antes de escribir nada, contesta P0001 HINT `incompletos` si queda alguno, y no cambia
+  nada. `confirmarRollover` ya no la calcula: traduce el HINT.
+- **La pantalla la lee:** `ninos_sin_resolver_rollover(destino)` (`SECURITY DEFINER`, solo
+  `authenticated`; Dirección del centro del destino, `es_admin`; a cualquier otro, y a un destino que
+  no existe, 42501). Un solo valor jsonb (`total`, `ninos`): el límite de filas de la API no lo corta.
+  Si lo que dice no cuadra con lo leído, la tabla de revisión no sale (`construirFilasRollover`).
+- **El límite de filas de la API** (`max_rows`, 1000): las lecturas de los niños activos, las
+  propuestas y los «finaliza» de `getEstadoRolloverCore` piden el recuento exacto y, si no coincide,
+  lanzan `LecturaFallida`. Medido en la base efímera: ninguna de las lecturas cruza centros, también
+  con una admin de 21 centros y 1260 filas visibles.
+- Medido en producción el 2026-11-28 (ensayo terminado en RAISE, LF y CRLF iguales; aplicada dos veces,
+  salta la guarda previa).
+- Tests: `cerrar-curso-completo.rls.test.ts`, `cerrar-curso.rls.test.ts`, `proponer.test.ts` y
+  `get-estado-rollover.test.ts`.
+
 ### Los documentos del centro (serie de altas, fase 3, 3a)
 
 Migración `20270101120000_feat_documentos_centro`; spec `docs/specs/altas-serie.md`, «Fase 3».

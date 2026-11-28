@@ -272,6 +272,10 @@ const TUPLAS: ReadonlyArray<
     () => confirmarRollover({ curso_destino_id: CURSO }),
     'rollover.errors.no_autorizado',
     llama('cerrar_curso'),
+    // La acción lee el destino ella misma (censo C, 2026-11-28: ya no pasa por getEstadoRolloverCore).
+    () => {
+      st.filas.cursos_academicos = { centro_id: A, estado: 'planificado' }
+    },
   ],
   [
     'crearPlantilla del consentimiento de imagen',

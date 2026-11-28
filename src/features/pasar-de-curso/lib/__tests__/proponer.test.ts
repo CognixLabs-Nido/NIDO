@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
   computarPropuesta,
   construirFilasRollover,
-  ninosSinResolver,
   type AulaDestinoRollover,
   type NinoActivoRollover,
 } from '../proponer'
@@ -129,12 +128,17 @@ describe('computarPropuesta', () => {
   })
 })
 
-describe('construirFilasRollover (F-3-A: 3 estados persistidos)', () => {
+describe('construirFilasRollover (F-3-A: 3 estados; «sin resolver» lo dice la base)', () => {
   const NORTE = { id: 'o-norte', nombre: 'Norte' }
   const ninos = [nino('1', 2024, NORTE), nino('2', 2022, NORTE), nino('3', 2024, NORTE)]
 
   it('matrícula pendiente → continua (aula persistida), refleja el aula real', () => {
-    const filas = construirFilasRollover(ninos, new Map([['1', 'a-2a3']]), new Set())
+    const filas = construirFilasRollover(
+      ninos,
+      new Map([['1', 'a-2a3']]),
+      new Set(['3']),
+      new Set(['2'])
+    )
     const f1 = filas.find((f) => f.nino_id === '1')!
     expect(f1.aula_actual_nombre).toBe('Norte')
     expect(f1.aula_propuesta_id).toBe('a-2a3')
@@ -142,35 +146,51 @@ describe('construirFilasRollover (F-3-A: 3 estados persistidos)', () => {
   })
 
   it('fila rollover_finaliza → finaliza (sin aula)', () => {
-    const filas = construirFilasRollover(ninos, new Map(), new Set(['2']))
+    const filas = construirFilasRollover(ninos, new Map(), new Set(['2']), new Set(['1', '3']))
     const f2 = filas.find((f) => f.nino_id === '2')!
     expect(f2.aula_propuesta_id).toBeNull()
     expect(f2.accion).toBe('finaliza')
   })
 
-  it('ni pendiente ni finaliza → sin_resolver (NO usa la propuesta calculada)', () => {
-    const filas = construirFilasRollover(ninos, new Map(), new Set())
+  it('la base dice sin destino y la lectura no ve ninguno → sin_resolver (NO usa la propuesta)', () => {
+    const filas = construirFilasRollover(ninos, new Map(), new Set(), new Set(['1', '2', '3']))
     expect(filas.every((f) => f.accion === 'sin_resolver')).toBe(true)
     expect(filas.every((f) => f.aula_propuesta_id === null)).toBe(true)
   })
 
   it('los tres estados a la vez', () => {
-    const filas = construirFilasRollover(ninos, new Map([['1', 'a-1a2']]), new Set(['2']))
+    const filas = construirFilasRollover(
+      ninos,
+      new Map([['1', 'a-1a2']]),
+      new Set(['2']),
+      new Set(['3'])
+    )
     expect(filas.find((f) => f.nino_id === '1')!.accion).toBe('continua')
     expect(filas.find((f) => f.nino_id === '2')!.accion).toBe('finaliza')
     expect(filas.find((f) => f.nino_id === '3')!.accion).toBe('sin_resolver')
   })
-})
 
-describe('ninosSinResolver (gate de completitud)', () => {
-  const NORTE = { id: 'o-norte', nombre: 'Norte' }
-  const ninos = [nino('1', 2024, NORTE), nino('2', 2024, NORTE), nino('3', 2024, NORTE)]
-
-  it('vacío cuando todos están resueltos (aula o Finaliza)', () => {
-    expect(ninosSinResolver(ninos, new Set(['1', '2']), new Set(['3']))).toEqual([])
+  // Si la regla de la base y lo leído dejan de coincidir, la tabla no sale (censo C, 2026-11-28).
+  it('la base lo da sin destino y la lectura le ve aula → lectura fallida', () => {
+    expect(() =>
+      construirFilasRollover(ninos, new Map([['1', 'a']]), new Set(['2']), new Set(['1', '3']))
+    ).toThrow(/sin destino según la base/)
   })
 
-  it('lista a los que no tienen ni aula ni Finaliza', () => {
-    expect(ninosSinResolver(ninos, new Set(['1']), new Set()).sort()).toEqual(['2', '3'])
+  it('la base lo da resuelto y la lectura no le ve destino → lectura fallida', () => {
+    expect(() =>
+      construirFilasRollover(ninos, new Map([['1', 'a']]), new Set(['2']), new Set())
+    ).toThrow(/con destino sin leer/)
+  })
+
+  it('la base da sin destino a uno que la lectura no trajo → lectura fallida', () => {
+    expect(() =>
+      construirFilasRollover(
+        ninos,
+        new Map([['1', 'a']]),
+        new Set(['2']),
+        new Set(['3', 'no-leido'])
+      )
+    ).toThrow(/que la lectura no trajo/)
   })
 })

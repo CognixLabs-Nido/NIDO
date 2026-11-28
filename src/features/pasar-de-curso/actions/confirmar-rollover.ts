@@ -4,32 +4,25 @@ import { revalidatePath } from 'next/cache'
 
 import { usuarioResponsableEn } from '@/features/centros/contexto/roles-del-usuario'
 import { createClient } from '@/lib/supabase/server'
+import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import { logger } from '@/shared/lib/logger'
 
-import { ninosSinResolver } from '../lib/proponer'
-import { getEstadoRolloverCore } from '../queries/get-estado-rollover'
 import { cursoDestinoSchema, type CursoDestinoInput } from '../schemas/rollover'
 import { fail, ok, type ActionResult } from '../../centros/types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 /**
- * F11-H-2 + F-3-C-2: confirma el "pasar de curso".
+ * F11-H-2 + F-3-C-2: confirma el "pasar de curso". Solo la admin del centro (`usuarioResponsableEn`).
  *
- *  1. GATE DE COMPLETITUD (F-3-A, en TS): ningún niño activo del curso origen
- *     puede quedar sin destino resuelto. Pre-chequeo antes de la RPC; el conteo se
- *     muestra en la UI. (La atomicidad del cierre la garantiza la RPC, no este
- *     gate; una carrera improbable entre el gate y la RPC solo afectaría a un niño
- *     recién dejado sin resolver, que la RPC simplemente no procesaría.)
- *  2. RPC `cerrar_curso` (F-3-C-2): TODO el cierre en UNA transacción SQL
- *     (todo-o-nada) — archiva finalizadores + revoca familias vacías, cierra la
- *     matrícula VIEJA de los que continúan (arreglo de la fuga multicurso), cierra
- *     las profes_aulas viejas, hace el flip pendiente→activa del destino y activa
- *     el curso destino cerrando el saliente. Si algo falla, revierte entero y el
- *     curso NO queda cerrado (el error crudo es el reporte; se corrige y reintenta).
+ * TODO el cierre va en la RPC `cerrar_curso`, en una transacción (todo o nada): la comprobación de
+ * que nadie se queda sin destino, archivar a los que finalizan, revocar a las familias vacías, cerrar
+ * la matrícula vieja de los que continúan y las profes_aulas viejas, el paso pendiente→activa y el
+ * cambio de curso activo.
  *
- * La parte atómica (antes repartida en un flip PostgREST + `activarCurso`) vive
- * ahora ÍNTEGRA en la RPC; esta server action solo la invoca. `activarCurso`
- * sigue existiendo para su propio botón de "activar curso" (fuera del rollover).
+ * La comprobación de «sin destino» NO vive aquí (censo C, 2026-11-28, «una sola definición de
+ * resuelto»): es `privado.ninos_sin_resolver`, que pregunta `cerrar_curso` antes de escribir nada y
+ * que lee la pantalla (`ninos_sin_resolver_rollover`). La función contesta P0001 con HINT
+ * `incompletos`; aquí solo se traduce.
  */
 export async function confirmarRollover(input: CursoDestinoInput): Promise<ActionResult<void>> {
   try {
@@ -40,27 +33,26 @@ export async function confirmarRollover(input: CursoDestinoInput): Promise<Actio
 
     const supabase = await createClient()
 
-    const estado = await getEstadoRolloverCore(supabase, cursoId)
-    if (!estado) return fail('rollover.errors.destino_no_encontrado')
+    const { data: destino, error: errDestino } = await supabase
+      .from('cursos_academicos')
+      .select('centro_id, estado')
+      .eq('id', cursoId)
+      .is('deleted_at', null)
+      .maybeSingle()
+    if (errDestino) throw new LecturaFallida('confirmarRollover: curso destino', errDestino)
+    if (!destino) return fail('rollover.errors.destino_no_encontrado')
     // Cerrar el curso es de la admin del centro; preparar el siguiente es de Dirección.
-    if (!(await usuarioResponsableEn(supabase, estado.cursoDestino.centroId)))
+    if (!(await usuarioResponsableEn(supabase, destino.centro_id)))
       return fail('rollover.errors.no_autorizado')
-    if (estado.cursoDestino.estado === 'activo') return ok(undefined) // ya confirmado (idempotente)
-    if (estado.cursoDestino.estado !== 'planificado')
-      return fail('rollover.errors.destino_no_planificado')
+    if (destino.estado === 'activo') return ok(undefined) // ya confirmado (idempotente)
+    if (destino.estado !== 'planificado') return fail('rollover.errors.destino_no_planificado')
 
-    // 1) F-3-A — GATE DE COMPLETITUD (pre-chequeo, ANTES de la RPC).
-    const pendSet = new Set(estado.pendientes.map((p) => p.nino_id))
-    const finSet = new Set(estado.finalizados)
-    if (ninosSinResolver(estado.ninosActivos, pendSet, finSet).length > 0) {
-      return fail('rollover.errors.incompletos')
-    }
-
-    // 2) Cierre atómico completo (todo-o-nada) en la RPC.
     const { error: cierreErr } = await supabase.rpc('cerrar_curso', {
       p_curso_destino_id: cursoId,
     })
     if (cierreErr) {
+      if (cierreErr.code === 'P0001' && cierreErr.hint === 'incompletos')
+        return fail('rollover.errors.incompletos')
       logger.warn('confirmarRollover cerrar_curso', cierreErr.message)
       return fail('rollover.errors.confirmar_fallo')
     }
