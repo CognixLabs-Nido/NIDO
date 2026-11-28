@@ -609,6 +609,156 @@ Hecho: la norma va en la propia lista (`_norma` en `scripts/ci/cadena-tras-escri
 la hace cumplir: cada entrada es de una clase ya explicada (falso positivo, tratado, fichero huérfano) o un
 pendiente con `Destino: PR <x> · <AAAA-MM-DD>`; una entrada sin eso pone la CI roja.
 
+### 2026-11-27 · B2, y luego el grupo 1 (Jose, literal)
+
+«La 20270208120000 está aplicada y el #552 mergeado. Verifícala en producción, solo lectura y con control
+positivo.
+
+Y a por B2, que es corto y cierra lo que dejamos abierto de B1:
+
+- aprobarCambio: un cambio NUNCA sale de la cola si no se aplicó. Si aplicar falla, se queda pendiente; si
+  además falla el deshacer, se queda pendiente y marcado como «falló al aplicar», con lo que pasó, y Dirección
+  lo ve en su lista para reintentarlo. Ya tienes medido el doble fallo: hoy queda «aprobado», fuera de la cola
+  y sin forma de reintentarlo.
+- El rollback de la cuenta nueva: hoy un fallo al borrar los roles deja una cuenta que se va a borrar con roles
+  puestos.
+- Y con eso vacías las entradas de la lista de Cadena que tenían B2 como destino.
+
+Después, el grupo 1, que es lo irreversible y lo que de verdad importa de todo esto: las dos purgas, el export
+del art. 15, el pase de curso que da de baja a todos los niños del centro si falla una lectura, y el #549, el
+barrido de los ocho buckets que hace que un DNI huérfano no sobreviva a una solicitud de olvido.
+Mide abierto cada cosa antes de cerrarla y dime cuántos PRs te sale.»
+
+Verificada en producción el 2026-11-27 (solo lectura, `~/nido-logs/17/verif`): registrada (control: la
+anterior sí, una inventada no); el cuerpo vivo, con su md5 normalizado igual al del fichero (control con una
+letra cambiada: distinto); compara el total antes de confirmar; los permisos, como estaban; 4 recibos regulares
+vivos, ningún borrador, ninguno desfasado.
+
+### 2026-11-27 · B2: los dos diseños, con una condición y una pregunta (Jose, literal)
+
+Medido abierto antes (`~/nido-logs/17/b2`, runs 45965561775 y 45966559012): con solo el borrado de los roles
+fallando, `deleteUser` borra la cuenta y la cascada se lleva los roles (no queda nada); con `deleteUser` fallando
+(tragado con `.catch`), la cuenta sigue y entra; con los dos, sigue, entra y conserva su rol de profe. En los tres
+casos la acción contesta «create_failed». Jose, literal:
+
+«Los dos diseños me valen. Y el hallazgo del rollback es peor de lo que parecía: el fallo que abre el agujero no
+es el borrado de los roles, es el deleteUser tragado, y en los tres casos la acción responde «create_failed». O
+sea que le dice a Dirección que la cuenta no se creó, y la cuenta existe, tiene rol de profe y puede entrar. Que
+eso quede escrito así en el PR.
+Bloquear la cuenta en Auth es la pieza que cierra el peor caso, y es lo que hace que tu diseño valga. Adelante.
+
+LA CONDICIÓN DEL (1): mide la idempotencia ANTES de construir, no después. Tú mismo señalas el caso inverso
+—aplicado y sin marcar, que al aprobar otra vez se reaplica—, y si reaplicar no es inofensivo para alguna
+entidad, el diseño cambia y no quiero enterarme con la migración escrita. Entidad por entidad: servicios, gastos,
+mandato, datos del niño, documentos. Dime cuáles son idempotentes y cuáles no, y para las que no, qué haces.
+
+Y UNA PREGUNTA DEL (1): la marca de «aplicando» que se desbloquea «después de unos minutos». ¿Cuántos y por qué?
+Si es corta, dos aprobaciones a la vez aplican dos veces; si es larga, Dirección se queda mirando un cambio que
+no puede tocar. Dame el número con su motivo, y qué ve Dirección mientras esa marca está puesta.
+
+Los 4 PRs del grupo 1 me valen, y el orden también: las purgas primero, que son las irreversibles. Y el de
+cerrar_curso con su migración, que un centro entero dado de baja por una lectura caída es lo más gordo que queda
+en la lista.»
+
+Los diseños aprobados: (1) `aprobarCambio` reserva el cambio sin sacarlo de la cola (`aplicando_desde`), solo pasa
+a «aprobado» cuando se aplicó, y si falla deja «falló al aplicar» con su motivo; (2) el rollback de la cuenta
+nueva: `deleteUser` primero y mirado; si falla, retirar los roles (mirado) y bloquear la cuenta en Auth; lo que
+quede a medias, a Sentry.
+
+### 2026-11-27 · B2: aprobado, y las 4 columnas (Jose, literal)
+
+Medido antes de construir (run 45969793004, 273/273 ficheros; `~/nido-logs/17/b2`): las cinco entidades se
+reaplican sin daño (los 8 casos de `aplicar-cambio-dos-veces.rls.test.ts` dan el mismo estado tras la 2.ª vez; el
+mandato contesta `no_propuesto` y no cambia nada). No es idempotente la invitación al 2.º tutor: el email de antes
+se lee en cada intento. La marca de «aplicando»: 2 minutos (60 s de `maxDuration` explícito en la página de
+pendientes + 8 s, el `statement_timeout` de `authenticated` leído en producción, + margen), comparada con el
+`now()` de la base. Jose, literal:
+
+«Adelante con la migración: las 3 columnas y la del email de antes. Guardarlo en la fila al reclamarla es lo
+correcto, y el criterio que lo decide es el que tú mismo das: mejor invitar dos veces que no invitar a nadie. Un
+email repetido molesta; una invitación que no llega deja a un tutor fuera de la app sin que nadie se entere.
+Mide antes lo que haces con la segunda invitación sobre una pendiente, como dices, y si resulta que una segunda
+invitación invalida la primera o rompe algo, me lo dices antes de construirlo.
+
+Los 2 minutos están bien razonados: 60 de Vercel, 8 del tope por sentencia y el margen, comparado contra el now()
+de la base para no depender de relojes. Y los tres mensajes que ve Dirección son los correctos, sobre todo el de
+«no consta que se haya aplicado»: dice la verdad sin afirmar lo que no sabemos.
+
+Lo que no cubre —que alguien cambie esos datos por otra vía durante esos dos minutos— queda dicho y aceptado: es lo
+mismo que pasaría aplicando tarde, así que no inventamos un bloqueo nuevo para eso.
+Y bien apuntado el fallo de predicción del tope del service role.
+
+Adelante con B2.»
+
+### 2026-11-27 · B2: el booleano, y el fallo de la invitación dentro (Jose, literal)
+
+Medido antes (run 45978678857, `segunda-invitacion-tutor2.rls.test.ts`, 274/274 ficheros): una segunda invitación al
+mismo email reutiliza la fila y el token, alarga la caducidad, reenvía el correo con el mismo enlace y no manda el
+aviso de «acéptala desde tu perfil»; una cuenta. Propuesta: en vez del email de antes, guardar la decisión
+(`invita_tutor2 boolean`). Leído sin medir: la lectura de deduplicado de `sendInvitation` descarta su error y, con
+ella caída, abriría una segunda invitación con otro token. Jose, literal:
+
+«1 · EL BOOLEANO, y tu razonamiento es el que lo decide: lo que el reintento necesita es la DECISIÓN, no el dato. Y
+encima evita meter un email en una tabla que la auditoría copia entera y la purga tendría que aprender a limpiar.
+Guardar un dato personal para resolver algo que resuelve un booleano es exactamente lo que no hacemos.
+invita_tutor2, vacío mientras no se ha decidido.
+
+2 · EL FALLO DE LA INVITACIÓN VA EN B2. Está en el camino que estás tocando, es pequeño, y dos enlaces vivos para el
+mismo tutor no es un detalle: son dos tokens válidos para entrar en la cuenta de una familia. Mídelo antes, que lo
+tienes leído, y ciérralo con el criterio de siempre: si no se pudo leer si ya había una invitación abierta, no se
+abre otra y se dice.
+
+Y bien contado lo del instrumento: que el GoTrue del CI cambiara el enlace por su dirección base es un efecto del CI
+y no de producción, y decirlo evita que alguien lea ese resultado como un fallo de la app. Lo mismo con los dos
+shards muertos en Docker antes de correr nada: eso no es un rojo, es que no midió.
+
+Adelante con la migración y el resto de B2.»
+
+La 4.ª columna aprobada el 2026-11-27 («la del email de antes») queda **sustituida el 2026-11-27 por**
+`invita_tutor2 boolean` (decisión de arriba).
+
+### 2026-11-27 · B2: las mutaciones, una sonda por mutación salvo que se demuestre (Jose, literal)
+
+Propuesta: cinco mutaciones (M1 la decisión de invitar recalculada en el reintento, M2 el deduplicado sin mirar
+su error, M3 deshacer la cuenta sin bloquearla, M4 la migración sin el trigger `nace_limpio`, M5 `maxDuration`
+200), M1-M4 juntas en una corrida porque cada una enrojece un test distinto. Jose, literal:
+
+«El plan está bien pensado y las cinco mutaciones son las correctas. Pero juntar cuatro en una corrida es justo lo
+que la regla «una sonda, una mutación» prohíbe, y la has escrito tú después de que nos pasara cuatro veces.
+Que enrojezcan tests DISTINTOS no basta: lo que nos tumbó aquellas veces fue el arrastre, un test que cae por el
+estado que dejó otro, o una mutación que mata un fichero antes de que llegue el aserto de la siguiente. Compruébalo
+y dímelo: que las cuatro no comparten niño, ni familia, ni fichero, ni orden. Si lo puedes demostrar, van juntas y
+nos ahorramos tres corridas; si no, van separadas, que es lo que acordamos.
+Y en la predicción de cada una, la línea que esperas que caiga, no solo el test.
+
+Lo demás, adelante. M4 con la migración sin el trigger es la que me importa más: una columna que no nace limpia es
+la clase de cosa que no se nota hasta que alguien la lee.»
+
+### 2026-11-28 · B2: las cuatro columnas de la reserva no salen en el export (decisión del usuario, literal; para el abogado en F11-B)
+
+La guarda del catálogo del export (`columnas-export.test.ts`: un «no sale» no puede decir «pendiente» ni «por
+decidir», y una columna nueva no entra como `porDecidir`) se puso roja con la propuesta del 2026-11-27. Decisión,
+literal (no es de Jose: «No se lo preguntes a Jose»):
+
+«Decisión mía, con fecha de hoy, y anotada para que el abogado la revise en F11-B. No se lo preguntes a Jose: «¿sale
+aplicando_desde en la exportación del art. 15?» no es una pregunta que pueda contestar, y la guarda está para que
+nadie la deje sin decidir, no para obligar a que la decida él.
+
+Las cuatro van como NO SALE, con este motivo escrito en el catálogo:
+
+- aplicando_desde: marca técnica de que el proceso está en curso. No describe a la familia ni a su hijo, describe el
+  estado de una ejecución nuestra.
+- fallo_aplicar_at y fallo_aplicar_motivo: cuándo y con qué código falló nuestro propio proceso. El interesado tiene
+  derecho a saber qué pasa con su solicitud, y eso ya lo tiene: la ve pendiente en la app, con el aviso de que no se
+  pudo aplicar. Un código de error interno no le añade nada y no es un dato suyo.
+- invita_tutor2: una decisión interna nuestra, booleana, sobre si hay que enviar una invitación. Lo que sí es su dato
+  —el email del segundo tutor— ya sale por su propia columna, que es justo por lo que elegimos el booleano en vez de
+  guardar el email.
+
+Y que el catálogo lo diga con esas palabras, no con «pendiente»: el criterio es que una columna que describe el
+estado de nuestro proceso no es un dato del interesado, y una que describe a la familia o al niño sí. Ese criterio
+sirve para la siguiente columna que alguien añada.»
+
 ## Orden de trabajo (de las decisiones de arriba)
 
 1. Sólidos del pase de comidas (forma regla; valor por defecto «no come sólidos»).
