@@ -40,6 +40,16 @@ vi.mock('next/cache', () => ({ revalidatePath: () => {} }))
 vi.mock('@/shared/lib/correo/enviar-correo', () => ({
   enviarCorreo: async () => ({ enviado: true }),
 }))
+// El aviso a una cuenta que ya existe (S5) pide sus textos: fuera de una petición de Next no hay
+// `getTranslations`, y se devuelve la clave (como en alta-no-pisa-ficha-medica).
+vi.mock('next-intl/server', () => ({
+  getTranslations: async () =>
+    Object.assign((k: string) => k, {
+      has: () => true,
+      rich: (k: string) => k,
+      raw: (k: string) => k,
+    }),
+}))
 vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://127.0.0.1:3000')
 
 const authFalla = vi.hoisted(() => ({ deleteUser: false, bloqueo: false }))
