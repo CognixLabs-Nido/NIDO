@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto'
-
 import { createServiceRoleClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
@@ -8,9 +6,10 @@ import { registrarCambioPendiente } from '@/features/cambios-pendientes/lib/gate
 import { errorDeclararGastos } from '@/features/gastos-gestion/lib/errores'
 import { MAX_JUSTIFICANTE_BYTES, TIPOS_JUSTIFICANTE } from '@/features/gastos-gestion/lib/gastos'
 import {
-  BUCKET_JUSTIFICANTES_GESTION,
   borrarObjetosBucket,
+  BUCKET_JUSTIFICANTES_GESTION,
   firmarRuta,
+  rutaJustificanteGestion,
 } from '@/shared/lib/adjuntos/storage'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 
@@ -78,7 +77,7 @@ export async function POST(
   if (!ext) return err('gastos_gestion.errors.tipo')
   if (file.size > MAX_JUSTIFICANTE_BYTES) return err('gastos_gestion.errors.tamano')
 
-  const path = `${nino.centro_id}/${nino.id}/justificante-${randomUUID()}.${ext}`
+  const path = rutaJustificanteGestion(nino.centro_id, nino.id, ext)
   const service = createServiceRoleClient()
 
   // 1. Subida con el cliente del usuario: la RLS del bucket autoriza.

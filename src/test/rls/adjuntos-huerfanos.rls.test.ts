@@ -8,6 +8,16 @@ import {
   BUCKETS_BARRIDOS,
   type BucketBarrido,
 } from '@/features/retencion/lib/adjuntos-huerfanos'
+import { rutaVersion, sha256Hex } from '@/features/documentos-centro/lib/versiones'
+import {
+  rutaDniTutor,
+  rutaJustificanteGestion,
+  rutaLibroFamilia,
+  rutaSipNino,
+  rutasAvatar,
+  rutasDniRecogida,
+  rutasFotoNino,
+} from '@/shared/lib/adjuntos/storage'
 import type { Database } from '@/types/db'
 
 import {
@@ -16,6 +26,7 @@ import {
   creaDocumento,
   subeVersion,
 } from './documentos-centro-fixture'
+
 import {
   asignarRol,
   clientFor,
@@ -53,11 +64,20 @@ const TEXTO = 'Autorizo la recogida de mi hijo por las personas indicadas.'
 
 type Fichero = [BucketBarrido, string]
 
+/** Un PDF distinto cada vez: en documentos-centro el nombre es el sha256 de los bytes. */
+const pdfsUnicos = new Map<string, Uint8Array>()
+function pdfUnico(): Uint8Array {
+  // El contenido (no la ruta): el nombre sale de su sha256 con rutaVersion.
+  return new TextEncoder().encode('%PDF-1.4\n% ' + randomUUID() + '\n%%EOF\n')
+}
+
 async function subir([bucket, ruta]: Fichero) {
   const jpg = ruta.endsWith('.jpg')
   const { error } = await serviceClient.storage
     .from(bucket)
-    .upload(ruta, jpg ? JPG : PDF, { contentType: jpg ? 'image/jpeg' : 'application/pdf' })
+    .upload(ruta, jpg ? JPG : (pdfsUnicos.get(ruta) ?? PDF), {
+      contentType: jpg ? 'image/jpeg' : 'application/pdf',
+    })
   if (error) throw new Error(`subir ${bucket}: ${error.message}`)
 }
 
@@ -112,7 +132,6 @@ describe('el barrido de huérfanos de los 8 buckets de adjuntos', () => {
   const nombrados: Fichero[] = []
   const huerfanos: Fichero[] = []
   const deHoy: Fichero[] = []
-  const filas: Record<string, string> = {}
 
   beforeAll(async () => {
     centro = await createTestCentro('Centro Adjuntos Huerfanos')
@@ -127,32 +146,51 @@ describe('el barrido de huérfanos de los 8 buckets de adjuntos', () => {
     })
     const ftTutora = await crearFamiliaTutor(nino.familia_id, tutora.id, 'titular')
 
-    const c = `${centro.id}/${nino.id}`
-    const u = () => randomUUID()
-    const fotoNino = `${c}/${u()}.jpg`
-    const avatar = `${tutora.id}/${u()}.jpg`
-    const dniRecogida = `${c}/${u()}.jpg`
-    const thumb = (r: string) => r.replace(/\.jpg$/, '_thumb.jpg')
+    // Cada ruta, con la función de storage.ts que usa su ruta de subida (rutas-de-subida.test.ts).
+    const [ce, ni] = [centro.id, nino.id]
+    const doc = await creaDocumento(cAdmin, ce, 'Normas Adjuntos Huerfanos')
+    /** Una ruta nueva de cada bucket, como la compone su subida. */
+    const nueva: Record<BucketBarrido, () => string> = {
+      'ninos-fotos': () => rutasFotoNino(ce, ni).original,
+      'usuarios-fotos': () => rutasAvatar(tutora.id).original,
+      'libro-familia': () => rutaLibroFamilia(ce, ni),
+      'sip-ninos': () => rutaSipNino(ce, ni),
+      'dni-tutores': () => rutaDniTutor(ce, ni, 'tutor_legal_principal'),
+      'justificantes-gestion': () => rutaJustificanteGestion(ce, ni, 'pdf'),
+      'recogida-adjuntos': () => rutasDniRecogida(ce, ni).original,
+      'documentos-centro': () => {
+        const bytes = pdfUnico()
+        const r = rutaVersion(ce, doc, sha256Hex(bytes))
+        pdfsUnicos.set(r, bytes)
+        return r
+      },
+    }
+    const foto = rutasFotoNino(ce, ni)
+    const av = rutasAvatar(tutora.id)
+    const rec = rutasDniRecogida(ce, ni)
+    const fotoNino = foto.original
+    const avatar = av.original
+    const dniRecogida = rec.original
     const n: Record<BucketBarrido, string[]> = {
-      'ninos-fotos': [fotoNino, thumb(fotoNino)],
-      'usuarios-fotos': [avatar, thumb(avatar)],
-      'libro-familia': [`${c}/${u()}.pdf`],
-      'sip-ninos': [`${c}/${u()}.pdf`],
+      'ninos-fotos': [foto.original, foto.miniatura],
+      'usuarios-fotos': [av.original, av.miniatura],
+      'libro-familia': [rutaLibroFamilia(ce, ni)],
+      'sip-ninos': [rutaSipNino(ce, ni)],
       // El de la tutora y el de un segundo tutor SIN cuenta: los dos son de alguien.
-      'dni-tutores': [`${c}/dni-titular-${u()}.pdf`, `${c}/dni-segundo-${u()}.pdf`],
+      'dni-tutores': [
+        rutaDniTutor(ce, ni, 'tutor_legal_principal'),
+        rutaDniTutor(ce, ni, 'tutor_legal_secundario'),
+      ],
       // Solo en la cola de validación, sin decidir.
-      'justificantes-gestion': [`${c}/${u()}.pdf`],
-      'recogida-adjuntos': [dniRecogida, thumb(dniRecogida)],
+      'justificantes-gestion': [rutaJustificanteGestion(ce, ni, 'pdf')],
+      'recogida-adjuntos': [rec.original, rec.miniatura],
+      // El nombrado lo sube la admin con su sesión, más abajo.
       'documentos-centro': [],
     }
     for (const b of BUCKETS_BARRIDOS) {
       for (const r of n[b]) nombrados.push([b, r])
-      const carpeta =
-        b === 'usuarios-fotos' ? tutora.id : b === 'documentos-centro' ? `${centro.id}/${u()}` : c
-      const ext =
-        b === 'ninos-fotos' || b === 'usuarios-fotos' || b === 'recogida-adjuntos' ? 'jpg' : 'pdf'
-      huerfanos.push([b, `${carpeta}/${u()}.${ext}`])
-      deHoy.push([b, `${carpeta}/${u()}.${ext}`])
+      huerfanos.push([b, nueva[b]()])
+      deHoy.push([b, nueva[b]()])
     }
     for (const f of [...nombrados, ...huerfanos, ...deHoy]) await subir(f)
 
@@ -264,16 +302,13 @@ describe('el barrido de huérfanos de los 8 buckets de adjuntos', () => {
     )
 
     // El documento del centro, subido por la admin con su sesión: su ruta la pone la app.
-    const doc = await creaDocumento(cAdmin, centro.id, 'Normas Adjuntos Huerfanos')
-    const version = await subeVersion(cAdmin, centro.id, doc, null, 'normas')
-    const { data: v, error: vErr } = await serviceClient
-      .from('documentos_centro_versiones')
-      .select('ruta')
-      .eq('id', version)
-      .single()
-    if (vErr || !v) throw new Error(`versión: ${vErr?.message}`)
-    nombrados.push(['documentos-centro', v.ruta])
-    filas.documento = v.ruta
+    // La tabla no la lee nadie, tampoco el servicio (solo sus funciones): la ruta, como postgres.
+    const version = await subeVersion(cAdmin, ce, doc, null, 'normas')
+    const ruta = comoPostgres(
+      `SELECT ruta FROM public.documentos_centro_versiones WHERE id = '${version}';`
+    )
+    if (!ruta) throw new Error('versión: sin ruta')
+    nombrados.push(['documentos-centro', ruta])
 
     // De hace dos días: todo menos lo de hoy. `replica`, porque el documento nombrado no deja tocar su
     // objeto (`documentos_centro_objeto_defensa`); solo en esta sentencia y en la BD efímera.

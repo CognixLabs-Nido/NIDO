@@ -1,11 +1,14 @@
-import { randomUUID } from 'node:crypto'
-
 import { createServiceRoleClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 
 import { registrarCambioPendiente } from '@/features/cambios-pendientes/lib/gate'
-import { BUCKET_SIP_NINOS, borrarObjetosBucket, firmarRuta } from '@/shared/lib/adjuntos/storage'
+import {
+  borrarObjetosBucket,
+  BUCKET_SIP_NINOS,
+  firmarRuta,
+  rutaSipNino,
+} from '@/shared/lib/adjuntos/storage'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 
 export const dynamic = 'force-dynamic'
@@ -67,7 +70,7 @@ export async function POST(
   if (file.type !== 'application/pdf') return err('alta.documentos.errors.tipo_pdf')
   if (file.size > MAX_PDF_BYTES) return err('alta.documentos.errors.tamano')
 
-  const path = `${nino.centro_id}/${nino.id}/sip-${randomUUID()}.pdf`
+  const path = rutaSipNino(nino.centro_id, nino.id)
   const service = createServiceRoleClient()
 
   // 1. Subida con el cliente del usuario: la RLS del bucket autoriza (Dirección o tutor legal).

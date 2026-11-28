@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto'
-
 import { createServiceRoleClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
@@ -7,9 +5,10 @@ import { logger } from '@/shared/lib/logger'
 import { esAdminDeCentroDeNino, esTutorLegalDe } from '@/features/alta/lib/authz-tutor'
 import { altaValidada, registrarCambioPendiente } from '@/features/cambios-pendientes/lib/gate'
 import {
-  BUCKET_LIBRO_FAMILIA,
   borrarObjetosBucket,
+  BUCKET_LIBRO_FAMILIA,
   firmarRuta,
+  rutaLibroFamilia,
 } from '@/shared/lib/adjuntos/storage'
 import { esLecturaFallida, LecturaFallida } from '@/shared/lib/lectura-fallida'
 
@@ -76,7 +75,7 @@ export async function POST(
   if (file.type !== 'application/pdf') return err('alta.documentos.errors.tipo_pdf')
   if (file.size > MAX_PDF_BYTES) return err('alta.documentos.errors.tamano')
 
-  const path = `${nino.centro_id}/${nino.id}/${randomUUID()}.pdf`
+  const path = rutaLibroFamilia(nino.centro_id, nino.id)
 
   // 1. Subida con el cliente del usuario → la RLS de storage autoriza (admin/tutor).
   const subida = await supabase.storage

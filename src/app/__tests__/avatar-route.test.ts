@@ -41,9 +41,10 @@ vi.mock('@/shared/lib/adjuntos/storage', () => ({
   borrarObjetosBucket: () => Promise.resolve(),
   firmarRutasBucket: () => Promise.resolve(new Map()),
   rutaThumbDe: (r: string) => r.replace(/\.jpg$/, '_thumb.jpg'),
-  rutasConThumb: (prefijo: string) => {
-    rutasSpy(prefijo)
-    return { original: `${prefijo}/f.jpg`, miniatura: `${prefijo}/f_thumb.jpg` }
+  // La ruta del avatar es la carpeta del usuario (`rutasAvatar` → `rutasConThumb(usuarioId)`).
+  rutasAvatar: (usuarioId: string) => {
+    rutasSpy(usuarioId)
+    return { original: `${usuarioId}/f.jpg`, miniatura: `${usuarioId}/f_thumb.jpg` }
   },
 }))
 

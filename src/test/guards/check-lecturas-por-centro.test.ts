@@ -29,7 +29,8 @@ describe('el árbol real cumple', () => {
     // 1b (2026-11-05): las firmas de documentos de quien firmó, en su export (art. 15). 25 desde la
     // 10b-1 (2026-11-18): las firmas de la ficha de quien firmó, en su export (art. 15). 26 desde el
     // cierre del mandato (2026-11-22): el id de sus mandatos, para enlazar su PDF en su export.
-    expect(recuento.marcadas).toBe(26)
+    // #549 (2026-11-28): el DNI de otra persona se queda sea del centro que sea (perfiles y cola, 2).
+    expect(recuento.marcadas).toBe(28)
     expect(marcas.every((m) => m.motivo.length >= 10)).toBe(true)
   })
 

@@ -111,6 +111,7 @@ async function dnisDeOtros(
   excluir: { usuario_id: string } | { nino_id: string }
 ): Promise<Set<string>> {
   if (rutas.length === 0) return new Set()
+  // entre-centros: el DNI de otra persona se queda sea del centro que sea; por ruta exacta.
   let perfiles = service
     .from('familia_tutores')
     .select('dni_documento_path')
@@ -120,6 +121,7 @@ async function dnisDeOtros(
     perfiles = perfiles.or(`usuario_id.is.null,usuario_id.neq.${excluir.usuario_id}`)
   const { data: p, error: pErr } = await perfiles
   if (pErr) throw new Error(`familia_tutores (DNI de otros): ${pErr.message}`)
+  // entre-centros: un cambio pendiente de otra persona nombra su DNI, sea del centro que sea; por ruta exacta.
   let cambios = service
     .from('cambios_pendientes')
     .select('payload')

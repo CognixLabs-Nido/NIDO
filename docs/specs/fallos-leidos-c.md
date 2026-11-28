@@ -947,6 +947,33 @@ borrar, que eso es el propio instrumento diciendo que no puede hacer su trabajo.
 2 · LA FOTO DEL NIÑO 205c70e9: no hace falta decidir nada. Con el PR 1 ya mergeado, Dirección ve el aviso
 y el botón de borrar en los dos niños, así que lo decide Jose desde la app cuando entre. No la toques.»
 
+### 2026-11-28 · el #549: la ruta de cada fichero, con el código de la subida; y la migración antes del merge
+
+«Sobre tu desviación: la acepto, pero con una condición, porque el riesgo no es el que has
+descrito. La regla de la sesión real existe para que el estado medido sea un estado que la
+app puede producir, y tienes razón en que la ruta real escribe esas filas con el service
+client tras comprobar la sesión. Lo que me preocupa es lo que ya nos ha pasado cinco
+veces: que el test monte la RUTA del fichero o el nombre de la carpeta a mano y no
+coincida con lo que escribe la ruta de subida de verdad. Entonces el test mide un estado
+que la app no produce y el verde no vale nada.
+
+Condición: que el test construya la ruta de cada fichero con el MISMO código que usa la
+ruta de subida —la constante del bucket y la función que compone la ruta—, no con cadenas
+escritas en el test. Y que algo se ponga rojo si ese código cambia y el test se queda
+atrás. Si ya está así, dime dónde; si no, cámbialo dentro del #549.
+
+Y apunta en la respuesta el orden para Jose: 20270211120000 se aplica ANTES del merge del
+#549, por lo que dices del barrido alertando cada noche.»
+
+**No estaba así** (2026-11-28): cada ruta de subida componía su ruta en línea, y el test escribía las suyas a
+mano. Ya no coincidían: la tarjeta sanitaria sube `sip-<uuid>.pdf` y el justificante `justificante-<uuid>.<ext>`,
+y el test ponía `<uuid>.pdf`. Hecho en el #549: una función por bucket en `src/shared/lib/adjuntos/storage.ts`
+(`rutaDniTutor`, `rutaLibroFamilia`, `rutaSipNino`, `rutaJustificanteGestion`, `rutasFotoNino`, `rutasAvatar`,
+`rutasDniRecogida`; `documentos-centro`, la `rutaVersion` que ya existía), que usan las siete rutas de subida y
+los dos tests. `src/test/guards/rutas-de-subida.test.ts` se pone rojo si una subida de esos buckets deja de
+componer su ruta con su función, si aparece una subida sin declarar, o si esos tests vuelven a escribir una
+ruta a mano (mutación: el libro de familia con su ruta en línea → rojo en su caso).
+
 ## Orden de trabajo (de las decisiones de arriba)
 
 1. Sólidos del pase de comidas (forma regla; valor por defecto «no come sólidos»).

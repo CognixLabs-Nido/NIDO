@@ -37,6 +37,51 @@ export function rutasConThumb(prefijo: string): { original: string; miniatura: s
   return { original: `${prefijo}/${id}.jpg`, miniatura: `${prefijo}/${id}_thumb.jpg` }
 }
 
+// ─── La ruta de cada fichero, por bucket ───────────────────────────────────────────────────────
+// Las usan las rutas de subida Y los tests que montan ficheros (decisión del responsable del 2026-11-28,
+// #549): un test que escribe la ruta a mano mide un estado que la app no produce. Lo vigila
+// `src/test/guards/rutas-de-subida.test.ts`: cada subida de estos buckets compone su ruta aquí.
+
+/** La carpeta de un niño en los buckets que van por niño: `{centro}/{niño}`. */
+export function carpetaNino(centroId: string, ninoId: string): string {
+  return `${centroId}/${ninoId}`
+}
+
+/** `ninos-fotos`: la foto de perfil y su miniatura. */
+export function rutasFotoNino(centroId: string, ninoId: string) {
+  return rutasConThumb(carpetaNino(centroId, ninoId))
+}
+
+/** `usuarios-fotos`: el avatar y su miniatura, en la carpeta del usuario. */
+export function rutasAvatar(usuarioId: string) {
+  return rutasConThumb(usuarioId)
+}
+
+/** `recogida-adjuntos`: la foto del DNI de quien recoge y su miniatura. */
+export function rutasDniRecogida(centroId: string, ninoId: string) {
+  return rutasConThumb(carpetaNino(centroId, ninoId))
+}
+
+/** `libro-familia`. */
+export function rutaLibroFamilia(centroId: string, ninoId: string): string {
+  return `${carpetaNino(centroId, ninoId)}/${randomUUID()}.pdf`
+}
+
+/** `sip-ninos`: la tarjeta sanitaria. */
+export function rutaSipNino(centroId: string, ninoId: string): string {
+  return `${carpetaNino(centroId, ninoId)}/sip-${randomUUID()}.pdf`
+}
+
+/** `dni-tutores`: el DNI de un tutor, en la carpeta del niño desde el que se sube. */
+export function rutaDniTutor(centroId: string, ninoId: string, tipoVinculo: string): string {
+  return `${carpetaNino(centroId, ninoId)}/dni-${tipoVinculo}-${randomUUID()}.pdf`
+}
+
+/** `justificantes-gestion`: el justificante de los gastos de gestión. */
+export function rutaJustificanteGestion(centroId: string, ninoId: string, ext: string): string {
+  return `${carpetaNino(centroId, ninoId)}/justificante-${randomUUID()}.${ext}`
+}
+
 /** Deriva la ruta de la miniatura a partir de la del original (`X.jpg` → `X_thumb.jpg`). */
 export function rutaThumbDe(original: string): string {
   return original.replace(/\.jpg$/, '_thumb.jpg')

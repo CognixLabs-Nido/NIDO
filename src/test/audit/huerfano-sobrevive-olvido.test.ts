@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto'
-
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import {
@@ -22,6 +20,11 @@ import {
   BUCKET_NINOS_FOTOS,
   BUCKET_SIP_NINOS,
   BUCKET_USUARIOS_FOTOS,
+  rutaDniTutor,
+  rutaLibroFamilia,
+  rutaSipNino,
+  rutasAvatar,
+  rutasFotoNino,
 } from '@/shared/lib/adjuntos/storage'
 
 /**
@@ -91,11 +94,16 @@ describe('la purga del art. 17 y un fichero huérfano', () => {
     const casos: {
       bucket: string
       columna: 'foto_url' | 'libro_familia_path' | 'sip_documento_path'
-      ext: string
+      /** La ruta, con la función de storage.ts que usa la subida (rutas-de-subida.test.ts). */
+      ruta: (centroId: string, ninoId: string) => string
     }[] = [
-      { bucket: BUCKET_NINOS_FOTOS, columna: 'foto_url', ext: 'jpg' },
-      { bucket: BUCKET_LIBRO_FAMILIA, columna: 'libro_familia_path', ext: 'pdf' },
-      { bucket: BUCKET_SIP_NINOS, columna: 'sip_documento_path', ext: 'pdf' },
+      {
+        bucket: BUCKET_NINOS_FOTOS,
+        columna: 'foto_url',
+        ruta: (ce, ni) => rutasFotoNino(ce, ni).original,
+      },
+      { bucket: BUCKET_LIBRO_FAMILIA, columna: 'libro_familia_path', ruta: rutaLibroFamilia },
+      { bucket: BUCKET_SIP_NINOS, columna: 'sip_documento_path', ruta: rutaSipNino },
     ]
     const vigente: Record<string, string> = {}
     const huerfano: Record<string, string> = {}
@@ -107,10 +115,9 @@ describe('la purga del art. 17 y un fichero huérfano', () => {
 
     beforeAll(async () => {
       const nino = await createTestNino(centro.id)
-      const carpeta = `${centro.id}/${nino.id}`
       for (const c of casos) {
-        vigente[c.bucket] = `${carpeta}/${randomUUID()}.${c.ext}`
-        huerfano[c.bucket] = `${carpeta}/${randomUUID()}.${c.ext}`
+        vigente[c.bucket] = c.ruta(centro.id, nino.id)
+        huerfano[c.bucket] = c.ruta(centro.id, nino.id)
         await subirYApuntar(c.bucket, vigente[c.bucket])
         await subirYApuntar(c.bucket, huerfano[c.bucket])
         const { error } = await serviceClient
@@ -125,8 +132,8 @@ describe('la purga del art. 17 y un fichero huérfano', () => {
           .eq('id', nino.id)
         if (error) throw new Error(`apuntar ${c.columna}: ${error.message}`)
       }
-      dniHuerfano = `${carpeta}/dni-titular-${randomUUID()}.pdf`
-      dniDeOtro = `${carpeta}/dni-segundo-${randomUUID()}.pdf`
+      dniHuerfano = rutaDniTutor(centro.id, nino.id, 'tutor_legal_principal')
+      dniDeOtro = rutaDniTutor(centro.id, nino.id, 'tutor_legal_secundario')
       await subirYApuntar(BUCKET_DNI_TUTORES, dniHuerfano)
       await subirYApuntar(BUCKET_DNI_TUTORES, dniDeOtro)
       const { error: ftErr } = await serviceClient.from('familia_tutores').insert({
@@ -205,9 +212,8 @@ describe('la purga del art. 17 y un fichero huérfano', () => {
       const fila = await crearFamiliaTutor(nino.familia_id, tutor.id, 'titular')
 
       // La forma de ruta de la subida real del DNI (alta/[ninoId]/dni/route.ts).
-      const carpeta = `${centro.id}/${nino.id}`
-      dniVigente = `${carpeta}/dni-titular-${randomUUID()}.pdf`
-      dniHuerfano = `${carpeta}/dni-titular-${randomUUID()}.pdf`
+      dniVigente = rutaDniTutor(centro.id, nino.id, 'tutor_legal_principal')
+      dniHuerfano = rutaDniTutor(centro.id, nino.id, 'tutor_legal_principal')
       await subirYApuntar(BUCKET_DNI_TUTORES, dniVigente)
       await subirYApuntar(BUCKET_DNI_TUTORES, dniHuerfano)
       const { error: fErr } = await serviceClient
@@ -216,7 +222,7 @@ describe('la purga del art. 17 y un fichero huérfano', () => {
         .eq('id', fila)
       if (fErr) throw new Error(`apuntar DNI: ${fErr.message}`)
 
-      dniDeOtro = `${carpeta}/dni-segundo-${randomUUID()}.pdf`
+      dniDeOtro = rutaDniTutor(centro.id, nino.id, 'tutor_legal_secundario')
       await subirYApuntar(BUCKET_DNI_TUTORES, dniDeOtro)
       const { error: oErr } = await serviceClient.from('familia_tutores').insert({
         familia_id: nino.familia_id,
@@ -226,8 +232,8 @@ describe('la purga del art. 17 y un fichero huérfano', () => {
       })
       if (oErr) throw new Error(`tutor sin cuenta: ${oErr.message}`)
 
-      avatarVigente = `${tutor.id}/${randomUUID()}.jpg`
-      avatarHuerfano = `${tutor.id}/${randomUUID()}.jpg`
+      avatarVigente = rutasAvatar(tutor.id).original
+      avatarHuerfano = rutasAvatar(tutor.id).original
       await subirYApuntar(BUCKET_USUARIOS_FOTOS, avatarVigente)
       await subirYApuntar(BUCKET_USUARIOS_FOTOS, avatarHuerfano)
       const { error: uErr } = await serviceClient
