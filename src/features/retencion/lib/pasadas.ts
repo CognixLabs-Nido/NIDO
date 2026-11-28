@@ -8,6 +8,7 @@ import type { Database, Json } from '@/types/db'
 
 import type { ResultadoPurga } from '@/features/olvido/actions/purgar-vencidos'
 
+import type { ResultadoAdjuntosHuerfanos } from './adjuntos-huerfanos'
 import type { ResultadoAuditLog } from './audit-log'
 import type { ResultadoCuentas, ResultadoCuentasOlvidadas } from './cuentas'
 import type { ResultadoExpediente } from './expediente'
@@ -52,6 +53,8 @@ export interface RecuentosPasada {
   mandatosHuerfanos: ResultadoMandatosHuerfanos
   /** La decimoquinta, desde 20270207120000: las fotos del blog que ninguna fila de `media` nombra. */
   fotosBlogHuerfanas: ResultadoFotosBlogHuerfanas
+  /** La decimosexta, desde 20270211120000: los ficheros de los 8 buckets de adjuntos que ninguna fila nombra. */
+  adjuntosHuerfanos: ResultadoAdjuntosHuerfanos
 }
 
 // Un recuento no lleva texto: un id, un nombre o un mensaje de error llegarían a la base y a los

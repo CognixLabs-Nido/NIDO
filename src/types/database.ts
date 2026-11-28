@@ -5510,6 +5510,13 @@ export type Database = {
         }
         Returns: string
       }
+      adjuntos_huerfanos: {
+        Args: never
+        Returns: {
+          bucket: string
+          ruta: string
+        }[]
+      }
       alertas_medicas: {
         Args: { p_nino_ids: string[] }
         Returns: {

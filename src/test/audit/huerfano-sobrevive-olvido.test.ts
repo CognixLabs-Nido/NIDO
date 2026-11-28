@@ -100,6 +100,10 @@ describe('la purga del art. 17 y un fichero huérfano', () => {
     const vigente: Record<string, string> = {}
     const huerfano: Record<string, string> = {}
     let antes: Record<string, [boolean, boolean]> = {}
+    // La carpeta de DNI del niño: un huérfano y el DNI vigente de un tutor SIN cuenta, que es suyo.
+    let dniHuerfano: string
+    let dniDeOtro: string
+    let antesDni: [boolean, boolean] = [false, false]
 
     beforeAll(async () => {
       const nino = await createTestNino(centro.id)
@@ -121,6 +125,21 @@ describe('la purga del art. 17 y un fichero huérfano', () => {
           .eq('id', nino.id)
         if (error) throw new Error(`apuntar ${c.columna}: ${error.message}`)
       }
+      dniHuerfano = `${carpeta}/dni-titular-${randomUUID()}.pdf`
+      dniDeOtro = `${carpeta}/dni-segundo-${randomUUID()}.pdf`
+      await subirYApuntar(BUCKET_DNI_TUTORES, dniHuerfano)
+      await subirYApuntar(BUCKET_DNI_TUTORES, dniDeOtro)
+      const { error: ftErr } = await serviceClient.from('familia_tutores').insert({
+        familia_id: nino.familia_id,
+        usuario_id: null,
+        rol_familia: 'segundo_tutor',
+        dni_documento_path: dniDeOtro,
+      })
+      if (ftErr) throw new Error(`tutor sin cuenta: ${ftErr.message}`)
+      antesDni = [
+        await existe(BUCKET_DNI_TUTORES, dniHuerfano),
+        await existe(BUCKET_DNI_TUTORES, dniDeOtro),
+      ]
       antes = Object.fromEntries(
         await Promise.all(
           casos.map(async (c) => [
@@ -158,11 +177,21 @@ describe('la purga del art. 17 y un fichero huérfano', () => {
         expect(await existe(c.bucket, huerfano[c.bucket]), 'el huérfano sigue').toBe(false)
       })
     }
+
+    it('dni-tutores: el DNI huérfano de la carpeta del niño no sobrevive; el de un tutor sin cuenta, sí', async () => {
+      expect(antesDni, 'premisa: los dos están antes de purgar').toEqual([true, true])
+      expect(
+        await existe(BUCKET_DNI_TUTORES, dniDeOtro),
+        'el DNI vigente de otra persona se queda'
+      ).toBe(true)
+      expect(await existe(BUCKET_DNI_TUTORES, dniHuerfano), 'el DNI huérfano sigue').toBe(false)
+    })
   })
 
   describe('purga del usuario (tutor)', () => {
     let dniVigente: string
     let dniHuerfano: string
+    let dniDeOtro: string
     let avatarVigente: string
     let avatarHuerfano: string
     let antes: boolean[] = []
@@ -187,6 +216,16 @@ describe('la purga del art. 17 y un fichero huérfano', () => {
         .eq('id', fila)
       if (fErr) throw new Error(`apuntar DNI: ${fErr.message}`)
 
+      dniDeOtro = `${carpeta}/dni-segundo-${randomUUID()}.pdf`
+      await subirYApuntar(BUCKET_DNI_TUTORES, dniDeOtro)
+      const { error: oErr } = await serviceClient.from('familia_tutores').insert({
+        familia_id: nino.familia_id,
+        usuario_id: null,
+        rol_familia: 'segundo_tutor',
+        dni_documento_path: dniDeOtro,
+      })
+      if (oErr) throw new Error(`tutor sin cuenta: ${oErr.message}`)
+
       avatarVigente = `${tutor.id}/${randomUUID()}.jpg`
       avatarHuerfano = `${tutor.id}/${randomUUID()}.jpg`
       await subirYApuntar(BUCKET_USUARIOS_FOTOS, avatarVigente)
@@ -202,6 +241,7 @@ describe('la purga del art. 17 y un fichero huérfano', () => {
         await existe(BUCKET_DNI_TUTORES, dniHuerfano),
         await existe(BUCKET_USUARIOS_FOTOS, avatarVigente),
         await existe(BUCKET_USUARIOS_FOTOS, avatarHuerfano),
+        await existe(BUCKET_DNI_TUTORES, dniDeOtro),
       ]
 
       const { data: sol, error: sErr } = await serviceClient.rpc('solicitar_olvido_usuario', {
@@ -231,8 +271,13 @@ describe('la purga del art. 17 y un fichero huérfano', () => {
       expect(await existe(BUCKET_DNI_TUTORES, dniHuerfano), 'el DNI huérfano sigue').toBe(false)
     })
 
+    it('dni-tutores: el DNI de otra persona (un tutor sin cuenta) en la misma carpeta se queda', async () => {
+      expect(antes[4], 'premisa: está antes de purgar').toBe(true)
+      expect(await existe(BUCKET_DNI_TUTORES, dniDeOtro), 'el DNI de otro se queda').toBe(true)
+    })
+
     it('usuarios-fotos: el avatar huérfano no sobrevive a la purga', async () => {
-      expect(antes.slice(2), 'premisa: vigente y huérfano están antes de purgar').toEqual([
+      expect(antes.slice(2, 4), 'premisa: vigente y huérfano están antes de purgar').toEqual([
         true,
         true,
       ])

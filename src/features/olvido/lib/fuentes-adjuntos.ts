@@ -61,6 +61,88 @@ async function dnisPendientesSinUsar(
   return rutas.filter((r) => !enUso.has(r))
 }
 
+/** Página de los listados de Storage: sin `limit`, `list` devuelve 100 y lo demás no sale. */
+const PAGINA_LISTADO = 1000
+
+/**
+ * Todos los ficheros de una carpeta (sin las pseudo-carpetas, `id` null), página a página. Un fallo al
+ * listar no es «no hay nada»: lanza y para la purga. Exportada para su test.
+ */
+export async function ficherosDeCarpeta(
+  service: Service,
+  bucket: string,
+  carpeta: string
+): Promise<string[]> {
+  const rutas: string[] = []
+  for (let offset = 0; ; offset += PAGINA_LISTADO) {
+    const { data, error } = await service.storage
+      .from(bucket)
+      .list(carpeta, { limit: PAGINA_LISTADO, offset, sortBy: { column: 'name', order: 'asc' } })
+    if (error) throw new Error(`${bucket}: ${error.message}`)
+    const pagina = data ?? []
+    for (const o of pagina) if (o.id !== null) rutas.push(`${carpeta}/${o.name}`)
+    if (pagina.length < PAGINA_LISTADO) return rutas
+  }
+}
+
+/** La carpeta `{centro}/{niño}` del niño, o null si la fila no la da. */
+async function carpetaDelNino(
+  service: Service,
+  ninoId: string,
+  para: string
+): Promise<string | null> {
+  const { data, error } = await service
+    .from('ninos')
+    .select('centro_id')
+    .eq('id', ninoId)
+    .maybeSingle()
+  if (error) throw new Error(`ninos (${para}): ${error.message}`)
+  return data?.centro_id ? `${data.centro_id}/${ninoId}` : null
+}
+
+/**
+ * De unas rutas de `dni-tutores`, las que nombra el DNI de OTRA persona: un perfil de tutor
+ * (`familia_tutores`, borrado en blando o no: lo conserva la retención fiscal) o un cambio pendiente sin
+ * decidir. Esas no se borran. `excluir` es el sujeto de la purga: lo suyo sí se va.
+ */
+async function dnisDeOtros(
+  service: Service,
+  rutas: string[],
+  excluir: { usuario_id: string } | { nino_id: string }
+): Promise<Set<string>> {
+  if (rutas.length === 0) return new Set()
+  let perfiles = service
+    .from('familia_tutores')
+    .select('dni_documento_path')
+    .in('dni_documento_path', rutas)
+  // `neq` deja fuera los NULL (un tutor sin cuenta): por eso con `or`, o su DNI se borraría.
+  if ('usuario_id' in excluir)
+    perfiles = perfiles.or(`usuario_id.is.null,usuario_id.neq.${excluir.usuario_id}`)
+  const { data: p, error: pErr } = await perfiles
+  if (pErr) throw new Error(`familia_tutores (DNI de otros): ${pErr.message}`)
+  let cambios = service
+    .from('cambios_pendientes')
+    .select('payload')
+    .eq('entidad', 'datos_tutor_dni')
+    .eq('estado', 'pendiente')
+    .in('payload->>path', rutas)
+  cambios = cambios.or(
+    'usuario_id' in excluir
+      ? `solicitado_por.is.null,solicitado_por.neq.${excluir.usuario_id}`
+      : `nino_id.is.null,nino_id.neq.${excluir.nino_id}`
+  )
+  const { data: c, error: cErr } = await cambios
+  if (cErr) throw new Error(`cambios_pendientes (DNI de otros): ${cErr.message}`)
+  return new Set([
+    ...(p ?? []).map((f) => f.dni_documento_path).filter((r): r is string => Boolean(r)),
+    ...(c ?? [])
+      .map((x) => (x.payload as { path?: unknown } | null)?.path)
+      .filter((r): r is string => typeof r === 'string'),
+  ])
+}
+
+const carpetaDe = (ruta: string) => ruta.slice(0, ruta.lastIndexOf('/'))
+
 /**
  * Manifiesto DECLARATIVO de fuentes de adjuntos para el barrido del olvido
  * (Decisión C). Cada entrada sabe, para un sujeto, qué rutas de Storage hay que
@@ -94,6 +176,9 @@ export interface AlcancePurga {
 
 export const FUENTES_ADJUNTOS: readonly FuenteAdjunto[] = [
   {
+    // Por CARPETA (`{centro}/{niño}/`, que en este bucket es solo de sus fotos de perfil), además de la
+    // ruta vigente y su miniatura: así caen también las anteriores cuyo borrado falló al sustituirlas
+    // (la subida lo hace con `.catch(() => undefined)`), que ninguna fila nombra.
     nombre: 'foto-perfil-nino',
     bucket: BUCKET_NINOS_FOTOS,
     sujetos: ['nino'],
@@ -102,12 +187,25 @@ export const FUENTES_ADJUNTOS: readonly FuenteAdjunto[] = [
       // bucket. Para la purga, como la tarjeta y el justificante.
       const { data, error } = await service
         .from('ninos')
-        .select('foto_url')
+        .select('foto_url, centro_id')
         .eq('id', ninoId)
         .maybeSingle()
       if (error) throw new Error(`ninos (foto de perfil): ${error.message}`)
+      const rutas = new Set<string>()
       const url = data?.foto_url
-      return url ? [url, rutaThumbDe(url)] : []
+      if (url) {
+        rutas.add(url)
+        rutas.add(rutaThumbDe(url))
+      }
+      if (data?.centro_id) {
+        for (const r of await ficherosDeCarpeta(
+          service,
+          BUCKET_NINOS_FOTOS,
+          `${data.centro_id}/${ninoId}`
+        ))
+          rutas.add(r)
+      }
+      return [...rutas]
     },
   },
   {
@@ -118,21 +216,8 @@ export const FUENTES_ADJUNTOS: readonly FuenteAdjunto[] = [
     bucket: BUCKET_LIBRO_FAMILIA,
     sujetos: ['nino'],
     async recolectar(service, ninoId) {
-      const { data, error } = await service
-        .from('ninos')
-        .select('centro_id')
-        .eq('id', ninoId)
-        .maybeSingle()
-      if (error) throw new Error(`ninos (libro de familia): ${error.message}`)
-      if (!data?.centro_id) return []
-      const prefijo = `${data.centro_id}/${ninoId}`
-      const { data: objetos, error: lErr } = await service.storage
-        .from(BUCKET_LIBRO_FAMILIA)
-        .list(prefijo)
-      if (lErr) throw new Error(`libro-familia: ${lErr.message}`)
-      return (objetos ?? [])
-        .filter((o) => o.id !== null) // descarta pseudo-carpetas (id null), solo ficheros
-        .map((o) => `${prefijo}/${o.name}`)
+      const carpeta = await carpetaDelNino(service, ninoId, 'libro de familia')
+      return carpeta ? ficherosDeCarpeta(service, BUCKET_LIBRO_FAMILIA, carpeta) : []
     },
   },
   {
@@ -144,19 +229,8 @@ export const FUENTES_ADJUNTOS: readonly FuenteAdjunto[] = [
     bucket: BUCKET_SIP_NINOS,
     sujetos: ['nino'],
     async recolectar(service, ninoId) {
-      const { data, error } = await service
-        .from('ninos')
-        .select('centro_id')
-        .eq('id', ninoId)
-        .maybeSingle()
-      if (error) throw new Error(`ninos (tarjeta sanitaria): ${error.message}`)
-      if (!data?.centro_id) return []
-      const prefijo = `${data.centro_id}/${ninoId}`
-      const { data: objetos, error: lErr } = await service.storage
-        .from(BUCKET_SIP_NINOS)
-        .list(prefijo)
-      if (lErr) throw new Error(`sip-ninos: ${lErr.message}`)
-      return (objetos ?? []).filter((o) => o.id !== null).map((o) => `${prefijo}/${o.name}`)
+      const carpeta = await carpetaDelNino(service, ninoId, 'tarjeta sanitaria')
+      return carpeta ? ficherosDeCarpeta(service, BUCKET_SIP_NINOS, carpeta) : []
     },
   },
   {
@@ -168,19 +242,8 @@ export const FUENTES_ADJUNTOS: readonly FuenteAdjunto[] = [
     bucket: BUCKET_JUSTIFICANTES_GESTION,
     sujetos: ['nino'],
     async recolectar(service, ninoId) {
-      const { data, error } = await service
-        .from('ninos')
-        .select('centro_id')
-        .eq('id', ninoId)
-        .maybeSingle()
-      if (error) throw new Error(`ninos (justificante de gastos): ${error.message}`)
-      if (!data?.centro_id) return []
-      const prefijo = `${data.centro_id}/${ninoId}`
-      const { data: objetos, error: lErr } = await service.storage
-        .from(BUCKET_JUSTIFICANTES_GESTION)
-        .list(prefijo)
-      if (lErr) throw new Error(`justificantes-gestion: ${lErr.message}`)
-      return (objetos ?? []).filter((o) => o.id !== null).map((o) => `${prefijo}/${o.name}`)
+      const carpeta = await carpetaDelNino(service, ninoId, 'justificante de gastos')
+      return carpeta ? ficherosDeCarpeta(service, BUCKET_JUSTIFICANTES_GESTION, carpeta) : []
     },
   },
   {
@@ -223,12 +286,20 @@ export const FUENTES_ADJUNTOS: readonly FuenteAdjunto[] = [
     },
   },
   {
-    // Cierre de la purga: el DNI de un tutor que se quedó en un cambio pendiente del niño (sin
-    // aplicar). `purgar_sujeto_db` borra esos cambios; el documento se borra antes.
-    nombre: 'dni-cambios-pendientes-nino',
+    // Cierre de la purga: los DNI de la carpeta del niño (`{centro}/{niño}/`, donde se suben los de sus
+    // tutores) que no son el DNI de nadie: el de un cambio pendiente del niño sin aplicar (`purgar_sujeto_db`
+    // borra esos cambios) y los anteriores cuyo borrado falló al sustituirlos, que ninguna fila nombra. El
+    // DNI vigente de un tutor vive también ahí y es suyo, no del niño: ese se queda (`dnisDeOtros`).
+    nombre: 'dni-carpeta-nino',
     bucket: BUCKET_DNI_TUTORES,
     sujetos: ['nino'],
-    recolectar: (service, ninoId) => dnisPendientesSinUsar(service, { nino_id: ninoId }),
+    async recolectar(service, ninoId) {
+      const pendientes = await dnisPendientesSinUsar(service, { nino_id: ninoId })
+      const carpeta = await carpetaDelNino(service, ninoId, 'DNI de la carpeta')
+      const enCarpeta = carpeta ? await ficherosDeCarpeta(service, BUCKET_DNI_TUTORES, carpeta) : []
+      const deOtros = await dnisDeOtros(service, enCarpeta, { nino_id: ninoId })
+      return [...new Set([...pendientes, ...enCarpeta.filter((r) => !deOtros.has(r))])]
+    },
   },
   {
     // Cierre de la purga: la foto de perfil del usuario. Su carpeta `{usuario}/` es solo suya,
@@ -250,11 +321,8 @@ export const FUENTES_ADJUNTOS: readonly FuenteAdjunto[] = [
         rutas.add(u.foto_url)
         rutas.add(rutaThumbDe(u.foto_url))
       }
-      const { data: objetos, error: lErr } = await service.storage
-        .from(BUCKET_USUARIOS_FOTOS)
-        .list(usuarioId)
-      if (lErr) throw new Error(`usuarios-fotos (avatar): ${lErr.message}`)
-      for (const o of objetos ?? []) if (o.id !== null) rutas.add(`${usuarioId}/${o.name}`)
+      for (const r of await ficherosDeCarpeta(service, BUCKET_USUARIOS_FOTOS, usuarioId))
+        rutas.add(r)
       return [...rutas]
     },
   },
@@ -281,7 +349,15 @@ export const FUENTES_ADJUNTOS: readonly FuenteAdjunto[] = [
         solicitado_por: usuarioId,
         centro_id: alcance.soloCentroId,
       })
-      return [...new Set([...propios, ...pendientes])]
+      const suyos = new Set([...propios, ...pendientes])
+      // Y en las carpetas donde vive su DNI, lo que no es el DNI de nadie: los anteriores cuyo borrado
+      // falló al sustituirlos, que ninguna fila nombra. Lo que nombra el DNI de otra persona se queda.
+      const enCarpetas: string[] = []
+      for (const carpeta of new Set([...suyos].map(carpetaDe)))
+        enCarpetas.push(...(await ficherosDeCarpeta(service, BUCKET_DNI_TUTORES, carpeta)))
+      const deOtros = await dnisDeOtros(service, enCarpetas, { usuario_id: usuarioId })
+      for (const r of enCarpetas) if (!deOtros.has(r)) suyos.add(r)
+      return [...suyos]
     },
   },
 ]

@@ -544,6 +544,33 @@ curso…» (2026-11-28) y «una sola definición de «resuelto»».
 - Tests: `cerrar-curso-completo.rls.test.ts`, `cerrar-curso.rls.test.ts`, `proponer.test.ts` y
   `get-estado-rollover.test.ts`.
 
+### El barrido de huérfanos de los 8 buckets de adjuntos (censo C, #549)
+
+Migración `20270211120000_feat_barrido_adjuntos_huerfanos`; spec `docs/specs/fallos-leidos-c.md`, «el barrido
+de los 8 buckets» (2026-11-25) y «quién alerta y quién cuenta» (2026-11-26).
+
+- **`adjuntos_huerfanos()`** (`SECURITY DEFINER`, solo `service_role`; una sesión recibe 42501): los objetos
+  de `ninos-fotos`, `usuarios-fotos`, `libro-familia`, `sip-ninos`, `dni-tutores`, `justificantes-gestion`,
+  `documentos-centro` y `recogida-adjuntos`, de más de un día, que ninguna fila nombra. Las filas se miran
+  todas (también las borradas en blando y las de otros centros): ante la duda, el fichero se queda. Las
+  miniaturas cuentan como nombradas con su original, y un cambio pendiente sin decidir nombra su documento.
+- **El cron** (`barrerAdjuntosHuerfanos`, paso 11d) los cuenta y los borra; `retencion_pasadas` lleva la
+  clave decimosexta, `adjuntosHuerfanos`. Avisa por Sentry, con el bucket y el número y sin la ruta: los
+  huérfanos de los seis buckets con datos personales o prueba (también en simulación), y **siempre** un
+  borrado que falla en cualquiera de los 8. Un borrado no se da por hecho por la respuesta de Storage: lo que
+  no vuelve en ella se busca otra vez en la lista.
+- **La purga del art. 17** recoge también los huérfanos del sujeto, sin esperar al barrido: la foto de perfil y
+  los DNI de la carpeta del niño, por carpeta; y en las carpetas donde vive el DNI de un tutor, lo que no es el
+  DNI de nadie. Lo que nombra el DNI de otra persona (un perfil de tutor, también sin cuenta, o un cambio
+  pendiente suyo) se queda. Los listados de Storage van página a página (sin `limit`, `list` da 100).
+- **Una columna con forma de ruta nueva** sin sitio en la función, o fuera con su motivo, pone roja
+  `adjuntos-huerfanos.rls.test.ts`. Las de jsonb (`firmas_autorizacion.datos`, `cambios_pendientes.payload`)
+  están declaradas a mano: una nueva de jsonb no la ve ese test.
+- Medido en producción el 2026-11-28 (ensayo terminado en RAISE, LF y CRLF iguales; aplicada dos veces, salta
+  la guarda previa): 0 huérfanos en los 8, 12 objetos.
+- Tests: `adjuntos-huerfanos.rls.test.ts`, `huerfano-sobrevive-olvido.test.ts`, `adjuntos-huerfanos.test.ts` y
+  `fuentes-adjuntos-lecturas-caidas.test.ts`.
+
 ### Los documentos del centro (serie de altas, fase 3, 3a)
 
 Migración `20270101120000_feat_documentos_centro`; spec `docs/specs/altas-serie.md`, «Fase 3».

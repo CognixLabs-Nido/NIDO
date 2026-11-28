@@ -4,6 +4,7 @@ import { createServiceRoleClient } from '@/lib/supabase/admin'
 
 import { purgarVencidos } from '@/features/olvido/actions/purgar-vencidos'
 import { barrerRetencion } from '@/features/retencion/actions/barrer-retencion'
+import { barrerAdjuntosHuerfanos } from '@/features/retencion/lib/adjuntos-huerfanos'
 import { purgarAuditLog } from '@/features/retencion/lib/audit-log'
 import { borrarCuentasOlvidadas, purgarCuentas } from '@/features/retencion/lib/cuentas'
 import { purgarExpedientes } from '@/features/retencion/lib/expediente'
@@ -53,6 +54,9 @@ export const runtime = 'nodejs'
  *      (20270203120000).
  *  11c. `barrerFotosBlogHuerfanas()` — las fotos del blog que ninguna fila de `media` nombra, de más
  *      de un día: se cuentan y se borran (20270207120000; censo C, la red de «primero el fichero»).
+ *  11d. `barrerAdjuntosHuerfanos()` — los ficheros de los 8 buckets de adjuntos que ninguna fila nombra,
+ *      de más de un día: se cuentan y se borran; avisan por Sentry los de los buckets con datos
+ *      personales o prueba, y siempre un borrado que falla (20270211120000; censo C, #549).
  *  11. `destruirFiscal()` — lo fiscal de las familias a los años de su último recibo pagado (o del
  *      final del curso de la baja, si no pagaron ninguno): recibos, remesas, mandatos y su
  *      documento, becas, tutores, la familia y las fichas anónimas de sus niños, sin copia en
@@ -99,6 +103,7 @@ export async function GET(request: Request): Promise<Response> {
   const ficherosRemesa = await destruirFicherosRemesa({ dryRun })
   const mandatosHuerfanos = await barrerMandatosHuerfanos({ dryRun })
   const fotosBlogHuerfanas = await barrerFotosBlogHuerfanas({ dryRun })
+  const adjuntosHuerfanos = await barrerAdjuntosHuerfanos({ dryRun })
   const fiscal = await destruirFiscal({ dryRun })
   const cuentasOlvidadas = await borrarCuentasOlvidadas({ dryRun })
 
@@ -118,6 +123,7 @@ export async function GET(request: Request): Promise<Response> {
     ficherosRemesa,
     mandatosHuerfanos,
     fotosBlogHuerfanas,
+    adjuntosHuerfanos,
   })
 
   return NextResponse.json(
@@ -139,6 +145,7 @@ export async function GET(request: Request): Promise<Response> {
       ficherosRemesa,
       mandatosHuerfanos,
       fotosBlogHuerfanas,
+      adjuntosHuerfanos,
     },
     { status: registrada ? 200 : 500 }
   )
