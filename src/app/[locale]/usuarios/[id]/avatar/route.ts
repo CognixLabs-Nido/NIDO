@@ -5,11 +5,11 @@ import { logger } from '@/shared/lib/logger'
 import { FotoInvalidaError } from '@/features/fotos/lib/procesar-foto'
 import { MAX_BYTES_ADJUNTO, procesarFotoAvatar } from '@/shared/lib/adjuntos/procesar-imagen'
 import {
-  BUCKET_USUARIOS_FOTOS,
   borrarObjetosBucket,
+  BUCKET_USUARIOS_FOTOS,
   firmarRutasBucket,
+  rutasAvatar,
   rutaThumbDe,
-  rutasConThumb,
 } from '@/shared/lib/adjuntos/storage'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 
@@ -88,7 +88,7 @@ export async function POST(
     return err('fotos.errors.procesado_fallo', 500)
   }
 
-  const rutas = rutasConThumb(usuarioId)
+  const rutas = rutasAvatar(usuarioId)
 
   // La foto anterior se lee ANTES de subir (censo C, 2026-11-25): si la lectura falla, no se ha
   // escrito nada y la respuesta dice la verdad; leída después, dejaba la foto nueva huérfana en el

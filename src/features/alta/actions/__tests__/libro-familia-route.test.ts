@@ -38,7 +38,9 @@ vi.mock('@/features/cambios-pendientes/lib/gate', () => ({
 }))
 
 const borrarSpy = vi.fn()
-vi.mock('@/shared/lib/adjuntos/storage', () => ({
+// La ruta la compone la función real (`rutaLibroFamilia`), la misma que usa la subida: solo se dobla Storage.
+vi.mock('@/shared/lib/adjuntos/storage', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/lib/adjuntos/storage')>()),
   BUCKET_LIBRO_FAMILIA: 'libro-familia',
   borrarObjetosBucket: (...a: unknown[]) => {
     borrarSpy(...a)

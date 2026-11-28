@@ -20,6 +20,8 @@ const { estado } = vi.hoisted(() => ({
     vistas: {} as Record<string, number>,
     falla: null as { clave: string; n: number } | null,
     filas: {} as Record<string, unknown>,
+    /** Lo que devuelve cada lectura de esa tabla, por orden (si está, manda sobre `filas`). */
+    porVez: {} as Record<string, unknown[]>,
   },
 }))
 
@@ -34,13 +36,16 @@ function responde(clave: string, v: unknown) {
 const service = {
   from: (tabla: string) => {
     const c: Record<string, unknown> = {}
-    for (const m of ['select', 'eq', 'is', 'in']) c[m] = () => c
+    for (const m of ['select', 'eq', 'is', 'in', 'neq', 'or']) c[m] = () => c
     c.maybeSingle = async () => {
       const v = estado.filas[tabla]
       return responde(tabla, Array.isArray(v) ? (v[0] ?? null) : (v ?? null))
     }
-    c.then = (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) =>
-      Promise.resolve(responde(tabla, estado.filas[tabla] ?? [])).then(res, rej)
+    c.then = (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => {
+      const vez = estado.porVez[tabla]
+      const v = vez ? (vez[estado.vistas[tabla] ?? 0] ?? []) : (estado.filas[tabla] ?? [])
+      return Promise.resolve(responde(tabla, v)).then(res, rej)
+    }
     return c
   },
   storage: {
@@ -56,6 +61,7 @@ const NINO = { sujeto_tipo: 'nino' as const, sujeto_id: 'n-1', centro_id: 'c-1' 
 beforeEach(() => {
   estado.vistas = {}
   estado.falla = null
+  estado.porVez = {}
   estado.filas = {
     ninos: { foto_url: 'c-1/n-1/perfil.jpg', centro_id: 'c-1' },
     // El niño es el único etiquetado en su foto: la foto se borra.
@@ -79,6 +85,11 @@ describe('recolectarAdjuntosDe (niño)', () => {
     ['media_etiquetas', 1, 'las fotos en las que sale', /del niño/],
     ['media_etiquetas', 2, 'quién más sale en ellas', /de sus fotos/],
     ['media', 1, 'las rutas de esas fotos', /^media:/],
+    ['storage:ninos-fotos', 1, 'la carpeta de sus fotos de perfil', /^ninos-fotos:/],
+    ['storage:dni-tutores', 1, 'la carpeta de DNI del niño', /^dni-tutores:/],
+    ['ninos', 5, 'la carpeta de DNI del niño', /DNI de la carpeta/],
+    ['familia_tutores', 1, 'de quién es cada DNI de la carpeta', /DNI de otros/],
+    ['cambios_pendientes', 2, 'los DNI de otros en la cola', /DNI de otros/],
   ] as const)(
     'con %s n.º %s caída (%s): no es «nada que borrar», para',
     async (clave, n, _q, mensaje) => {
@@ -108,5 +119,76 @@ describe('la foto compartida con otro niño', () => {
   it('sin leer quién más sale: no la da por exclusiva, para', async () => {
     estado.falla = { clave: 'media_etiquetas', n: 2 }
     await expect(recolectarAdjuntosDe(service, NINO, true)).rejects.toThrow(/de sus fotos/)
+  })
+})
+
+// #549: la carpeta de DNI del niño se borra entera salvo lo que es el DNI de alguien.
+describe('los DNI de la carpeta del niño', () => {
+  const bucketDni = async () =>
+    (await recolectarAdjuntosDe(service, NINO, true)).get('dni-tutores') ?? []
+
+  it('premisa: lo que ninguna fila nombra en su carpeta se borra (un DNI anterior que se quedó)', async () => {
+    expect(await bucketDni()).toContain('c-1/n-1/doc.pdf')
+  })
+
+  it('en contra: el que es el DNI vigente de un tutor (también sin cuenta) se queda', async () => {
+    estado.filas.familia_tutores = [{ dni_documento_path: 'c-1/n-1/doc.pdf' }]
+    expect(await bucketDni()).not.toContain('c-1/n-1/doc.pdf')
+  })
+
+  it('en contra: el de un cambio pendiente de otro se queda', async () => {
+    // 1.ª lectura de la cola: los cambios del niño (ninguno); 2.ª: los de otros que nombran la carpeta.
+    estado.porVez.cambios_pendientes = [[], [{ payload: { path: 'c-1/n-1/doc.pdf' } }]]
+    expect(await bucketDni()).not.toContain('c-1/n-1/doc.pdf')
+    expect(estado.vistas.cambios_pendientes, 'premisa: leyó las dos').toBe(2)
+  })
+
+  it('la foto de perfil, por carpeta: la anterior que se quedó también se borra', async () => {
+    const fotos = (await recolectarAdjuntosDe(service, NINO, true)).get('ninos-fotos') ?? []
+    expect(fotos).toContain('c-1/n-1/perfil.jpg')
+    expect(fotos).toContain('c-1/n-1/doc.pdf')
+  })
+})
+
+describe('ficherosDeCarpeta', () => {
+  it('pide página a página: más de 100 (el defecto de Storage) y más de una página', async () => {
+    const { ficherosDeCarpeta } = await import('../fuentes-adjuntos')
+    const pedidas: unknown[] = []
+    const pagina = (n: number, desde: number) =>
+      Array.from({ length: n }, (_, i) => ({ id: `o-${desde + i}`, name: `f-${desde + i}.pdf` }))
+    const s = {
+      storage: {
+        from: () => ({
+          list: async (_c: string, o: { limit: number; offset: number }) => {
+            pedidas.push(o)
+            return { data: o.offset === 0 ? pagina(1000, 0) : pagina(5, 1000), error: null }
+          },
+        }),
+      },
+    } as unknown as SupabaseClient<Database>
+    const r = await ficherosDeCarpeta(s, 'libro-familia', 'c-1/n-1')
+    expect(r).toHaveLength(1005)
+    expect(pedidas).toEqual([
+      expect.objectContaining({ limit: 1000, offset: 0 }),
+      expect.objectContaining({ limit: 1000, offset: 1000 }),
+    ])
+  })
+
+  it('las pseudo-carpetas (id null) no son ficheros', async () => {
+    const { ficherosDeCarpeta } = await import('../fuentes-adjuntos')
+    const s = {
+      storage: {
+        from: () => ({
+          list: async () => ({
+            data: [
+              { id: null, name: 'sub' },
+              { id: 'o-1', name: 'a.pdf' },
+            ],
+            error: null,
+          }),
+        }),
+      },
+    } as unknown as SupabaseClient<Database>
+    expect(await ficherosDeCarpeta(s, 'libro-familia', 'c')).toEqual(['c/a.pdf'])
   })
 })

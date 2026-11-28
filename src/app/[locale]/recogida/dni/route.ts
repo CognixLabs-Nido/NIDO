@@ -4,10 +4,10 @@ import { logger } from '@/shared/lib/logger'
 import { FotoInvalidaError } from '@/features/fotos/lib/procesar-foto'
 import { MAX_BYTES_ADJUNTO, procesarDocumento } from '@/shared/lib/adjuntos/procesar-imagen'
 import {
-  BUCKET_RECOGIDA_ADJUNTOS,
   borrarObjetosBucket,
+  BUCKET_RECOGIDA_ADJUNTOS,
   firmarRutasBucket,
-  rutasConThumb,
+  rutasDniRecogida,
 } from '@/shared/lib/adjuntos/storage'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 
@@ -82,7 +82,7 @@ export async function POST(request: Request): Promise<Response> {
     return err('fotos.errors.procesado_fallo', 500)
   }
 
-  const rutas = rutasConThumb(`${nino.centro_id}/${nino.id}`)
+  const rutas = rutasDniRecogida(nino.centro_id, nino.id)
 
   // 2. Subida con el cliente del usuario → la RLS de storage autoriza (solo tutor).
   const subirOriginal = await supabase.storage

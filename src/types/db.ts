@@ -35,6 +35,8 @@ export const FUNCIONES_RETURNS_TABLE = [
   // 2026-11-22, el mandato como prueba: el PDF sin enlace, quién lo abre y los huérfanos del bucket.
   'abrir_documento_mandato',
   'accesos_datos_bloqueados_centro',
+  // Censo C, #549: los ficheros de los 8 buckets de adjuntos que ninguna fila nombra, para el barrido.
+  'adjuntos_huerfanos',
   'alertas_medicas',
   'altas_sin_terminar',
   'anadir_cargo_puntual',

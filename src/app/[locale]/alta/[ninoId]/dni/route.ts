@@ -1,12 +1,15 @@
-import { randomUUID } from 'node:crypto'
-
 import { createServiceRoleClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { registrarCambioPendiente } from '@/features/cambios-pendientes/lib/gate'
 import { rolFamiliaDeVinculo } from '@/features/alta/schemas/alta-documentos'
 import { logger } from '@/shared/lib/logger'
 
-import { BUCKET_DNI_TUTORES, borrarObjetosBucket, firmarRuta } from '@/shared/lib/adjuntos/storage'
+import {
+  borrarObjetosBucket,
+  BUCKET_DNI_TUTORES,
+  firmarRuta,
+  rutaDniTutor,
+} from '@/shared/lib/adjuntos/storage'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 
 export const dynamic = 'force-dynamic'
@@ -76,7 +79,7 @@ export async function POST(
   if (file.type !== 'application/pdf') return err('alta.documentos.errors.tipo_pdf')
   if (file.size > MAX_PDF_BYTES) return err('alta.documentos.errors.tamano')
 
-  const path = `${nino.centro_id}/${nino.id}/dni-${tv}-${randomUUID()}.pdf`
+  const path = rutaDniTutor(nino.centro_id, nino.id, tv)
 
   const subida = await supabase.storage
     .from(BUCKET_DNI_TUTORES)

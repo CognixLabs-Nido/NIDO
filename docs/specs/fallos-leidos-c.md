@@ -915,6 +915,65 @@ Medido antes (2026-11-28): el #549 no tiene CI en su cabeza (7e3c180b) porque es
 main desde que se mergeó el #551, 49 s antes de ese push, en este mismo fichero; GitHub no crea
 ejecuciones de `pull_request` para un PR en conflicto. Sus dos commits anteriores sí tuvieron CI.
 
+### 2026-11-25 · el barrido de los 8 buckets, en el grupo 1 si la purga no recoge huérfanos
+
+Medido antes (solo lectura, `~/nido-logs/16/c/g1/MEDIDO.md`): solo existen dos barridos de huérfanos de
+Storage, el del mandato y el de las remesas; ni el blog ni los 8 buckets de los 40
+`.catch(() => undefined)` tienen uno.
+
+«SÍ AL BARRIDO DE LOS 8 BUCKETS, Y EN EL GRUPO 1, con un PR propio.
+El motivo no es higiene, y quiero que lo midas antes de construirlo: ¿LA PURGA DEL ART. 17 RECOGE UN
+HUÉRFANO? Mi lectura es que no, porque borra por la ruta que nombra cada fila, y un huérfano no está en
+ninguna fila. Si es así, entonces un DNI de un padre que se quedó huérfano al sustituir el fichero
+SOBREVIVE a una solicitud de derecho al olvido, y eso ya no es un fichero que sobra: es un borrado que
+decimos haber hecho y no hicimos.
+Mídelo con un huérfano montado en el ensayo, y según salga:
+
+- si la purga no lo recoge, el barrido es parte del cumplimiento del art. 17 y va en el grupo 1 con ese
+  motivo escrito;
+- si sí lo recoge, entonces es higiene y lo bajamos de prioridad.
+  Y en los dos casos quiero saber si el barrido debe avisar o solo contar: un huérfano con un DNI dentro
+  no es lo mismo que un avatar viejo.
+  El barrido del blog en el PR 1 con su migración, como propones. Y sigue con el PR 1 mientras mides
+  esto, que tienes razón en que no cambia su código.»
+
+### 2026-11-26 · el barrido de los 8 buckets: quién alerta y quién cuenta; y la foto del niño 205c70e9
+
+«1 · EL BARRIDO DEL #549: tu reparto, tal cual. Alertan los que son datos personales o prueba de algo
+—DNI, libro de familia, tarjeta sanitaria, recibos de gestión, documentos de recogida y fotos de niños—, y
+solo cuentan los avatares, los documentos del centro y el blog. Y siempre alerta si el barrido falla al
+borrar, que eso es el propio instrumento diciendo que no puede hacer su trabajo.
+
+2 · LA FOTO DEL NIÑO 205c70e9: no hace falta decidir nada. Con el PR 1 ya mergeado, Dirección ve el aviso
+y el botón de borrar en los dos niños, así que lo decide Jose desde la app cuando entre. No la toques.»
+
+### 2026-11-28 · el #549: la ruta de cada fichero, con el código de la subida; y la migración antes del merge
+
+«Sobre tu desviación: la acepto, pero con una condición, porque el riesgo no es el que has
+descrito. La regla de la sesión real existe para que el estado medido sea un estado que la
+app puede producir, y tienes razón en que la ruta real escribe esas filas con el service
+client tras comprobar la sesión. Lo que me preocupa es lo que ya nos ha pasado cinco
+veces: que el test monte la RUTA del fichero o el nombre de la carpeta a mano y no
+coincida con lo que escribe la ruta de subida de verdad. Entonces el test mide un estado
+que la app no produce y el verde no vale nada.
+
+Condición: que el test construya la ruta de cada fichero con el MISMO código que usa la
+ruta de subida —la constante del bucket y la función que compone la ruta—, no con cadenas
+escritas en el test. Y que algo se ponga rojo si ese código cambia y el test se queda
+atrás. Si ya está así, dime dónde; si no, cámbialo dentro del #549.
+
+Y apunta en la respuesta el orden para Jose: 20270211120000 se aplica ANTES del merge del
+#549, por lo que dices del barrido alertando cada noche.»
+
+**No estaba así** (2026-11-28): cada ruta de subida componía su ruta en línea, y el test escribía las suyas a
+mano. Ya no coincidían: la tarjeta sanitaria sube `sip-<uuid>.pdf` y el justificante `justificante-<uuid>.<ext>`,
+y el test ponía `<uuid>.pdf`. Hecho en el #549: una función por bucket en `src/shared/lib/adjuntos/storage.ts`
+(`rutaDniTutor`, `rutaLibroFamilia`, `rutaSipNino`, `rutaJustificanteGestion`, `rutasFotoNino`, `rutasAvatar`,
+`rutasDniRecogida`; `documentos-centro`, la `rutaVersion` que ya existía), que usan las siete rutas de subida y
+los dos tests. `src/test/guards/rutas-de-subida.test.ts` se pone rojo si una subida de esos buckets deja de
+componer su ruta con su función, si aparece una subida sin declarar, o si esos tests vuelven a escribir una
+ruta a mano (mutación: el libro de familia con su ruta en línea → rojo en su caso).
+
 ## Orden de trabajo (de las decisiones de arriba)
 
 1. Sólidos del pase de comidas (forma regla; valor por defecto «no come sólidos»).
