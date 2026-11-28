@@ -974,6 +974,19 @@ los dos tests. `src/test/guards/rutas-de-subida.test.ts` se pone rojo si una sub
 componer su ruta con su función, si aparece una subida sin declarar, o si esos tests vuelven a escribir una
 ruta a mano (mutación: el libro de familia con su ruta en línea → rojo en su caso).
 
+### 2026-11-28 · `scripts/listo.sh`: un check que espera a otro no es uno que falta (decisión del usuario, literal)
+
+«"RLS + audit (BD efímera)" sale como FALTA y no como PENDIENTE. Entiendo que es porque ese
+job espera a los tres shards y GitHub todavía no ha creado su check. Un check que no ha
+arrancado porque depende de otro no es lo mismo que un check que no existe: distínguelos,
+porque el primero se resuelve solo y el segundo es un problema de configuración. El
+veredicto en los dos casos sigue siendo NO LISTO, eso no lo toques.»
+
+Hecho (2026-11-28): cada check esperado lleva los checks de los jobs de su `needs:` (también dentro de un
+workflow reutilizado). Si no existe y alguno de esos sigue en marcha, o espera a su vez, sale `… ESPERA` con
+lo que espera y el motivo «esperan a que terminen otros (aún sin crear)»; si lo que espera ya terminó, o
+tampoco existe (el conflicto: no se crea nada), sale `✗ FALTA`. El veredicto, NO LISTO en los dos.
+
 ## Orden de trabajo (de las decisiones de arriba)
 
 1. Sólidos del pase de comidas (forma regla; valor por defecto «no come sólidos»).

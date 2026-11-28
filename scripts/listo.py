@@ -139,8 +139,20 @@ def es_incondicional(cond):
     return c in ('always()', 'success()', 'true')
 
 
+def _needs(job):
+    n = job.get('needs') or []
+    return [n] if isinstance(n, str) else list(n)
+
+
+def _nombres_de_jobs(jobs, prefijo=''):
+    """{job_id: [nombres de check]} de un workflow (con el prefijo del que lo reutiliza)."""
+    return {jid: [prefijo + n for n in expandir_nombre(jid, job)] for jid, job in (jobs or {}).items()
+            if not job.get('uses')}
+
+
 def checks_esperados(workflows, base, ficheros):
-    """{nombre: {'condicional': bool, 'origen': str}} y las notas de lo que no se espera y por qué."""
+    """{nombre: {'condicional', 'origen', 'if', 'espera'}} y las notas de lo que no se espera y por qué.
+    `espera`: los checks de los jobs de su `needs:` (GitHub no crea el check hasta que esos terminan)."""
     esperados, notas = {}, []
     for ruta, wf in sorted(workflows.items()):
         if ruta.startswith('_reutilizable:'):
@@ -149,8 +161,10 @@ def checks_esperados(workflows, base, ficheros):
         notas.append(f'{ruta}: {por_que}')
         if not dispara:
             continue
+        nombres_wf = _nombres_de_jobs(wf.get('jobs'))
         for jid, job in (wf.get('jobs') or {}).items():
             condicional = not es_incondicional(job.get('if'))
+            espera = sorted({n for d in _needs(job) for n in nombres_wf.get(d, [])})
             uses = job.get('uses')
             if uses:
                 if not uses.startswith('./'):
@@ -159,16 +173,19 @@ def checks_esperados(workflows, base, ficheros):
                 if llamado is None:
                     raise NoSeSabe(f'{ruta}: el job {jid} usa {uses}, que no está en la rama')
                 prefijo = job.get('name') or jid
+                nombres_ll = _nombres_de_jobs(llamado.get('jobs'), f'{prefijo} / ')
                 for jid2, job2 in (llamado.get('jobs') or {}).items():
+                    espera2 = sorted(set(espera) | {n for d in _needs(job2) for n in nombres_ll.get(d, [])})
                     for n in expandir_nombre(jid2, job2):
                         esperados[f'{prefijo} / {n}'] = {
                             'condicional': condicional or not es_incondicional(job2.get('if')),
                             'origen': f'{ruta} → {uses[2:]}',
                             'if': job.get('if') or job2.get('if'),
+                            'espera': espera2,
                         }
                 continue
             for n in expandir_nombre(jid, job):
-                esperados[n] = {'condicional': condicional, 'origen': ruta, 'if': job.get('if')}
+                esperados[n] = {'condicional': condicional, 'origen': ruta, 'if': job.get('if'), 'espera': espera}
     return esperados, notas
 
 
@@ -217,10 +234,27 @@ def veredicto(pr, workflows, ficheros, rollup, workflows_base=None):
     lineas += [f'  · {n}' for n in notas]
     lineas.append(f'checks esperados: {len(esperados)}')
     por = ultimo_por_nombre(rollup)
-    faltan, no_verdes, pendientes = [], [], []
+    # Un check que no existe porque un job de su `needs:` no ha terminado ESPERA: se resuelve solo. Si lo que
+    # espera ya terminó, o tampoco existe sin esperar a nada, FALTA: eso es un problema de configuración (o
+    # el conflicto). Las dos cosas son NO LISTO; solo cambia lo que hay que hacer.
+    esperando = set()
+    cambia = True
+    while cambia:
+        cambia = False
+        for nombre, e in esperados.items():
+            if nombre in esperando or por.get(nombre) is not None:
+                continue
+            if any((por.get(d) is not None and por[d]['status'] != 'COMPLETED') or d in esperando
+                   for d in e.get('espera', [])):
+                esperando.add(nombre)
+                cambia = True
+    faltan, no_verdes, pendientes, esperan = [], [], [], []
     for nombre, e in sorted(esperados.items()):
         c = por.get(nombre)
-        if c is None:
+        if c is None and nombre in esperando:
+            esperan.append(nombre)
+            lineas.append(f'  … ESPERA    {nombre}  (aún no creado: espera a {", ".join(e["espera"])})')
+        elif c is None:
             faltan.append(nombre)
             lineas.append(f'  ✗ FALTA     {nombre}  ({e["origen"]})')
         elif c['status'] != 'COMPLETED':
@@ -258,6 +292,8 @@ def veredicto(pr, workflows, ficheros, rollup, workflows_base=None):
         motivos.append(f'faltan {len(faltan)} de {len(esperados)} checks: {", ".join(faltan)}')
     if pendientes:
         motivos.append(f'pendientes: {", ".join(pendientes)}')
+    if esperan:
+        motivos.append(f'esperan a que terminen otros (aún sin crear): {", ".join(esperan)}')
     if no_verdes:
         motivos.append(f'no están en verde: {", ".join(no_verdes)}')
     return motivos, lineas
@@ -410,6 +446,25 @@ def autotest():
     caso('misma versión que main: nada', veredicto(base_pr, wfs, ['src/x.ts'], verdes, wfs)[0], [])
     caso('mergeado: no se compara con main', veredicto(dict(base_pr, state='MERGED'), wfs, ['src/x.ts'], verdes, wfs_base)[0], [])
     caso('cerrado sin mergear', len(veredicto(dict(base_pr, state='CLOSED'), wfs, ['src/x.ts'], verdes)[0]), 1)
+
+    # ESPERA frente a FALTA: «RLS + audit» (needs de los shards) no existe hasta que los shards terminan.
+    wfs_n = {'.github/workflows/rls.yml': yaml.safe_load(
+        'on:\n  pull_request:\n    branches: [main]\njobs:\n  s: {name: "S ${{ matrix.n }}", strategy: {matrix: {n: [1, 2]}}}\n'
+        '  agg: {name: Agregado, needs: s, if: always()}')}
+    esp_n, _ = checks_esperados(wfs_n, 'main', ['a'])
+    caso('needs: el agregado espera a los shards', esp_n['Agregado']['espera'], ['S 1', 'S 2'])
+    caso('shards en marcha y sin agregado: ESPERA, no FALTA',
+         veredicto(base_pr, wfs_n, ['a'], [run('S 1'), run('S 2', None, 'IN_PROGRESS')])[0],
+         ['pendientes: S 2', 'esperan a que terminen otros (aún sin crear): Agregado'])
+    caso('shards terminados y sin agregado: FALTA (no se resuelve solo)',
+         veredicto(base_pr, wfs_n, ['a'], [run('S 1'), run('S 2')])[0], ['faltan 1 de 3 checks: Agregado'])
+    caso('nada creado (el conflicto): todo FALTA, nadie espera',
+         veredicto(base_pr, wfs_n, ['a'], [])[0], ['faltan 3 de 3 checks: Agregado, S 1, S 2'])
+    wfs_c = {'.github/workflows/c.yml': yaml.safe_load(
+        'on:\n  pull_request:\n    branches: [main]\njobs:\n  a: {name: A}\n  b: {name: B, needs: a}\n  c: {name: C, needs: [b]}')}
+    caso('en cadena: espera a uno que espera',
+         veredicto(base_pr, wfs_c, ['a'], [run('A', None, 'IN_PROGRESS')])[0],
+         ['pendientes: A', 'esperan a que terminen otros (aún sin crear): B, C'])
 
     print(f'autotest: {len(fallos)} rojos' if fallos else 'autotest: todo en verde')
     return 1 if fallos else 0
