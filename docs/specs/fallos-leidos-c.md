@@ -845,6 +845,18 @@ El orden de importancia del PR queda así:
 
 Nada de PR hasta tener 1, 2 y 3 medidos.»
 
+### 2026-11-28 · El cierre de curso: una sola definición de «resuelto» (decisión del usuario, literal)
+
+«2 · Sobre cerrar_curso, una cosa del arreglo. Vas a meter la comprobación de completitud
+dentro de la función, y la misma comprobación ya existe en el gate de TypeScript. No
+quiero dos definiciones de "este niño está resuelto" en dos sitios: el día que cambie una,
+nadie se acordará de la otra y volvemos aquí. Que haya UNA definición y que los dos la
+usen —la función como fuente y el gate llamándola, o como lo veas— y que un test falle si
+dejan de coincidir. Si eso no se puede hacer limpiamente, dímelo y lo discutimos, pero no
+me dejes dos copias.
+
+El resto como estaba: el PR espera el cross-centre.»
+
 ## Orden de trabajo (de las decisiones de arriba)
 
 1. Sólidos del pase de comidas (forma regla; valor por defecto «no come sólidos»).
