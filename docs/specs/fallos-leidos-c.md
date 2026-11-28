@@ -795,6 +795,29 @@ MÉTODO
 
 Primero la medición con el log. Luego el PR.»
 
+### 2026-11-28 · El cierre de curso: quién llama a la función, y la lectura que llega corta (decisión del usuario, literal)
+
+«Las dos mediciones bien. Dos cosas sobre cerrar_curso, y la segunda puede que sea el
+defecto real.
+
+1 · Dices que la función se puede llamar directamente y dejar niños sin matrícula. Eso
+cambia según QUIÉN puede llamarla. ¿La puede invocar por RPC una sesión real —la
+directora con su cuenta— o solo la acción del servidor? Si la alcanza una sesión real, es
+un agujero y se cierra aquí. Si solo la alcanza la acción, es un cinturón y lo dices como
+tal. Mídelo con una sesión real, no como postgres.
+
+2 · Lo que has escrito de pasada es lo que más me preocupa: "if the gate ever gets a short
+answer without an error". Para eso no hace falta que falle nada. ¿Alguna de esas 8
+lecturas puede devolver MENOS filas de las que hay sin dar error —el límite de filas por
+defecto, paginación, un .range, un .limit heredado— y el gate darlo por resuelto? Si la
+respuesta es sí, el centro no necesita un fallo: le basta con crecer, y el paso 8 da de
+baja a los niños que la lectura no vio. Míralo lectura por lectura y dime el número exacto
+a partir del cual pasa, si pasa. Eso no se deduce: se mide con un centro por encima del
+límite.
+
+Si el 2 sale positivo, es el defecto principal del PR y el resto son cinturones. No
+escribas el PR hasta tener las dos respuestas.»
+
 ## Orden de trabajo (de las decisiones de arriba)
 
 1. Sólidos del pase de comidas (forma regla; valor por defecto «no come sólidos»).
