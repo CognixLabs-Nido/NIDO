@@ -987,6 +987,15 @@ workflow reutilizado). Si no existe y alguno de esos sigue en marcha, o espera a
 lo que espera y el motivo «esperan a que terminen otros (aún sin crear)»; si lo que espera ya terminó, o
 tampoco existe (el conflicto: no se crea nada), sale `✗ FALTA`. El veredicto, NO LISTO en los dos.
 
+### 2026-11-28 · Esta spec se parte: dos PRs que trabajan cosas distintas no chocan en ella (decisión del usuario, literal)
+
+«Y esto es la causa de raíz, que ya nos ha costado el #549 tres días sin CI y ahora el
+#556: cada PR que hacemos añade su trozo a docs/specs/fallos-leidos-c.md, así que dos PRs
+en paralelo chocan siempre ahí, y un PR en conflicto no tiene CI. No quiero seguir
+pagándolo. Propónme cómo partirlo —un fichero por bloque del censo con un índice, o lo que
+veas— con un requisito: dos PRs que trabajen cosas distintas no deben chocar en la spec.
+Dime la propuesta antes de tocar nada; eso va en su propio PR y es corto.»
+
 ## Orden de trabajo (de las decisiones de arriba)
 
 1. Sólidos del pase de comidas (forma regla; valor por defecto «no come sólidos»).
