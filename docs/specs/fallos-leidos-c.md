@@ -818,6 +818,33 @@ límite.
 Si el 2 sale positivo, es el defecto principal del PR y el resto son cinturones. No
 escribas el PR hasta tener las dos respuestas.»
 
+### 2026-11-28 · El cierre de curso: el límite de filas en producción, y la lectura que cruza centros (decisión del usuario, literal)
+
+«Jose ha confirmado en el panel: Max rows = 1000 en producción, el mismo que en CI.
+
+Qué significa eso para Q2a: el umbral es 1001 niños activos en el curso saliente de UN
+centro. En una escuela infantil eso no existe —hablamos de decenas de niños, no de mil—
+así que Q2a NO es el defecto principal del PR y no quiero que se lleve el tiempo. Pon la
+defensa porque es barata (que la lectura no pueda darse por completa si pudo venir
+cortada: pide una fila más del límite, o cuenta exacto, como prefieras, pero si pudo venir
+cortada no se cierra el curso) y pasa a lo que sí muerde.
+
+Lo que sí quiero medido, y es la variante que no has mirado: ¿esas tres lecturas están
+acotadas al centro, o pueden traer filas de varios centros? Porque con el multicentro en
+marcha, veinte centros de sesenta niños son mil doscientas filas, y ahí 1000 se pasa sin
+que ningún centro sea grande. Mídelo con centros reales montados por las acciones
+reales, no con un centro gigante. Si una lectura cruza centros, eso sí es el defecto
+principal y además es el que nos vamos a comer en cuanto ANAIA exista.
+
+El orden de importancia del PR queda así:
+
+1. Si alguna de las tres lecturas cruza centros.
+2. La pregunta 1: quién alcanza cerrar_curso por RPC con una sesión real.
+3. Los 8 fallos de lectura y el control positivo.
+4. El corte a 1000 dentro de un centro, como cinturón.
+
+Nada de PR hasta tener 1, 2 y 3 medidos.»
+
 ## Orden de trabajo (de las decisiones de arriba)
 
 1. Sólidos del pase de comidas (forma regla; valor por defecto «no come sólidos»).
