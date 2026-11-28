@@ -16,11 +16,13 @@ import {
 import { purgarUno } from '@/features/olvido/actions/purgar-vencidos'
 import {
   BUCKET_DNI_TUTORES,
+  BUCKET_JUSTIFICANTES_GESTION,
   BUCKET_LIBRO_FAMILIA,
   BUCKET_NINOS_FOTOS,
   BUCKET_SIP_NINOS,
   BUCKET_USUARIOS_FOTOS,
   rutaDniTutor,
+  rutaJustificanteGestion,
   rutaLibroFamilia,
   rutaSipNino,
   rutasAvatar,
@@ -112,6 +114,9 @@ describe('la purga del art. 17 y un fichero huérfano', () => {
     let dniHuerfano: string
     let dniDeOtro: string
     let antesDni: [boolean, boolean] = [false, false]
+    // El justificante de gastos de gestión: la purga lo recoge por carpeta; dos, sin fila que los nombre.
+    let justificantes: string[] = []
+    let antesJust: boolean[] = []
 
     beforeAll(async () => {
       const nino = await createTestNino(centro.id)
@@ -143,6 +148,15 @@ describe('la purga del art. 17 y un fichero huérfano', () => {
         dni_documento_path: dniDeOtro,
       })
       if (ftErr) throw new Error(`tutor sin cuenta: ${ftErr.message}`)
+      justificantes = [
+        rutaJustificanteGestion(centro.id, nino.id, 'pdf'),
+        rutaJustificanteGestion(centro.id, nino.id, 'pdf'),
+      ]
+      for (const r of justificantes) await subirYApuntar(BUCKET_JUSTIFICANTES_GESTION, r)
+      antesJust = [
+        await existe(BUCKET_JUSTIFICANTES_GESTION, justificantes[0]),
+        await existe(BUCKET_JUSTIFICANTES_GESTION, justificantes[1]),
+      ]
       antesDni = [
         await existe(BUCKET_DNI_TUTORES, dniHuerfano),
         await existe(BUCKET_DNI_TUTORES, dniDeOtro),
@@ -184,6 +198,12 @@ describe('la purga del art. 17 y un fichero huérfano', () => {
         expect(await existe(c.bucket, huerfano[c.bucket]), 'el huérfano sigue').toBe(false)
       })
     }
+
+    it('justificantes-gestion: los de su carpeta no sobreviven a la purga', async () => {
+      expect(antesJust, 'premisa: los dos están antes de purgar').toEqual([true, true])
+      for (const r of justificantes)
+        expect(await existe(BUCKET_JUSTIFICANTES_GESTION, r), 'el justificante sigue').toBe(false)
+    })
 
     it('dni-tutores: el DNI huérfano de la carpeta del niño no sobrevive; el de un tutor sin cuenta, sí', async () => {
       expect(antesDni, 'premisa: los dos están antes de purgar').toEqual([true, true])
