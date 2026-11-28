@@ -857,6 +857,35 @@ me dejes dos copias.
 
 El resto como estaba: el PR espera el cross-centre.»
 
+### 2026-11-28 · El cierre de curso: el texto se queda verbatim, y el detalle de un agujero espera a la migración aplicada (decisión del usuario, literal)
+
+«Déjalo verbatim. Razón: para usarlo hace falta una cuenta de admin de centro, que no se
+consigue leyendo el repo, y lo que permite es saltarse la comprobación de completitud en una
+acción que esa persona ya puede ejecutar de todas formas; no da acceso a datos de nadie más. Y
+suavizar el texto ahora tampoco lo despublica: el commit ya está pusheado y sigue accesible por
+su SHA. Suavizar daría la sensación de haberlo arreglado sin arreglar nada.
+
+La lección sí la quiero aplicada a partir de ahora: el detalle de un agujero no entra en
+un commit que se pushea hasta que la migración que lo cierra esté aplicada. Si vuelve a
+coincidir, el orden es: migración aplicada primero, y el texto verbatim de la spec en el
+mismo PR, después. No al revés.
+
+Lo de la definición única me vale, y me gusta que hayas borrado la copia de TypeScript en
+vez de sincronizar dos. D7 y D10 son justo las dos que hacían falta.»
+
+La razón del primer párrafo es la corregida por el usuario el mismo día («Corrección aceptada, y
+es mi error: afirmé "cuenta de administrador de plataforma, y esas son de Jose" sin haberlo medido.
+Lo alcanza el admin del centro, que en producción es una cuenta distinta del superusuario. La
+decisión no cambia, pero la razón escrita sí, y quiero la razón correcta en la spec»). La primera
+decía que solo la alcanzaba una cuenta de administrador de plataforma, y que esas eran de Jose.
+
+Medido (2026-11-28): la función la alcanza la cuenta con rol `admin` del centro
+(`privado.es_responsable`: la admin del centro o el superusuario), no solo el superusuario: en la
+base efímera la cerró una cuenta con solo el rol `admin` del centro, y en el ensayo en producción
+(terminado en RAISE), la admin del centro. En producción hay 1 superusuario y 1 admin de centro, y no
+son la misma cuenta (lectura en solo lectura). Este apartado se commitea en local y se sube cuando la
+migración `20270210120000` esté aplicada, por la lección de arriba.
+
 ## Orden de trabajo (de las decisiones de arriba)
 
 1. Sólidos del pase de comidas (forma regla; valor por defecto «no come sólidos»).
