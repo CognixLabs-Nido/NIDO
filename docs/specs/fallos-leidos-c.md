@@ -759,6 +759,42 @@ Y que el catálogo lo diga con esas palabras, no con «pendiente»: el criterio 
 estado de nuestro proceso no es un dato del interesado, y una que describe a la familia o al niño sí. Ese criterio
 sirve para la siguiente columna que alguien añada.»
 
+### 2026-11-28 · El cierre de curso con una lectura caída (decisión del usuario, literal; PR propio desde main)
+
+«EL DEFECTO
+cerrar_curso da de baja a TODOS los niños activos del centro si una lectura falla. Es la
+primera forma del censo en el sitio donde más duele: un fallo de lectura se interpreta
+como "este niño no sigue". Si pasa en septiembre, la directora se encuentra el centro
+vacío y no sabe por qué.
+
+LO QUE QUIERO
+
+1. Mídelo primero y escribe las predicciones ANTES de mutar. Quiero ver, con el log, qué
+   lectura es la que falla, qué se da de baja y qué ve la directora cuando pasa. Una
+   sonda, una mutación.
+2. Si una lectura falla, no se da de baja a nadie: el cierre de curso se para entero y la
+   directora lo ve. Ni a medias, ni "algunos sí". Y lo ve en su pantalla, no en Sentry.
+3. CONTROL POSITIVO obligatorio: un cierre de curso normal, con niños que siguen y niños
+   que se van, tiene que seguir funcionando igual. No quiero que al tapar esto me dejes el
+   paso de curso bloqueado: eso ya nos ha pasado tres veces y no se repite.
+4. CONTROL NEGATIVO por cada defensa que pongas.
+5. Si el cierre se queda a medias por cualquier otra razón, que se pueda reintentar y que
+   el reintento no dé por bueno lo que no hizo. Mismo problema que acabamos de cerrar en
+   la cola de cambios: míralo ahí y no lo reinventes distinto.
+
+MÉTODO
+
+- La premisa se afirma antes de medir, y la monta una sesión real, no postgres.
+- Migración con guardas de entrada y salida por md5 normalizado; ensayo en producción que
+  acaba en RAISE EXCEPTION; me das el md5 del fichero commiteado. Jose la aplica a mano.
+- Tú no escribes en producción.
+- El repo es público: no detalles el agujero en el PR ni en el código hasta que esté
+  cerrado.
+- Se cierra entero en ese PR. Nada a follow-ups.
+- Actualiza docs/specs/fallos-leidos-c.md.
+
+Primero la medición con el log. Luego el PR.»
+
 ## Orden de trabajo (de las decisiones de arriba)
 
 1. Sólidos del pase de comidas (forma regla; valor por defecto «no come sólidos»).
