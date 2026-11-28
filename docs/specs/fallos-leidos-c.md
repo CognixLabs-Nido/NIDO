@@ -886,6 +886,35 @@ base efímera la cerró una cuenta con solo el rol `admin` del centro, y en el e
 son la misma cuenta (lectura en solo lectura). Este apartado se commitea en local y se sube cuando la
 migración `20270210120000` esté aplicada, por la lección de arriba.
 
+### 2026-11-28 · El orden (#545, #549 completo, la cuenta a medias) y `scripts/listo.sh` (decisión del usuario, literal)
+
+«Orden: #545 primero (ya está corriendo), luego #549 completo, y después el de la cuenta a
+medias. Razón: el #549 lleva tres días abierto con un conflicto que impedía la CI, y un PR
+en conflicto se podrea; y es RGPD. La cuenta a medias no toca datos personales.
+
+Y antes de eso, un instrumento, porque esto me ha pasado a MÍ y es la primera forma del
+censo en mi propia herramienta: "gh pr checks 549" me contestó "All checks were
+successful" con 2 checks de 9. Leí "ninguna roja" como "todo verificado". Quiero un
+scripts/listo.sh N que me lo impida y que falle con un motivo claro si:
+
+- el PR está en conflicto con main (mergeable != MERGEABLE);
+- faltan checks: el número y los nombres esperados se leen de los workflows de la rama, no
+  de una lista que yo escriba a mano y se quede vieja;
+- algún check no está verde, o está pendiente;
+- el PR es un draft.
+  Que imprima lo que ha comprobado y que termine en un "LISTO" o en un "NO LISTO: <motivo>".
+  Exit distinto de 0 en cualquier caso malo, para que no se pueda leer por encima.
+  Pruébalo contra el #549 (tiene que decir NO LISTO por conflicto) y contra el #554 ya
+  mergeado o cualquier otro verde (tiene que decir LISTO). Eso es el control negativo y el
+  positivo del propio script.
+
+Del #549, cuando lo retomes: el arreglo va DENTRO, con el barrido de los 8 buckets y el
+reparto que decidió Jose. Y que el barrido avise siempre si falla un borrado.»
+
+Medido antes (2026-11-28): el #549 no tiene CI en su cabeza (7e3c180b) porque está en conflicto con
+main desde que se mergeó el #551, 49 s antes de ese push, en este mismo fichero; GitHub no crea
+ejecuciones de `pull_request` para un PR en conflicto. Sus dos commits anteriores sí tuvieron CI.
+
 ## Orden de trabajo (de las decisiones de arriba)
 
 1. Sólidos del pase de comidas (forma regla; valor por defecto «no come sólidos»).
