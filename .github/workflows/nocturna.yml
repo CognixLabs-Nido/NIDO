@@ -56,6 +56,12 @@ on:
 permissions:
   contents: read
 
+# Las imágenes de Supabase, de ghcr.io y no del pull anónimo de public.ecr.aws (como rls-local.yml; decisión
+# del 2026-11-29, docs/specs/fallos-leidos-c/decisiones/2026-11-29-imagenes-de-ghcr.md). La suite llamada
+# lleva la suya: el `env` del que llama no pasa a un workflow reutilizado.
+env:
+  SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io
+
 concurrency:
   group: nocturna-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
