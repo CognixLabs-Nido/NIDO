@@ -14,10 +14,21 @@ ejecuciones de pull_request. «Ninguna roja» no es «todo verificado». Esto co
      base, leídos igual): si lo es, hay que traer la base;
   5. que cada esperado está y está en verde (SUCCESS). Un job con un `if:` que no es `always()` puede
      salir saltado (SKIPPED), y se dice así; uno sin `if`, saltado, no vale;
-  6. que cualquier otro check del commit (Vercel…) también está en verde.
+  6. que cualquier otro check del commit (Vercel…) también está en verde;
+  7. que cada check verde que corre tests los CORRIÓ (decisión del 2026-11-29, `docs/specs/fallos-leidos-c/
+     decisiones/2026-11-29-listo-exige-el-recuento.md`): un verde dice que no falló nada, no que se midiera
+     algo. Un shard muerto antes de llegar a un test, leído como verde, ya nos engañó dos veces. Cada check de
+     los workflows está clasificado (corre tests, con su informe, o no los corre, con su motivo); de cada uno
+     que los corre se lee el informe de vitest del MISMO intento que está en verde y se exige: más de cero
+     tests, ninguno fallido, cada fichero con al menos un test pasado y solo ficheros de su proyecto; y entre
+     los shards, exactamente los ficheros del proyecto `rls` en la cabeza (sin repetir), y en el unit,
+     exactamente los del proyecto `unit`.
 
-Termina en «LISTO» (exit 0) o en «NO LISTO: <motivos>» (exit 1). Si no puede comprobar algo, exit 2.
+Termina en «LISTO» (exit 0) o en «NO LISTO: <motivos>» (exit 1). Si no puede comprobar algo (también un
+recuento que no se puede leer, o un check sin clasificar), exit 2: «NO VERIFICADO», nunca LISTO.
 """
+import io
+import zipfile
 import base64
 import json
 import os
@@ -204,13 +215,17 @@ def ultimo_por_nombre(rollup):
         cuando = c.get('completedAt') or c.get('startedAt') or ''
         previo = por.get(nombre)
         if previo is None or cuando > previo['cuando']:
-            por[nombre] = {'status': fin, 'conclusion': conclusion, 'cuando': cuando}
+            por[nombre] = {'status': fin, 'conclusion': conclusion, 'cuando': cuando,
+                           'inicio': c.get('startedAt') or '', 'fin': c.get('completedAt') or '',
+                           'url': c.get('detailsUrl') or ''}
     return por
 
 
-def veredicto(pr, workflows, ficheros, rollup, workflows_base=None):
+def veredicto(pr, workflows, ficheros, rollup, workflows_base=None, recuentos=None):
     """(motivos, líneas impresas). Sin motivos = LISTO. `workflows_base`: los de la base, para ver si la
-    rama es anterior a un check que la base ya exige (en un PR abierto; en uno mergeado no aplica)."""
+    rama es anterior a un check que la base ya exige (en un PR abierto; en uno mergeado no aplica).
+    `recuentos`: función (verdes, por) → (motivos, no verificados, líneas) del paso 7; los no verificados
+    vuelven como motivos con el prefijo «NO VERIFICADO:», que `main` convierte en exit 2."""
     motivos, lineas = [], []
     estado = pr['state']
     lineas.append(f'estado: {estado}{" · BORRADOR" if pr.get("isDraft") else ""}')
@@ -248,7 +263,7 @@ def veredicto(pr, workflows, ficheros, rollup, workflows_base=None):
                    for d in e.get('espera', [])):
                 esperando.add(nombre)
                 cambia = True
-    faltan, no_verdes, pendientes, esperan = [], [], [], []
+    faltan, no_verdes, pendientes, esperan, verdes = [], [], [], [], []
     for nombre, e in sorted(esperados.items()):
         c = por.get(nombre)
         if c is None and nombre in esperando:
@@ -261,6 +276,7 @@ def veredicto(pr, workflows, ficheros, rollup, workflows_base=None):
             pendientes.append(nombre)
             lineas.append(f'  … PENDIENTE {nombre}  ({c["status"]})')
         elif c['conclusion'] == 'SUCCESS':
+            verdes.append(nombre)
             lineas.append(f'  ✓ verde     {nombre}')
         elif c['conclusion'] == 'SKIPPED' and e['condicional']:
             lineas.append(f'  ✓ saltado   {nombre}  (por su if: {e["if"]})')
@@ -296,7 +312,142 @@ def veredicto(pr, workflows, ficheros, rollup, workflows_base=None):
         motivos.append(f'esperan a que terminen otros (aún sin crear): {", ".join(esperan)}')
     if no_verdes:
         motivos.append(f'no están en verde: {", ".join(no_verdes)}')
+    if recuentos is not None:
+        m2, nv, l2 = recuentos(verdes, por)
+        lineas += l2
+        motivos += m2
+        motivos += [f'NO VERIFICADO: {x}' for x in nv]
     return motivos, lineas
+
+
+# ---------------------------------------------------------------- el recuento (paso 7)
+
+# Qué check corre tests y con qué informe. Los proyectos son los de vitest.config.ts (REMOTE_GLOBS para `rls`;
+# `src/**/*.test.{ts,tsx}` menos esos para `unit`); `src/test/guards/listo-recuento.test.ts` se pone rojo si se
+# separan. El nombre se mira sin el prefijo de un workflow reutilizado («Suite RLS (efímera) / …»).
+RE_SHARD = re.compile(r'^RLS shard (\d+)/(\d+)$')
+CHECKS_CON_TESTS = {'Typecheck, Lint, Test': {'artefacto': 'unit-tests', 'proyecto': 'unit'}}
+CHECKS_SIN_TESTS = {
+    'Cadena — se guardó y te digo que no': 'escáner estático (scripts/ci/cadena-tras-escritura.cjs), no corre tests',
+    'Fallo que se pierde — el aviso que nadie mira': 'escáner estático (scripts/ci/fallo-que-se-pierde.cjs), no corre tests',
+    'RLS + audit (BD efímera)': 'suma los informes de los shards; los tests los corren los shards, que se verifican uno a uno',
+    'Vigía de producción (solo lectura)': 'compara producción con la base efímera; no corre tests de vitest',
+    'Aviso de rojo (issue)': 'abre un issue si algo sale rojo; no corre tests',
+}
+GLOBS_RLS = ['src/test/rls/**/*.test.ts', 'src/test/audit/**/*.test.ts']
+GLOBS_UNIT = ['src/**/*.test.ts', 'src/**/*.test.tsx']
+
+
+def ficheros_de_proyecto(proyecto, rutas):
+    rls = [glob_a_regex(g) for g in GLOBS_RLS]
+    es_rls = lambda f: any(r.match(f) for r in rls)  # noqa: E731
+    if proyecto == 'rls':
+        return sorted(f for f in rutas if es_rls(f))
+    unit = [glob_a_regex(g) for g in GLOBS_UNIT]
+    return sorted(f for f in rutas if any(r.match(f) for r in unit) and not es_rls(f))
+
+
+def clase_de_check(nombre):
+    """('tests', {artefacto, proyecto, shard}) | ('sin_tests', motivo) | (None, None): sin clasificar."""
+    base = nombre.split(' / ')[-1]
+    m = RE_SHARD.match(base)
+    if m:
+        return 'tests', {'artefacto': f'rls-shard-{m.group(1)}', 'proyecto': 'rls',
+                         'shard': (int(m.group(1)), int(m.group(2)))}
+    if base in CHECKS_CON_TESTS:
+        return 'tests', dict(CHECKS_CON_TESTS[base], shard=None)
+    if base in CHECKS_SIN_TESTS:
+        return 'sin_tests', CHECKS_SIN_TESTS[base]
+    return None, None
+
+
+def _relativa(ruta):
+    """El informe trae rutas absolutas del runner (…/NIDO/NIDO/src/…): desde `src/`."""
+    i = ruta.find('/src/')
+    return ruta[i + 1:] if i >= 0 else ruta
+
+
+def verificar_recuentos(verdes, informes, rutas_repo):
+    """verdes: {nombre de check verde de los workflows}. informes: {nombre: dict del JSON de vitest, o str con
+    por qué no se pudo leer}. rutas_repo: los ficheros del repo en la cabeza.
+    Devuelve (motivos de NO LISTO, motivos de NO VERIFICADO, líneas)."""
+    motivos, no_verif, lineas = [], [], []
+    por_proyecto = {}
+    lineas.append('recuento de tests de los checks verdes:')
+    for nombre in sorted(verdes):
+        clase, info = clase_de_check(nombre)
+        if clase is None:
+            no_verif.append(f'{nombre}: check sin clasificar (¿corre tests? decláralo en scripts/listo.py)')
+            lineas.append(f'  ? SIN CLASIFICAR {nombre}')
+            continue
+        if clase == 'sin_tests':
+            lineas.append(f'  · sin tests   {nombre}  ({info})')
+            continue
+        inf = informes.get(nombre)
+        if not isinstance(inf, dict):
+            no_verif.append(f'{nombre}: {inf or "sin informe de tests"}')
+            lineas.append(f'  ? NO LEÍDO    {nombre}  ({inf or "sin informe"})')
+            continue
+        try:
+            ficheros = [(_relativa(t['name']), [a['status'] for a in t['assertionResults']])
+                        for t in inf['testResults']]
+            total, ok, fallidos = inf['numTotalTests'], inf['numPassedTests'], inf['numFailedTests']
+            saltados = inf.get('numPendingTests', 0) + inf.get('numTodoTests', 0)
+        except (KeyError, TypeError) as e:
+            no_verif.append(f'{nombre}: el informe no tiene la forma de vitest ({e})')
+            lineas.append(f'  ? ILEGIBLE    {nombre}')
+            continue
+        malos = []
+        if total <= 0 or not ficheros:
+            malos.append(f'{total} tests en {len(ficheros)} ficheros: no corrió nada')
+        if fallidos or ok + saltados != total or sum(len(a) for _, a in ficheros) != total:
+            malos.append(f'el recuento no cuadra ({total} tests: {ok} ok, {fallidos} fallidos, {saltados} saltados)')
+        vacios = [f for f, a in ficheros if 'passed' not in a]
+        if vacios:
+            malos.append(f'ficheros sin ningún test pasado: {", ".join(vacios)}')
+        del_proyecto = set(ficheros_de_proyecto(info['proyecto'], [f for f, _ in ficheros]))
+        ajenos = [f for f, _ in ficheros if f not in del_proyecto]
+        if ajenos:
+            malos.append(f'ficheros fuera del proyecto {info["proyecto"]}: {", ".join(ajenos)}')
+        if malos:
+            motivos.append(f'{nombre}: ' + '; '.join(malos))
+            lineas.append(f'  ✗ RECUENTO    {nombre}  ({"; ".join(malos)})')
+        else:
+            lineas.append(f'  ✓ recuento    {nombre}  ({len(ficheros)} ficheros, {total} tests: {ok} ok, {saltados} saltados)')
+        # Por proyecto Y por suite: los shards de «Suite RLS (efímera) / …» (la nocturna, reutilizada) son otra
+        # tanda que también tiene que cubrir el proyecto entera, no la mitad de una tanda de seis.
+        suite = nombre.rsplit(' / ', 1)[0] if ' / ' in nombre else ''
+        por_proyecto.setdefault((info['proyecto'], suite), []).append((nombre, info, [f for f, _ in ficheros]))
+    for (proyecto, suite), checks in sorted(por_proyecto.items()):
+        etiqueta = f'{proyecto} ({suite})' if suite else proyecto
+        esperados = ficheros_de_proyecto(proyecto, rutas_repo)
+        vistos = [f for _, _, fs in checks for f in fs]
+        shards = {i['shard'][1] for _, i, _ in checks if i['shard']}
+        if len(shards) > 1:
+            motivos.append(f'proyecto {etiqueta}: shards de tamaños distintos {sorted(shards)}')
+            continue
+        if shards and len(checks) > next(iter(shards)):
+            # Más shards verdes que los que dice su nombre: no se sabe qué tanda es cuál. Nunca «sin juzgar».
+            motivos.append(f'proyecto {etiqueta}: {len(checks)} shards verdes para «/{next(iter(shards))}»')
+            lineas.append(f'  ✗ COBERTURA   {etiqueta}  ({len(checks)} shards verdes para «/{next(iter(shards))}»)')
+            continue
+        if shards and len(checks) < next(iter(shards)):
+            # Los demás shards no están verdes: eso ya es NO LISTO por su lado; la cobertura no se puede juzgar.
+            lineas.append(f'  · cobertura de {etiqueta}: {len(checks)} de {next(iter(shards))} shards verdes, sin juzgar')
+            continue
+        repetidos = sorted({f for f in vistos if vistos.count(f) > 1})
+        faltan = sorted(set(esperados) - set(vistos))
+        sobran = sorted(set(vistos) - set(esperados))
+        if not esperados:
+            no_verif.append(f'proyecto {etiqueta}: 0 ficheros esperados en la cabeza (¿el árbol se leyó?)')
+        malos = ([f'repetidos: {", ".join(repetidos)}'] if repetidos else []) + (
+            [f'sin correr: {", ".join(faltan)}'] if faltan else []) + ([f'inesperados: {", ".join(sobran)}'] if sobran else [])
+        if malos:
+            motivos.append(f'proyecto {etiqueta}: ' + '; '.join(malos))
+            lineas.append(f'  ✗ COBERTURA   {etiqueta}  ({"; ".join(malos)})')
+        else:
+            lineas.append(f'  ✓ cobertura   {etiqueta}: los {len(esperados)} ficheros de la cabeza, cada uno una vez')
+    return motivos, no_verif, lineas
 
 
 # ---------------------------------------------------------------- GitHub
@@ -345,6 +496,63 @@ def leer_workflows(repo, sha, tk):
     return wfs
 
 
+def gh_bytes(args, token):
+    env = dict(os.environ, GH_TOKEN=token)
+    r = subprocess.run(['gh', *args], capture_output=True, env=env)
+    if r.returncode != 0:
+        raise NoSeSabe(f'gh {" ".join(args[:3])}…: {r.stderr.decode(errors="replace").strip()[:300]}')
+    return r.stdout
+
+
+def leer_arbol(repo, sha, tk):
+    t = json.loads(gh(['api', f'repos/{repo}/git/trees/{sha}?recursive=1'], tk))
+    if t.get('truncated'):
+        raise NoSeSabe('el árbol de la cabeza viene truncado: no se puede saber qué ficheros de test hay')
+    return [e['path'] for e in t['tree'] if e['type'] == 'blob']
+
+
+def _fecha(x):
+    from datetime import datetime
+    return datetime.fromisoformat(x.replace('Z', '+00:00'))
+
+
+def leer_informes(repo, verdes, por, tk):
+    """{nombre: JSON de vitest | str con por qué no}. El informe es el artefacto de la MISMA ejecución del check
+    (su detailsUrl) y del intento que está en verde: creado entre el inicio y el fin de ese check (un artefacto
+    de un intento anterior no cuenta)."""
+    from datetime import timedelta
+    informes, arts_de = {}, {}
+    for nombre in verdes:
+        clase, info = clase_de_check(nombre)
+        if clase != 'tests':
+            continue
+        c = por[nombre]
+        m = re.search(r'/actions/runs/(\d+)/job/\d+', c.get('url') or '')
+        if not m or not c.get('inicio') or not c.get('fin'):
+            informes[nombre] = f'no sé de qué ejecución es el check ({c.get("url") or "sin detailsUrl"})'
+            continue
+        run = m.group(1)
+        try:
+            if run not in arts_de:
+                arts_de[run] = json.loads(gh(['api', f'repos/{repo}/actions/runs/{run}/artifacts?per_page=100'], tk))['artifacts']
+            ini, fin = _fecha(c['inicio']), _fecha(c['fin']) + timedelta(seconds=120)
+            cands = sorted((a for a in arts_de[run] if a['name'] == info['artefacto'] and not a.get('expired')
+                            and ini <= _fecha(a['created_at']) <= fin), key=lambda a: a['created_at'])
+            if not cands:
+                informes[nombre] = (f'la ejecución {run} no tiene el informe «{info["artefacto"]}» de este intento '
+                                    '(¿murió antes de escribirlo, o la rama es anterior al recuento?)')
+                continue
+            z = zipfile.ZipFile(io.BytesIO(gh_bytes(['api', f'repos/{repo}/actions/artifacts/{cands[-1]["id"]}/zip'], tk)))
+            jsons = [n for n in z.namelist() if n.endswith('.json')]
+            if len(jsons) != 1:
+                informes[nombre] = f'el informe «{info["artefacto"]}» trae {len(jsons)} JSON, no 1'
+                continue
+            informes[nombre] = json.loads(z.read(jsons[0]))
+        except (NoSeSabe, zipfile.BadZipFile, ValueError, KeyError) as e:
+            informes[nombre] = f'no se pudo leer el informe: {e}'
+    return informes
+
+
 def leer_ficheros(num, repo, tk):
     salida = gh(['api', '--paginate', f'repos/{repo}/pulls/{num}/files', '--jq', '.[].filename'], tk)
     return [l for l in salida.splitlines() if l]
@@ -354,6 +562,8 @@ def main(argv):
     if len(argv) != 1 or not argv[0].isdigit():
         if argv == ['--autotest']:
             return autotest()
+        if argv == ['--censo']:
+            return censo_local()
         print('uso: scripts/listo.sh <número de PR>   |   scripts/listo.sh --autotest')
         return 2
     num = argv[0]
@@ -369,16 +579,54 @@ def main(argv):
         base = None if pr['state'] == 'MERGED' else leer_workflows(repo, pr['baseRefName'], tk)
         ficheros = leer_ficheros(num, repo, tk)
         print(f'ficheros del PR: {len(ficheros)}')
-        motivos, lineas = veredicto(pr, workflows, ficheros, pr.get('statusCheckRollup') or [], base)
+        def recuentos(verdes, por):
+            arbol = leer_arbol(repo, pr['headRefOid'], tk)
+            return verificar_recuentos(verdes, leer_informes(repo, verdes, por, tk), arbol)
+
+        motivos, lineas = veredicto(pr, workflows, ficheros, pr.get('statusCheckRollup') or [], base, recuentos)
     except NoSeSabe as e:
-        print(f'NO LISTO: no se ha podido comprobar: {e}')
+        print(f'NO VERIFICADO: no se ha podido comprobar: {e}')
         return 2
     print('\n'.join(lineas))
+    no_verif = [m for m in motivos if m.startswith('NO VERIFICADO: ')]
+    if no_verif:
+        # Un recuento que no se puede leer no es «0 tests» ni «bien»: no se sabe. Nunca LISTO.
+        resto = [m for m in motivos if m not in no_verif]
+        print('NO VERIFICADO: ' + '; '.join(m[len('NO VERIFICADO: '):] for m in no_verif)
+              + (f' — y además NO LISTO: {"; ".join(resto)}' if resto else ''))
+        return 2
     if motivos:
         print('NO LISTO: ' + '; '.join(motivos))
         return 1
     print('LISTO')
     return 0
+
+
+# ---------------------------------------------------------------- --censo
+
+def censo_local(raiz=None):
+    """Cada job de los workflows de este checkout que se disparan con pull_request está clasificado (corre tests
+    con su informe, o no, con su motivo). Lo corre `src/test/guards/listo-recuento.test.ts` en la CI: un job nuevo
+    sin clasificar pone rojo su PR, en vez de dar NO VERIFICADO después en todos."""
+    raiz = raiz or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+    carpeta = os.path.join(raiz, '.github', 'workflows')
+    sin, n = [], 0
+    for f in sorted(os.listdir(carpeta)):
+        if not f.endswith(('.yml', '.yaml')):
+            continue
+        wf = yaml.safe_load(open(os.path.join(carpeta, f), encoding='utf-8'))
+        on = wf.get('on', wf.get(True))
+        if not (isinstance(on, dict) and 'pull_request' in on) and on != 'pull_request':
+            continue
+        for nombres in _nombres_de_jobs(wf.get('jobs')).values():
+            for nombre in nombres:
+                n += 1
+                clase, info = clase_de_check(nombre)
+                print(f'  {clase or "SIN CLASIFICAR"}: {nombre}' + (f' → {info["artefacto"]}' if clase == 'tests' else ''))
+                if clase is None:
+                    sin.append(f'{f}: {nombre}')
+    print(f'censo: {n} checks, {len(sin)} sin clasificar' + (f': {", ".join(sin)}' if sin else ''))
+    return 1 if sin or n == 0 else 0
 
 
 # ---------------------------------------------------------------- --autotest
@@ -465,6 +713,68 @@ def autotest():
     caso('en cadena: espera a uno que espera',
          veredicto(base_pr, wfs_c, ['a'], [run('A', None, 'IN_PROGRESS')])[0],
          ['pendientes: A', 'esperan a que terminen otros (aún sin crear): B, C'])
+
+    # Paso 7: el recuento. Un verde dice que no falló nada, no que se midiera algo.
+    raiz = '/home/runner/work/NIDO/NIDO/'
+    repo = ['src/test/rls/a.rls.test.ts', 'src/test/rls/b.rls.test.ts', 'src/test/audit/c.test.ts',
+            'src/x/__tests__/u.test.ts', 'src/y/v.test.tsx', 'src/x/nada.ts', 'docs/a.md']
+
+    def informe(ficheros, estado='passed', n=2):
+        tr = [{'name': raiz + f, 'assertionResults': [{'status': estado}] * n} for f in ficheros]
+        tot = sum(len(t['assertionResults']) for t in tr)
+        ok = tot if estado == 'passed' else 0
+        return {'numTotalTests': tot, 'numPassedTests': ok, 'numFailedTests': tot if estado == 'failed' else 0,
+                'numPendingTests': tot if estado == 'skipped' else 0, 'numTodoTests': 0, 'testResults': tr}
+
+    s1, s2, un = 'RLS shard 1/2', 'RLS shard 2/2', 'Typecheck, Lint, Test'
+    buenos = {s1: informe(['src/test/rls/a.rls.test.ts', 'src/test/audit/c.test.ts']),
+              s2: informe(['src/test/rls/b.rls.test.ts']),
+              un: informe(['src/x/__tests__/u.test.ts', 'src/y/v.test.tsx'])}
+    verdes7 = [s1, s2, un, 'Cadena — se guardó y te digo que no']
+    caso('proyectos: rls y unit salen de los globs de vitest.config',
+         (ficheros_de_proyecto('rls', repo), ficheros_de_proyecto('unit', repo)),
+         (['src/test/audit/c.test.ts', 'src/test/rls/a.rls.test.ts', 'src/test/rls/b.rls.test.ts'],
+          ['src/x/__tests__/u.test.ts', 'src/y/v.test.tsx']))
+    caso('recuento: control positivo', verificar_recuentos(verdes7, buenos, repo)[:2], ([], []))
+    caso('el reutilizado se clasifica sin su prefijo', clase_de_check('Suite RLS (efímera) / RLS shard 2/3')[1]['artefacto'], 'rls-shard-2')
+    vacio = dict(buenos, **{s2: informe([])})
+    m, nv, _ = verificar_recuentos(verdes7, vacio, repo)
+    caso('EL CONTROL: shard verde con 0 tests → NO LISTO, nombrándolo',
+         (nv, any(x.startswith(f'{s2}: 0 tests en 0 ficheros: no corrió nada') for x in m)), ([], True))
+    m, nv, _ = verificar_recuentos(verdes7, dict(buenos, **{s2: 'la ejecución 1 no tiene el informe'}), repo)
+    caso('sin informe → NO VERIFICADO, no NO LISTO ni LISTO', (m, len(nv)), ([], 1))
+    m, nv, _ = verificar_recuentos(verdes7, dict(buenos, **{un: {'numTotalTests': 3}}), repo)
+    caso('informe sin la forma de vitest → NO VERIFICADO', (m, len(nv)), ([], 1))
+    m, _, _ = verificar_recuentos(verdes7, dict(buenos, **{s2: informe(['src/test/rls/b.rls.test.ts'], 'skipped')}), repo)
+    caso('fichero con todo saltado: no midió nada', any('sin ningún test pasado' in x for x in m), True)
+    m, _, _ = verificar_recuentos(verdes7, dict(buenos, **{s2: informe(['src/test/rls/b.rls.test.ts'], 'failed')}), repo)
+    caso('verde con tests fallidos en su informe: no cuadra', any('no cuadra' in x for x in m), True)
+    m, _, _ = verificar_recuentos(verdes7, dict(buenos, **{s2: informe(['src/test/audit/c.test.ts'])}), repo)
+    caso('un fichero en dos shards y otro sin correr', sorted(x.split(':')[0] for x in m), ['proyecto rls'])
+    caso('… y nombra los dos', ('repetidos: src/test/audit/c.test.ts' in m[0], 'sin correr: src/test/rls/b.rls.test.ts' in m[0]), (True, True))
+    m, _, _ = verificar_recuentos(verdes7, dict(buenos, **{un: informe(['src/x/__tests__/u.test.ts', 'src/test/rls/a.rls.test.ts'])}), repo)
+    caso('el unit corriendo un fichero de rls', any('fuera del proyecto unit' in x for x in m), True)
+    m, _, _ = verificar_recuentos(verdes7, dict(buenos, **{un: informe(['src/x/__tests__/u.test.ts'])}), repo)
+    caso('el unit sin uno de sus ficheros', any('sin correr: src/y/v.test.tsx' in x for x in m), True)
+    m, nv, _ = verificar_recuentos(verdes7 + ['Un job nuevo'], buenos, repo)
+    caso('check nuevo sin clasificar → NO VERIFICADO', (m, [x.split(':')[0] for x in nv]), ([], ['Un job nuevo']))
+    m, nv, _ = verificar_recuentos([s1, un], buenos, repo)
+    caso('con un shard no verde la cobertura no se juzga (ya es NO LISTO por su lado)', (m, nv), ([], []))
+    pre = 'Suite RLS (efímera) / '
+    dos_tandas = dict(buenos, **{pre + s1: buenos[s1], pre + s2: buenos[s2]})
+    m, nv, l = verificar_recuentos(verdes7 + [pre + s1, pre + s2], dos_tandas, repo)
+    caso('dos tandas (la propia y la de la nocturna): cada una se juzga entera',
+         (m, nv, sum('✓ cobertura   rls' in x for x in l)), ([], [], 2))
+    m, _, _ = verificar_recuentos(verdes7 + [pre + s1, pre + s2], dict(dos_tandas, **{pre + s2: informe([])}), repo)
+    caso('… y una tanda con un shard vacío no se tapa con la otra',
+         any(x.startswith(f'proyecto rls ({pre[:-3]}): sin correr') for x in m), True)
+    tres = dict(buenos, **{'RLS shard 3/2': informe(['src/test/rls/b.rls.test.ts'])})
+    m, _, l = verificar_recuentos([s1, s2, 'RLS shard 3/2', un], tres, repo)
+    caso('más shards verdes que su «/N»: motivo, nunca «sin juzgar»',
+         (any('3 shards verdes para «/2»' in x for x in m), any('sin juzgar' in x for x in l)), (True, False))
+    caso('veredicto: NO VERIFICADO sube como motivo con su prefijo',
+         veredicto(base_pr, wfs, ['src/x.ts'], verdes, recuentos=lambda v, p: ([], ['x: sin informe'], []))[0],
+         ['NO VERIFICADO: x: sin informe'])
 
     print(f'autotest: {len(fallos)} rojos' if fallos else 'autotest: todo en verde')
     return 1 if fallos else 0
