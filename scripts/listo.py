@@ -414,29 +414,39 @@ def verificar_recuentos(verdes, informes, rutas_repo):
             lineas.append(f'  ✗ RECUENTO    {nombre}  ({"; ".join(malos)})')
         else:
             lineas.append(f'  ✓ recuento    {nombre}  ({len(ficheros)} ficheros, {total} tests: {ok} ok, {saltados} saltados)')
-        por_proyecto.setdefault(info['proyecto'], []).append((nombre, info, [f for f, _ in ficheros]))
-    for proyecto, checks in sorted(por_proyecto.items()):
+        # Por proyecto Y por suite: los shards de «Suite RLS (efímera) / …» (la nocturna, reutilizada) son otra
+        # tanda que también tiene que cubrir el proyecto entera, no la mitad de una tanda de seis.
+        suite = nombre.rsplit(' / ', 1)[0] if ' / ' in nombre else ''
+        por_proyecto.setdefault((info['proyecto'], suite), []).append((nombre, info, [f for f, _ in ficheros]))
+    for (proyecto, suite), checks in sorted(por_proyecto.items()):
+        etiqueta = f'{proyecto} ({suite})' if suite else proyecto
         esperados = ficheros_de_proyecto(proyecto, rutas_repo)
         vistos = [f for _, _, fs in checks for f in fs]
         shards = {i['shard'][1] for _, i, _ in checks if i['shard']}
         if len(shards) > 1:
-            motivos.append(f'proyecto {proyecto}: shards de tamaños distintos {sorted(shards)}')
-        if shards and len(checks) != next(iter(shards)):
+            motivos.append(f'proyecto {etiqueta}: shards de tamaños distintos {sorted(shards)}')
+            continue
+        if shards and len(checks) > next(iter(shards)):
+            # Más shards verdes que los que dice su nombre: no se sabe qué tanda es cuál. Nunca «sin juzgar».
+            motivos.append(f'proyecto {etiqueta}: {len(checks)} shards verdes para «/{next(iter(shards))}»')
+            lineas.append(f'  ✗ COBERTURA   {etiqueta}  ({len(checks)} shards verdes para «/{next(iter(shards))}»)')
+            continue
+        if shards and len(checks) < next(iter(shards)):
             # Los demás shards no están verdes: eso ya es NO LISTO por su lado; la cobertura no se puede juzgar.
-            lineas.append(f'  · cobertura de {proyecto}: {len(checks)} de {next(iter(shards))} shards verdes, sin juzgar')
+            lineas.append(f'  · cobertura de {etiqueta}: {len(checks)} de {next(iter(shards))} shards verdes, sin juzgar')
             continue
         repetidos = sorted({f for f in vistos if vistos.count(f) > 1})
         faltan = sorted(set(esperados) - set(vistos))
         sobran = sorted(set(vistos) - set(esperados))
         if not esperados:
-            no_verif.append(f'proyecto {proyecto}: 0 ficheros esperados en la cabeza (¿el árbol se leyó?)')
+            no_verif.append(f'proyecto {etiqueta}: 0 ficheros esperados en la cabeza (¿el árbol se leyó?)')
         malos = ([f'repetidos: {", ".join(repetidos)}'] if repetidos else []) + (
             [f'sin correr: {", ".join(faltan)}'] if faltan else []) + ([f'inesperados: {", ".join(sobran)}'] if sobran else [])
         if malos:
-            motivos.append(f'proyecto {proyecto}: ' + '; '.join(malos))
-            lineas.append(f'  ✗ COBERTURA   {proyecto}  ({"; ".join(malos)})')
+            motivos.append(f'proyecto {etiqueta}: ' + '; '.join(malos))
+            lineas.append(f'  ✗ COBERTURA   {etiqueta}  ({"; ".join(malos)})')
         else:
-            lineas.append(f'  ✓ cobertura   {proyecto}: los {len(esperados)} ficheros de la cabeza, cada uno una vez')
+            lineas.append(f'  ✓ cobertura   {etiqueta}: los {len(esperados)} ficheros de la cabeza, cada uno una vez')
     return motivos, no_verif, lineas
 
 
@@ -750,6 +760,18 @@ def autotest():
     caso('check nuevo sin clasificar → NO VERIFICADO', (m, [x.split(':')[0] for x in nv]), ([], ['Un job nuevo']))
     m, nv, _ = verificar_recuentos([s1, un], buenos, repo)
     caso('con un shard no verde la cobertura no se juzga (ya es NO LISTO por su lado)', (m, nv), ([], []))
+    pre = 'Suite RLS (efímera) / '
+    dos_tandas = dict(buenos, **{pre + s1: buenos[s1], pre + s2: buenos[s2]})
+    m, nv, l = verificar_recuentos(verdes7 + [pre + s1, pre + s2], dos_tandas, repo)
+    caso('dos tandas (la propia y la de la nocturna): cada una se juzga entera',
+         (m, nv, sum('✓ cobertura   rls' in x for x in l)), ([], [], 2))
+    m, _, _ = verificar_recuentos(verdes7 + [pre + s1, pre + s2], dict(dos_tandas, **{pre + s2: informe([])}), repo)
+    caso('… y una tanda con un shard vacío no se tapa con la otra',
+         any(x.startswith(f'proyecto rls ({pre[:-3]}): sin correr') for x in m), True)
+    tres = dict(buenos, **{'RLS shard 3/2': informe(['src/test/rls/b.rls.test.ts'])})
+    m, _, l = verificar_recuentos([s1, s2, 'RLS shard 3/2', un], tres, repo)
+    caso('más shards verdes que su «/N»: motivo, nunca «sin juzgar»',
+         (any('3 shards verdes para «/2»' in x for x in m), any('sin juzgar' in x for x in l)), (True, False))
     caso('veredicto: NO VERIFICADO sube como motivo con su prefijo',
          veredicto(base_pr, wfs, ['src/x.ts'], verdes, recuentos=lambda v, p: ([], ['x: sin informe'], []))[0],
          ['NO VERIFICADO: x: sin informe'])
