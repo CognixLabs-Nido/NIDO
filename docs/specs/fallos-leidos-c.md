@@ -9,6 +9,12 @@ related_specs: [mandato-sepa-cierre]
 
 # Spec — C: un fallo no se lee como «no hay», ni como regla, ni como «ok»
 
+> **Congelado desde el 2026-11-28.** Cada decisión nueva va en su propio fichero, en
+> [`fallos-leidos-c/decisiones/`](fallos-leidos-c/decisiones/); la regla, en
+> [`fallos-leidos-c/README.md`](fallos-leidos-c/README.md). Este fichero no crece por abajo; corregir o
+> tachar una decisión de aquí se hace cambiando también su md5 en `src/test/guards/spec-congelada.test.ts`,
+> en el mismo commit.
+
 ## Resumen
 
 Tres formas del mismo defecto, y las tres se miden abiertas antes de cerrarse:
