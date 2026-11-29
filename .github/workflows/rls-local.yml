@@ -126,8 +126,7 @@ jobs:
           export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
           export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
           export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
-          # CONTROL NEGATIVO TEMPORAL (#558, se revierte): el shard 3 no corre ningún test y sale verde.
-          npx vitest run --project rls --shard=${{ matrix.shard }}/3 ${{ matrix.shard == 3 && 'src/test/zz-control-no-existe --passWithNoTests' || '' }} \
+          npx vitest run --project rls --shard=${{ matrix.shard }}/3 \
             --reporter=default --reporter=json --outputFile.json=rls-shard-${{ matrix.shard }}.json
 
       # El control negativo del paso «Tipos generados»: una diferencia DE ESQUEMA no puede quedar
