@@ -92,8 +92,18 @@ jobs:
 
       # Solo el proyecto `unit` (excluye src/test/rls/** y src/test/audit/**): sin red,
       # sin credenciales del remoto. Los tests RLS/audit corren en `rls-local.yml`.
+      # El informe de vitest se sube como artefacto: `scripts/listo.sh` lo lee para saber que este check CORRIÓ
+      # tests, cuántos y de qué ficheros (un verde con cero tests no es LISTO; decisión del 2026-11-29). Si el
+      # paso muere antes de escribirlo, no hay informe y listo.sh contesta NO VERIFICADO.
       - name: Unit tests
-        run: npm run test:unit
+        run: npm run test:unit -- --reporter=default --reporter=json --outputFile.json=unit-tests.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-tests
+          path: unit-tests.json
+          if-no-files-found: ignore
 
       - name: Build
         run: npm run build
