@@ -41,6 +41,15 @@ concurrency:
   group: rls-local-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Las imágenes de Supabase, del registro de GitHub y no de public.ecr.aws (decisión del 2026-11-29,
+# docs/specs/fallos-leidos-c/decisiones/2026-11-29-imagenes-de-ghcr.md): el pull anónimo de ECR tiene un
+# límite de datos y, al agotarse («Data limit exceeded»), mataba el shard antes de llegar a un test. La CLI
+# lee el registro de esta variable (también `npx supabase gen types`, que baja postgres-meta); las mismas
+# imágenes y etiquetas están en ghcr.io/supabase, públicas. El paso «Ninguna imagen de public.ecr.aws» lo
+# comprueba en cada shard.
+env:
+  SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io
+
 jobs:
   shard:
     name: RLS shard ${{ matrix.shard }}/3
@@ -143,6 +152,16 @@ jobs:
           test "$codigo" -eq 1 || { echo "CONTROL: el check salió $codigo con una columna de más"; exit 1; }
           grep -q '^+.*zz_control_tipos' control.txt || { echo 'CONTROL: rojo, pero el diff no nombra la columna'; exit 1; }
           echo 'CONTROL OK: la columna nueva pone el check en rojo y sale en el diff'
+
+      # Lo que se bajó salió de ghcr.io: ninguna imagen de public.ecr.aws en el runner, y la de la base sí de
+      # ghcr.io (premisa: si no hubiera ninguna de ghcr.io, el «ninguna de ECR» no mediría nada).
+      - name: Ninguna imagen de public.ecr.aws
+        if: ${{ !cancelled() }}
+        run: |
+          docker images --format '{{.Repository}}:{{.Tag}}' | sort | tee imagenes.txt
+          grep -q '^ghcr\.io/supabase/postgres:' imagenes.txt || { echo 'PREMISA: la base no salió de ghcr.io'; exit 1; }
+          if grep '^public\.ecr\.aws/' imagenes.txt; then echo 'Estas imágenes salieron de public.ecr.aws'; exit 1; fi
+          echo "OK: $(grep -c '^ghcr\.io/supabase/' imagenes.txt) imágenes de ghcr.io/supabase, 0 de public.ecr.aws"
 
       - uses: actions/upload-artifact@v4
         if: always()
