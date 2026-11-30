@@ -5893,7 +5893,10 @@ export type Database = {
       es_redactor_de_aula: { Args: { p_aula_id: string }; Returns: boolean }
       es_redactor_de_nino: { Args: { p_nino_id: string }; Returns: boolean }
       es_staff_de_usuario: { Args: { p_usuario_id: string }; Returns: boolean }
-      es_superusuario_cuenta: { Args: { p_usuario_id: string }; Returns: boolean }
+      es_superusuario_cuenta: {
+        Args: { p_usuario_id: string }
+        Returns: boolean
+      }
       es_tutor_de: { Args: { p_nino_id: string }; Returns: boolean }
       es_tutor_de_familia: { Args: { p_familia_id: string }; Returns: boolean }
       es_tutor_en_aula: { Args: { p_aula_id: string }; Returns: boolean }
