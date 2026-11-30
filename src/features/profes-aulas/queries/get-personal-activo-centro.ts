@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { leerPersonalBloqueado } from '@/features/auth/lib/cuenta-a-medias'
 import { llamarGoTrue } from '@/features/auth/lib/llamar-gotrue'
 import { personalDelCentro, type MiembroPersonal } from '@/features/centros/contexto/roles-de-otros'
 import { createServiceRoleClient } from '@/lib/supabase/admin'
@@ -181,14 +182,24 @@ export function componerPersonal(
   }
 }
 
-/** `componerPersonal` con las lecturas reales. `null` si no se pudo leer quién es personal. */
+/**
+ * `componerPersonal` con las lecturas reales. `null` si no se pudo leer quién es personal. Una cuenta
+ * bloqueada en Auth no puede entrar, así que no sale como activa (`personal_bloqueado`); si esa lectura
+ * falla, la lista sale con `bloqueoSinComprobar` y la pantalla lo dice.
+ */
 export async function getPersonalDelCentro(
   centroId: string,
   cursoAcademicoId: string
-): Promise<{ activas: PersonalActivoItem[]; deBaja: PersonalActivoItem[] } | null> {
+): Promise<{
+  activas: PersonalActivoItem[]
+  deBaja: PersonalActivoItem[]
+  bloqueoSinComprobar: boolean
+} | null> {
   const supabase = await createClient()
   const personal = await personalDelCentro(supabase, centroId)
   if (!personal) return null
+  const bloqueadas = await leerPersonalBloqueado(supabase, centroId)
+  if (bloqueadas) personal.activas = personal.activas.filter((m) => !bloqueadas.has(m.usuarioId))
   const service = createServiceRoleClient()
   const conAula = await getPersonalActivoCentroCore(supabase, cursoAcademicoId, (ids) =>
     resolverEmailsPorId(service, ids)
@@ -199,5 +210,5 @@ export async function getPersonalDelCentro(
     const emails = await resolverEmailsPorId(service, sinEmail)
     for (const p of [...r.activas, ...r.deBaja]) p.email ??= emails.get(p.profe_id) ?? null
   }
-  return r
+  return { ...r, bloqueoSinComprobar: bloqueadas === null }
 }

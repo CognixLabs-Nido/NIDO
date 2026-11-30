@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { borrarCuentaAMedias, terminarCuentaAMedias } from '@/features/auth/actions/cuenta-a-medias'
 import {
   reenviarInvitacionProfe,
   revocarInvitacionProfe,
@@ -16,21 +17,61 @@ import type { InvitacionProfePendiente } from '@/features/auth/queries/get-invit
 interface Props {
   locale: string
   invitaciones: InvitacionProfePendiente[]
+  /** La lectura de las altas a medias falló: se dice, y la lista no se enseña como limpia. */
+  aMediasSinComprobar: boolean
 }
 
 /**
  * F11-C-1 — lista de invitaciones de profe PENDIENTES con reenviar/revocar. El
  * reenvío refresca expiración y reenvía el email; la revocación cancela la
  * invitación (acción del admin, distinta del rechazo del invitado).
+ *
+ * Una invitación cuya alta se quedó a medias lo dice, con lo que Dirección puede hacer: terminarla si la
+ * aceptación de términos y privacidad de la profe ya está guardada, o borrar la cuenta para que acepte de
+ * cero. Si terminar falla, se ofrece también borrar. Las dos acciones vuelven a comprobarlo todo.
  */
-export function InvitacionesProfeList({ locale, invitaciones: initial }: Props) {
+export function InvitacionesProfeList({
+  locale,
+  invitaciones: initial,
+  aMediasSinComprobar,
+}: Props) {
   const t = useTranslations('admin.personal.pendientes')
+  const tMedias = useTranslations('admin.personal.a_medias')
   const tTipos = useTranslations('admin.personal.tipo_personal')
   const tErrors = useTranslations()
   const format = useFormatter()
   const router = useRouter()
   const [invitaciones, setInvitaciones] = useState(initial)
   const [pending, startTransition] = useTransition()
+  // Las altas a medias cuyo «terminar» falló: a esas se les ofrece también borrar.
+  const [sinTerminar, setSinTerminar] = useState<Set<string>>(new Set())
+
+  function terminar(inv: InvitacionProfePendiente, usuarioId: string) {
+    startTransition(async () => {
+      const r = await terminarCuentaAMedias(inv.id, usuarioId)
+      if (!r.success) {
+        setSinTerminar((prev) => new Set(prev).add(inv.id))
+        toast.error(tErrors(r.error))
+        return
+      }
+      setInvitaciones((prev) => prev.filter((i) => i.id !== inv.id))
+      toast.success(tMedias('terminada'))
+      router.refresh()
+    })
+  }
+
+  function borrar(inv: InvitacionProfePendiente, usuarioId: string) {
+    startTransition(async () => {
+      const r = await borrarCuentaAMedias(inv.id, usuarioId)
+      if (!r.success) {
+        toast.error(tErrors(r.error))
+        return
+      }
+      setInvitaciones((prev) => prev.map((i) => (i.id === inv.id ? { ...i, a_medias: null } : i)))
+      toast.success(tMedias(r.data.caducada ? 'borrada_caducada' : 'borrada'))
+      router.refresh()
+    })
+  }
 
   function reenviar(id: string) {
     startTransition(async () => {
@@ -57,12 +98,24 @@ export function InvitacionesProfeList({ locale, invitaciones: initial }: Props) 
     })
   }
 
+  const aviso = aMediasSinComprobar ? (
+    <p className="text-destructive text-sm" data-testid="a-medias-sin-comprobar">
+      {tMedias('sin_comprobar')}
+    </p>
+  ) : null
+
   if (invitaciones.length === 0) {
-    return <p className="text-muted-foreground text-sm">{t('empty')}</p>
+    return (
+      <div className="space-y-3">
+        {aviso}
+        <p className="text-muted-foreground text-sm">{t('empty')}</p>
+      </div>
+    )
   }
 
   return (
     <div className="space-y-3">
+      {aviso}
       {invitaciones.map((inv) => {
         const caducada = inv.caducada
         return (
@@ -89,6 +142,24 @@ export function InvitacionesProfeList({ locale, invitaciones: initial }: Props) 
                       })}
                 </p>
               </div>
+              {inv.a_medias && (
+                <AMedias
+                  texto={tMedias(
+                    !inv.a_medias.aceptacion_guardada
+                      ? 'sin_aceptacion'
+                      : sinTerminar.has(inv.id)
+                        ? 'tras_fallo'
+                        : 'con_aceptacion'
+                  )}
+                  terminarLabel={tMedias('terminar')}
+                  borrarLabel={tMedias('borrar')}
+                  aceptacionGuardada={inv.a_medias.aceptacion_guardada}
+                  fallo={sinTerminar.has(inv.id)}
+                  pending={pending}
+                  onTerminar={() => terminar(inv, inv.a_medias!.usuario_id)}
+                  onBorrar={() => borrar(inv, inv.a_medias!.usuario_id)}
+                />
+              )}
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => reenviar(inv.id)} disabled={pending}>
                   {t('reenviar')}
@@ -101,6 +172,44 @@ export function InvitacionesProfeList({ locale, invitaciones: initial }: Props) 
           </Card>
         )
       })}
+    </div>
+  )
+}
+
+function AMedias({
+  texto,
+  terminarLabel,
+  borrarLabel,
+  aceptacionGuardada,
+  fallo,
+  pending,
+  onTerminar,
+  onBorrar,
+}: {
+  texto: string
+  terminarLabel: string
+  borrarLabel: string
+  aceptacionGuardada: boolean
+  fallo: boolean
+  pending: boolean
+  onTerminar: () => void
+  onBorrar: () => void
+}) {
+  return (
+    <div className="w-full space-y-2" data-testid="a-medias">
+      <p className="text-foreground text-sm">{texto}</p>
+      <div className="flex flex-wrap gap-2">
+        {aceptacionGuardada && (
+          <Button onClick={onTerminar} disabled={pending}>
+            {terminarLabel}
+          </Button>
+        )}
+        {(!aceptacionGuardada || fallo) && (
+          <Button variant="outline" onClick={onBorrar} disabled={pending}>
+            {borrarLabel}
+          </Button>
+        )}
+      </div>
     </div>
   )
 }

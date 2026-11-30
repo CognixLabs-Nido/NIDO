@@ -43,7 +43,7 @@ export default async function AdminPersonalPage({ params }: PageProps) {
   }
 
   const aulas = await getAulasPorCurso(cursoActivo.id)
-  const invitaciones = await getInvitacionesProfePendientes(centroId)
+  const { invitaciones, aMediasSinComprobar } = await getInvitacionesProfePendientes(centroId)
 
   // El personal del centro (una fila por persona): el de rol vivo, con o sin aula, y aparte quien
   // está de baja temporal. Las fotos van por URL firmada del bucket privado `usuarios-fotos` (el
@@ -79,6 +79,11 @@ export default async function AdminPersonalPage({ params }: PageProps) {
 
       <section className="space-y-3">
         <h2 className="text-foreground text-lg font-medium">{t('activos.title')}</h2>
+        {personal?.bloqueoSinComprobar && (
+          <p className="text-destructive text-sm" data-testid="bloqueo-sin-comprobar">
+            {t('activos.bloqueo_sin_comprobar')}
+          </p>
+        )}
         {personal ? (
           <PersonalActivoList
             items={personal.activas.map(vista)}
@@ -116,7 +121,11 @@ export default async function AdminPersonalPage({ params }: PageProps) {
 
       <section className="space-y-3">
         <h2 className="text-foreground text-lg font-medium">{t('pendientes.title')}</h2>
-        <InvitacionesProfeList locale={locale} invitaciones={invitaciones} />
+        <InvitacionesProfeList
+          locale={locale}
+          invitaciones={invitaciones}
+          aMediasSinComprobar={aMediasSinComprobar}
+        />
       </section>
     </div>
   )
