@@ -128,10 +128,16 @@ function makeServiceFake() {
             }),
         }
       }
+      // Las altas que no terminaron: ninguna en estos casos.
+      if (name === 'cuentas_a_medias') return Promise.resolve({ data: [], error: null })
       return Promise.resolve({ error: null })
     }),
     auth: {
       admin: {
+        // La cuenta del email, sin bloqueo.
+        getUserById: vi.fn((id: string) =>
+          Promise.resolve({ data: { user: { id, banned_until: null } }, error: null })
+        ),
         updateUserById: updateSpy,
         createUser: createSpy,
         deleteUser: deleteSpy,

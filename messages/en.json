@@ -121,7 +121,9 @@
         "acceso_olvido": "This invitation cannot be accepted: there is a request in progress to erase your data at this centre (right to be forgotten). Please talk to the centre's management.",
         "de_baja_temporal": "This person is on temporary leave at this centre: reactivate them from Staff.",
         "centro_ya_tiene_admin": "The centre already has an admin: this invitation can no longer be accepted.",
-        "vinculo_failed": "We couldn't link your account to the family record. Please try again or talk to the centre's management."
+        "vinculo_failed": "We couldn't link your account to the family record. Please try again or talk to the centre's management.",
+        "cuenta_a_medias": "Your account was left half set up when you signed up. There is no need to try again: let the centre management know, they can fix it from their staff list.",
+        "cuenta_bloqueada": "This account cannot finish signing up. Please talk to the centre."
       },
       "idioma_correo": {
         "label": "Email language",
@@ -1077,7 +1079,8 @@
       "activos": {
         "title": "Active staff",
         "empty": "There is no staff registered in the centre yet.",
-        "sin_aula": "No classroom assigned"
+        "sin_aula": "No classroom assigned",
+        "bloqueo_sin_comprobar": "I could not check whether any of these people has a blocked account: someone may appear here who cannot sign in. Reload the page in a while."
       },
       "error_lectura": "The centre's staff could not be loaded. Please try again.",
       "de_baja": {
@@ -1107,6 +1110,25 @@
         "no_encontrada": "This person is no longer in that situation. Reload the page.",
         "salio_del_centro": "They left the centre: to bring them back, invite them again.",
         "fallo": "It could not be completed. Please try again."
+      },
+      "a_medias": {
+        "sin_comprobar": "I could not check whether any of these invitations was left half done. Reload the page in a while.",
+        "con_aceptacion": "They started signing up and it was left half done: their account exists, but they cannot sign in yet. Their acceptance of the terms and the privacy policy is saved, so you can finish their sign-up and they will sign in with the password they already chose, without repeating anything.",
+        "sin_aceptacion": "They started signing up and it was left half done before their acceptance of the terms and the privacy policy was saved. Only they can give that acceptance, so they have to accept the invitation again from the link in the email. The button deletes that half-done account and frees the invitation for them again.",
+        "tras_fallo": "Their sign-up could not be finished. You can try again or delete that half-done account so they accept the invitation again.",
+        "terminar": "Finish their sign-up",
+        "borrar": "Delete it so they accept again",
+        "terminada": "Sign-up finished. They can now sign in with their email and password.",
+        "borrada": "Account deleted. The invitation is free again: they have to open the link in the email and accept it again.",
+        "borrada_caducada": "Account deleted. The invitation had expired: resend it so they get a new link.",
+        "errors": {
+          "ya_no_esta": "This sign-up is no longer half done or cannot be fixed from here. Reload the page.",
+          "falta_aceptacion": "Their acceptance of the terms and the privacy policy is missing, and only they can give it: they have to accept the invitation again.",
+          "no_terminada": "Their sign-up could not be finished. You can try again or delete that half-done account.",
+          "no_marcada": "They can now sign in, but the invitation could not be marked as accepted. Reload the page.",
+          "no_borrada": "The half-done account could not be deleted. Please try again.",
+          "cuenta_usada": "This account can't be deleted: someone has already signed in with it or it has had access to a school, so it isn't just an unfinished sign-up. To avoid deleting the account of someone who uses it, it can't be deleted from here; contact support."
+        }
       }
     },
     "admisiones": {

@@ -37,6 +37,35 @@ export async function tieneRolesVivos(client: Client, usuarioId: string): Promis
   return (data?.length ?? 0) > 0
 }
 
+/**
+ * ¿La cuenta tiene algún rol que NO venga de esta invitación, en cualquier centro, vivo o retirado? El único
+ * que puede venir de ella es el de su centro, con su rol, vivo y posterior a ella (el alta que falló después
+ * de darlo, o un terminar a medio camino). Una baja real deja su fila retirada, así que cuenta. Es una pata
+ * del cinturón de borrar una cuenta a medias (`cuentaYaUsada`). `null` = la lectura falló.
+ */
+export async function tieneRolAjenoAInvitacion(
+  client: Client,
+  usuarioId: string,
+  invitacion: { centroId: string; rol: string; creadaEn: string }
+): Promise<boolean | null> {
+  // entre-centros: sus roles en cualquier centro, vivos o retirados, para ver si alguno no es de esta invitación.
+  const { data, error } = await client
+    .from('roles_usuario')
+    .select('centro_id, rol, deleted_at, created_at')
+    .eq('usuario_id', usuarioId)
+  if (error || !data) return null
+  const desde = new Date(invitacion.creadaEn).getTime()
+  return data.some(
+    (r) =>
+      !(
+        r.centro_id === invitacion.centroId &&
+        r.rol === invitacion.rol &&
+        r.deleted_at === null &&
+        new Date(r.created_at).getTime() >= desde
+      )
+  )
+}
+
 /** Cuántos roles vivos hay en un centro explícito (el resumen del inicio de Dirección). */
 export async function contarRolesDelCentro(client: Client, centroId: string): Promise<number> {
   const { count, error } = await client

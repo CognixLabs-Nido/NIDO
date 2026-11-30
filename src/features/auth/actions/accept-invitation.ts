@@ -20,6 +20,7 @@ import { logger } from '@/shared/lib/logger'
 import type { Database } from '@/types/db'
 
 import { clasificarCuenta } from '../lib/clasificar-cuenta'
+import { estaBloqueada, leerCuentasAMedias } from '../lib/cuenta-a-medias'
 import { cuentaHaOperado } from '../lib/cuenta-ha-operado'
 import { deshacerCuentaNueva } from '../lib/deshacer-cuenta-nueva'
 import { crearVinculoProfeAula } from '../lib/vincular-profe-aula'
@@ -273,6 +274,24 @@ export async function acceptInvitationCore(
     logger.warn('accept: buscar_auth_user_por_email falló', buscarErr.message)
     return fail('auth.invitation.errors.create_failed')
   }
+
+  // Un alta anterior de esta misma invitación que no terminó (`cuentas_a_medias`): desde aquí no se
+  // completa ni se acepta; la arregla Dirección desde su lista de personal. Una cuenta bloqueada en
+  // Auth tampoco se completa: seguiría sin poder entrar. Antes de clasificar y de tocar nada, y sin
+  // leerlo no se sigue.
+  if (authUser) {
+    const aMedias = await leerCuentasAMedias(service, invitation.centro_id)
+    if (!aMedias) return fail('common.lectura_fallida')
+    if (aMedias.get(invitation.id)?.usuarioId === authUser.id) {
+      return fail('auth.invitation.errors.cuenta_a_medias')
+    }
+    const { data: cuenta, error: cuentaErr } = await service.auth.admin.getUserById(authUser.id)
+    if (cuentaErr || !cuenta.user) return fail('common.lectura_fallida')
+    if (estaBloqueada(cuenta.user.banned_until)) {
+      return fail('auth.invitation.errors.cuenta_bloqueada')
+    }
+  }
+
   let tieneRoles = false
   if (authUser) {
     // Un fallo de lectura cuenta como «sin roles», como antes.

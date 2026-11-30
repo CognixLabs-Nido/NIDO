@@ -5723,6 +5723,16 @@ export type Database = {
         Returns: string
       }
       cuenta_ha_operado: { Args: { p_usuario_id: string }; Returns: boolean }
+      cuentas_a_medias: {
+        Args: { p_centro_id: string }
+        Returns: {
+          bloqueada: boolean
+          invitacion_id: string
+          usuario_id: string
+          version_privacidad: string
+          version_terminos: string
+        }[]
+      }
       cuentas_auth_huerfanas: { Args: never; Returns: string[] }
       cuentas_vencidas: {
         Args: { p_anios: number }
@@ -5883,6 +5893,10 @@ export type Database = {
       es_redactor_de_aula: { Args: { p_aula_id: string }; Returns: boolean }
       es_redactor_de_nino: { Args: { p_nino_id: string }; Returns: boolean }
       es_staff_de_usuario: { Args: { p_usuario_id: string }; Returns: boolean }
+      es_superusuario_cuenta: {
+        Args: { p_usuario_id: string }
+        Returns: boolean
+      }
       es_tutor_de: { Args: { p_nino_id: string }; Returns: boolean }
       es_tutor_de_familia: { Args: { p_familia_id: string }; Returns: boolean }
       es_tutor_en_aula: { Args: { p_aula_id: string }; Returns: boolean }
@@ -6356,6 +6370,12 @@ export type Database = {
         Returns: string
       }
       pedir_refirma_ficha: { Args: { p_nino_id: string }; Returns: string }
+      personal_bloqueado: {
+        Args: { p_centro_id: string }
+        Returns: {
+          usuario_id: string
+        }[]
+      }
       pertenece_a_centro: { Args: { p_centro_id: string }; Returns: boolean }
       peticiones_olvido_centro: {
         Args: { p_centro_id: string }
