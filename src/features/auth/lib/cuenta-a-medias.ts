@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { tuvoAlgunRol } from '@/features/centros/contexto/roles-de-otros'
 import { CONSENT_VERSIONS } from '@/shared/lib/consent-versions'
 import type { Database } from '@/types/db'
 
@@ -71,10 +72,5 @@ export async function cuentaYaUsada(service: Client, usuarioId: string): Promise
   const { data, error } = await service.auth.admin.getUserById(usuarioId)
   if (error || !data.user) return null
   if (data.user.last_sign_in_at) return true
-  const { count, error: errRoles } = await service
-    .from('roles_usuario')
-    .select('id', { count: 'exact', head: true })
-    .eq('usuario_id', usuarioId)
-  if (errRoles || count === null) return null
-  return count > 0
+  return tuvoAlgunRol(service, usuarioId)
 }

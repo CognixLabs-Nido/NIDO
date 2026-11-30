@@ -37,6 +37,21 @@ export async function tieneRolesVivos(client: Client, usuarioId: string): Promis
   return (data?.length ?? 0) > 0
 }
 
+/**
+ * ¿La cuenta ha tenido alguna vez un rol, vivo o retirado, en cualquier centro? Una baja real deja la
+ * fila retirada (`deleted_at`); el alta que se deshace la borra (`retirarRolesDeCuentaNueva`). Es una
+ * pata del cinturón de borrar una cuenta a medias (`cuentaYaUsada`). `null` = la lectura falló.
+ */
+export async function tuvoAlgunRol(client: Client, usuarioId: string): Promise<boolean | null> {
+  // entre-centros: cualquier rol en cualquier centro, vivo o retirado. Global a propósito.
+  const { count, error } = await client
+    .from('roles_usuario')
+    .select('usuario_id', { count: 'exact', head: true })
+    .eq('usuario_id', usuarioId)
+  if (error || count === null) return null
+  return count > 0
+}
+
 /** Cuántos roles vivos hay en un centro explícito (el resumen del inicio de Dirección). */
 export async function contarRolesDelCentro(client: Client, centroId: string): Promise<number> {
   const { count, error } = await client
