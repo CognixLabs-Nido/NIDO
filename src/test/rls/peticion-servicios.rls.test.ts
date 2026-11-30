@@ -692,6 +692,7 @@ describe('La petición de servicios del alta (8b)', () => {
       const { data, error } = await s.admin.rpc('export_datos_sujeto', {
         p_sujeto_tipo: 'nino',
         p_sujeto_id: n,
+        p_centro_id: centro.id,
       })
       expect(error).toBeNull()
       const pedidos = (data as { servicios_pedidos?: unknown[] }).servicios_pedidos

@@ -595,6 +595,40 @@ cruzarse en ningun momento»).
 - La guarda de entrada exige 0 matrículas de un curso de otro centro que el del niño (0 en producción).
 - Test: `nino-cambia-de-centro.rls.test.ts`.
 
+### El export de una persona es del centro desde el que se pide (2026-11-30)
+
+Migraciones `20270216120000_fix_export_de_una_persona_por_centro` y
+`20270217120000_fix_consentimientos_no_cruzan_de_centro`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-11-30-el-export-de-una-persona-*.md`,
+`…-el-export-propio-se-construye-centro-por-centro.md`, `…-el-articulo-15-se-entrega-entero.md` y
+`…-los-consentimientos-no-cruzan-y-el-de-cuenta-lo-ven-la-persona-y-el-superusuario.md`.
+
+- **El estado:** el export de una persona por la ruta de Dirección (`/export/usuario/[id]`) leía sus filas de
+  todos los centros donde quien exportaba era Dirección, también los de otro centro que el de la sesión, y
+  `export_datos_sujeto` hacía lo mismo con las secciones que añade la base. `consentimientos_admin_select`
+  dejaba a la Dirección de un centro leer todos los consentimientos de una persona con rol en él: los del
+  niño de otro centro y los de cuenta. Medido en producción el 2026-11-30 (ensayos terminados en RAISE, con
+  datos sintéticos de dos centros).
+- **`export_datos_sujeto(tipo, sujeto, p_centro_id DEFAULT NULL)`**: con centro, cada sección con centro da
+  solo las de ese centro, y quien pide tiene que ser responsable de ese centro con la persona con rol vivo
+  en él (42501). Sin centro, la persona entera de todos sus centros: ella misma o el superusuario; a la
+  Dirección, después de autorizarla, 22023 «falta el centro». El niño y el tutor (fila de
+  `familia_tutores`), con centro, solo si son de ese centro (42501); sin centro, el niño su tutor legal o el
+  superusuario, el tutor solo el superusuario. Devuelve además `_alcance` (los centros y los niños de la
+  persona, del centro pedido o de todos), que la app usa para acotar sus lecturas de sesión y no entrega.
+  `privado.datos_bloqueados` y `privado.consultas_datos_bloqueados` ganan `p_centro_id` con el mismo filtro.
+- **La app** (`recolectar.ts`): `CentroDelExport` es obligatorio en cada llamada. Las diez lecturas de sesión
+  del export de una persona filtran por `centro_id` o por `nino_id` del alcance; la de los consentimientos de
+  cuenta (`nino_id IS NULL`) es la única sin centro, marcada. `recolectarNino` y `recolectarTutor` devuelven
+  `null` si el sujeto es de otro centro (la segunda defensa). La ruta toma el centro de la sesión
+  (`getEstadoCentro`); la persona entera, `?alcance=persona`, solo el superusuario; `/export/me`, sin centro.
+- **`consentimientos_admin_select`**: para quien no es superusuario, solo los del niño de un centro donde es
+  Dirección y la persona tiene rol vivo. El superusuario, como antes. Un subconjunto estricto: nadie gana una
+  fila. Lo que pierde la Dirección real en producción: los 15 de cuenta (privacidad, términos y un acuse médico
+  antiguo sin niño), medido en el ensayo.
+- Guard de lecturas entre centros: 19 (29 − 11 + la de los consentimientos de cuenta).
+- Test: `export-por-centro.rls.test.ts`.
+
 ### El barrido de huérfanos de los 8 buckets de adjuntos (censo C, #549)
 
 Migración `20270211120000_feat_barrido_adjuntos_huerfanos`; spec `docs/specs/fallos-leidos-c.md`, «el barrido

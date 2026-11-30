@@ -157,6 +157,7 @@ describe('PR-9 — la beca vieja eliminada', () => {
     const exp = await cAdmin.rpc('export_datos_sujeto', {
       p_sujeto_tipo: 'nino',
       p_sujeto_id: nino,
+      p_centro_id: centro.id,
     })
     expect(exp.error).toBeNull()
     const texto = JSON.stringify(exp.data)

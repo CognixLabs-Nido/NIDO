@@ -196,14 +196,18 @@ describe('cierra las cuatro de gravedad media (segunda de dos)', () => {
     })
 
     it('la exportación del usuario entrega su firma con el trazo y el navegador, por la función', async () => {
-      const rec = await recolectarUsuario(await como(legal), serviceClient, legal.id)
+      const rec = await recolectarUsuario(await como(legal), serviceClient, legal.id, {
+        centroId: null,
+      })
       const json = JSON.stringify(rec?.data ?? null)
       expect(json).toContain(TRAZO)
       expect(json).toContain(UA)
     })
 
     it('la exportación del niño (Dirección) entrega la firma con el nombre tecleado, sin el trazo', async () => {
-      const rec = await recolectarNino(await como(admin), serviceClient, nino.id)
+      const rec = await recolectarNino(await como(admin), serviceClient, nino.id, {
+        centroId: centro.id,
+      })
       const json = JSON.stringify(rec?.data ?? null)
       expect(json).toContain(TECLEADO)
       expect(json).not.toContain(TRAZO)

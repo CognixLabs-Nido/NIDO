@@ -84,12 +84,16 @@ async function subir(bucket: string, path: string, cuerpo: Buffer, tipo: string)
 }
 
 async function exportUsuario(user: TestUser): Promise<AdjuntoExport[]> {
-  const r = await recolectarUsuario(await clientFor(user), serviceClient, user.id)
+  const r = await recolectarUsuario(await clientFor(user), serviceClient, user.id, {
+    centroId: null,
+  })
   return (r?.data.adjuntos ?? []) as AdjuntoExport[]
 }
 
 async function exportNino(user: TestUser, ninoId: string): Promise<AdjuntoExport[]> {
-  const r = await recolectarNino(await clientFor(user), serviceClient, ninoId)
+  const r = await recolectarNino(await clientFor(user), serviceClient, ninoId, {
+    centroId: centro.id,
+  })
   return (r?.data.adjuntos ?? []) as AdjuntoExport[]
 }
 

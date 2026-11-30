@@ -468,7 +468,9 @@ describe('Retención: el bloqueo de lo que se conserva', () => {
     })
 
     it('el export de Dirección no lo entrega, y dice qué hay bloqueado', async () => {
-      const rec = await recolectarNino(await clientFor(admin), serviceClient, inigo)
+      const rec = await recolectarNino(await clientFor(admin), serviceClient, inigo, {
+        centroId: centro.id,
+      })
       expect(rec).not.toBeNull()
       const data = rec!.data
       expect(data.firmas).toEqual([])
@@ -507,7 +509,9 @@ describe('Retención: el bloqueo de lo que se conserva', () => {
     })
 
     it('el export de la madre entrega los cobros y dice lo bloqueado y que se consultó', async () => {
-      const rec = await recolectarUsuario(await clientFor(madre), serviceClient, madre.id)
+      const rec = await recolectarUsuario(await clientFor(madre), serviceClient, madre.id, {
+        centroId: null,
+      })
       expect(rec).not.toBeNull()
       const data = rec!.data
       expect(data.firmas_realizadas).toEqual([])

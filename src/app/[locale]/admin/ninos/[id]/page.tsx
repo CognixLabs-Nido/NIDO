@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { createClient } from '@/lib/supabase/server'
-import { contextoEnCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { contextoEnCentro, getEstadoCentro } from '@/features/centros/contexto/get-contexto-centro'
 import {
   getHistoricoMatriculas,
   getInfoMedica,
@@ -104,7 +104,13 @@ export default async function NinoDetallePage({ params, searchParams }: PageProp
   const foto = await firmarFotoNino(nino.foto_url)
   // Los exports RGPD de Dirección son de la admin del centro DEL NIÑO (`export_datos_sujeto`);
   // a una directora la BD le daría un export recortado, como a la profe.
-  const exportaComoDireccion = (await contextoEnCentro(nino.centro_id))?.esResponsable ?? false
+  // Y desde ese centro (2026-11-30, los centros no se cruzan): el export sale del centro de la sesión.
+  const estado = await getEstadoCentro()
+  const enSuCentro = estado.tipo === 'activo' && estado.contexto.centroId === nino.centro_id
+  const exportaComoDireccion =
+    enSuCentro && ((await contextoEnCentro(nino.centro_id))?.esResponsable ?? false)
+  // La persona entera, de todos sus centros (art. 15 que llega por escrito): solo el superusuario.
+  const exportaEntera = estado.tipo === 'activo' && estado.contexto.esSuperusuario
 
   const supabase = await createClient()
   // Lo de gestión (notas de Dirección y los campos del alta) no se lee de la tabla desde
@@ -634,6 +640,15 @@ export default async function NinoDetallePage({ params, searchParams }: PageProp
                                   href={`/${locale}/export/usuario/${v.usuario_id}`}
                                   label={tExport('exportar_usuario')}
                                   filename="nido-export-usuario.zip"
+                                  variant="ghost"
+                                  size="sm"
+                                />
+                              )}
+                              {exportaEntera && v.usuario_id && (
+                                <ExportButton
+                                  href={`/${locale}/export/usuario/${v.usuario_id}?alcance=persona`}
+                                  label={tExport('exportar_usuario_entero')}
+                                  filename="nido-export-usuario-entero.zip"
                                   variant="ghost"
                                   size="sm"
                                 />

@@ -5933,7 +5933,7 @@ export type Database = {
         }[]
       }
       export_datos_sujeto: {
-        Args: { p_sujeto_id: string; p_sujeto_tipo: string }
+        Args: { p_centro_id?: string; p_sujeto_id: string; p_sujeto_tipo: string }
         Returns: Json
       }
       familia_de_nino: { Args: { p_nino_id: string }; Returns: string }

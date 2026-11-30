@@ -1,0 +1,551 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import {
+  recolectarNino,
+  recolectarTutor,
+  recolectarUsuario,
+} from '@/features/export/lib/recolectar'
+
+import { borrarDocumentosDe, creaDocumento, subeVersion } from './documentos-centro-fixture'
+import { firmarFichaDeFixture } from './ficha-para-cerrar'
+import {
+  asignarRol,
+  clientFor,
+  createTestAula,
+  createTestCentro,
+  createTestCurso,
+  createTestNino,
+  createTestUser,
+  crearFamiliaTutor,
+  crearVinculo,
+  deleteTestCentro,
+  deleteTestUser,
+  matricular,
+  serviceClient,
+  type TestUser,
+} from './setup'
+
+/**
+ * El export de una persona es del centro desde el que se pide, y la persona entera la reciben ella
+ * misma y el superusuario (docs/specs/fallos-leidos-c/decisiones/2026-11-30-el-export-de-una-persona-
+ * es-del-centro-desde-el-que-se-pide.md, -el-articulo-15-se-entrega-entero.md y -los-consentimientos-
+ * no-cruzan-y-el-de-cuenta-lo-ven-la-persona-y-el-superusuario.md; migraciones 20270216120000 y
+ * 20270217120000).
+ *
+ * La familia de dos centros: P, tutora de un niño en A y de otro en B, con datos en las diez lecturas
+ * de su export en los dos; un niño R en A con el que ya no tiene vínculo (lo retiró la Dirección) y de
+ * quien P avisó una ausencia y dio un consentimiento; y un consentimiento de cuenta, sin niño. Cada fila
+ * con texto lleva su marca única (`MarcaA-ausencia`…): comparar marcas es comparar filas.
+ *
+ * Lo de HOY es lo que leía el export antes de acotarlo: las mismas lecturas sin centro, con la misma
+ * sesión (`hoy()`).
+ */
+
+let P: TestUser
+let X: TestUser // admin de A y de B
+let W: TestUser // admin solo de A
+let Z: TestUser // directora de A
+let S: TestUser // superusuario
+let O: TestUser // quien organiza citas y crea recordatorios (personal de los dos centros)
+const centros = { A: '', B: '' }
+const ninos = { A: '', B: '', R: '' }
+const filaTutorB = { id: '' }
+const usuarios: string[] = []
+
+const MARCA = /Marca[ABR]-[a-z]+/g
+const marcas = (v: unknown) => [...new Set(JSON.stringify(v ?? null).match(MARCA) ?? [])].sort()
+const filas = (v: unknown) => (Array.isArray(v) ? v.length : 0)
+
+function ok(r: { error: { message: string } | null }, que: string) {
+  if (r.error) throw new Error(`${que}: ${r.error.message}`)
+}
+
+/** Los datos de P en el centro m (ya creado, con sus roles de Dirección). */
+async function datosEn(m: 'A' | 'B') {
+  const c = centros[m]
+  const curso = await createTestCurso(c)
+  const aula = await createTestAula(c, curso.id)
+  const n = await createTestNino(c, `Niño ${m}`)
+  ninos[m] = n.id
+  await matricular(n.id, aula.id, curso.id)
+  ok(
+    await serviceClient
+      .from('familias')
+      .update({ etiqueta: `Marca${m}-familia` })
+      .eq('id', n.familia_id),
+    'familia'
+  )
+  await asignarRol(P.id, c, 'tutor_legal')
+  await crearVinculo(n.id, P.id, 'tutor_legal_principal', {
+    puede_ver_info_medica: true,
+    puede_recibir_mensajes: true,
+    puede_ver_fotos: true,
+    puede_firmar_autorizaciones: true,
+  })
+  await crearFamiliaTutor(n.familia_id, P.id)
+  if (m === 'B') {
+    const ft = await serviceClient
+      .from('familia_tutores')
+      .select('id')
+      .eq('familia_id', n.familia_id)
+      .eq('usuario_id', P.id)
+      .single()
+    ok(ft, 'fila de tutor')
+    filaTutorB.id = ft.data!.id
+  }
+  ok(
+    await serviceClient.from('consentimientos').insert({
+      usuario_id: P.id,
+      nino_id: n.id,
+      tipo: 'datos_medicos',
+      version: `v-Marca${m}-consentimiento`,
+    }),
+    'consentimiento'
+  )
+  const conv = await serviceClient
+    .from('conversaciones')
+    .insert({ centro_id: c, nino_id: n.id })
+    .select('id')
+    .single()
+  ok(conv, 'conversación')
+  ok(
+    await serviceClient
+      .from('mensajes')
+      .insert({ conversacion_id: conv.data!.id, autor_id: P.id, contenido: `Marca${m}-mensaje` }),
+    'mensaje'
+  )
+  ok(
+    await serviceClient.from('ausencias').insert({
+      nino_id: n.id,
+      fecha_inicio: '2027-01-11',
+      fecha_fin: '2027-01-11',
+      motivo: 'otro',
+      descripcion: `Marca${m}-ausencia`,
+      reportada_por: P.id,
+    }),
+    'ausencia'
+  )
+  const cita = await serviceClient
+    .from('citas')
+    .insert({
+      centro_id: c,
+      tipo: 'reunion_familia',
+      nino_id: n.id,
+      organizador_id: O.id,
+      titulo: `Marca${m}-cita`,
+      fecha: '2027-01-15',
+      hora_inicio: '10:00',
+    })
+    .select('id')
+    .single()
+  ok(cita, 'cita')
+  ok(
+    await serviceClient
+      .from('cita_invitados')
+      .insert({ cita_id: cita.data!.id, centro_id: c, usuario_id: P.id }),
+    'invitado'
+  )
+  ok(
+    await serviceClient.from('recordatorios').insert({
+      centro_id: c,
+      destinatario: 'profe_individual',
+      usuario_destinatario_id: P.id,
+      creado_por: O.id,
+      titulo: `Marca${m}-recordatorio`,
+    }),
+    'recordatorio'
+  )
+  const texto = `Texto de la autorización ${m}`
+  const pl = await serviceClient
+    .from('autorizaciones')
+    .insert({
+      centro_id: c,
+      tipo: 'recogida',
+      es_plantilla: true,
+      titulo: `Plantilla ${m}`,
+      texto,
+      texto_version: 'v1',
+      texto_definitivo: true,
+      estado: 'publicada',
+      creado_por: O.id,
+    })
+    .select('id')
+    .single()
+  ok(pl, 'plantilla')
+  const inst = await serviceClient
+    .from('autorizaciones')
+    .insert({
+      centro_id: c,
+      tipo: 'recogida',
+      es_plantilla: false,
+      plantilla_id: pl.data!.id,
+      ambito: 'nino',
+      nino_id: n.id,
+      firmantes_requeridos: 'uno_principal',
+      titulo: `Autorización ${m}`,
+      texto,
+      texto_version: 'v1',
+      texto_definitivo: true,
+      estado: 'publicada',
+      creado_por: O.id,
+    })
+    .select('id')
+    .single()
+  ok(inst, 'autorización')
+  ok(
+    await serviceClient.from('firmas_autorizacion').insert({
+      autorizacion_id: inst.data!.id,
+      nino_id: n.id,
+      firmante_id: P.id,
+      rol_firmante: 'tutor_legal_principal',
+      decision: 'firmado',
+      texto_hash: 'a'.repeat(64),
+      texto_version: 'v1',
+      nombre_tecleado: `Marca${m}-firma`,
+      firma_imagen: '<svg xmlns="http://www.w3.org/2000/svg"/>',
+    }),
+    'firma'
+  )
+  // Los documentos los crea la admin del centro (X lo es de los dos).
+  const cX = await clientFor(X)
+  const doc = await creaDocumento(cX, c, `Documento ${m}`)
+  const version = await subeVersion(cX, c, doc, null, `Documento ${m}`)
+  ok(
+    await (
+      await clientFor(P)
+    ).rpc('firmar_documento_centro', {
+      p_version_id: version,
+      p_nino_id: n.id,
+      p_nombre_tecleado: `Marca${m}-firmadoc`,
+      p_firma_imagen: 'data:image/png;base64,AAAA',
+      p_ip_address: '203.0.113.7',
+      p_user_agent: 'export-por-centro',
+    }),
+    'firma de documento'
+  )
+  firmarFichaDeFixture(n.id, P.id)
+}
+
+/** El niño R de A: P le dio un consentimiento y avisó una ausencia; después se le retiró el vínculo. */
+async function ninoRetirado() {
+  const n = await createTestNino(centros.A, 'Niño R')
+  ninos.R = n.id
+  const v = await crearVinculo(n.id, P.id, 'tutor_legal_secundario')
+  ok(
+    await serviceClient.from('consentimientos').insert({
+      usuario_id: P.id,
+      nino_id: n.id,
+      tipo: 'datos_medicos',
+      version: 'v-MarcaR-consentimiento',
+    }),
+    'consentimiento de R'
+  )
+  ok(
+    await serviceClient.from('ausencias').insert({
+      nino_id: n.id,
+      fecha_inicio: '2027-01-12',
+      fecha_fin: '2027-01-12',
+      motivo: 'otro',
+      descripcion: 'MarcaR-ausencia',
+      reportada_por: P.id,
+    }),
+    'ausencia de R'
+  )
+  ok(
+    await serviceClient
+      .from('vinculos_familiares')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('id', v),
+    'retirar el vínculo de R'
+  )
+}
+
+/**
+ * Lo que el export de P leía HOY con la sesión de u: las diez lecturas sin centro (antes de
+ * 20270216120000), con el texto que lleva la marca de cada fila y el número de filas de las que no
+ * llevan texto. El contrapunto de `recolectarUsuario`.
+ */
+async function hoy(u: TestUser) {
+  const c = await clientFor(u)
+  const lee = async <T>(
+    q: PromiseLike<{ data: T[] | null; error: { message: string } | null }>
+  ) => {
+    const r = await q
+    if (r.error) throw new Error(`hoy: ${r.error.message}`)
+    return r.data ?? []
+  }
+  const vinculos = await lee(
+    c.from('vinculos_familiares').select('nino_id, tipo_vinculo').eq('usuario_id', P.id)
+  )
+  const deSusHijos = vinculos.filter((v) => v.tipo_vinculo !== 'autorizado').map((v) => v.nino_id)
+  const or = [`tutor_id.eq.${P.id}`]
+  if (deSusHijos.length) or.push(`nino_id.in.(${deSusHijos.join(',')})`)
+  const convs = await lee(c.from('conversaciones').select('id').or(or.join(',')))
+  const citas = await lee(c.from('cita_invitados').select('cita_id').eq('usuario_id', P.id))
+  const titulos = citas.length
+    ? await lee(
+        serviceClient
+          .from('citas')
+          .select('titulo')
+          .in(
+            'id',
+            citas.map((x) => x.cita_id)
+          )
+      )
+    : []
+  return {
+    consentimientos: marcas(
+      await lee(c.from('consentimientos').select('version').eq('usuario_id', P.id))
+    ),
+    vinculos_familiares: vinculos.length,
+    conversaciones: convs.length
+      ? marcas(
+          await lee(
+            c
+              .from('mensajes')
+              .select('contenido')
+              .in(
+                'conversacion_id',
+                convs.map((x) => x.id)
+              )
+          )
+        )
+      : [],
+    ausencias_reportadas: marcas(
+      await lee(c.from('ausencias').select('descripcion').eq('reportada_por', P.id))
+    ),
+    invitaciones_a_citas: marcas(titulos),
+    recordatorios_recibidos: marcas(
+      await lee(c.from('recordatorios').select('titulo').eq('usuario_destinatario_id', P.id))
+    ),
+    firmas_realizadas: marcas(
+      await lee(c.from('firmas_autorizacion').select('nombre_tecleado').eq('firmante_id', P.id))
+    ),
+    firmas_documentos_realizadas: marcas(
+      await lee(
+        c.from('firmas_documentos_centro').select('nombre_tecleado').eq('firmante_id', P.id)
+      )
+    ),
+    firmas_ficha_realizadas: (
+      await lee(c.from('firmas_ficha').select('id').eq('firmante_id', P.id))
+    ).length,
+    roles: (await lee(c.from('roles_usuario').select('id').eq('usuario_id', P.id))).length,
+  }
+}
+
+/** El export de P, por sección: marcas de las que llevan texto y filas de las que no. */
+function porSeccion(data: Record<string, unknown>) {
+  return {
+    consentimientos: marcas(data.consentimientos),
+    vinculos_familiares: filas(data.vinculos_familiares),
+    conversaciones: marcas(data.conversaciones),
+    ausencias_reportadas: marcas(data.ausencias_reportadas),
+    invitaciones_a_citas: marcas(data.invitaciones_a_citas),
+    recordatorios_recibidos: marcas(data.recordatorios_recibidos),
+    firmas_realizadas: marcas(data.firmas_realizadas),
+    firmas_documentos_realizadas: marcas(data.firmas_documentos_realizadas),
+    firmas_ficha_realizadas: filas(data.firmas_ficha_realizadas),
+    roles: filas(data.roles),
+  }
+}
+
+async function exporta(u: TestUser, centroId: string | null) {
+  const rec = await recolectarUsuario(await clientFor(u), serviceClient, P.id, { centroId })
+  expect(rec, 'premisa: quien exporta alcanza a la persona').not.toBeNull()
+  return rec!.data
+}
+
+/** Todo lo de m que tiene marca, sección por sección (lo que el fixture puso). */
+const DE = (m: 'A' | 'B') => ({
+  consentimientos: [`Marca${m}-consentimiento`],
+  conversaciones: [`Marca${m}-mensaje`],
+  ausencias_reportadas: [`Marca${m}-ausencia`],
+  invitaciones_a_citas: [`Marca${m}-cita`],
+  recordatorios_recibidos: [`Marca${m}-recordatorio`],
+  firmas_realizadas: [`Marca${m}-firma`],
+  firmas_documentos_realizadas: [`Marca${m}-firmadoc`],
+})
+
+beforeAll(async () => {
+  ;[P, X, W, Z, S, O] = await Promise.all([
+    createTestUser({ nombre: 'Persona de dos centros' }),
+    createTestUser({ nombre: 'Admin de A y B' }),
+    createTestUser({ nombre: 'Admin de A' }),
+    createTestUser({ nombre: 'Directora de A' }),
+    createTestUser({ nombre: 'Superusuario del export' }),
+    createTestUser({ nombre: 'Personal de A y B' }),
+  ])
+  usuarios.push(P.id, X.id, W.id, Z.id, S.id, O.id)
+  ok(
+    await serviceClient.from('platform_admins').insert({ usuario_id: S.id }),
+    'sembrar el superusuario'
+  )
+  centros.A = (await createTestCentro('Export por centro A')).id
+  centros.B = (await createTestCentro('Export por centro B')).id
+  // Los roles de Dirección van antes que los datos: los documentos los crea la admin del centro.
+  for (const m of ['A', 'B'] as const) {
+    await asignarRol(X.id, centros[m], 'admin')
+    await asignarRol(O.id, centros[m], 'profe')
+  }
+  await asignarRol(W.id, centros.A, 'admin')
+  await asignarRol(Z.id, centros.A, 'directora')
+  ok(
+    await serviceClient.from('consentimientos').insert({
+      usuario_id: P.id,
+      tipo: 'privacidad',
+      version: 'v-MarcaR-cuenta',
+    }),
+    'consentimiento de cuenta'
+  )
+  for (const m of ['A', 'B'] as const) await datosEn(m)
+  await ninoRetirado()
+}, 300_000)
+
+afterAll(async () => {
+  for (const m of ['A', 'B'] as const) {
+    if (!centros[m]) continue
+    borrarDocumentosDe(centros[m])
+    for (const t of ['cita_invitados', 'citas', 'recordatorios'] as const)
+      await serviceClient.from(t).delete().eq('centro_id', centros[m])
+  }
+  await serviceClient.from('mensajes').delete().eq('autor_id', P.id)
+  await serviceClient.from('consentimientos').delete().eq('usuario_id', P.id)
+  await serviceClient.from('ausencias').delete().eq('reportada_por', P.id)
+  await serviceClient.from('firmas_autorizacion').delete().eq('firmante_id', P.id)
+  await serviceClient.from('platform_admins').delete().eq('usuario_id', S.id)
+  for (const m of ['A', 'B'] as const) if (centros[m]) await deleteTestCentro(centros[m])
+  for (const u of usuarios) await deleteTestUser(u)
+}, 300_000)
+
+describe('el export de una persona, desde el centro que lo pide', () => {
+  it('la admin de A y de B, desde A: todo lo de A y nada de B, sección por sección', async () => {
+    const data = await exporta(X, centros.A)
+    const s = porSeccion(data)
+    for (const [k, v] of Object.entries(DE('A'))) expect(s[k as keyof typeof s], k).toEqual(v)
+    // Sin marca: un vínculo, una firma de la ficha y un rol, los de A.
+    expect(s.vinculos_familiares).toBe(1)
+    expect(s.firmas_ficha_realizadas).toBe(1)
+    expect(s.roles).toBe(1)
+    // Y en todo el export, nada de B (lo que añade la base, cobros incluidos) y nada de la cuenta.
+    expect(JSON.stringify(data)).toContain('MarcaA-familia')
+    expect(JSON.stringify(data)).not.toMatch(/MarcaB-|v-MarcaR-cuenta/)
+  })
+
+  it('la misma admin, desde B: lo de B y nada de A', async () => {
+    const data = await exporta(X, centros.B)
+    const s = porSeccion(data)
+    for (const [k, v] of Object.entries(DE('B'))) expect(s[k as keyof typeof s], k).toEqual(v)
+    expect(JSON.stringify(data)).toContain('MarcaB-familia')
+    expect(JSON.stringify(data)).not.toMatch(/MarcaA-|MarcaR-/)
+  })
+
+  it('control positivo: la admin de un solo centro recibe lo mismo que hoy (lo de otro centro ya no lo ve)', async () => {
+    const data = await exporta(W, centros.A)
+    const antes = await hoy(W)
+    // Premisa: hoy, con su sesión, W ve lo de A y nada de B (la RLS; el consentimiento del niño de B
+    // y el de cuenta dejaron de verse con 20270217120000: los cuenta el test de los consentimientos).
+    expect(antes.ausencias_reportadas).toEqual(['MarcaA-ausencia', 'MarcaR-ausencia'])
+    expect(porSeccion(data)).toEqual(antes)
+  })
+
+  it('pedir la persona entera sin ser ella ni el superusuario: la base lo rechaza', async () => {
+    await expect(exporta(X, null)).rejects.toThrow(/export_datos_sujeto falló/)
+  })
+
+  it('quien no es la admin (la directora) no la exporta, ni con su centro', async () => {
+    const rec = await recolectarUsuario(await clientFor(Z), serviceClient, P.id, {
+      centroId: centros.A,
+    })
+    expect(rec).toBeNull()
+  })
+})
+
+describe('el artículo 15 se entrega entero', () => {
+  it('/export/me: la persona recibe todo lo suyo, de sus dos centros, fila a fila lo de hoy', async () => {
+    const data = await exporta(P, null)
+    const antes = await hoy(P)
+    // Premisa: hoy le llega lo de A, lo de B, lo del niño R y su consentimiento de cuenta.
+    expect(antes.consentimientos).toEqual(
+      [
+        'MarcaA-consentimiento',
+        'MarcaB-consentimiento',
+        'MarcaR-consentimiento',
+        'MarcaR-cuenta',
+      ].sort()
+    )
+    expect(porSeccion(data)).toEqual(antes)
+    // Lo que añade la base: sus dos familias.
+    expect(JSON.stringify(data)).toContain('MarcaA-familia')
+    expect(JSON.stringify(data)).toContain('MarcaB-familia')
+  })
+
+  it('/export/me: sus dos hijos, cada uno en su centro', async () => {
+    const cP = await clientFor(P)
+    for (const m of ['A', 'B'] as const) {
+      const rec = await recolectarNino(cP, serviceClient, ninos[m], { centroId: null })
+      expect(rec?.centroId, m).toBe(centros[m])
+    }
+  })
+
+  it('el superusuario exporta a la persona entera: lo mismo que ella recibe', async () => {
+    const delSuper = porSeccion(await exporta(S, null))
+    const suyo = porSeccion(await exporta(P, null))
+    expect(delSuper).toEqual(suyo)
+  })
+})
+
+describe('el niño y el tutor de otro centro no salen por la puerta de este', () => {
+  it('niño de B pedido desde A: no sale; desde B, sí', async () => {
+    const cX = await clientFor(X)
+    expect(await recolectarNino(cX, serviceClient, ninos.B, { centroId: centros.A })).toBeNull()
+    const rpc = await cX.rpc('export_datos_sujeto', {
+      p_sujeto_tipo: 'nino',
+      p_sujeto_id: ninos.B,
+      p_centro_id: centros.A,
+    })
+    expect(rpc.error?.code).toBe('42501')
+    const desdeB = await recolectarNino(cX, serviceClient, ninos.B, { centroId: centros.B })
+    expect(desdeB?.centroId).toBe(centros.B)
+  })
+
+  it('el tutor de una familia de B pedido desde A: no sale; desde B, sí', async () => {
+    const cX = await clientFor(X)
+    expect(await recolectarTutor(cX, serviceClient, filaTutorB.id, centros.A)).toBeNull()
+    const desdeB = await recolectarTutor(cX, serviceClient, filaTutorB.id, centros.B)
+    expect(desdeB?.centroId).toBe(centros.B)
+  })
+})
+
+describe('los consentimientos no cruzan de centro', () => {
+  const ve = async (u: TestUser) =>
+    marcas(
+      (await (await clientFor(u)).from('consentimientos').select('version').eq('usuario_id', P.id))
+        .data
+    )
+
+  it('la Dirección de A ve el del niño de A; ni el del niño de B ni el de cuenta', async () => {
+    expect(await ve(Z)).toEqual(['MarcaA-consentimiento', 'MarcaR-consentimiento'])
+    expect(await ve(W)).toEqual(['MarcaA-consentimiento', 'MarcaR-consentimiento'])
+  })
+
+  it('las pantallas (por niño): el de A, sí; el de B, no', async () => {
+    const cZ = await clientFor(Z)
+    const de = async (nino: string) =>
+      (
+        await cZ
+          .from('consentimientos')
+          .select('nino_id')
+          .eq('tipo', 'datos_medicos')
+          .is('revocado_en', null)
+          .in('nino_id', [nino])
+      ).data ?? []
+    expect(await de(ninos.A)).toHaveLength(1)
+    expect(await de(ninos.B)).toHaveLength(0)
+  })
+
+  it('el de cuenta lo ven la propia persona y el superusuario', async () => {
+    expect(await ve(P)).toContain('MarcaR-cuenta')
+    expect(await ve(S)).toContain('MarcaR-cuenta')
+    expect(await ve(X)).not.toContain('MarcaR-cuenta')
+  })
+})

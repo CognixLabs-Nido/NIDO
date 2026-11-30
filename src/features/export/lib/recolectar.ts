@@ -58,8 +58,18 @@ function caducaEn(): string {
   return new Date(Date.now() + EXPORT_URL_TTL_SEGUNDOS * 1000).toISOString()
 }
 
+/**
+ * Desde qué centro se pide el export (los centros no se cruzan, 2026-11-30): la Dirección recibe lo
+ * de ese centro y nada de otro. `null` es la persona ENTERA, de todos sus centros (art. 15): solo la
+ * persona misma (`/export/me`) o el superusuario; la base lo exige (`export_datos_sujeto`, 22023).
+ * Obligatorio en cada llamada: que nadie lo olvide y exporte sin centro por defecto.
+ */
+export type CentroDelExport = string | null
+
 /** Opciones del export que dependen de la ruta, no de quien lo pide. */
 export interface OpcionesRecolectar {
+  /** Desde qué centro se pide (`CentroDelExport`). */
+  centroId: CentroDelExport
   /**
    * `matriculas.motivo_baja` (notas internas de Dirección): solo en el export de Dirección
    * (`/export/[tipo]/[id]`), nunca en `/export/me`. Aun pedido, solo sale si quien exporta es
@@ -80,11 +90,13 @@ type Fila = Record<string, unknown>
 async function datosSujeto(
   client: Client,
   tipo: 'usuario' | 'nino' | 'tutor',
-  id: string
+  id: string,
+  centroId: CentroDelExport
 ): Promise<Fila | null> {
   const { data, error } = await client.rpc('export_datos_sujeto', {
     p_sujeto_tipo: tipo,
     p_sujeto_id: id,
+    ...(centroId ? { p_centro_id: centroId } : {}),
   })
   if (error) {
     if (error.code === '42501') return null
@@ -388,9 +400,10 @@ function esFicheroNoEncontrado(error: {
 export async function recolectarTutor(
   client: Client,
   service: Client,
-  filaId: string
+  filaId: string,
+  centroId: CentroDelExport
 ): Promise<Recolectado | null> {
-  const d = await datosSujeto(client, 'tutor', filaId)
+  const d = await datosSujeto(client, 'tutor', filaId, centroId)
   const perfiles = filas(d?.perfiles_familia)
   const perfil = perfiles[0]
   if (!perfil) return null
@@ -402,6 +415,8 @@ export async function recolectarTutor(
   // Censo C: sin el centro, `centroId` null y el export no quedaba registrado (`registrarExport` omite
   // los sujetos sin centro).
   if (errFamilia) throw new Error(`export: la lectura de familias falló: ${errFamilia.message}`)
+  // La segunda defensa (la primera es la base): una familia de otro centro no sale.
+  if (centroId !== null && familia?.centro_id !== centroId) return null
   const adjuntos: AdjuntoExport[] = []
   if (typeof perfil.dni_documento_path === 'string')
     adjuntos.push(await firmar(service, BUCKET_DNI_TUTORES, perfil.dni_documento_path, 'DNI'))
@@ -413,12 +428,14 @@ export async function recolectarUsuario(
   service: Client,
   usuarioId: string,
   opts: {
+    /** Desde qué centro se pide (`CentroDelExport`); `null`, la persona entera. */
+    centroId: CentroDelExport
     /**
      * El enlace al PDF de un mandato (2026-11-22, «sin enlace, como la 10c»): la ruta de la app, que
      * pide sesión y deja la lectura, nunca un enlace firmado. Absoluto, porque el export se descarga.
      */
     enlaceMandato?: (mandatoId: string) => string
-  } = {}
+  }
 ): Promise<Recolectado | null> {
   const usuario = filaDe(
     'usuario.ficha',
@@ -430,28 +447,45 @@ export async function recolectarUsuario(
   )
   if (!usuario) return null // no accesible para el solicitante
 
-  const [roles, consentimientos, vinculos] = await Promise.all([
-    rolesDelSujetoParaExport(client, usuarioId),
-    // entre-centros: el export del sujeto (art. 15), con lo que alcanza la sesión de quien exporta.
+  // Lo que la sesión no alcanza (perfil de familia, cobros, lista de espera, dispositivos…), y el
+  // ALCANCE de todo lo demás: los centros y los niños de la persona, del centro pedido o de todos
+  // (2026-11-30). Sin él no se lee nada: quien no puede exportar a la persona recibe 42501 → `null`.
+  const extra = await datosSujeto(client, 'usuario', usuarioId, opts.centroId)
+  if (!extra) return null
+  const alcance = alcanceDe(extra)
+  anotarBloqueados(extra)
+  const { centros, ninos } = alcance
+
+  const [roles, consentimientosDeNinos, consentimientosDeCuenta, vinculos] = await Promise.all([
+    rolesDelSujetoParaExport(client, usuarioId, centros),
     client
       .from('consentimientos')
       .select(columnasDe('usuario.consentimientos'))
       .eq('usuario_id', usuarioId)
+      .in('nino_id', ninos)
       .then((r) => filasDe('usuario.consentimientos', r)),
-    // entre-centros: el export del sujeto (art. 15), con lo que alcanza la sesión de quien exporta.
+    // entre-centros: los consentimientos de cuenta (sin niño) no son de ningún centro; la RLS solo se los
+    // deja ver a la propia persona y al superusuario (20270217120000).
+    client
+      .from('consentimientos')
+      .select(columnasDe('usuario.consentimientos'))
+      .eq('usuario_id', usuarioId)
+      .is('nino_id', null)
+      .then((r) => filasDe('usuario.consentimientos', r)),
     client
       .from('vinculos_familiares')
       .select(columnasDe('usuario.vinculos_familiares'))
       .eq('usuario_id', usuarioId)
+      .in('nino_id', ninos)
       .then((r) => filasDe('usuario.vinculos_familiares', r)),
   ])
+  const consentimientos = [...consentimientosDeCuenta, ...consentimientosDeNinos]
 
   // Mensajes: hilos donde el sujeto participa (profe↔familia de sus hijos +
   // admin↔familia suyos). Hilo COMPLETO (#2: el personal no es tercero a proteger).
   const ninoIds = vinculos.filter((v) => v.tipo_vinculo !== 'autorizado').map((v) => v.nino_id)
   const orParts = [`tutor_id.eq.${usuarioId}`]
   if (ninoIds.length > 0) orParts.push(`nino_id.in.(${ninoIds.join(',')})`)
-  // entre-centros: el export del sujeto (art. 15), con lo que alcanza la sesión de quien exporta.
   const convs = leido<{
     id: string
     centro_id: string
@@ -462,6 +496,7 @@ export async function recolectarUsuario(
     await client
       .from('conversaciones')
       .select('id, centro_id, nino_id, tipo_conversacion')
+      .in('centro_id', centros)
       .or(orParts.join(','))
   )
   const convIds = convs.map((c) => c.id)
@@ -477,33 +512,32 @@ export async function recolectarUsuario(
 
   const [ausencias, citasInvitado, recordatorios, firmas, firmasDocumentos, firmasFicha] =
     await Promise.all([
-      // entre-centros: el export del sujeto (art. 15), con lo que alcanza la sesión de quien exporta.
       client
         .from('ausencias')
         .select(columnasDe('usuario.ausencias_reportadas'))
         .eq('reportada_por', usuarioId)
+        .in('nino_id', ninos)
         .then((r) => filasDe('usuario.ausencias_reportadas', r)),
-      // entre-centros: el export del sujeto (art. 15), con lo que alcanza la sesión de quien exporta.
       client
         .from('cita_invitados')
         .select(columnasDe('usuario.invitaciones_a_citas'))
         .eq('usuario_id', usuarioId)
+        .in('centro_id', centros)
         .then((r) => filasDe('usuario.invitaciones_a_citas', r)),
-      // entre-centros: el export del sujeto (art. 15), con lo que alcanza la sesión de quien exporta.
       client
         .from('recordatorios')
         .select(columnasDe('usuario.recordatorios_recibidos'))
         .eq('usuario_destinatario_id', usuarioId)
+        .in('centro_id', centros)
         .then((r) => filasDe('usuario.recordatorios_recibidos', r)),
-      // entre-centros: el export del sujeto (art. 15), con lo que alcanza la sesión de quien exporta.
       client
         .from('firmas_autorizacion')
         .select(deLaTabla('usuario.firmas_realizadas', COLUMNAS_CONTENIDO_FIRMA, ['id']))
         .eq('firmante_id', usuarioId)
+        .in('nino_id', ninos)
         .then((r) =>
           conContenido(client, 'usuario.firmas_realizadas', filasDe('usuario.firmas_realizadas', r))
         ),
-      // entre-centros: el export del sujeto (art. 15), con lo que alcanza la sesión de quien exporta.
       client
         .from('firmas_documentos_centro')
         .select(
@@ -512,6 +546,7 @@ export async function recolectarUsuario(
           ])
         )
         .eq('firmante_id', usuarioId)
+        .in('centro_id', centros)
         .then((r) =>
           conContenido(
             client,
@@ -520,13 +555,13 @@ export async function recolectarUsuario(
             FIRMAS_DOCUMENTOS
           )
         ),
-      // entre-centros: el export del sujeto (art. 15), con lo que alcanza la sesión de quien exporta.
       client
         .from('firmas_ficha')
         .select(
           deLaTabla('usuario.firmas_ficha_realizadas', COLUMNAS_CONTENIDO_FIRMA_FICHA, ['id'])
         )
         .eq('firmante_id', usuarioId)
+        .in('nino_id', ninos)
         .then((r) =>
           conContenido(
             client,
@@ -594,10 +629,6 @@ export async function recolectarUsuario(
   })
   const sinRol = () => ({ centroId: null, ninoId: null })
 
-  // Lo que la sesión no alcanza (perfil de familia, cobros, lista de espera, dispositivos…).
-  const extra = await datosSujeto(client, 'usuario', usuarioId)
-  if (extra) anotarBloqueados(extra)
-
   // DNI y mandato firmado: enlace firmado, como las fotos (#4). Y su foto de perfil (2c, decisión
   // del responsable del 2026-11-01: la ruta sola no le sirve a la familia).
   const adjuntos: AdjuntoExport[] = []
@@ -632,11 +663,11 @@ export async function recolectarUsuario(
     .map((m) => m.documento_path)
     .filter((p): p is string => typeof p === 'string' && p.length > 0)
   if (rutasMandato.length > 0) {
-    // entre-centros: el export del sujeto (art. 15) es de todos sus centros, y aquí solo se busca el
-    // id de los mandatos que ya trae su export, por su ruta exacta.
+    // El id de los mandatos que ya trae su export, por su ruta exacta, de su alcance.
     const { data: ids, error: errIds } = await service
       .from('mandatos_sepa')
       .select('id, documento_path')
+      .in('centro_id', centros)
       .in('documento_path', rutasMandato)
     if (errIds) throw new Error(`recolectarUsuario: mandatos (${errIds.code ?? 'sin_codigo'})`)
     const enlace = opts.enlaceMandato ?? ((id: string) => `/es/mandato-sepa/${id}?origen=export`)
@@ -721,7 +752,7 @@ export async function recolectarUsuario(
         sinRol,
         { nino: legibles.nino }
       ),
-      ...(extra ?? { datos_ampliados: { _nota: NOTA_SIN_DATOS_AMPLIADOS } }),
+      ...extra,
       adjuntos,
       _aportado_por_ti: [
         'ficha (idioma)',
@@ -748,7 +779,7 @@ export async function recolectarNino(
   client: Client,
   service: Client,
   ninoId: string,
-  opciones: OpcionesRecolectar = {}
+  opciones: OpcionesRecolectar
 ): Promise<Recolectado | null> {
   // El autorizado no exporta al niño (decisión del responsable del 2026-11-11): la exportación del
   // art. 15 es de la Dirección, de la profe del niño (por sesión, sin lo de gestión) y del tutor
@@ -766,6 +797,8 @@ export async function recolectarNino(
       .maybeSingle()
   )
   if (!identidad) return null // no accesible para el solicitante
+  // La segunda defensa (la primera es la base): el niño de otro centro no sale por la puerta de este.
+  if (opciones.centroId !== null && identidad.centro_id !== opciones.centroId) return null
   // Lo de gestión (`ficha_gestion_ninos`): a la Dirección y al tutor legal; a la profe, no viene.
   const gestion = await leerFichaGestionDe(client, ninoId)
   if (gestion === null) throw new Error('export: ficha_gestion_ninos no se lee')
@@ -959,7 +992,7 @@ export async function recolectarNino(
   }
 
   // Lo que la sesión no alcanza (lista de espera, matrículas, consentimientos, cobros…).
-  const extra = await datosSujeto(client, 'nino', ninoId)
+  const extra = await datosSujeto(client, 'nino', ninoId, opciones.centroId)
   if (extra) anotarBloqueados(extra)
 
   if (extra && opciones.incluirMotivoBaja) {
@@ -1172,6 +1205,23 @@ export function datosBloqueadosEnExport(
  * Cambia la lista de `export_datos_sujeto` (y sus consultas) por su nota, o la quita si no hay
  * nada que decir.
  */
+/**
+ * El alcance que da `export_datos_sujeto` (`20270216120000`): los centros y los niños de la persona
+ * de los que sale su export (del centro pedido, o de todos sin centro). Se saca de `extra`: no es un
+ * dato de la persona y no se entrega. Si no viene, el export para: sin alcance no se sabe qué leer, y
+ * leer sin él sería cruzar centros.
+ */
+function alcanceDe(extra: Fila): { centros: string[]; ninos: string[] } {
+  const a = extra._alcance as { centros?: unknown; ninos?: unknown } | undefined
+  delete extra._alcance
+  const lista = (v: unknown): string[] | null =>
+    Array.isArray(v) && v.every((x) => typeof x === 'string') ? (v as string[]) : null
+  const centros = lista(a?.centros)
+  const ninos = lista(a?.ninos)
+  if (!centros || !ninos) throw new Error('export_datos_sujeto no dio el alcance de la persona')
+  return { centros, ninos }
+}
+
 function anotarBloqueados(extra: Fila): void {
   const nota = datosBloqueadosEnExport(extra.datos_bloqueados, extra.consultas_datos_bloqueados)
   delete extra.consultas_datos_bloqueados

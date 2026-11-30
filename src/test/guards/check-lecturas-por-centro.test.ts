@@ -32,7 +32,10 @@ describe('el árbol real cumple', () => {
     // #549 (2026-11-28): el DNI de otra persona se queda sea del centro que sea (perfiles y cola, 2).
     // 29 desde #560 (2026-11-30): `tieneRolAjenoAInvitacion`, el cinturón de borrar una cuenta a medias mira sus
     // roles en cualquier centro, vivos o retirados.
-    expect(recuento.marcadas).toBe(29)
+    // 19 desde el export por centro (2026-11-30): las 11 del export de una persona se acotan al centro
+    // pedido (o a todos los de la persona, ella misma o el superusuario), y entra una: sus consentimientos de
+    // cuenta, que no son de ningún centro.
+    expect(recuento.marcadas).toBe(19)
     expect(marcas.every((m) => m.motivo.length >= 10)).toBe(true)
   })
 

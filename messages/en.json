@@ -4835,6 +4835,7 @@
     "descargar_mis_datos": "Download my data",
     "exportar_nino": "Export child data",
     "exportar_usuario": "Export data",
+    "exportar_usuario_entero": "Export everything (all their centres)",
     "generando": "Generating…",
     "exito": "Download ready",
     "error": "Could not generate the export. Please try again.",
