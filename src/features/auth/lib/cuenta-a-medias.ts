@@ -6,6 +6,8 @@ import { tieneRolAjenoAInvitacion } from '@/features/centros/contexto/roles-de-o
 import { CONSENT_VERSIONS } from '@/shared/lib/consent-versions'
 import type { Database } from '@/types/db'
 
+import { cuentaHaOperado } from './cuenta-ha-operado'
+
 type Client = SupabaseClient<Database>
 
 /**
@@ -76,11 +78,12 @@ export async function cuentaYaUsada(
   const { data, error } = await service.auth.admin.getUserById(usuarioId)
   if (error || !data.user) return null
   if (data.user.last_sign_in_at) return true
-  const { count, error: errSuper } = await service
-    .from('platform_admins')
-    .select('usuario_id', { count: 'exact', head: true })
-    .eq('usuario_id', usuarioId)
-  if (errSuper || count === null) return null
-  if (count > 0) return true
-  return tieneRolAjenoAInvitacion(service, usuarioId, invitacion)
+  const roles = await tieneRolAjenoAInvitacion(service, usuarioId, invitacion)
+  if (!roles) return null
+  if (roles.ajeno) return true
+  // Superusuario: la app no lee su tabla (ADR-0061); `cuenta_ha_operado` dice «algún rol o superusuario», y
+  // sin ninguna fila de rol eso es exactamente superusuario. Con el rol de esta misma invitación no se puede
+  // separar aquí: ese caso lo para la regla, que sí mira a los superusuarios.
+  if (roles.filas === 0) return cuentaHaOperado(service, usuarioId)
+  return false
 }
