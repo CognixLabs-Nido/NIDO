@@ -110,6 +110,7 @@ const { leerCentrosDe } = await import('@/features/centros/contexto/roles-del-us
 const { getPersonalDelCentro } =
   await import('@/features/profes-aulas/queries/get-personal-activo-centro')
 const { darSalidaDelCentro } = await import('@/features/profes-aulas/actions/baja-personal')
+const { cuentaYaUsada } = await import('@/features/auth/lib/cuenta-a-medias')
 
 const PASS = 'Medias-Alta-2026!'
 let centro: TestCentro
@@ -662,15 +663,18 @@ describe('las altas de profe que no terminaron', () => {
 })
 
 /**
- * El cinturón de borrar (decisión del 2026-11-30): borrar se niega si la cuenta ya entró alguna vez o tuvo
- * un rol vivo en algún momento, diga lo que diga la regla. Cada pata con una premisa que solo la tiene a
- * ella (R18 solo rol, R19 solo entrada), y la cuenta real que perdió su rol con las dos (R17). Todo por
- * sesiones reales: la Dirección de otro centro invita y da la salida; ella acepta y entra con su contraseña.
+ * Las cuentas que ha usado una persona (decisiones del 2026-11-30): ni la regla las marca ni borrar las borra.
+ * Persona real es haber entrado alguna vez, ser superusuario, o tener un rol que no venga de esta invitación.
+ * Dos defensas con el mismo criterio escrito dos veces: la regla (`cuentas_a_medias`, P1) y el cinturón de
+ * borrar (`cuentaYaUsada`, P1b), cada una medida por su lado; R17–R19 caen solo si caen las dos. S3 (nunca entró
+ * y su único rol es el de este alta fallida) sí se borra (R20). Premisas por sesiones reales: la Dirección de
+ * otro centro invita y da la salida; ella acepta y entra con su contraseña.
  */
-describe('borrar nunca borra una cuenta que ya se usó', () => {
+describe('una cuenta que ha usado una persona no es un alta a medias', () => {
   let centroB: TestCentro
   let aulaB: TestAula
   let cDirB: SupabaseClient<Database>
+  let su: TestUser
   const K: Record<'E' | 'E2' | 'SC' | 'SD', Caso> = {} as never
 
   /** Profe real de otro centro: acepta allí (entrando o no al final) y esa Dirección le da la salida. */
@@ -726,6 +730,25 @@ describe('borrar nunca borra una cuenta que ya se usó', () => {
     return data ?? []
   }
 
+  async function invitacionDe(c: Caso) {
+    const { data, error } = await serviceClient
+      .from('invitaciones')
+      .select('centro_id, rol_objetivo, created_at')
+      .eq('id', c.invitacionId)
+      .single()
+    expect(error).toBeNull()
+    return { centroId: data!.centro_id, rol: data!.rol_objetivo, creadaEn: data!.created_at }
+  }
+
+  /** Borrar falla y la cuenta sigue: sea la regla o el cinturón quien lo pare. */
+  async function borrarNoBorra(c: Caso) {
+    comoDireccion()
+    const r = await borrarCuentaAMedias(c.invitacionId, c.id!)
+    sesion.cliente = null
+    expect(r.success, `${c.clave}: borrar no borra`).toBe(false)
+    expect(await cuenta(c.email), `${c.clave} sigue existiendo`).not.toBeNull()
+  }
+
   beforeAll(async () => {
     centroB = await createTestCentro('Centro B Medias')
     const cursoB = await createTestCurso(centroB.id)
@@ -734,6 +757,12 @@ describe('borrar nunca borra una cuenta que ya se usó', () => {
     extras.push(dirB.id)
     await asignarRol(dirB.id, centroB.id, 'admin')
     cDirB = await clientFor(dirB)
+    su = await createTestUser({ nombre: 'Plataforma Cinturon' })
+    extras.push(su.id)
+    const { error: errSu } = await serviceClient
+      .from('platform_admins')
+      .insert({ usuario_id: su.id })
+    expect(errSu).toBeNull()
 
     await realQuePerdioSuRol('E', true)
     await realQuePerdioSuRol('E2', false)
@@ -754,58 +783,80 @@ describe('borrar nunca borra una cuenta que ya se usó', () => {
     await deleteTestCentro(centroB.id)
   }, 120_000)
 
-  it('P1: cada premisa es la que dice ser, y la regla deja pasar a las cuatro', async () => {
+  it('P1: la regla marca SD y S3, y no marca a E, E2 ni SC', async () => {
     const e = await cuenta(K.E.email)
     const e2 = await cuenta(K.E2.email)
     const sc = await cuenta(K.SC.email)
-    expect(e!.last_sign_in_at, 'E entró').toBeTruthy()
-    expect(e2!.last_sign_in_at ?? null, 'E2 nunca entró').toBeNull()
-    expect(sc!.last_sign_in_at, 'SC entró').toBeTruthy()
+    expect(e!.last_sign_in_at, 'premisa: E entró').toBeTruthy()
+    expect(e2!.last_sign_in_at ?? null, 'premisa: E2 nunca entró').toBeNull()
+    expect(sc!.last_sign_in_at, 'premisa: SC entró').toBeTruthy()
     for (const k of ['E', 'E2'] as const) {
       const filas = await filasDeRol(K[k].id!)
-      expect(filas.length, `${k}: una fila de rol`).toBe(1)
-      expect(filas[0]!.deleted_at, `${k}: retirada`).not.toBeNull()
+      expect(filas.length, `premisa ${k}: una fila de rol`).toBe(1)
+      expect(filas[0]!.deleted_at, `premisa ${k}: retirada`).not.toBeNull()
     }
-    expect(await filasDeRol(K.SC.id!), 'SC: ninguna fila de rol').toEqual([])
+    expect(await filasDeRol(K.SC.id!), 'premisa SC: ninguna fila de rol').toEqual([])
+    expect(await rolesVivos(C.S3!.id!), 'premisa S3: su rol del alta sigue vivo').toEqual(['profe'])
     const regla = await reglaComoDireccion()
-    const lista = (k: keyof typeof K) =>
-      regla.some((f) => f.invitacion_id === K[k].invitacionId && f.usuario_id === K[k].id)
-    const medida = { E: lista('E'), E2: lista('E2'), SC: lista('SC'), SD: lista('SD') }
-    console.warn('MEDIDA la regla de A lista', JSON.stringify(medida))
-    expect(medida).toEqual({ E: true, E2: true, SC: true, SD: true })
+    const marca = (c: Caso) =>
+      regla.some((f) => f.invitacion_id === c.invitacionId && f.usuario_id === c.id)
+    const medida = {
+      E: marca(K.E),
+      E2: marca(K.E2),
+      SC: marca(K.SC),
+      SD: marca(K.SD),
+      S3: marca(C.S3!),
+    }
+    console.warn('MEDIDA la regla de A marca', JSON.stringify(medida))
+    expect(medida).toEqual({ E: false, E2: false, SC: false, SD: true, S3: true })
+  })
+
+  it('P1b: el cinturón, por su lado: E, E2, SC y el superusuario usadas; S3 y SD no', async () => {
+    const u = await cuenta(su.email)
+    expect(u!.last_sign_in_at ?? null, 'premisa: el superusuario nunca entró').toBeNull()
+    expect(await filasDeRol(su.id), 'premisa: el superusuario sin roles').toEqual([])
+    const medida: Record<string, boolean | null> = {}
+    for (const c of [K.E, K.E2, K.SC, K.SD, C.S3!])
+      medida[c.clave] = await cuentaYaUsada(serviceClient, c.id!, await invitacionDe(c))
+    medida.SU = await cuentaYaUsada(serviceClient, su.id, await invitacionDe(K.SD))
+    console.warn('MEDIDA el cinturón', JSON.stringify(medida))
+    expect(medida).toEqual({ E: true, E2: true, SC: true, SD: false, S3: false, SU: true })
   })
 
   it('R17: la cuenta real que perdió su rol en otro centro (entró y tuvo rol) no se borra', async () => {
-    comoDireccion()
-    const r = await borrarCuentaAMedias(K.E.invitacionId, K.E.id!)
-    sesion.cliente = null
-    expect(r).toEqual({ success: false, error: 'admin.personal.a_medias.errors.cuenta_usada' })
-    expect(await cuenta(K.E.email), 'E sigue existiendo').not.toBeNull()
+    await borrarNoBorra(K.E)
   })
 
-  it('R18: la que tuvo un rol y nunca entró no se borra', async () => {
-    comoDireccion()
-    const r = await borrarCuentaAMedias(K.E2.invitacionId, K.E2.id!)
-    sesion.cliente = null
-    expect(r).toEqual({ success: false, error: 'admin.personal.a_medias.errors.cuenta_usada' })
-    expect(await cuenta(K.E2.email), 'E2 sigue existiendo').not.toBeNull()
+  it('R18: la que tuvo un rol en otro centro y nunca entró no se borra', async () => {
+    await borrarNoBorra(K.E2)
   })
 
   it('R19: la que entró y no tiene ninguna fila de rol no se borra', async () => {
-    comoDireccion()
-    const r = await borrarCuentaAMedias(K.SC.invitacionId, K.SC.id!)
-    sesion.cliente = null
-    expect(r).toEqual({ success: false, error: 'admin.personal.a_medias.errors.cuenta_usada' })
-    expect(await cuenta(K.SC.email), 'SC sigue existiendo').not.toBeNull()
+    await borrarNoBorra(K.SC)
   })
 
-  it('R20: S3 (su rol sigue vivo y bloqueada, nunca entró) no se borra', async () => {
-    expect(await rolesVivos(C.S3!.id!), 'premisa: S3 con su rol vivo').toEqual(['profe'])
+  it('R22: terminar a E (con su aceptación guardada en B) no le da rol en A', async () => {
+    comoDireccion()
+    const r = await terminarCuentaAMedias(K.E.invitacionId, K.E.id!)
+    sesion.cliente = null
+    expect(r).toEqual({ success: false, error: 'admin.personal.a_medias.errors.ya_no_esta' })
+    expect(await rolesVivos(K.E.id!), 'E sin rol en A').toEqual([])
+  })
+
+  it('R23: SC vuelve a aceptar con su enlace y termina su alta ella misma', async () => {
+    const r = await aceptar(K.SC)
+    expect(r.success, JSON.stringify(r)).toBe(true)
+    expect(await rolesVivos(K.SC.id!)).toEqual(['profe'])
+    expect(await aceptadaEn(K.SC.invitacionId)).not.toBeNull()
+  })
+
+  it('R20: S3 (nunca entró y su único rol es el de este alta) se borra', async () => {
     comoDireccion()
     const r = await borrarCuentaAMedias(C.S3!.invitacionId, C.S3!.id!)
     sesion.cliente = null
-    expect(r).toEqual({ success: false, error: 'admin.personal.a_medias.errors.cuenta_usada' })
-    expect(await cuenta(C.S3!.email), 'S3 sigue existiendo').not.toBeNull()
+    expect(r).toEqual({ success: true, data: { caducada: false } })
+    expect(await cuenta(C.S3!.email), 'S3 ya no existe').toBeNull()
+    expect(await aceptadaEn(C.S3!.invitacionId), 'su invitación sigue libre').toBeNull()
   })
 
   it('R21: con la lectura de roles cayendo no borra; sin la caída, SD (nunca usada) se borra', async () => {
@@ -823,13 +874,6 @@ describe('borrar nunca borra una cuenta que ya se usó', () => {
     sesion.cliente = null
     expect(r).toEqual({ success: true, data: { caducada: false } })
     expect(await cuenta(K.SD.email), 'SD ya no existe').toBeNull()
-  })
-
-  it('MEDIDA: terminar a E por Dirección de A (sin aserto)', async () => {
-    comoDireccion()
-    const r = await terminarCuentaAMedias(K.E.invitacionId, K.E.id!)
-    sesion.cliente = null
-    console.warn('MEDIDA terminar E', JSON.stringify(r), JSON.stringify(await rolesVivos(K.E.id!)))
   })
 })
 

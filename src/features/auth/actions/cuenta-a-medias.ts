@@ -25,8 +25,8 @@ import { fail, ok, type ActionResult } from './types'
  *     falta, el desbloqueo AL FINAL y la invitación aceptada solo después. Entra con la contraseña que
  *     ya puso. Ningún consentimiento se escribe aquí, por ninguna vía;
  *   - borrarla, para que acepte la invitación de cero (pone su contraseña y acepta ella misma). Solo si
- *     la cuenta no se ha usado nunca (`cuentaYaUsada`): ni ha entrado ni ha tenido un rol, diga lo que
- *     diga la regla.
+ *     la cuenta no la ha usado nadie (`cuentaYaUsada`): ni ha entrado, ni es superusuario, ni tiene un
+ *     rol que no venga de esta invitación, diga lo que diga la regla.
  *
  * Las dos vuelven a leer la regla (`cuentas_a_medias`) con la sesión de Dirección y exigen la fila de
  * ESA invitación con ESA cuenta: la defensa vive aquí, no en el botón de la pantalla. Una cuenta que
@@ -47,6 +47,7 @@ interface Comprobada {
     aula_id: string | null
     tipo_personal_aula: Database['public']['Enums']['tipo_personal_aula'] | null
     expires_at: string
+    created_at: string
   }
   cuenta: CuentaAMedias
 }
@@ -70,7 +71,7 @@ async function comprobar(
   // Acotada a los centros donde quien llama es Dirección: una invitación ajena es inexistente.
   const { data: invitacion, error: errInv } = await service
     .from('invitaciones')
-    .select('id, centro_id, rol_objetivo, aula_id, tipo_personal_aula, expires_at')
+    .select('id, centro_id, rol_objetivo, aula_id, tipo_personal_aula, expires_at, created_at')
     .eq('id', parsed.data.invitacionId)
     .in('centro_id', centros)
     .maybeSingle()
@@ -173,8 +174,12 @@ export async function borrarCuentaAMedias(
     if (!c.success) return c
     const { service, invitacion, cuenta } = c.data
 
-    // El cinturón, independiente de la regla: nunca se borra una cuenta que ya entró o que tuvo un rol.
-    const usada = await cuentaYaUsada(service, cuenta.usuarioId)
+    // El cinturón, independiente de la regla: nunca se borra una cuenta que ha usado una persona.
+    const usada = await cuentaYaUsada(service, cuenta.usuarioId, {
+      centroId: invitacion.centro_id,
+      rol: invitacion.rol_objetivo,
+      creadaEn: invitacion.created_at,
+    })
     if (usada === null) return fail('common.lectura_fallida')
     if (usada) return fail('admin.personal.a_medias.errors.cuenta_usada')
 

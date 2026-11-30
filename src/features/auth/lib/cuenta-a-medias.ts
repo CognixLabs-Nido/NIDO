@@ -2,7 +2,7 @@ import 'server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import { tuvoAlgunRol } from '@/features/centros/contexto/roles-de-otros'
+import { tieneRolAjenoAInvitacion } from '@/features/centros/contexto/roles-de-otros'
 import { CONSENT_VERSIONS } from '@/shared/lib/consent-versions'
 import type { Database } from '@/types/db'
 
@@ -62,15 +62,25 @@ export async function leerPersonalBloqueado(
 }
 
 /**
- * ¿La cuenta se ha usado alguna vez? Ha entrado (`last_sign_in_at`) o tiene alguna fila de rol, viva o
- * retirada, en cualquier centro. Es el cinturón de borrar (decisión del 2026-11-30): se lee aparte de
- * `cuentas_a_medias` y no depende de ella. Un alta que se deshace BORRA la fila de su rol
- * (`retirarRolesDeCuentaNueva`); una baja real la RETIRA (`deleted_at`), y la fila queda. Con el servicio:
- * Dirección no ve los roles de otros centros. `null` si no se pudo leer.
+ * ¿La cuenta la ha usado una persona? Ha entrado alguna vez (`last_sign_in_at`), es superusuario, o tiene un
+ * rol que no viene de esta invitación (`tieneRolAjenoAInvitacion`). Es el cinturón de borrar (decisiones del
+ * 2026-11-30): el mismo criterio que la regla (`cuentas_a_medias`), escrito y leído aparte de ella para que un
+ * fallo de la regla no llegue a borrar a nadie. Con el servicio: Dirección no ve los roles de otros centros.
+ * `null` si no se pudo leer.
  */
-export async function cuentaYaUsada(service: Client, usuarioId: string): Promise<boolean | null> {
+export async function cuentaYaUsada(
+  service: Client,
+  usuarioId: string,
+  invitacion: { centroId: string; rol: string; creadaEn: string }
+): Promise<boolean | null> {
   const { data, error } = await service.auth.admin.getUserById(usuarioId)
   if (error || !data.user) return null
   if (data.user.last_sign_in_at) return true
-  return tuvoAlgunRol(service, usuarioId)
+  const { count, error: errSuper } = await service
+    .from('platform_admins')
+    .select('usuario_id', { count: 'exact', head: true })
+    .eq('usuario_id', usuarioId)
+  if (errSuper || count === null) return null
+  if (count > 0) return true
+  return tieneRolAjenoAInvitacion(service, usuarioId, invitacion)
 }

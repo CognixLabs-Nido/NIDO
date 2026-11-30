@@ -38,18 +38,32 @@ export async function tieneRolesVivos(client: Client, usuarioId: string): Promis
 }
 
 /**
- * ¿La cuenta ha tenido alguna vez un rol, vivo o retirado, en cualquier centro? Una baja real deja la
- * fila retirada (`deleted_at`); el alta que se deshace la borra (`retirarRolesDeCuentaNueva`). Es una
- * pata del cinturón de borrar una cuenta a medias (`cuentaYaUsada`). `null` = la lectura falló.
+ * ¿La cuenta tiene algún rol que NO venga de esta invitación, en cualquier centro, vivo o retirado? El único
+ * que puede venir de ella es el de su centro, con su rol, vivo y posterior a ella (el alta que falló después
+ * de darlo, o un terminar a medio camino). Una baja real deja su fila retirada, así que cuenta. Es una pata
+ * del cinturón de borrar una cuenta a medias (`cuentaYaUsada`). `null` = la lectura falló.
  */
-export async function tuvoAlgunRol(client: Client, usuarioId: string): Promise<boolean | null> {
-  // entre-centros: cualquier rol en cualquier centro, vivo o retirado. Global a propósito.
-  const { count, error } = await client
+export async function tieneRolAjenoAInvitacion(
+  client: Client,
+  usuarioId: string,
+  invitacion: { centroId: string; rol: string; creadaEn: string }
+): Promise<boolean | null> {
+  // entre-centros: sus roles en cualquier centro, vivos o retirados, para ver si alguno no es de esta invitación.
+  const { data, error } = await client
     .from('roles_usuario')
-    .select('usuario_id', { count: 'exact', head: true })
+    .select('centro_id, rol, deleted_at, created_at')
     .eq('usuario_id', usuarioId)
-  if (error || count === null) return null
-  return count > 0
+  if (error || !data) return null
+  const desde = new Date(invitacion.creadaEn).getTime()
+  return data.some(
+    (r) =>
+      !(
+        r.centro_id === invitacion.centroId &&
+        r.rol === invitacion.rol &&
+        r.deleted_at === null &&
+        new Date(r.created_at).getTime() >= desde
+      )
+  )
 }
 
 /** Cuántos roles vivos hay en un centro explícito (el resumen del inicio de Dirección). */

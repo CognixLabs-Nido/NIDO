@@ -5,8 +5,10 @@
 --
 --   cuentas_a_medias(centro): por cada invitación de profe del centro sin aceptar ni rechazar, la cuenta
 --     de Auth con ese email si es un alta que no terminó: confirmada, creada a partir de la invitación,
---     sin ninguna solicitud de olvido, sin rol vivo en otro centro, y que no puede entrar (bloqueada, o
---     sin rol vivo en este centro). Con la última versión no revocada de términos y de privacidad, para
+--     sin ninguna solicitud de olvido, sin usar nunca (no ha entrado, no es superusuario y no tiene
+--     ningún rol que no venga de esta invitación: el único que puede tener es el de este centro, con el
+--     rol de la invitación, vivo y posterior a ella), y que no puede entrar (bloqueada, o sin rol vivo
+--     en este centro). Con la última versión no revocada de términos y de privacidad, para
 --     saber si su aceptación ya está guardada. Se deriva al leer: no depende de nada escrito en el fallo.
 --   personal_bloqueado(centro): las cuentas con rol de profe en el centro que están bloqueadas en Auth.
 --
@@ -34,6 +36,15 @@ BEGIN
      AND column_name IN ('usuario_id', 'tipo', 'version', 'revocado_en', 'nino_id', 'aceptado_en');
   IF v_n <> 6 THEN
     RAISE EXCEPTION 'altas sin terminar: consentimientos no tiene sus 6 columnas: %', v_n;
+  END IF;
+  SELECT count(*) INTO v_n FROM information_schema.columns
+   WHERE (table_schema, table_name, column_name) IN (
+     ('public', 'roles_usuario', 'usuario_id'), ('public', 'roles_usuario', 'centro_id'),
+     ('public', 'roles_usuario', 'rol'), ('public', 'roles_usuario', 'deleted_at'),
+     ('public', 'roles_usuario', 'created_at'), ('public', 'platform_admins', 'usuario_id'),
+     ('auth', 'users', 'last_sign_in_at'));
+  IF v_n <> 7 THEN
+    RAISE EXCEPTION 'altas sin terminar: falta alguna columna de roles, superusuarios o entradas: %', v_n;
   END IF;
   SELECT count(*) INTO v_n FROM information_schema.columns
    WHERE table_schema = 'public' AND table_name = 'olvido_solicitudes'
@@ -76,8 +87,12 @@ BEGIN
      AND u.created_at >= i.created_at
      AND NOT EXISTS (SELECT 1 FROM public.olvido_solicitudes o
                       WHERE o.sujeto_tipo = 'usuario' AND o.sujeto_id = u.id)
+     AND u.last_sign_in_at IS NULL
+     AND NOT EXISTS (SELECT 1 FROM public.platform_admins pa WHERE pa.usuario_id = u.id)
      AND NOT EXISTS (SELECT 1 FROM public.roles_usuario r
-                      WHERE r.usuario_id = u.id AND r.deleted_at IS NULL AND r.centro_id <> p_centro_id)
+                      WHERE r.usuario_id = u.id
+                        AND NOT (r.centro_id = i.centro_id AND r.rol = i.rol_objetivo
+                                 AND r.deleted_at IS NULL AND r.created_at >= i.created_at))
      AND (COALESCE(u.banned_until > now(), false)
           OR NOT EXISTS (SELECT 1 FROM public.roles_usuario r
                           WHERE r.usuario_id = u.id AND r.deleted_at IS NULL AND r.centro_id = p_centro_id));
@@ -119,7 +134,7 @@ DECLARE
 BEGIN
   SELECT md5(regexp_replace(regexp_replace(replace(p.prosrc, E'\r', ''), '--[^\n]*', '', 'g'), '\s+', ' ', 'g'))
     INTO v_md5 FROM pg_proc p WHERE p.oid = to_regprocedure('public.cuentas_a_medias(uuid)');
-  IF v_md5 IS DISTINCT FROM '58e2922abf2d8b237f129a4468060092' THEN
+  IF v_md5 IS DISTINCT FROM 'f4cb9740d35161c7f2561cfadb331037' THEN
     RAISE EXCEPTION 'cuentas_a_medias no quedó como este fichero: %', v_md5;
   END IF;
   SELECT md5(regexp_replace(regexp_replace(replace(p.prosrc, E'\r', ''), '--[^\n]*', '', 'g'), '\s+', ' ', 'g'))
