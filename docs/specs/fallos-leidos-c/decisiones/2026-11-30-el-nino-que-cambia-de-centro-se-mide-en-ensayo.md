@@ -10,12 +10,14 @@ Fecha: 2026-11-30. Decisión del usuario, literal:
 > Así que el orden es: ensayo-medición primero, arreglo después, y el test al CI al final.
 >
 > Lo que quiero medido en ese ensayo, además de tus Q1 a Q5:
+>
 > - Qué cuenta ninos_sin_resolver con ese niño movido, y qué hace cerrar_curso. Si no lo ve, el arreglo del #554 tiene
 >   un hueco y eso pasa a ser lo primero: un niño que se queda sin matrícula sin que nadie lo decida es justo lo que
 >   cerramos la semana pasada.
 > - Si el niño movido aparece en alguna otra pantalla del centro viejo, no solo en esta.
 >
 > Y el arreglo con dos defensas, como todo lo demás:
+>
 > - el trigger de ninos: un niño con matrícula activa o pendiente no cambia de centro;
 > - y el WITH CHECK que le falta a ninos_admin_all, que es lo que de raíz permite escribir una fila que luego no se
 >   podría leer. Si lo dejamos solo en el trigger, el día que alguien añada otro camino de escritura volvemos aquí.
@@ -37,4 +39,9 @@ Fecha: 2026-11-30. Decisión del usuario, literal:
 
 ## Hecho
 
-(pendiente)
+- Medido en producción (ensayo terminado en RAISE, datos sintéticos): Dirección de dos centros movía a B un niño con
+  matrícula activa en A; `ninos_sin_resolver` lo seguía contando en A y el curso de A no se podía cerrar; la facturación
+  de B fallaba entera (23514 en `lineas_recibo`) con el concepto de A.
+- El arreglo es `20270214120000`, aplicado por Jose el 2026-11-30 (verificado en producción, solo lectura: los seis
+  cuerpos con su md5, el WITH CHECK, los dos triggers encendidos, 0 cuotas colgando).
+- Test permanente: `src/test/rls/nino-cambia-de-centro.rls.test.ts`.

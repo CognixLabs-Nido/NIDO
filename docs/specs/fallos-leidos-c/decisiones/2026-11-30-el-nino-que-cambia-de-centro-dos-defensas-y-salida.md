@@ -13,6 +13,7 @@ Fecha: 2026-11-30. Decisión del usuario, literal:
 > qué pasa.
 >
 > Quiero:
+>
 > - Que el mensaje diga qué niño bloquea el cierre. Si Dirección de A no puede leer a ese niño porque ya es de B, que
 >   al menos diga que hay un niño que ya no pertenece al centro y sigue matriculado, con la fecha y el aula, para que
 >   sepa de qué habla.
@@ -24,8 +25,9 @@ Fecha: 2026-11-30. Decisión del usuario, literal:
 
 ## Las dos defensas (las que describí y se aprobaron)
 
-- WITH CHECK explícito en `ninos_admin_all`: `es_admin(centro_id) AND NOT privado.tiene_matricula_viva_en_otro_centro(id,
-  centro_id)`. La función es SECURITY DEFINER (una subconsulta en la policy pasaría por la RLS de `matriculas`):
+- WITH CHECK explícito en `ninos_admin_all`:
+  `es_admin(centro_id) AND NOT privado.tiene_matricula_viva_en_otro_centro(id, centro_id)`. La función es SECURITY
+  DEFINER (una subconsulta en la policy pasaría por la RLS de `matriculas`):
   matrícula activa o pendiente, sin borrar y sin fecha de baja, en un curso de otro centro.
 - Trigger en `ninos`, la misma regla: cubre también service_role y las funciones SECURITY DEFINER; la policy cubre las
   sesiones. Control negativo de cada una por separado; control positivo: un niño sin matrícula viva sigue cambiando.
@@ -47,4 +49,10 @@ Commits locales hasta que Jose aplique la migración (el repo es público). El t
 
 ## Hecho
 
-(pendiente)
+- Las dos defensas, en `20270214120000`: el WITH CHECK de `ninos_admin_all` y el trigger
+  `ninos_no_cambia_de_centro_con_matricula_viva`. Medidas por separado en el ensayo (cada una sola para el cambio; sin
+  las dos, pasa) y en el test (`nino-cambia-de-centro.rls.test.ts`: la sesión y el servidor, 23514; la policy sola,
+  con los triggers apagados, 42501, y por ese mismo camino un niño sin matrícula viva sí cambia).
+- La salida: `ninos_sin_resolver_rollover` devuelve las `ajenas` (matrícula, aula y fecha, sin el niño) y
+  `dar_de_baja_matricula_ajena` deja a Dirección del centro del curso darla de baja; la pantalla de pasar de curso las
+  enseña aparte con su botón. El cierre normal sigue (controles del ensayo y de `cerrar-curso-completo.rls.test.ts`).

@@ -574,7 +574,7 @@ Migración `20270214120000_fix_nino_no_cambia_de_centro_con_matricula_viva`; dec
   al cambiar el niño de centro (trigger `ninos_cierra_asignaciones_de_otro_centro`, AFTER) y al dar de baja la
   matrícula ajena (`asignaciones_cerradas` en la respuesta). La guarda de entrada exige que no haya ninguna
   colgando (0 en producción).
-- Tests: `get-sin-resolver.test.ts`, `baja-matricula-ajena.test.ts` y, con la migración aplicada, el RLS.
+- Tests: `get-sin-resolver.test.ts`, `baja-matricula-ajena.test.ts` y `nino-cambia-de-centro.rls.test.ts` (las dos defensas por separado, el cambio legítimo con sus cuotas y la salida; B factura después).
 
 ### El barrido de huérfanos de los 8 buckets de adjuntos (censo C, #549)
 

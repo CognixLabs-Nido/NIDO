@@ -12,6 +12,7 @@ Decisión del usuario, literal:
 > mes es dinero y no se queda apuntado.
 >
 > Y mide dos cosas más del mismo sitio:
+>
 > - Esas asignaciones de cuotas del centro viejo que quedan colgando, ¿se ven en alguna pantalla, o son invisibles?
 >   Si nadie las ve, es otro fallo callado.
 > - Al dar de baja la matrícula con el botón nuevo, ¿se queda la asignación de cuota viva? Porque entonces la salida
@@ -29,4 +30,11 @@ Decisión del usuario, literal:
 
 ## Hecho
 
-(pendiente)
+- Medido (ensayo terminado en RAISE): el cambio legítimo dejaba la Cuota A viva y B no generaba el mes de nadie;
+  ninguna pantalla la enseñaba; y la salida la dejaba detrás. Las tres, sí.
+- Cerrado en la misma migración antes de aplicarla (md5 nuevo, `bbb2981cfdc3b3a6a7b8aa5415630179`):
+  `privado.cerrar_asignaciones_de_otro_centro`, al cambiar de centro (trigger AFTER) y al dar de baja la ajena;
+  guarda de entrada con 0 cuotas colgando. En el test: el cambio legítimo y la salida dejan solo las cuotas de B, y B
+  factura.
+- Fuera de esta migración, por la regla de Jose («los centros no se cruzan», su fichero): `generar_recibos_mes` cuenta
+  el parte de servicio de otro centro (PR del cobro cruzado).
