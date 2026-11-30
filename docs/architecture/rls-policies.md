@@ -539,6 +539,15 @@ curso…» (2026-11-28) y «una sola definición de «resuelto»».
   propuestas y los «finaliza» de `getEstadoRolloverCore` piden el recuento exacto y, si no coincide,
   lanzan `LecturaFallida`. Medido en la base efímera: ninguna de las lecturas cruza centros, también
   con una admin de 21 centros y 1260 filas visibles.
+- **Los niños activos, por función** (`20270213120000`, D11, decisión del 2026-11-30):
+  `ninos_activos_del_curso(curso)` (`SECURITY DEFINER`, `STABLE`, `EXECUTE` para `authenticated` y
+  `service_role`) mira una sola vez que quien llama es Dirección del centro del curso (`es_admin`) o el
+  servidor; a cualquier otro, y a un curso que no existe, 42501. Con la sesión, la policy de `ninos` se
+  evaluaba fila a fila y, con un centro grande justo después de meter muchas matrículas (estadísticas
+  viejas), la lectura pasaba del límite de 8 s de `authenticated`: **a la directora la pantalla de pasar
+  de curso le daba error**, y D11 caía en la CI (6 de 21 ejecuciones medidas). La función sigue sometida
+  al límite de filas y se pide con recuento exacto. La profe, que leía su parte por la RLS, ya no la lee
+  por aquí: la pantalla es solo de Dirección. Test: `ninos-activos-del-curso.rls.test.ts`.
 - Medido en producción el 2026-11-28 (ensayo terminado en RAISE, LF y CRLF iguales; aplicada dos veces,
   salta la guarda previa).
 - Tests: `cerrar-curso-completo.rls.test.ts`, `cerrar-curso.rls.test.ts`, `proponer.test.ts` y

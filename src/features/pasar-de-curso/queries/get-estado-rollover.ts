@@ -68,52 +68,33 @@ export async function getEstadoRolloverCore(
       capacidad: r.capacidad,
     }))
 
-  // 4. Niños con matrícula ACTIVA en el curso origen (los candidatos a subir).
-  //    Se trae también el `aula_id` de origen: la matrícula ya no embebe `aulas`
-  //    (FK compuesta a `aulas_curso`), así que el nombre se resuelve por id aparte.
+  // 4. Niños con matrícula ACTIVA en el curso origen (los candidatos a subir), con el aula de origen. Por
+  //    `ninos_activos_del_curso` (20270213120000), que mira UNA vez que quien llama es Dirección del centro: con
+  //    la sesión, la policy de `ninos` se evaluaba fila a fila y, con un centro grande justo después de meter
+  //    muchas matrículas, la lectura pasaba del límite de 8 s y la pantalla daba error a la directora (D11).
+  //    La función también está sometida al límite de filas de la API: se pide el recuento exacto.
   let ninosActivos: NinoActivoRollover[] = []
   if (origen) {
     const {
-      data: matRaw,
+      data: filas,
       error: errMat,
       count: countMat,
-    } = await supabase
-      .from('matriculas')
-      .select('aula_id, nino:ninos!inner(id, nombre, apellidos, fecha_nacimiento, deleted_at)', {
-        count: 'exact',
-      })
-      .eq('curso_academico_id', origen.id)
-      .eq('estado', 'activa')
-      .is('fecha_baja', null)
-      .is('deleted_at', null)
+    } = await supabase.rpc('ninos_activos_del_curso', { p_curso_id: origen.id }, { count: 'exact' })
     if (errMat) throw new LecturaFallida('getEstadoRollover: niños activos', errMat)
-    exigeCompleta('niños activos', matRaw, countMat)
-
-    const filas = (
-      (matRaw ?? []) as unknown as Array<{
-        aula_id: string | null
-        nino: {
-          id: string
-          nombre: string
-          apellidos: string | null
-          fecha_nacimiento: string | null
-          deleted_at: string | null
-        } | null
-      }>
-    ).filter((r) => r.nino && r.nino.deleted_at === null)
+    exigeCompleta('niños activos', filas, countMat)
 
     const nombresAula = await getAulaNombresPorIds(
       supabase,
-      filas.map((r) => r.aula_id)
+      (filas ?? []).map((r) => r.aula_origen_id)
     )
 
-    ninosActivos = filas.map((r) => ({
-      nino_id: r.nino!.id,
-      nombre: r.nino!.nombre,
-      apellidos: r.nino!.apellidos,
-      fecha_nacimiento: r.nino!.fecha_nacimiento,
-      aula_origen_id: r.aula_id,
-      aula_origen_nombre: r.aula_id ? (nombresAula.get(r.aula_id) ?? null) : null,
+    ninosActivos = (filas ?? []).map((r) => ({
+      nino_id: r.nino_id,
+      nombre: r.nombre,
+      apellidos: r.apellidos,
+      fecha_nacimiento: r.fecha_nacimiento,
+      aula_origen_id: r.aula_origen_id,
+      aula_origen_nombre: nombresAula.get(r.aula_origen_id) ?? null,
     }))
   }
 

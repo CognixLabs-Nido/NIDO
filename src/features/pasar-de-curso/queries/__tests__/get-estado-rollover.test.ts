@@ -38,14 +38,11 @@ const BIEN: Record<Paso, unknown> = {
   ],
   ninos_activos: [
     {
-      aula_id: AULA,
-      nino: {
-        id: 'n1',
-        nombre: 'Niño Demo 1',
-        apellidos: null,
-        fecha_nacimiento: '2025-01-01',
-        deleted_at: null,
-      },
+      nino_id: 'n1',
+      nombre: 'Niño Demo 1',
+      apellidos: null,
+      fecha_nacimiento: '2025-01-01',
+      aula_origen_id: AULA,
     },
   ],
   nombres_aula: [{ id: AULA, nombre: 'Sol' }],
@@ -63,8 +60,12 @@ const ORDEN: Paso[] = [
 ]
 
 // `corta`: esa lectura llega sin error con una fila menos que su recuento exacto (el `max_rows` de la API).
+// Las llamadas a funciones, con su nombre, sus argumentos y sus opciones.
+const llamadasRpc: Array<{ fn: string; args: unknown; opciones: unknown }> = []
+
 function cliente(falla: Paso | null, sinDestino = false, corta: Paso | null = null) {
   let i = 0
+  llamadasRpc.length = 0
   const from = () => {
     const paso = ORDEN[i++]!
     const data = paso === 'destino' && sinDestino ? null : BIEN[paso]
@@ -80,7 +81,12 @@ function cliente(falla: Paso | null, sinDestino = false, corta: Paso | null = nu
       Promise.resolve(r).then(ok, ko)
     return b
   }
-  return { from } as unknown as SupabaseClient<Database>
+  // «Niños activos» sale de una función (D11, 20270213120000): sirve el mismo paso en su orden.
+  const rpc = (fn: string, args: unknown, opciones: unknown) => {
+    llamadasRpc.push({ fn, args, opciones })
+    return from()
+  }
+  return { from, rpc } as unknown as SupabaseClient<Database>
 }
 
 describe('getEstadoRolloverCore · una lectura caída no es «no hay»', () => {
@@ -89,6 +95,16 @@ describe('getEstadoRolloverCore · una lectura caída no es «no hay»', () => {
     expect(e?.cursoOrigen).toEqual({ id: ORIGEN, nombre: '2026-27' })
     expect(e?.pendientes).toEqual([{ nino_id: 'n1', aula_id: AULA }])
     expect(e?.ninosActivos.map((n) => n.aula_origen_nombre)).toEqual(['Sol'])
+    expect(e?.ninosActivos.map((n) => [n.nino_id, n.nombre, n.aula_origen_id])).toEqual([
+      ['n1', 'Niño Demo 1', AULA],
+    ])
+  })
+
+  it('los niños activos salen de la función del curso de origen, con el recuento exacto', async () => {
+    await getEstadoRolloverCore(cliente(null), DESTINO)
+    expect(llamadasRpc).toEqual([
+      { fn: 'ninos_activos_del_curso', args: { p_curso_id: ORIGEN }, opciones: { count: 'exact' } },
+    ])
   })
 
   it('el destino que no existe (sin error) → null', async () => {
