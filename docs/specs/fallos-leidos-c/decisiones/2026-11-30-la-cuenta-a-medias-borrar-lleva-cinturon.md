@@ -1,5 +1,8 @@
 # 2026-11-30 · La cuenta a medias: borrar se niega si la cuenta entró alguna vez o tuvo un rol vivo
 
+> **Corregida el mismo 2026-11-30** por `2026-11-30-la-cuenta-a-medias-el-cinturon-se-afina.md`: la señal no es
+> «tuvo un rol», es haber entrado o tener un rol que no venga de esta invitación. Esta queda como historia.
+
 Decisión del 2026-11-30, tras la mutación M2 (quitar la condición de fecha de la regla hizo pasar por
 «a medias» a una cuenta real que perdió su rol). Literal:
 
