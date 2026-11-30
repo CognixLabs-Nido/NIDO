@@ -14,12 +14,19 @@
 --   La salida: ninos_sin_resolver_rollover separa, de los que bloquean el cierre, las matrículas cuyo niño ya no es
 --     del centro ('ajenas': matrícula, aula y fecha de alta, sin el nombre del niño), y
 --     dar_de_baja_matricula_ajena(matrícula) deja a Dirección del centro del CURSO darla de baja.
+--   Las cuotas (decisión del 2026-11-30, «…y sus cuotas»): la asignación de cuota guarda el centro del concepto, y
+--     al cambiar el niño de centro se quedaba viva, sin que ninguna pantalla la enseñe, y el centro nuevo no podía
+--     generar los recibos del mes de NADIE (23514 en lineas_recibo). Medido en producción (ensayo terminado en
+--     RAISE): por el cambio legítimo, sin matrícula viva, y por la salida. privado.cerrar_asignaciones_de_otro_centro
+--     las cierra (deleted_at) cuando el niño cambia de centro (trigger ninos_cierra_asignaciones_de_otro_centro) y al
+--     dar de baja la matrícula ajena.
 -- =============================================================================
 
 -- Guarda de entrada: lo que se reescribe y lo que se lee, como se leyó; los nombres nuevos, libres.
 DO $guarda$
 DECLARE
   v_md5 text;
+  v_n   int;
   r     record;
 BEGIN
   FOR r IN SELECT * FROM (VALUES
@@ -49,6 +56,24 @@ BEGIN
                    AND pg_get_expr(polqual, polrelid) = 'es_admin(centro_id)' AND polwithcheck IS NULL)
      OR (SELECT count(*) FROM pg_policy WHERE polrelid = 'public.ninos'::regclass AND polcmd IN ('*', 'a', 'w')) <> 1 THEN
     RAISE EXCEPTION 'niño que cambia de centro: las policies de escritura de ninos no son las leídas';
+  END IF;
+  IF to_regprocedure('privado.cerrar_asignaciones_de_otro_centro(uuid,uuid)') IS NOT NULL
+     OR to_regprocedure('privado.ninos_cierra_asignaciones_de_otro_centro()') IS NOT NULL
+     OR EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.ninos'::regclass
+                  AND tgname = 'ninos_cierra_asignaciones_de_otro_centro') THEN
+    RAISE EXCEPTION 'niño que cambia de centro: algún nombre de las cuotas ya existe';
+  END IF;
+  -- Ninguna asignación de cuota viva de un niño es de otro centro que el suyo (medido 0 en producción): si
+  -- hubiera alguna, se decide a mano, no la cierra esta migración en silencio.
+  SELECT count(*) INTO v_n FROM public.asignacion_concepto a JOIN public.ninos n ON n.id = a.nino_id
+   WHERE a.deleted_at IS NULL AND a.centro_id IS DISTINCT FROM n.centro_id;
+  IF v_n <> 0 THEN
+    RAISE EXCEPTION 'niño que cambia de centro: % asignaciones de cuota vivas de un centro que no es el del niño', v_n;
+  END IF;
+  -- Cerrar una asignación pone deleted_at: el trigger de coherencia de asignacion_concepto no debe saltar con eso.
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.asignacion_concepto'::regclass AND tgname = 'zz_centro_coherente'
+                   AND pg_get_triggerdef(oid) LIKE '%BEFORE INSERT OR UPDATE OF centro_id, concepto_id, familia_id, nino_id ON public.asignacion_concepto%') THEN
+    RAISE EXCEPTION 'niño que cambia de centro: el trigger de coherencia de asignacion_concepto no es el leído';
   END IF;
   -- La salida pone estado y fecha de baja: el trigger de coherencia de matriculas no debe saltar con eso.
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.matriculas'::regclass AND tgname = 'zz_centro_coherente'
@@ -108,6 +133,48 @@ CREATE TRIGGER ninos_no_cambia_de_centro_con_matricula_viva
   BEFORE UPDATE OF centro_id ON public.ninos
   FOR EACH ROW EXECUTE FUNCTION privado.ninos_no_cambia_de_centro_con_matricula_viva();
 
+-- Las cuotas: las asignaciones vivas del niño de un centro que no es el suyo se cierran (deleted_at, que se audita).
+CREATE FUNCTION privado.cerrar_asignaciones_de_otro_centro(p_nino_id uuid, p_centro_id uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path = ''
+AS $function$
+DECLARE v_n int;
+BEGIN
+  UPDATE public.asignacion_concepto
+     SET deleted_at = now()
+   WHERE nino_id = p_nino_id
+     AND deleted_at IS NULL
+     AND centro_id IS DISTINCT FROM p_centro_id;
+  GET DIAGNOSTICS v_n = ROW_COUNT;
+  RETURN v_n;
+END
+$function$;
+
+REVOKE ALL ON FUNCTION privado.cerrar_asignaciones_de_otro_centro(uuid, uuid) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION privado.ninos_cierra_asignaciones_de_otro_centro()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path = ''
+AS $function$
+BEGIN
+  IF NEW.centro_id IS DISTINCT FROM OLD.centro_id THEN
+    PERFORM privado.cerrar_asignaciones_de_otro_centro(NEW.id, NEW.centro_id);
+  END IF;
+  RETURN NULL;
+END
+$function$;
+
+REVOKE ALL ON FUNCTION privado.ninos_cierra_asignaciones_de_otro_centro() FROM PUBLIC, anon, authenticated, service_role;
+
+-- AFTER: el cambio ya pasó las dos defensas (el BEFORE de arriba y la policy).
+CREATE TRIGGER ninos_cierra_asignaciones_de_otro_centro
+  AFTER UPDATE OF centro_id ON public.ninos
+  FOR EACH ROW EXECUTE FUNCTION privado.ninos_cierra_asignaciones_de_otro_centro();
+
 -- La salida (1): la pantalla dice qué bloquea el cierre.
 CREATE OR REPLACE FUNCTION public.ninos_sin_resolver_rollover(p_curso_destino_id uuid)
  RETURNS jsonb
@@ -165,10 +232,12 @@ DECLARE
   v_fecha_alta   date;
   v_fecha_baja   date;
   v_viva         boolean;
+  v_nino         uuid;
+  v_cuotas       integer;
 BEGIN
-  SELECT c.centro_id, n.centro_id, m.estado, m.fecha_alta,
+  SELECT m.nino_id, c.centro_id, n.centro_id, m.estado, m.fecha_alta,
          (m.estado IN ('pendiente', 'lista', 'activa') AND m.fecha_baja IS NULL AND m.deleted_at IS NULL)
-    INTO v_centro_curso, v_centro_nino, v_estado, v_fecha_alta, v_viva
+    INTO v_nino, v_centro_curso, v_centro_nino, v_estado, v_fecha_alta, v_viva
     FROM public.matriculas m
     JOIN public.cursos_academicos c ON c.id = m.curso_academico_id
     JOIN public.ninos n ON n.id = m.nino_id
@@ -185,7 +254,9 @@ BEGIN
   UPDATE public.matriculas
      SET estado = 'baja', fecha_baja = v_fecha_baja, motivo_baja = 'el niño ya no es del centro'
    WHERE id = p_matricula_id;
-  RETURN jsonb_build_object('matricula_id', p_matricula_id, 'fecha_baja', v_fecha_baja);
+  -- Las cuotas del centro que el niño ya dejó: si no, al matricularse en el suyo, su centro no genera los recibos.
+  v_cuotas := privado.cerrar_asignaciones_de_otro_centro(v_nino, v_centro_nino);
+  RETURN jsonb_build_object('matricula_id', p_matricula_id, 'fecha_baja', v_fecha_baja, 'asignaciones_cerradas', v_cuotas);
 END
 $function$;
 
@@ -202,7 +273,9 @@ BEGIN
       ('privado.tiene_matricula_viva_en_otro_centro(uuid,uuid)', '4d755d5fbb8fde2f53de83307b82bdda'),
       ('privado.ninos_no_cambia_de_centro_con_matricula_viva()', 'cb217950c7c24f951a9a0f67fd963bb1'),
       ('public.ninos_sin_resolver_rollover(uuid)', '93424a46c3c58cfa8d3c95bd86c56d4f'),
-      ('public.dar_de_baja_matricula_ajena(uuid)', '9f140e8cd9cee81aee4cfdbc7868c22b')) AS t(f, esperado)
+      ('public.dar_de_baja_matricula_ajena(uuid)', 'ded963806838c9018f913a72f447f049'),
+      ('privado.cerrar_asignaciones_de_otro_centro(uuid,uuid)', 'ad8e0b30627f24ebc2639d8f294d6c23'),
+      ('privado.ninos_cierra_asignaciones_de_otro_centro()', '74577ad1f2670337ee917d79bc05e29b')) AS t(f, esperado)
   LOOP
     SELECT md5(regexp_replace(regexp_replace(replace(p.prosrc, E'\r', ''), '--[^\n]*', '', 'g'), '\s+', ' ', 'g'))
       INTO v_md5 FROM pg_proc p WHERE p.oid = to_regprocedure(r.f);
@@ -220,11 +293,18 @@ BEGIN
                    AND pg_get_triggerdef(oid) LIKE '%BEFORE UPDATE OF centro_id ON public.ninos FOR EACH ROW%') THEN
     RAISE EXCEPTION 'niño que cambia de centro: el trigger no quedó como este fichero';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.ninos'::regclass
+                   AND tgname = 'ninos_cierra_asignaciones_de_otro_centro' AND tgenabled = 'O'
+                   AND pg_get_triggerdef(oid) LIKE '%AFTER UPDATE OF centro_id ON public.ninos FOR EACH ROW%') THEN
+    RAISE EXCEPTION 'niño que cambia de centro: el trigger de las cuotas no quedó como este fichero';
+  END IF;
   IF has_function_privilege('anon', 'privado.tiene_matricula_viva_en_otro_centro(uuid,uuid)', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'privado.tiene_matricula_viva_en_otro_centro(uuid,uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.dar_de_baja_matricula_ajena(uuid)', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'public.dar_de_baja_matricula_ajena(uuid)', 'EXECUTE')
-     OR has_function_privilege('authenticated', 'privado.ninos_no_cambia_de_centro_con_matricula_viva()', 'EXECUTE') THEN
+     OR has_function_privilege('authenticated', 'privado.ninos_no_cambia_de_centro_con_matricula_viva()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'privado.cerrar_asignaciones_de_otro_centro(uuid,uuid)', 'EXECUTE')
+     OR has_function_privilege('service_role', 'privado.cerrar_asignaciones_de_otro_centro(uuid,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'niño que cambia de centro: permisos distintos de los previstos';
   END IF;
   RAISE NOTICE 'guarda de salida: el niño que cambia de centro, en su sitio';

@@ -566,6 +566,14 @@ Migración `20270214120000_fix_nino_no_cambia_de_centro_con_matricula_viva`; dec
   las enseña aparte. `dar_de_baja_matricula_ajena(matrícula)` (`SECURITY DEFINER`, solo `authenticated`):
   Dirección del centro del CURSO la da de baja (hoy, motivo «el niño ya no es del centro»); a cualquier otro
   y a una que no existe, 42501; a una que no es ajena, P0001 HINT `no_es_ajena`.
+- **Las cuotas del niño que cambia de centro:** la asignación (`asignacion_concepto`) guarda el centro del
+  concepto, y al cambiar el niño de centro se quedaba viva sin que ninguna pantalla la enseñara («Asignación
+  permanente» lista solo los niños del centro con matrícula activa, y filtra por el centro de la asignación); el
+  centro nuevo no podía generar los recibos del mes de nadie (23514 en `lineas_recibo`). Medido por el cambio
+  legítimo y por la salida. `privado.cerrar_asignaciones_de_otro_centro` (cerrada a todos) les pone `deleted_at`
+  al cambiar el niño de centro (trigger `ninos_cierra_asignaciones_de_otro_centro`, AFTER) y al dar de baja la
+  matrícula ajena (`asignaciones_cerradas` en la respuesta). La guarda de entrada exige que no haya ninguna
+  colgando (0 en producción).
 - Tests: `get-sin-resolver.test.ts`, `baja-matricula-ajena.test.ts` y, con la migración aplicada, el RLS.
 
 ### El barrido de huérfanos de los 8 buckets de adjuntos (censo C, #549)
