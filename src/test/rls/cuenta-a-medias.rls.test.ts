@@ -675,7 +675,7 @@ describe('una cuenta que ha usado una persona no es un alta a medias', () => {
   let aulaB: TestAula
   let cDirB: SupabaseClient<Database>
   let su: TestUser
-  const K: Record<'E' | 'E2' | 'SC' | 'SD', Caso> = {} as never
+  const K: Record<'E' | 'E2' | 'SC' | 'SD' | 'SS', Caso> = {} as never
 
   /** Profe real de otro centro: acepta allí (entrando o no al final) y esa Dirección le da la salida. */
   async function realQuePerdioSuRol(clave: 'E' | 'E2', entra: boolean) {
@@ -775,15 +775,25 @@ describe('una cuenta que ha usado una persona no es un alta a medias', () => {
     expect(entraSC.error, 'premisa SC: entra con su contraseña (el bloqueo falló)').toBeNull()
     K.SD = await invitarReal('SD')
     await aMedias(K.SD, { donde: 'consentimiento' })
+    // SS: como S3 (su rol del alta sigue vivo, bloqueada, nunca entró) y además superusuario. La tabla de
+    // superusuarios solo se escribe en migraciones (ADR-0061): ninguna sesión puede montarlo, así que se pone
+    // con el servicio, como en «el mismo conjunto».
+    K.SS = await invitarReal('SS')
+    await aMedias(K.SS, { donde: 'consentimiento', roles: true })
+    const { error: errSs } = await serviceClient
+      .from('platform_admins')
+      .insert({ usuario_id: K.SS.id! })
+    expect(errSs).toBeNull()
   }, 300_000)
 
   afterAll(async () => {
+    if (K.SS?.id) await serviceClient.from('platform_admins').delete().eq('usuario_id', K.SS.id)
     await serviceClient.from('profes_aulas').delete().eq('aula_id', aulaB.id)
     await serviceClient.from('invitaciones').delete().eq('centro_id', centroB.id)
     await deleteTestCentro(centroB.id)
   }, 120_000)
 
-  it('P1: la regla marca SD y S3, y no marca a E, E2 ni SC', async () => {
+  it('P1: la regla marca SD y S3, y no marca a E, E2, SC ni SS', async () => {
     const e = await cuenta(K.E.email)
     const e2 = await cuenta(K.E2.email)
     const sc = await cuenta(K.SC.email)
@@ -800,27 +810,37 @@ describe('una cuenta que ha usado una persona no es un alta a medias', () => {
     const regla = await reglaComoDireccion()
     const marca = (c: Caso) =>
       regla.some((f) => f.invitacion_id === c.invitacionId && f.usuario_id === c.id)
+    expect(await rolesVivos(K.SS.id!), 'premisa SS: su rol del alta sigue vivo').toEqual(['profe'])
     const medida = {
       E: marca(K.E),
       E2: marca(K.E2),
       SC: marca(K.SC),
       SD: marca(K.SD),
       S3: marca(C.S3!),
+      SS: marca(K.SS),
     }
     console.warn('MEDIDA la regla de A marca', JSON.stringify(medida))
-    expect(medida).toEqual({ E: false, E2: false, SC: false, SD: true, S3: true })
+    expect(medida).toEqual({ E: false, E2: false, SC: false, SD: true, S3: true, SS: false })
   })
 
-  it('P1b: el cinturón, por su lado: E, E2, SC y el superusuario usadas; S3 y SD no', async () => {
+  it('P1b: el cinturón, por su lado: E, E2, SC, SS y el superusuario usadas; S3 y SD no', async () => {
     const u = await cuenta(su.email)
     expect(u!.last_sign_in_at ?? null, 'premisa: el superusuario nunca entró').toBeNull()
     expect(await filasDeRol(su.id), 'premisa: el superusuario sin roles').toEqual([])
     const medida: Record<string, boolean | null> = {}
-    for (const c of [K.E, K.E2, K.SC, K.SD, C.S3!])
+    for (const c of [K.E, K.E2, K.SC, K.SD, C.S3!, K.SS])
       medida[c.clave] = await cuentaYaUsada(serviceClient, c.id!, await invitacionDe(c))
     medida.SU = await cuentaYaUsada(serviceClient, su.id, await invitacionDe(K.SD))
     console.warn('MEDIDA el cinturón', JSON.stringify(medida))
-    expect(medida).toEqual({ E: true, E2: true, SC: true, SD: false, S3: false, SU: true })
+    expect(medida).toEqual({
+      E: true,
+      E2: true,
+      SC: true,
+      SD: false,
+      S3: false,
+      SS: true,
+      SU: true,
+    })
   })
 
   it('R17: la cuenta real que perdió su rol en otro centro (entró y tuvo rol) no se borra', async () => {
@@ -833,6 +853,10 @@ describe('una cuenta que ha usado una persona no es un alta a medias', () => {
 
   it('R19: la que entró y no tiene ninguna fila de rol no se borra', async () => {
     await borrarNoBorra(K.SC)
+  })
+
+  it('R24: la del superusuario (con el rol de su propia invitación, nunca entró) no se borra', async () => {
+    await borrarNoBorra(K.SS)
   })
 
   it('R22: terminar a E (con su aceptación guardada en B) no le da rol en A', async () => {

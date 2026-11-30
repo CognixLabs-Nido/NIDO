@@ -63,12 +63,13 @@ describe('el alta a medias no escribe un consentimiento a nombre de la profe', (
     expect(sinComentariosTs(leer(f))).not.toMatch(ESCRIBE_CONSENTIMIENTO)
   })
 
-  it('la migración solo lee consentimientos, y sus dos funciones son STABLE', () => {
+  it('la migración solo lee consentimientos, y sus tres funciones son STABLE', () => {
     const sql = sinComentariosSql(leer(MIGRACION))
     expect(sql, 'premisa: la migración lee consentimientos').toMatch(/FROM public\.consentimientos/)
     expect(sql).not.toMatch(
       /(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+public\.consentimientos|registrar_consentimiento/i
     )
-    expect(sql.match(/^ STABLE$/gm)?.length).toBe(2)
+    expect(sql.match(/^CREATE FUNCTION /gm)?.length, 'premisa: tres funciones').toBe(3)
+    expect(sql.match(/^ STABLE$/gm)?.length).toBe(3)
   })
 })
