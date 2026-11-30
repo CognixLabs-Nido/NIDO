@@ -48,4 +48,16 @@ pushean después de que Jose aplique la migración; y se cierra entero en este P
 
 ## Hecho
 
-Pendiente: se rellena en el mismo PR, con los tests por su nombre.
+Migración `20270212120000_feat_altas_de_profe_sin_terminar.sql` (md5 del fichero fc1f24dd9e59c3fb8dc7c770439aa80f), ensayada en producción (acaba en RAISE) y aplicada a mano por Jose el 2026-11-30; leída después en solo lectura: los cuerpos de `cuentas_a_medias`, `personal_bloqueado` y `es_superusuario_cuenta` con el md5 del ensayo, sus permisos y la migración registrada. PR #560.
+
+En `src/test/rls/cuenta-a-medias.rls.test.ts`:
+
+- Termina solo con la aceptación guardada; sin ella, el texto lo dice y la salida es borrar: «R7: terminar S1 (sin su
+  aceptación) por la acción directa no da el rol ni desbloquea» y «R8: borrar S1: …ella acepta de cero».
+- 2 · El control positivo (fallo en el aula con la aceptación guardada: rol y aula): «R6: terminar SA (control
+  positivo): rol, aula, sin bloqueo, aceptada, y entra con su contraseña».
+- 3 · La defensa en el servidor, con sesiones reales: R7 por la acción directa, y «R13: %s no puede terminar ni borrar
+  un alta a medias».
+- 4 · Ningún consentimiento a su nombre: «R16: ningún paso de este flujo escribe un consentimiento a nombre de la
+  profe», y el guard `src/test/guards/cuenta-a-medias-sin-consentimiento.test.ts` («%s no escribe consentimientos»,
+  «la migración solo lee consentimientos, y sus tres funciones son STABLE»).

@@ -36,3 +36,25 @@ producción que acaba en RAISE EXCEPTION, con su md5 del fichero commiteado. Jos
 producción. La premisa de cada test la monta una sesión real, no postgres ni un vínculo sin permiso. El repo es
 público: en los mensajes del PR y en el código no detalles el agujero hasta que esté cerrado. Esto se cierra entero en
 ese PR. No apuntes nada a follow-ups.»
+
+## Hecho
+
+Migración `20270212120000_feat_altas_de_profe_sin_terminar.sql` (md5 del fichero fc1f24dd9e59c3fb8dc7c770439aa80f), ensayada en producción (acaba en RAISE) y aplicada a mano por Jose el 2026-11-30; leída después en solo lectura: los cuerpos de `cuentas_a_medias`, `personal_bloqueado` y `es_superusuario_cuenta` con el md5 del ensayo, sus permisos y la migración registrada. PR #560.
+
+El botón «terminar» de esta decisión quedó acotado el 2026-11-30 (`2026-11-30-la-cuenta-a-medias-el-consentimiento.md`):
+solo termina si la aceptación de términos y privacidad de la profe ya está guardada; si no, la salida es borrar y que
+acepte de cero. Tests en `src/test/rls/cuenta-a-medias.rls.test.ts`:
+
+- El orden del botón (rol y aula antes, desbloqueo al final, invitación aceptada después): «R6: terminar SA (control
+  positivo): rol, aula, sin bloqueo, aceptada, y entra con su contraseña» y «R15: con el desbloqueo fallando, SB sigue a
+  medias; al repetir, termina con una sola aula».
+- La segunda salida: «R8: borrar S1: la cuenta desaparece, la invitación sigue libre y ella acepta de cero».
+- 1 · El reintento de la profe no dice «correcto» ni acepta la invitación: «R5: el reintento de la profe con el alta a
+  medias se para sin aceptar la invitación».
+- 2 · La lista de personal no da como activa una cuenta que no puede entrar: «R4: la lista de personal no da como
+  activa a S3 (bloqueada); con la lectura caída, «sin comprobar»».
+- 3 · Dirección lo ve en sus pendientes: «R2 y R3: la lista de pendientes las marca; con la lectura caída, «sin
+  comprobar»».
+- El riesgo (una cuenta bloqueada por la purga del olvido no se resucita): la regla excluye cualquier solicitud de
+  olvido, «R9: S7 (con solicitud de olvido) no se termina ni se borra» y «R10: S6 (purgada) no se termina ni se
+  borra»; control positivo, R6.

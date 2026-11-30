@@ -29,3 +29,15 @@ Control negativo por cada una de las tres.
 
 Con esas dos medidas escribes el PR. Y el ensayo en producción y el md5 del fichero
 commiteado, como siempre.»
+
+## Hecho
+
+Migración `20270212120000_feat_altas_de_profe_sin_terminar.sql` (md5 del fichero fc1f24dd9e59c3fb8dc7c770439aa80f), ensayada en producción (acaba en RAISE) y aplicada a mano por Jose el 2026-11-30; leída después en solo lectura: los cuerpos de `cuentas_a_medias`, `personal_bloqueado` y `es_superusuario_cuenta` con el md5 del ensayo, sus permisos y la migración registrada. PR #560.
+
+1 · No hay fila que escribir antes de bloquear: la regla se deriva al leer
+(`2026-11-28-la-cuenta-a-medias-la-regla-derivada-al-leer.md`), así que no existe la escritura que podría fallar.
+2 · Una lectura que falla no es un «no»: en `src/test/rls/cuenta-a-medias.rls.test.ts`, «R2 y R3: la lista de pendientes las marca; con la lectura caída,
+«sin comprobar»», «R4: … con la lectura caída, «sin comprobar»», «R14: con la regla cayendo, ni terminar ni borrar
+tocan nada» y «R21: con la lectura de roles cayendo no borra; sin la caída, SD (nunca usada) se borra». Las tres
+defensas en AND de entonces quedaron en la regla (solicitud de olvido de cualquier estado, email de la invitación,
+cuenta creada a partir de ella): «R9», «R10», «R11: la cuenta de otra invitación no se termina ni se borra».

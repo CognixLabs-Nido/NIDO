@@ -18,4 +18,6 @@ hoy no hay ninguna cuenta en ese estado.»
 
 ## Hecho
 
-Pendiente: se rellena en el mismo PR, con los tests por su nombre.
+Corregida el mismo día (ver arriba): lo hecho está en `2026-11-30-la-cuenta-a-medias-el-cinturon-se-afina.md`. La
+cuenta real que perdió su rol, que es el control negativo que pedía esta decisión, es «R17: la cuenta real que perdió
+su rol en otro centro (entró y tuvo rol) no se borra», en `src/test/rls/cuenta-a-medias.rls.test.ts`.

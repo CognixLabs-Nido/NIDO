@@ -14,4 +14,12 @@ negándose, S3 se borra, y el control negativo de los dos.»
 
 ## Hecho
 
-Pendiente: se rellena en el mismo PR, con los tests por su nombre.
+Migración `20270212120000_feat_altas_de_profe_sin_terminar.sql` (md5 del fichero fc1f24dd9e59c3fb8dc7c770439aa80f), ensayada en producción (acaba en RAISE) y aplicada a mano por Jose el 2026-11-30; leída después en solo lectura: los cuerpos de `cuentas_a_medias`, `personal_bloqueado` y `es_superusuario_cuenta` con el md5 del ensayo, sus permisos y la migración registrada. PR #560.
+
+El cinturón es `cuentaYaUsada` (`src/features/auth/lib/cuenta-a-medias.ts`), en el servidor y leído aparte de la
+regla: ha entrado, es superusuario (`es_superusuario_cuenta`) o tiene un rol que no viene de esta invitación
+(`tieneRolAjenoAInvitacion`). En `src/test/rls/cuenta-a-medias.rls.test.ts`: «P1b: el cinturón, por su lado: E, E2, SC, SS y el superusuario usadas; S3 y SD
+no»; R17 sigue negándose («R17: la cuenta real que perdió su rol en otro centro (entró y tuvo rol) no se borra», con
+«R18» y «R19»); S3 se borra («R20: S3 (nunca entró y su único rol es el de este alta) se borra»). Controles negativos:
+el cinturón con el criterio de antes (cualquier fila) tumba P1b y R20 (M20); sin cada pata, P1b (M21, M22); sin
+regla y sin cinturón a la vez, R17, R18 y R19 borran (M23).

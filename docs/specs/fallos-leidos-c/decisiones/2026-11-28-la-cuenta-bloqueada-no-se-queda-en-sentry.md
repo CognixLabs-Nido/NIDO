@@ -19,3 +19,13 @@ Medido el mismo día (`src/test/rls/cuenta-bloqueada-que-ve-direccion.rls.test.t
 más (las mismas claves que una sana); con `deleteUser` fallando, el reintento de la profe contesta éxito, la invitación
 sale de pendientes, ella aparece en el personal como activa y no puede entrar; con los dos fallando, aparece en el
 personal antes de reintentar y el reintento dice «email ya registrado». Nada en la app levanta un bloqueo.
+
+## Hecho
+
+Migración `20270212120000_feat_altas_de_profe_sin_terminar.sql` (md5 del fichero fc1f24dd9e59c3fb8dc7c770439aa80f), ensayada en producción (acaba en RAISE) y aplicada a mano por Jose el 2026-11-30; leída después en solo lectura: los cuerpos de `cuentas_a_medias`, `personal_bloqueado` y `es_superusuario_cuenta` con el md5 del ensayo, sus permisos y la migración registrada. PR #560.
+
+Dirección lo ve en su lista de pendientes de personal, con el porqué en lenguaje de directora y el botón que toca. En
+`src/test/rls/cuenta-a-medias.rls.test.ts`: «R2 y R3: la lista de pendientes las marca; con la lectura caída, «sin comprobar»» y, para quién lo ve y quién
+puede arreglarlo (el mismo conjunto que puede invitar), «cada uno: o todo (entrar, ver, terminar, borrar, invitar) o
+nada» y «R13: %s no puede terminar ni borrar un alta a medias» (la profe, un tutor legal, un autorizado y la Dirección
+de otro centro, con sus sesiones).

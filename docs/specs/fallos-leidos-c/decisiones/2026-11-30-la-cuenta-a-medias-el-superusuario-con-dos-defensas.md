@@ -15,4 +15,10 @@ El punto 4 lo doy por cerrado con lo que has medido.»
 
 ## Hecho
 
-Pendiente: se rellena en el mismo PR, con los tests por su nombre.
+Migración `20270212120000_feat_altas_de_profe_sin_terminar.sql` (md5 del fichero fc1f24dd9e59c3fb8dc7c770439aa80f), ensayada en producción (acaba en RAISE) y aplicada a mano por Jose el 2026-11-30; leída después en solo lectura: los cuerpos de `cuentas_a_medias`, `personal_bloqueado` y `es_superusuario_cuenta` con el md5 del ensayo, sus permisos y la migración registrada. PR #560.
+
+Función nueva `public.es_superusuario_cuenta(usuario)`, solo del servidor (ensayo: con el superusuario de producción
+`true`; una sesión, 42501). Las dos defensas: la regla (`NOT EXISTS platform_admins`) y el cinturón, que la consulta
+siempre. En `src/test/rls/cuenta-a-medias.rls.test.ts`: «P1: … no marca a … SS», «P1b: … SS y el superusuario usadas» y «R24: la del superusuario (con el
+rol de su propia invitación, nunca entró) no se borra». Control negativo: sin la pata del cinturón, solo cae P1b
+(M24b); sin la de la regla, solo P1 (M25); sin las dos, R24 borra su cuenta (M26).
