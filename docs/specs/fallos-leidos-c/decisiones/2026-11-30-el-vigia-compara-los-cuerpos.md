@@ -28,4 +28,5 @@ huella no trae ningún cuerpo de función.
 
 Primera lectura: la nocturna lanzada a mano el 2026-11-30 sobre main (run 46391680031), paso «b. Catálogo» en
 verde: ninguna función de producción difiere del repo; la única diferencia es la ya conocida (bucket
-`cartilla-vacunas`). Con denominador: en el run del vigía de este PR.
+`cartilla-vacunas`). Con denominador, en el vigía de este mismo PR (2026-11-30): `funcion.cuerpo` 500 en
+producción y 500 en la efímera, y «Sin deriva de catálogo».
