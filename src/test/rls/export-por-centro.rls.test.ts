@@ -43,7 +43,7 @@ import {
 
 let P: TestUser
 let X: TestUser // admin de A y de B
-let W: TestUser // admin solo de A
+let W: TestUser // admin solo de A, al final (una admin viva por centro: releva a X en A)
 let Z: TestUser // directora de A
 let S: TestUser // superusuario
 let O: TestUser // quien organiza citas y crea recordatorios (personal de los dos centros)
@@ -394,7 +394,6 @@ beforeAll(async () => {
     await asignarRol(X.id, centros[m], 'admin')
     await asignarRol(O.id, centros[m], 'profe')
   }
-  await asignarRol(W.id, centros.A, 'admin')
   await asignarRol(Z.id, centros.A, 'directora')
   ok(
     await serviceClient.from('consentimientos').insert({
@@ -444,20 +443,6 @@ describe('el export de una persona, desde el centro que lo pide', () => {
     for (const [k, v] of Object.entries(DE('B'))) expect(s[k as keyof typeof s], k).toEqual(v)
     expect(JSON.stringify(data)).toContain('MarcaB-familia')
     expect(JSON.stringify(data)).not.toMatch(/MarcaA-|MarcaR-/)
-  })
-
-  it('control positivo: la admin de un solo centro recibe lo mismo que hoy (lo de otro centro ya no lo ve)', async () => {
-    const data = await exporta(W, centros.A)
-    const antes = await hoy(W)
-    // Premisa: hoy, con su sesión, W ve lo de A, el de cuenta y nada de B (la RLS; el consentimiento
-    // del niño de B dejó de verse con 20270217120000: lo cuenta el test de los consentimientos).
-    expect(antes.ausencias_reportadas).toEqual(['MarcaA-ausencia', 'MarcaR-ausencia'])
-    expect(antes.consentimientos).toEqual([
-      'MarcaA-consentimiento',
-      'MarcaC-cuenta',
-      'MarcaR-consentimiento',
-    ])
-    expect(porSeccion(data)).toEqual(antes)
   })
 
   it('pedir la persona entera sin ser ella ni el superusuario: la base lo rechaza', async () => {
@@ -538,7 +523,6 @@ describe('los consentimientos no cruzan de centro', () => {
   it('la Dirección de A ve el del niño de A y el de cuenta; el del niño de B, no', async () => {
     const deA = ['MarcaA-consentimiento', 'MarcaC-cuenta', 'MarcaR-consentimiento']
     expect(await ve(Z)).toEqual(deA)
-    expect(await ve(W)).toEqual(deA)
   })
 
   it('las pantallas (por niño): el de A, sí; el de B, no', async () => {
@@ -557,6 +541,49 @@ describe('los consentimientos no cruzan de centro', () => {
   })
 
   it('el de cuenta lo ven la propia persona, el superusuario y la Dirección de cada centro suyo', async () => {
-    for (const u of [P, S, X, W, Z]) expect(await ve(u)).toContain('MarcaC-cuenta')
+    for (const u of [P, S, X, Z]) expect(await ve(u)).toContain('MarcaC-cuenta')
+  })
+})
+
+/**
+ * La admin de un solo centro. Va la última: un centro tiene una sola admin viva
+ * (`idx_roles_usuario_una_admin_viva`), así que W releva a X en A, como un traspaso, y ningún test
+ * de después cuenta con X en A.
+ */
+describe('la admin de un solo centro', () => {
+  beforeAll(async () => {
+    const retirado = await serviceClient
+      .from('roles_usuario')
+      .update({ deleted_at: new Date().toISOString(), deleted_reason: 'salida_centro' })
+      .eq('usuario_id', X.id)
+      .eq('centro_id', centros.A)
+      .eq('rol', 'admin')
+      .is('deleted_at', null)
+      .select('id')
+    ok(retirado, 'retirar a X de admin de A')
+    expect(retirado.data, 'premisa: X era la admin viva de A').toHaveLength(1)
+    await asignarRol(W.id, centros.A, 'admin')
+  }, 60_000)
+
+  it('control positivo: la admin de un solo centro recibe lo mismo que hoy (lo de otro centro ya no lo ve)', async () => {
+    const data = await exporta(W, centros.A)
+    const antes = await hoy(W)
+    // Premisa: hoy, con su sesión, W ve lo de A, el de cuenta y nada de B (la RLS; el consentimiento
+    // del niño de B dejó de verse con 20270217120000: lo cuenta el test de los consentimientos).
+    expect(antes.ausencias_reportadas).toEqual(['MarcaA-ausencia', 'MarcaR-ausencia'])
+    expect(antes.consentimientos).toEqual([
+      'MarcaA-consentimiento',
+      'MarcaC-cuenta',
+      'MarcaR-consentimiento',
+    ])
+    expect(porSeccion(data)).toEqual(antes)
+  })
+
+  it('ve el consentimiento del niño de A y el de cuenta; el del niño de B, no', async () => {
+    const vistos = marcas(
+      (await (await clientFor(W)).from('consentimientos').select('version').eq('usuario_id', P.id))
+        .data
+    )
+    expect(vistos).toEqual(['MarcaA-consentimiento', 'MarcaC-cuenta', 'MarcaR-consentimiento'])
   })
 })
