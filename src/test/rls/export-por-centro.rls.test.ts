@@ -28,9 +28,9 @@ import {
 /**
  * El export de una persona es del centro desde el que se pide, y la persona entera la reciben ella
  * misma y el superusuario (docs/specs/fallos-leidos-c/decisiones/2026-11-30-el-export-de-una-persona-
- * es-del-centro-desde-el-que-se-pide.md, -el-articulo-15-se-entrega-entero.md y -los-consentimientos-
- * no-cruzan-y-el-de-cuenta-lo-ven-la-persona-y-el-superusuario.md; migraciones 20270216120000 y
- * 20270217120000).
+ * es-del-centro-desde-el-que-se-pide.md, -el-articulo-15-se-entrega-entero.md y ; y 2026-12-01-el-consentimiento-de-
+ * cuenta-lo-sigue-viendo-direccion.md, que sustituye el criterio del de cuenta; migraciones 20270216120000
+ * y 20270217120000).
  *
  * La familia de dos centros: P, tutora de un niño en A y de otro en B, con datos en las diez lecturas
  * de su export en los dos; un niño R en A con el que ya no tiene vínculo (lo retiró la Dirección) y de
@@ -52,7 +52,7 @@ const ninos = { A: '', B: '', R: '' }
 const filaTutorB = { id: '' }
 const usuarios: string[] = []
 
-const MARCA = /Marca[ABR]-[a-z]+/g
+const MARCA = /Marca[ABCR]-[a-z]+/g
 const marcas = (v: unknown) => [...new Set(JSON.stringify(v ?? null).match(MARCA) ?? [])].sort()
 const filas = (v: unknown) => (Array.isArray(v) ? v.length : 0)
 
@@ -355,11 +355,18 @@ async function exporta(u: TestUser, centroId: string | null) {
   return rec!.data
 }
 
-/** Todo lo de m que tiene marca, sección por sección (lo que el fixture puso). */
+/**
+ * Todo lo que el export desde m tiene con marca, sección por sección (lo que el fixture puso): lo de m;
+ * lo del niño R, que es de A (su vínculo retirado no lo saca del alcance); y el consentimiento de cuenta,
+ * que no es de ningún centro y sale desde los dos.
+ */
 const DE = (m: 'A' | 'B') => ({
-  consentimientos: [`Marca${m}-consentimiento`],
+  consentimientos:
+    m === 'A'
+      ? ['MarcaA-consentimiento', 'MarcaC-cuenta', 'MarcaR-consentimiento']
+      : ['MarcaB-consentimiento', 'MarcaC-cuenta'],
   conversaciones: [`Marca${m}-mensaje`],
-  ausencias_reportadas: [`Marca${m}-ausencia`],
+  ausencias_reportadas: m === 'A' ? ['MarcaA-ausencia', 'MarcaR-ausencia'] : ['MarcaB-ausencia'],
   invitaciones_a_citas: [`Marca${m}-cita`],
   recordatorios_recibidos: [`Marca${m}-recordatorio`],
   firmas_realizadas: [`Marca${m}-firma`],
@@ -393,7 +400,7 @@ beforeAll(async () => {
     await serviceClient.from('consentimientos').insert({
       usuario_id: P.id,
       tipo: 'privacidad',
-      version: 'v-MarcaR-cuenta',
+      version: 'v-MarcaC-cuenta',
     }),
     'consentimiento de cuenta'
   )
@@ -426,9 +433,9 @@ describe('el export de una persona, desde el centro que lo pide', () => {
     expect(s.vinculos_familiares).toBe(1)
     expect(s.firmas_ficha_realizadas).toBe(1)
     expect(s.roles).toBe(1)
-    // Y en todo el export, nada de B (lo que añade la base, cobros incluidos) y nada de la cuenta.
+    // Y en todo el export, nada de B (lo que añade la base, cobros incluidos).
     expect(JSON.stringify(data)).toContain('MarcaA-familia')
-    expect(JSON.stringify(data)).not.toMatch(/MarcaB-|v-MarcaR-cuenta/)
+    expect(JSON.stringify(data)).not.toMatch(/MarcaB-/)
   })
 
   it('la misma admin, desde B: lo de B y nada de A', async () => {
@@ -442,9 +449,14 @@ describe('el export de una persona, desde el centro que lo pide', () => {
   it('control positivo: la admin de un solo centro recibe lo mismo que hoy (lo de otro centro ya no lo ve)', async () => {
     const data = await exporta(W, centros.A)
     const antes = await hoy(W)
-    // Premisa: hoy, con su sesión, W ve lo de A y nada de B (la RLS; el consentimiento del niño de B
-    // y el de cuenta dejaron de verse con 20270217120000: los cuenta el test de los consentimientos).
+    // Premisa: hoy, con su sesión, W ve lo de A, el de cuenta y nada de B (la RLS; el consentimiento
+    // del niño de B dejó de verse con 20270217120000: lo cuenta el test de los consentimientos).
     expect(antes.ausencias_reportadas).toEqual(['MarcaA-ausencia', 'MarcaR-ausencia'])
+    expect(antes.consentimientos).toEqual([
+      'MarcaA-consentimiento',
+      'MarcaC-cuenta',
+      'MarcaR-consentimiento',
+    ])
     expect(porSeccion(data)).toEqual(antes)
   })
 
@@ -469,8 +481,8 @@ describe('el artículo 15 se entrega entero', () => {
       [
         'MarcaA-consentimiento',
         'MarcaB-consentimiento',
+        'MarcaC-cuenta',
         'MarcaR-consentimiento',
-        'MarcaR-cuenta',
       ].sort()
     )
     expect(porSeccion(data)).toEqual(antes)
@@ -523,9 +535,10 @@ describe('los consentimientos no cruzan de centro', () => {
         .data
     )
 
-  it('la Dirección de A ve el del niño de A; ni el del niño de B ni el de cuenta', async () => {
-    expect(await ve(Z)).toEqual(['MarcaA-consentimiento', 'MarcaR-consentimiento'])
-    expect(await ve(W)).toEqual(['MarcaA-consentimiento', 'MarcaR-consentimiento'])
+  it('la Dirección de A ve el del niño de A y el de cuenta; el del niño de B, no', async () => {
+    const deA = ['MarcaA-consentimiento', 'MarcaC-cuenta', 'MarcaR-consentimiento']
+    expect(await ve(Z)).toEqual(deA)
+    expect(await ve(W)).toEqual(deA)
   })
 
   it('las pantallas (por niño): el de A, sí; el de B, no', async () => {
@@ -543,9 +556,7 @@ describe('los consentimientos no cruzan de centro', () => {
     expect(await de(ninos.B)).toHaveLength(0)
   })
 
-  it('el de cuenta lo ven la propia persona y el superusuario', async () => {
-    expect(await ve(P)).toContain('MarcaR-cuenta')
-    expect(await ve(S)).toContain('MarcaR-cuenta')
-    expect(await ve(X)).not.toContain('MarcaR-cuenta')
+  it('el de cuenta lo ven la propia persona, el superusuario y la Dirección de cada centro suyo', async () => {
+    for (const u of [P, S, X, W, Z]) expect(await ve(u)).toContain('MarcaC-cuenta')
   })
 })

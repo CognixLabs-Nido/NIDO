@@ -16,4 +16,8 @@ consentimientos de una persona con rol en él, también los del niño de otro ce
 El criterio sobre el consentimiento de cuenta queda pendiente de la medición de quién lo lee: no se cierra sin
 contestarlo antes.
 
+**Sustituida el 2026-12-01** en lo del consentimiento de cuenta por
+`2026-12-01-el-consentimiento-de-cuenta-lo-sigue-viendo-direccion.md`: Dirección lo sigue viendo. Los controles
+positivo y negativo de los consentimientos de niño siguen en pie.
+
 ## Hecho

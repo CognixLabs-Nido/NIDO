@@ -464,8 +464,9 @@ export async function recolectarUsuario(
       .eq('usuario_id', usuarioId)
       .in('nino_id', ninos)
       .then((r) => filasDe('usuario.consentimientos', r)),
-    // entre-centros: los consentimientos de cuenta (sin niño) no son de ningún centro; la RLS solo se los
-    // deja ver a la propia persona y al superusuario (20270217120000).
+    // entre-centros: los consentimientos de cuenta (sin niño) no son de ningún centro: la prueba de que la
+    // persona aceptó los términos, que Dirección de cada centro suyo sigue viendo (20270217120000; decisión
+    // 2026-12-01-el-consentimiento-de-cuenta-lo-sigue-viendo-direccion.md).
     client
       .from('consentimientos')
       .select(columnasDe('usuario.consentimientos'))

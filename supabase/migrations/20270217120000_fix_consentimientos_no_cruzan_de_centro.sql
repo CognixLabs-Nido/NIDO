@@ -1,12 +1,14 @@
 -- =============================================================================
--- Los consentimientos no cruzan de centro; el de cuenta (sin niño) lo ven la propia persona y el superusuario
--- (docs/specs/fallos-leidos-c/decisiones/2026-11-30-los-consentimientos-no-cruzan-y-el-de-cuenta-lo-ven-la-persona-y-el-superusuario.md
---  y 2026-11-30-los-centros-no-se-cruzan.md).
+-- Los consentimientos no cruzan de centro; el de cuenta (sin niño) lo sigue viendo Dirección
+-- (docs/specs/fallos-leidos-c/decisiones/2026-12-01-el-consentimiento-de-cuenta-lo-sigue-viendo-direccion.md,
+--  que sustituye el criterio sobre el de cuenta de 2026-11-30-los-consentimientos-no-cruzan-y-el-de-cuenta-lo-ven-
+--  la-persona-y-el-superusuario.md; y 2026-11-30-los-centros-no-se-cruzan.md).
 -- -----------------------------------------------------------------------------
 -- consentimientos_admin_select dejaba a la Dirección de un centro donde la persona tiene rol vivo leer TODOS sus
--- consentimientos: los del niño de otro centro y los de cuenta. Ahora, para quien no es superusuario, solo los del
--- niño de un centro donde es Dirección y la persona tiene rol vivo. El superusuario, como antes. La propia persona
--- sigue por consentimientos_self_select, que no se toca.
+-- consentimientos, también los del niño de otro centro. Ahora, para quien no es superusuario: los de cuenta (sin
+-- niño), que no son de ningún centro, como antes; y los del niño de un centro donde es Dirección y la persona
+-- tiene rol vivo. El del niño de otro centro, solo el superusuario. La propia persona sigue por
+-- consentimientos_self_select, que no se toca.
 -- Es un subconjunto estricto de lo de antes: nadie gana una fila.
 -- =============================================================================
 
@@ -47,7 +49,9 @@ ALTER POLICY consentimientos_admin_select ON public.consentimientos
      WHERE ru.usuario_id = consentimientos.usuario_id
        AND ru.deleted_at IS NULL
        AND public.es_admin(ru.centro_id)
-       AND (ru.centro_id = privado.centro_de_nino(consentimientos.nino_id) OR public.is_superadmin())
+       AND (consentimientos.nino_id IS NULL
+            OR ru.centro_id = privado.centro_de_nino(consentimientos.nino_id)
+            OR public.is_superadmin())
   ));
 
 -- Guarda de salida: la policy es la de este fichero.
@@ -57,7 +61,7 @@ DECLARE
 BEGIN
   SELECT regexp_replace(pg_get_expr(polqual, polrelid), '\s+', ' ', 'g') INTO v_q FROM pg_policy
    WHERE polrelid = 'public.consentimientos'::regclass AND polname = 'consentimientos_admin_select';
-  IF v_q IS DISTINCT FROM '(EXISTS ( SELECT 1 FROM roles_usuario ru WHERE ((ru.usuario_id = consentimientos.usuario_id) AND (ru.deleted_at IS NULL) AND es_admin(ru.centro_id) AND ((ru.centro_id = privado.centro_de_nino(consentimientos.nino_id)) OR is_superadmin()))))' THEN
+  IF v_q IS DISTINCT FROM '(EXISTS ( SELECT 1 FROM roles_usuario ru WHERE ((ru.usuario_id = consentimientos.usuario_id) AND (ru.deleted_at IS NULL) AND es_admin(ru.centro_id) AND ((consentimientos.nino_id IS NULL) OR (ru.centro_id = privado.centro_de_nino(consentimientos.nino_id)) OR is_superadmin()))))' THEN
     RAISE EXCEPTION 'consentimientos por centro: la policy no quedó como este fichero: %', v_q;
   END IF;
   RAISE NOTICE 'guarda de salida: los consentimientos, por centro';
