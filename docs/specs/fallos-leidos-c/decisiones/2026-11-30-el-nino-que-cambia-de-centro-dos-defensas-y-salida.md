@@ -1,8 +1,8 @@
-# El niño que cambia de centro con matrícula viva: dos defensas, y una salida si ya pasó
+# 2026-11-30 · El niño que cambia de centro con matrícula viva: dos defensas, y una salida si ya pasó
 
 Fecha: 2026-11-30. Decisión del usuario, literal:
 
-> Sí a las dos defensas tal como las describes, y gracias por corregirme la premisa de la policy: tenía mal el
+> «Sí a las dos defensas tal como las describes, y gracias por corregirme la premisa de la policy: tenía mal el
 > razonamiento del WITH CHECK y tu versión es la correcta.
 >
 > Sí también a medir la facturación de B en el mismo ensayo. Eso es dinero y no se queda en una predicción.
@@ -20,7 +20,7 @@ Fecha: 2026-11-30. Decisión del usuario, literal:
 >   el niño ya no lo sea. Con eso el curso se cierra y nadie depende de que alguien devuelva al niño.
 > - Control positivo: el cierre normal sigue funcionando igual.
 >
-> Todo en el mismo PR: impedir que se cree y poder salir si ya se creó. Y me das el md5 con su ensayo cuando esté.
+> Todo en el mismo PR: impedir que se cree y poder salir si ya se creó. Y me das el md5 con su ensayo cuando esté.»
 
 ## Las dos defensas (las que describí y se aprobaron)
 

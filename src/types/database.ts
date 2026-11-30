@@ -5743,6 +5743,10 @@ export type Database = {
         }[]
       }
       curso_activo_de_centro: { Args: { p_centro_id: string }; Returns: string }
+      dar_de_baja_matricula_ajena: {
+        Args: { p_matricula_id: string }
+        Returns: Json
+      }
       dar_de_baja_profe: {
         Args: {
           p_centro_id: string

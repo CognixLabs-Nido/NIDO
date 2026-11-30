@@ -172,8 +172,10 @@ async function escenario(resolverC = false): Promise<Escenario> {
   return { ...c, A, B, C }
 }
 
+/** Lo que bloquea el cierre: los niños del centro y, si las hubiera, las matrículas de niños que ya no lo son. */
 async function sinResolverSegunLaBase(destinoId: string) {
-  return [...(await getSinResolverCore(cAdmin, destinoId))].sort()
+  const r = await getSinResolverCore(cAdmin, destinoId)
+  return [...r.ninos, ...r.ajenas.map((a) => `ajena:${a.matricula_id}`)].sort()
 }
 
 /** Estado de los cursos y matrículas de cada niño, leído con el servicio. */
@@ -327,7 +329,7 @@ describe('una sola definición de «sin destino»', () => {
         estado!.ninosActivos,
         new Map(estado!.pendientes.map((p) => [p.nino_id, p.aula_id])),
         new Set(estado!.finalizados),
-        await getSinResolverCore(cAdmin, e.destinoId)
+        (await getSinResolverCore(cAdmin, e.destinoId)).ninos
       )
       return filas
         .filter((f) => f.accion === 'sin_resolver')

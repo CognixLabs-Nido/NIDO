@@ -60,11 +60,14 @@ export default async function PasarDeCursoPage({ params, searchParams }: PagePro
   // Tabla de revisión (decisión H-2-1): 1 fila por niño activo. F-3-A: el destino
   // refleja lo PERSISTIDO (aula pendiente / Finaliza); quién está sin resolver lo dice
   // la base, con la regla que comprueba el cierre (censo C, 2026-11-28).
+  // Las matrículas de niños que ya no son del centro también bloquean el cierre; no son filas de la
+  // tabla (Dirección no lee a esos niños): van aparte, con su aula y su fecha, y se dan de baja.
+  const sinResolver = await getSinResolver(target.id)
   const filas = construirFilasRollover(
     estado.ninosActivos,
     pendientesMap,
     new Set(estado.finalizados),
-    await getSinResolver(target.id)
+    sinResolver.ninos
   )
 
   return (
@@ -83,6 +86,7 @@ export default async function PasarDeCursoPage({ params, searchParams }: PagePro
         estado={estado}
         preview={preview}
         filas={filas}
+        ajenas={sinResolver.ajenas}
         planificados={planificados.map((c) => ({ id: c.id, nombre: c.nombre }))}
         puedeConfirmar={esResponsable}
       />

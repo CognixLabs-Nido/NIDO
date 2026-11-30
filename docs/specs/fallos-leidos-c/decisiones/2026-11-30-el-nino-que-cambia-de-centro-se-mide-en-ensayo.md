@@ -1,8 +1,8 @@
-# El niño que cambia de centro con matrícula: se mide en un ensayo, se arregla con dos defensas, el test va al final
+# 2026-11-30 · El niño que cambia de centro con matrícula: se mide en un ensayo, se arregla con dos defensas, el test va al final
 
 Fecha: 2026-11-30. Decisión del usuario, literal:
 
-> Opción 1, con una corrección importante: no escribas el arreglo sin medir. No necesitas la base efímera para medir
+> «Opción 1, con una corrección importante: no escribas el arreglo sin medir. No necesitas la base efímera para medir
 > ESTO. El ensayo en producción, en transacción y terminando en RAISE, es exactamente la herramienta: dentro de la
 > transacción creas el estado inconsistente, mides Q1 a Q5, y lo deshaces. No se pushea nada y no se escribe nada. El
 > test permanente del CI va después, cuando Jose haya aplicado la migración.
@@ -24,7 +24,7 @@ Fecha: 2026-11-30. Decisión del usuario, literal:
 > activa— sigue funcionando.
 >
 > El trabajo de rendimiento de D11 se queda esperando, bien hecho. Y nada de la función borrador sale sin el filtro
-> por centro.
+> por centro.»
 
 ## Orden
 
