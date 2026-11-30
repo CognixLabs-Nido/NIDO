@@ -1,0 +1,18 @@
+# 2026-11-30 · La cuenta a medias: borrar se niega si la cuenta entró alguna vez o tuvo un rol vivo
+
+Decisión del 2026-11-30, tras la mutación M2 (quitar la condición de fecha de la regla hizo pasar por
+«a medias» a una cuenta real que perdió su rol). Literal:
+
+«2 · Lo de M2 me ha dejado peor cuerpo que la propia mutación. Que el botón de BORRAR pueda
+llegar a borrar la cuenta de una persona real, aunque hoy lo impida una condición de fecha,
+es demasiado filo para una sola defensa. Pon un cinturón independiente, en el servidor:
+borrar se niega si esa cuenta ha entrado alguna vez o si tuvo un rol vivo en algún momento,
+diga lo que diga la regla de "a medias". Control negativo con una cuenta real que perdió su
+rol: el botón se niega. Eso va DENTRO del #560, no en otro PR.»
+
+«Cuando el 2 esté dentro y la CI en verde, le doy paso a Jose con la migración. No hay prisa:
+hoy no hay ninguna cuenta en ese estado.»
+
+## Hecho
+
+Pendiente: se rellena en el mismo PR, con los tests por su nombre.
