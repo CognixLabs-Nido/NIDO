@@ -14,8 +14,6 @@
 -- anon no. Devuelven ids y versiones; nunca el email ni otra columna de auth.users.
 -- =============================================================================
 
-BEGIN;
-
 -- Guarda de entrada: los nombres son nuevos y lo que se lee está como se leyó.
 DO $guarda$
 DECLARE
@@ -146,5 +144,3 @@ BEGIN
   RAISE NOTICE 'guarda de salida: cuentas_a_medias y personal_bloqueado en su sitio';
 END
 $guarda$;
-
-COMMIT;
