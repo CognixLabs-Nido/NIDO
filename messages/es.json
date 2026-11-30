@@ -121,7 +121,9 @@
         "acceso_olvido": "No se puede aceptar esta invitación: hay en curso una petición de borrado de tus datos en este centro (derecho al olvido). Habla con la dirección del centro.",
         "de_baja_temporal": "Está de baja temporal en este centro: reactívala desde Personal.",
         "centro_ya_tiene_admin": "El centro ya tiene admin: esta invitación ya no se puede aceptar.",
-        "vinculo_failed": "No hemos podido vincular tu cuenta con la ficha de la familia. Inténtalo de nuevo o habla con la dirección del centro."
+        "vinculo_failed": "No hemos podido vincular tu cuenta con la ficha de la familia. Inténtalo de nuevo o habla con la dirección del centro.",
+        "cuenta_a_medias": "Tu cuenta se quedó a medias al darte de alta. No hace falta que lo vuelvas a intentar: avisa a Dirección del centro, que puede arreglarlo desde su lista de personal.",
+        "cuenta_bloqueada": "Esta cuenta no puede terminar el alta. Habla con el centro."
       },
       "idioma_correo": {
         "label": "Idioma del correo",
@@ -1077,7 +1079,8 @@
       "activos": {
         "title": "Personal activo",
         "empty": "Aún no hay personal dado de alta en el centro.",
-        "sin_aula": "Sin aula asignada"
+        "sin_aula": "Sin aula asignada",
+        "bloqueo_sin_comprobar": "No he podido comprobar si alguna de estas personas tiene la cuenta bloqueada: puede que alguna salga aquí y no pueda entrar. Recarga la página en un rato."
       },
       "error_lectura": "No se ha podido cargar el personal del centro. Vuelve a intentarlo.",
       "de_baja": {
@@ -1107,6 +1110,24 @@
         "no_encontrada": "Esta persona ya no está en esa situación. Recarga la página.",
         "salio_del_centro": "Salió del centro: para que vuelva, invítala de nuevo.",
         "fallo": "No se ha podido completar. Vuelve a intentarlo."
+      },
+      "a_medias": {
+        "sin_comprobar": "No he podido comprobar si alguna de estas invitaciones se quedó a medias. Recarga la página en un rato.",
+        "con_aceptacion": "Empezó a darse de alta y se quedó a medias: su cuenta existe, pero todavía no puede entrar. Su aceptación de los términos y la privacidad está guardada, así que puedes terminar su alta y entrará con la contraseña que ya puso, sin repetir nada.",
+        "sin_aceptacion": "Empezó a darse de alta y se quedó a medias antes de que quedara guardada su aceptación de los términos y la privacidad. Esa aceptación solo puede darla ella, así que tiene que volver a aceptar la invitación desde el enlace del correo. Al pulsar el botón se borra esa cuenta a medias y la invitación vuelve a quedar libre para ella.",
+        "tras_fallo": "No se ha podido terminar su alta. Puedes volver a intentarlo o borrar esa cuenta a medias para que acepte la invitación de nuevo.",
+        "terminar": "Terminar su alta",
+        "borrar": "Borrar y que vuelva a aceptar",
+        "terminada": "Alta terminada. Ya puede entrar con su correo y su contraseña.",
+        "borrada": "Cuenta borrada. La invitación vuelve a estar libre: tiene que abrir el enlace del correo y aceptarla de nuevo.",
+        "borrada_caducada": "Cuenta borrada. La invitación había caducado: reenvíala para que le llegue un enlace nuevo.",
+        "errors": {
+          "ya_no_esta": "Esta alta ya no está a medias o no se puede arreglar desde aquí. Recarga la página.",
+          "falta_aceptacion": "Falta su aceptación de los términos y la privacidad, y esa solo puede darla ella: tiene que volver a aceptar la invitación.",
+          "no_terminada": "No se ha podido terminar su alta. Puedes volver a intentarlo o borrar esa cuenta a medias.",
+          "no_marcada": "Ya puede entrar, pero no se ha podido marcar la invitación como aceptada. Recarga la página.",
+          "no_borrada": "No se ha podido borrar la cuenta a medias. Vuelve a intentarlo."
+        }
       }
     },
     "admisiones": {

@@ -121,7 +121,9 @@
         "acceso_olvido": "No es pot acceptar aquesta invitació: hi ha en curs una petició d'esborrat de les teues dades en aquest centre (dret a l'oblit). Parla amb la direcció del centre.",
         "de_baja_temporal": "Està de baixa temporal en aquest centre: reactiva-la des de Personal.",
         "centro_ya_tiene_admin": "El centre ja té admin: esta invitació ja no es pot acceptar.",
-        "vinculo_failed": "No hem pogut vincular el teu compte amb la fitxa de la família. Torna-ho a provar o parla amb la direcció del centre."
+        "vinculo_failed": "No hem pogut vincular el teu compte amb la fitxa de la família. Torna-ho a provar o parla amb la direcció del centre.",
+        "cuenta_a_medias": "El teu compte es va quedar a mitges en donar-te d'alta. No cal que ho tornes a intentar: avisa la Direcció del centre, que pot arreglar-ho des de la seua llista de personal.",
+        "cuenta_bloqueada": "Aquest compte no pot acabar l'alta. Parla amb el centre."
       },
       "idioma_correo": {
         "label": "Idioma del correu",
@@ -1077,7 +1079,8 @@
       "activos": {
         "title": "Personal actiu",
         "empty": "Encara no hi ha personal donat d'alta al centre.",
-        "sin_aula": "Sense aula assignada"
+        "sin_aula": "Sense aula assignada",
+        "bloqueo_sin_comprobar": "No he pogut comprovar si alguna d'aquestes persones té el compte bloquejat: pot ser que alguna isca ací i no puga entrar. Torna a carregar la pàgina d'ací a una estona."
       },
       "error_lectura": "No s'ha pogut carregar el personal del centre. Torna-ho a intentar.",
       "de_baja": {
@@ -1107,6 +1110,24 @@
         "no_encontrada": "Aquesta persona ja no està en eixa situació. Recarrega la pàgina.",
         "salio_del_centro": "Va eixir del centre: perquè torne, convida-la de nou.",
         "fallo": "No s'ha pogut completar. Torna-ho a intentar."
+      },
+      "a_medias": {
+        "sin_comprobar": "No he pogut comprovar si alguna d'aquestes invitacions es va quedar a mitges. Torna a carregar la pàgina d'ací a una estona.",
+        "con_aceptacion": "Va començar a donar-se d'alta i es va quedar a mitges: el seu compte existeix, però encara no pot entrar. La seua acceptació dels termes i la privacitat està guardada, així que pots acabar la seua alta i entrarà amb la contrasenya que ja va posar, sense repetir res.",
+        "sin_aceptacion": "Va començar a donar-se d'alta i es va quedar a mitges abans que quedara guardada la seua acceptació dels termes i la privacitat. Aquesta acceptació només la pot donar ella, així que ha de tornar a acceptar la invitació des de l'enllaç del correu. En prémer el botó s'esborra aquest compte a mitges i la invitació torna a quedar lliure per a ella.",
+        "tras_fallo": "No s'ha pogut acabar la seua alta. Pots tornar a intentar-ho o esborrar aquest compte a mitges perquè accepte la invitació de nou.",
+        "terminar": "Acabar la seua alta",
+        "borrar": "Esborrar i que torne a acceptar",
+        "terminada": "Alta acabada. Ja pot entrar amb el seu correu i la seua contrasenya.",
+        "borrada": "Compte esborrat. La invitació torna a estar lliure: ha d'obrir l'enllaç del correu i acceptar-la de nou.",
+        "borrada_caducada": "Compte esborrat. La invitació havia caducat: reenvia-la perquè li arribe un enllaç nou.",
+        "errors": {
+          "ya_no_esta": "Aquesta alta ja no està a mitges o no es pot arreglar des d'ací. Torna a carregar la pàgina.",
+          "falta_aceptacion": "Falta la seua acceptació dels termes i la privacitat, i aquesta només la pot donar ella: ha de tornar a acceptar la invitació.",
+          "no_terminada": "No s'ha pogut acabar la seua alta. Pots tornar a intentar-ho o esborrar aquest compte a mitges.",
+          "no_marcada": "Ja pot entrar, però no s'ha pogut marcar la invitació com a acceptada. Torna a carregar la pàgina.",
+          "no_borrada": "No s'ha pogut esborrar el compte a mitges. Torna-ho a intentar."
+        }
       }
     },
     "admisiones": {

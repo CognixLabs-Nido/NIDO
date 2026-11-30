@@ -47,6 +47,8 @@ export const FUNCIONES_RETURNS_TABLE = [
   'contenido_firmas_documentos',
   // Fase 10b: lo que no sale por columnas de la firma de la ficha (el trazo, la IP, el agente, el nombre).
   'contenido_firmas_ficha',
+  // Las altas de profe que no terminaron, para Dirección, y el personal bloqueado en Auth.
+  'cuentas_a_medias',
   'cuentas_vencidas',
   'documentos_firma_centro',
   'documentos_firma_nino',
@@ -79,6 +81,7 @@ export const FUNCIONES_RETURNS_TABLE = [
   'olvido_destinatarios',
   'olvido_pendientes',
   'opciones_olvido',
+  'personal_bloqueado',
   'peticiones_olvido_centro',
   'platform_crear_centro',
   'platform_metricas',
@@ -128,6 +131,8 @@ export const NO_NULAS = {
   contenido_firmas_documentos: ['firma_id'],
   /** `firmas_ficha.id`, la clave. */
   contenido_firmas_ficha: ['firma_id'],
+  /** `invitaciones.id` y `auth.users.id`, por JOIN interior; `bloqueada`, `coalesce(…, false)`. */
+  cuentas_a_medias: ['invitacion_id', 'usuario_id', 'bloqueada'],
   /** `roles_usuario`, `vinculos_familiares` (NOT NULL) y `familia_tutores` con `usuario_id IS NOT NULL`. */
   cuentas_vencidas: ['usuario_id', 'centro_id'],
   /** `ninos.id` y, de `documentos_centro` (NOT NULL, por JOIN en las dos ramas), el documento; `estado`, CASE con ELSE. */
@@ -199,6 +204,8 @@ export const NO_NULAS = {
   olvido_pendientes: ['solicitud_id', 'sujeto_tipo', 'sujeto_id', 'centro_id'],
   /** Las dos ramas: literal y NOT NULL de `ninos` / `centros`. */
   opciones_olvido: ['sujeto_tipo', 'centro_id', 'centro_nombre'],
+  /** `roles_usuario.usuario_id` (NOT NULL), por FROM. */
+  personal_bloqueado: ['usuario_id'],
   /** NOT NULL de `olvido_solicitudes`. */
   peticiones_olvido_centro: [
     'id',
