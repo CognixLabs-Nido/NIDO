@@ -63,7 +63,9 @@ console.log(`Huellas: producción ${prod.size} filas, efímera ${efimera.size} f
 const tiposProd = porTipo(prod)
 const tiposEfimera = porTipo(efimera)
 for (const tipo of [...new Set([...tiposProd.keys(), ...tiposEfimera.keys()])].sort()) {
-  console.log(`  ${tipo}: producción ${tiposProd.get(tipo) ?? 0}, efímera ${tiposEfimera.get(tipo) ?? 0}`)
+  console.log(
+    `  ${tipo}: producción ${tiposProd.get(tipo) ?? 0}, efímera ${tiposEfimera.get(tipo) ?? 0}`
+  )
 }
 if (!tiposProd.get('funcion.cuerpo') || !tiposEfimera.get('funcion.cuerpo')) {
   console.error('Una huella no trae ningún cuerpo de función: la comparación de cuerpos está ciega')
