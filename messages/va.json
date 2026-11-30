@@ -1126,7 +1126,8 @@
           "falta_aceptacion": "Falta la seua acceptació dels termes i la privacitat, i aquesta només la pot donar ella: ha de tornar a acceptar la invitació.",
           "no_terminada": "No s'ha pogut acabar la seua alta. Pots tornar a intentar-ho o esborrar aquest compte a mitges.",
           "no_marcada": "Ja pot entrar, però no s'ha pogut marcar la invitació com a acceptada. Torna a carregar la pàgina.",
-          "no_borrada": "No s'ha pogut esborrar el compte a mitges. Torna-ho a intentar."
+          "no_borrada": "No s'ha pogut esborrar el compte a mitges. Torna-ho a intentar.",
+          "cuenta_usada": "No es pot esborrar: amb aquest compte ja s'ha entrat alguna vegada o ha tingut accés a un centre, així que no és només una alta a mitges. Per no esborrar el compte d'algú que l'utilitza, des d'ací no s'esborra; avisa el suport."
         }
       }
     },

@@ -59,3 +59,22 @@ export async function leerPersonalBloqueado(
   if (error || !data) return null
   return new Set(data.map((f) => f.usuario_id))
 }
+
+/**
+ * ¿La cuenta se ha usado alguna vez? Ha entrado (`last_sign_in_at`) o tiene alguna fila de rol, viva o
+ * retirada, en cualquier centro. Es el cinturón de borrar (decisión del 2026-11-30): se lee aparte de
+ * `cuentas_a_medias` y no depende de ella. Un alta que se deshace BORRA la fila de su rol
+ * (`retirarRolesDeCuentaNueva`); una baja real la RETIRA (`deleted_at`), y la fila queda. Con el servicio:
+ * Dirección no ve los roles de otros centros. `null` si no se pudo leer.
+ */
+export async function cuentaYaUsada(service: Client, usuarioId: string): Promise<boolean | null> {
+  const { data, error } = await service.auth.admin.getUserById(usuarioId)
+  if (error || !data.user) return null
+  if (data.user.last_sign_in_at) return true
+  const { count, error: errRoles } = await service
+    .from('roles_usuario')
+    .select('id', { count: 'exact', head: true })
+    .eq('usuario_id', usuarioId)
+  if (errRoles || count === null) return null
+  return count > 0
+}

@@ -1126,7 +1126,8 @@
           "falta_aceptacion": "Falta su aceptación de los términos y la privacidad, y esa solo puede darla ella: tiene que volver a aceptar la invitación.",
           "no_terminada": "No se ha podido terminar su alta. Puedes volver a intentarlo o borrar esa cuenta a medias.",
           "no_marcada": "Ya puede entrar, pero no se ha podido marcar la invitación como aceptada. Recarga la página.",
-          "no_borrada": "No se ha podido borrar la cuenta a medias. Vuelve a intentarlo."
+          "no_borrada": "No se ha podido borrar la cuenta a medias. Vuelve a intentarlo.",
+          "cuenta_usada": "No se puede borrar: con esta cuenta ya se ha entrado alguna vez o ha tenido acceso a un centro, así que no es solo un alta a medias. Para no borrar la cuenta de alguien que la usa, desde aquí no se borra; avisa a soporte."
         }
       }
     },

@@ -1126,7 +1126,8 @@
           "falta_aceptacion": "Their acceptance of the terms and the privacy policy is missing, and only they can give it: they have to accept the invitation again.",
           "no_terminada": "Their sign-up could not be finished. You can try again or delete that half-done account.",
           "no_marcada": "They can now sign in, but the invitation could not be marked as accepted. Reload the page.",
-          "no_borrada": "The half-done account could not be deleted. Please try again."
+          "no_borrada": "The half-done account could not be deleted. Please try again.",
+          "cuenta_usada": "This account can't be deleted: someone has already signed in with it or it has had access to a school, so it isn't just an unfinished sign-up. To avoid deleting the account of someone who uses it, it can't be deleted from here; contact support."
         }
       }
     },

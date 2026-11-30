@@ -12,7 +12,7 @@ import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 import { logger } from '@/shared/lib/logger'
 import type { Database } from '@/types/db'
 
-import { leerCuentasAMedias, type CuentaAMedias } from '../lib/cuenta-a-medias'
+import { cuentaYaUsada, leerCuentasAMedias, type CuentaAMedias } from '../lib/cuenta-a-medias'
 import { crearVinculoProfeAula } from '../lib/vincular-profe-aula'
 
 import { fail, ok, type ActionResult } from './types'
@@ -24,7 +24,9 @@ import { fail, ok, type ActionResult } from './types'
  *   - terminarla, si su aceptación de términos y privacidad ya está guardada: el rol, el aula si le
  *     falta, el desbloqueo AL FINAL y la invitación aceptada solo después. Entra con la contraseña que
  *     ya puso. Ningún consentimiento se escribe aquí, por ninguna vía;
- *   - borrarla, para que acepte la invitación de cero (pone su contraseña y acepta ella misma).
+ *   - borrarla, para que acepte la invitación de cero (pone su contraseña y acepta ella misma). Solo si
+ *     la cuenta no se ha usado nunca (`cuentaYaUsada`): ni ha entrado ni ha tenido un rol, diga lo que
+ *     diga la regla.
  *
  * Las dos vuelven a leer la regla (`cuentas_a_medias`) con la sesión de Dirección y exigen la fila de
  * ESA invitación con ESA cuenta: la defensa vive aquí, no en el botón de la pantalla. Una cuenta que
@@ -170,6 +172,11 @@ export async function borrarCuentaAMedias(
     const c = await comprobar(invitacionId, usuarioId)
     if (!c.success) return c
     const { service, invitacion, cuenta } = c.data
+
+    // El cinturón, independiente de la regla: nunca se borra una cuenta que ya entró o que tuvo un rol.
+    const usada = await cuentaYaUsada(service, cuenta.usuarioId)
+    if (usada === null) return fail('common.lectura_fallida')
+    if (usada) return fail('admin.personal.a_medias.errors.cuenta_usada')
 
     const { error } = await service.auth.admin.deleteUser(cuenta.usuarioId)
     if (error) {
