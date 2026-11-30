@@ -576,6 +576,25 @@ Migración `20270214120000_fix_nino_no_cambia_de_centro_con_matricula_viva`; dec
   colgando (0 en producción).
 - Tests: `get-sin-resolver.test.ts`, `baja-matricula-ajena.test.ts` y `nino-cambia-de-centro.rls.test.ts` (las dos defensas por separado, el cambio legítimo con sus cuotas y la salida; B factura después).
 
+### La matrícula de otro centro no vuelve a la vida (2026-11-30)
+
+Migración `20270215120000_fix_matricula_no_revive_en_otro_centro`; decisión
+`docs/specs/fallos-leidos-c/decisiones/2026-11-30-los-centros-no-se-cruzan.md` (Jose: «los dos centros no deben de
+cruzarse en ningun momento»).
+
+- **El estado:** `matriculas_admin_all` (`es_admin(centro_de_nino(nino_id))`, sin WITH CHECK propio) da la matrícula al
+  centro ACTUAL del niño, y `zz_centro_coherente` solo salta al cambiar `nino_id`, `aula_id` o `curso_academico_id`.
+  Tras un cambio de centro legítimo, Dirección del centro nuevo, sin rol en el viejo, devolvía a `activa` la matrícula
+  dada de baja en un curso del viejo: el niño volvía a tener una matrícula viva en otro centro. Medido en producción el
+  2026-11-30 (ensayo terminado en RAISE, con `20270214120000` aplicada y datos sintéticos).
+- **Dos defensas, la misma regla** (`privado.matricula_es_del_centro_del_nino(niño, curso)`, `SECURITY DEFINER`): el
+  `WITH CHECK` explícito de `matriculas_admin_all` (una sesión no escribe una matrícula de un curso de otro centro que
+  el del niño; 42501) y el trigger `matriculas_no_revive_en_otro_centro` (una matrícula que PASA a viva tiene que ser de
+  un curso del centro del niño, para cualquier escritor; 23514 HINT `matricula_de_otro_centro`). Dar de baja no la hace
+  viva: la salida de `20270214120000` sigue funcionando.
+- La guarda de entrada exige 0 matrículas de un curso de otro centro que el del niño (0 en producción).
+- Test: `nino-cambia-de-centro.rls.test.ts`.
+
 ### El barrido de huérfanos de los 8 buckets de adjuntos (censo C, #549)
 
 Migración `20270211120000_feat_barrido_adjuntos_huerfanos`; spec `docs/specs/fallos-leidos-c.md`, «el barrido

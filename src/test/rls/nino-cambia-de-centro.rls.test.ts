@@ -49,6 +49,7 @@ let DA: string
 let SB: string
 let aSA: { id: string; nombre: string }
 let aSB: string
+let aDA: string
 let cuotaA: string
 let cuotaB: string
 /** Con matrícula viva en A. */
@@ -180,7 +181,7 @@ beforeAll(async () => {
   SB = (await createTestCurso(B, 'activo')).id
   const nombreSA = `Aula Movido SA ${A.slice(0, 8)}`
   aSA = { id: (await createTestAula(A, SA, nombreSA)).id, nombre: nombreSA }
-  await createTestAula(A, DA)
+  aDA = (await createTestAula(A, DA)).id
   aSB = (await createTestAula(B, SB)).id
   fB = await createTestFamilia(B)
   ;[k1, k2, k3, k0] = await Promise.all([ninoDe(A), ninoDe(A), ninoDe(A), ninoDe(A)])
@@ -272,6 +273,60 @@ describe('el cambio legítimo: sin matrícula viva', () => {
     await proponer(cB, B)
     expect(await cuotasVivas(k2)).toEqual([cuotaB])
     expect(await factura(k2)).toEqual([cuotaB])
+  })
+})
+
+describe('la matrícula del centro viejo no vuelve a la vida (20270215120000)', () => {
+  const reactivar = (c: SupabaseClient<Database>) =>
+    c
+      .from('matriculas')
+      .update({ estado: 'activa', fecha_baja: null, motivo_baja: null })
+      .eq('nino_id', k2)
+      .eq('curso_academico_id', SA)
+      .select('id')
+
+  it('premisa: k2 es de B y su matrícula en el curso de A está de baja; dB es Dirección de B y no de A', async () => {
+    expect(await centroDe(k2)).toBe(B)
+    expect((await matriculaDe(k2, SA)).estado).toBe('baja')
+    const { data: roles } = await serviceClient
+      .from('roles_usuario')
+      .select('centro_id')
+      .eq('usuario_id', dB.id)
+      .is('deleted_at', null)
+    expect((roles ?? []).map((r) => r.centro_id)).toEqual([B])
+  })
+
+  it('dB no la reactiva (23514, el trigger), ni la policy sola le deja, ni el servidor', async () => {
+    const r = await reactivar(cB)
+    expect(r.error?.code).toBe('23514')
+    expect(r.error?.hint).toBe('matricula_de_otro_centro')
+    const s = await reactivar(serviceClient)
+    expect(s.error?.code).toBe('23514')
+    const sola = comoSesionSinTriggers(
+      dB.id,
+      `UPDATE public.matriculas SET estado = 'activa', fecha_baja = NULL, motivo_baja = NULL
+        WHERE nino_id = '${k2}' AND curso_academico_id = '${SA}' RETURNING id`
+    )
+    expect(sola).toEqual({ error: expect.stringContaining('row-level security') })
+    expect((await matriculaDe(k2, SA)).estado).toBe('baja')
+  })
+
+  it('dB tampoco escribe nada en esa matrícula (los centros no se cruzan), y dA sigue escribiendo las suyas', async () => {
+    const w = await cB
+      .from('matriculas')
+      .update({ motivo_baja: 'otro' })
+      .eq('nino_id', k2)
+      .eq('curso_academico_id', SA)
+      .select('id')
+    expect(w.error?.code).toBe('42501')
+    expect((await matriculaDe(k2, SA)).motivo_baja).toBe('se va')
+    const propia = await cA
+      .from('matriculas')
+      .insert({ nino_id: k1, aula_id: aDA, curso_academico_id: DA, estado: 'pendiente' })
+      .select('id')
+    expect(propia.error).toBeNull()
+    expect(propia.data).toHaveLength(1)
+    await serviceClient.from('matriculas').delete().eq('nino_id', k1).eq('curso_academico_id', DA)
   })
 })
 
