@@ -24,11 +24,18 @@ La regla de Jose que lo funda: `2026-11-30-los-centros-no-se-cruzan.md`.
 
 ## Qué se hace
 
-1. Medir antes, en la base efímera del CI, con una persona con datos en A y en B y Dirección de los dos: qué devuelve
-   hoy cada una de las 11 lecturas del export de esa persona pedido desde A. Y con Dirección de un solo centro, la
-   foto de hoy, para compararla después.
+Medido el 2026-11-30, dos frases de arriba no podían cumplirse al pie de la letra, y el responsable las corrigió
+el mismo día (cada corrección en su fichero):
+
+- el control positivo: `2026-11-30-el-export-de-una-persona-control-positivo-menos-lo-de-otro-centro.md`;
+- «/export/me no cambia» y «18»: `2026-11-30-el-export-propio-se-construye-centro-por-centro.md` (19);
+- el alcance: `2026-11-30-el-export-por-centro-un-solo-pr-con-sus-dos-migraciones.md`;
+- y una condición: `2026-11-30-el-articulo-15-se-entrega-entero.md`.
+
+1. Medir antes, con una persona con datos en A y en B y Dirección de los dos: qué devuelve hoy cada una de las 11
+   lecturas del export de esa persona pedido desde A, y la foto de hoy con Dirección de un solo centro.
 2. El export de una persona por la ruta de Dirección se acota al centro desde el que se pide (el de la sesión, no uno
-   que mande el navegador). `/export/me` no cambia.
-3. Control negativo de cada defensa, y el guard de lecturas entre centros con el número exacto: 18.
+   que mande el navegador).
+3. Control negativo de cada defensa, y el guard de lecturas entre centros con el número exacto.
 
 ## Hecho
