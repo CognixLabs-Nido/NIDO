@@ -97,6 +97,21 @@ export async function terminarCuentaAMedias(
     // Sin su aceptación guardada no se termina nada: solo ella puede darla, aceptando de cero.
     if (!cuenta.aceptacionGuardada) return fail('admin.personal.a_medias.errors.falta_aceptacion')
 
+    // Un intento anterior pudo dejar el aula puesta: no se pone dos veces. Se lee antes de escribir
+    // nada, para que una lectura caída no diga «no se pudo» con el rol ya dado.
+    let faltaAula = false
+    if (invitacion.aula_id) {
+      const { count, error: errAula } = await service
+        .from('profes_aulas')
+        .select('id', { count: 'exact', head: true })
+        .eq('profe_id', cuenta.usuarioId)
+        .eq('aula_id', invitacion.aula_id)
+        .is('fecha_fin', null)
+        .is('deleted_at', null)
+      if (errAula || count === null) return fail('common.lectura_fallida')
+      faltaAula = count === 0
+    }
+
     const { error: errRol } = await asignarRolDeInvitacion(service, {
       usuario_id: cuenta.usuarioId,
       centro_id: invitacion.centro_id,
@@ -108,16 +123,7 @@ export async function terminarCuentaAMedias(
     }
 
     if (invitacion.aula_id) {
-      // Un intento anterior pudo dejar el aula puesta: no se pone dos veces.
-      const { count, error: errAula } = await service
-        .from('profes_aulas')
-        .select('id', { count: 'exact', head: true })
-        .eq('profe_id', cuenta.usuarioId)
-        .eq('aula_id', invitacion.aula_id)
-        .is('fecha_fin', null)
-        .is('deleted_at', null)
-      if (errAula || count === null) return fail('common.lectura_fallida')
-      if (count === 0) {
+      if (faltaAula) {
         const { error: errVinculo } = await crearVinculoProfeAula(service, {
           profeId: cuenta.usuarioId,
           aulaId: invitacion.aula_id,
