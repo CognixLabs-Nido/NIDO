@@ -544,6 +544,57 @@ curso…» (2026-11-28) y «una sola definición de «resuelto»».
 - Tests: `cerrar-curso-completo.rls.test.ts`, `cerrar-curso.rls.test.ts`, `proponer.test.ts` y
   `get-estado-rollover.test.ts`.
 
+### El niño con matrícula viva no cambia de centro, y el curso puede salir (2026-11-30)
+
+Migración `20270214120000_fix_nino_no_cambia_de_centro_con_matricula_viva`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-11-30-el-nino-que-cambia-de-centro-*.md`.
+
+- **El estado:** quien es Dirección de dos centros podía mover a otro centro un niño con matrícula viva en
+  un curso del primero (`ninos_admin_all` era `FOR ALL` con el `WITH CHECK` implícito, `es_admin` del centro
+  nuevo, y `ninos_centro_coherente` solo mira la familia). La matrícula se quedaba en un curso que ya no
+  era el del niño: el curso de ese centro no se podía cerrar (`ninos_sin_resolver` lo contaba y nadie podía
+  darle destino), y la facturación del centro nuevo fallaba entera con un concepto del viejo. Medido en
+  producción el 2026-11-30 (ensayo terminado en RAISE, con datos sintéticos).
+- **Dos defensas, la misma regla** (`privado.tiene_matricula_viva_en_otro_centro`, `SECURITY DEFINER`:
+  matrícula pendiente, lista o activa, sin baja y sin borrar, en un curso de otro centro): el `WITH CHECK`
+  explícito de `ninos_admin_all` (las sesiones, 42501) y el trigger
+  `ninos_no_cambia_de_centro_con_matricula_viva` al cambiar `centro_id` (cualquier escritor, también el
+  servidor; 23514 HINT `matricula_viva_en_otro_centro`). Un niño sin matrícula viva cambia de centro como
+  antes.
+- **La salida, si ya pasó:** `ninos_sin_resolver_rollover` devuelve además `ajenas` (matrícula, aula y fecha
+  de alta, sin el nombre ni el id del niño), y `total` = `ninos` + `ajenas`; la pantalla de pasar de curso
+  las enseña aparte. `dar_de_baja_matricula_ajena(matrícula)` (`SECURITY DEFINER`, solo `authenticated`):
+  Dirección del centro del CURSO la da de baja (hoy, motivo «el niño ya no es del centro»); a cualquier otro
+  y a una que no existe, 42501; a una que no es ajena, P0001 HINT `no_es_ajena`.
+- **Las cuotas del niño que cambia de centro:** la asignación (`asignacion_concepto`) guarda el centro del
+  concepto, y al cambiar el niño de centro se quedaba viva sin que ninguna pantalla la enseñara («Asignación
+  permanente» lista solo los niños del centro con matrícula activa, y filtra por el centro de la asignación); el
+  centro nuevo no podía generar los recibos del mes de nadie (23514 en `lineas_recibo`). Medido por el cambio
+  legítimo y por la salida. `privado.cerrar_asignaciones_de_otro_centro` (cerrada a todos) les pone `deleted_at`
+  al cambiar el niño de centro (trigger `ninos_cierra_asignaciones_de_otro_centro`, AFTER) y al dar de baja la
+  matrícula ajena (`asignaciones_cerradas` en la respuesta). La guarda de entrada exige que no haya ninguna
+  colgando (0 en producción).
+- Tests: `get-sin-resolver.test.ts`, `baja-matricula-ajena.test.ts` y `nino-cambia-de-centro.rls.test.ts` (las dos defensas por separado, el cambio legítimo con sus cuotas y la salida; B factura después).
+
+### La matrícula de otro centro no vuelve a la vida (2026-11-30)
+
+Migración `20270215120000_fix_matricula_no_revive_en_otro_centro`; decisión
+`docs/specs/fallos-leidos-c/decisiones/2026-11-30-los-centros-no-se-cruzan.md` (Jose: «los dos centros no deben de
+cruzarse en ningun momento»).
+
+- **El estado:** `matriculas_admin_all` (`es_admin(centro_de_nino(nino_id))`, sin WITH CHECK propio) da la matrícula al
+  centro ACTUAL del niño, y `zz_centro_coherente` solo salta al cambiar `nino_id`, `aula_id` o `curso_academico_id`.
+  Tras un cambio de centro legítimo, Dirección del centro nuevo, sin rol en el viejo, devolvía a `activa` la matrícula
+  dada de baja en un curso del viejo: el niño volvía a tener una matrícula viva en otro centro. Medido en producción el
+  2026-11-30 (ensayo terminado en RAISE, con `20270214120000` aplicada y datos sintéticos).
+- **Dos defensas, la misma regla** (`privado.matricula_es_del_centro_del_nino(niño, curso)`, `SECURITY DEFINER`): el
+  `WITH CHECK` explícito de `matriculas_admin_all` (una sesión no escribe una matrícula de un curso de otro centro que
+  el del niño; 42501) y el trigger `matriculas_no_revive_en_otro_centro` (una matrícula que PASA a viva tiene que ser de
+  un curso del centro del niño, para cualquier escritor; 23514 HINT `matricula_de_otro_centro`). Dar de baja no la hace
+  viva: la salida de `20270214120000` sigue funcionando.
+- La guarda de entrada exige 0 matrículas de un curso de otro centro que el del niño (0 en producción).
+- Test: `nino-cambia-de-centro.rls.test.ts`.
+
 ### El barrido de huérfanos de los 8 buckets de adjuntos (censo C, #549)
 
 Migración `20270211120000_feat_barrido_adjuntos_huerfanos`; spec `docs/specs/fallos-leidos-c.md`, «el barrido

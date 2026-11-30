@@ -31,3 +31,9 @@ export const cursoDestinoSchema = z.object({
   curso_destino_id: uuid,
 })
 export type CursoDestinoInput = z.infer<typeof cursoDestinoSchema>
+
+/** Dar de baja la matrícula de un niño que ya no es del centro (`dar_de_baja_matricula_ajena`). */
+export const matriculaAjenaSchema = z.object({
+  matricula_id: uuid,
+})
+export type MatriculaAjenaInput = z.infer<typeof matriculaAjenaSchema>

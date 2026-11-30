@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 
 import { AlertTriangleIcon, ChevronDownIcon, ChevronRightIcon } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
@@ -22,15 +22,22 @@ import {
 import { asignarAulaPropuesta } from '../actions/asignar-aula-propuesta'
 import { confirmarRollover } from '../actions/confirmar-rollover'
 import { copiarConfigCurso } from '../actions/copiar-config-curso'
+import { darDeBajaMatriculaAjena } from '../actions/dar-de-baja-matricula-ajena'
 import { descartarPropuesta } from '../actions/descartar-propuesta'
 import { marcarFinaliza } from '../actions/marcar-finaliza'
 import { proponerMatriculas } from '../actions/proponer-matriculas'
+import type { MatriculaAjena } from '../queries/get-sin-resolver'
 import type { EstadoRollover, FilaRollover, ResultadoPropuesta } from '../types'
 
 interface Props {
   estado: EstadoRollover
   preview: ResultadoPropuesta
   filas: FilaRollover[]
+  /**
+   * Matrículas del curso que se cierra cuyo niño ya es de otro centro: bloquean el cierre y Dirección no
+   * lee al niño. Se enseñan con su aula y su fecha, y se dan de baja (`20270214120000`).
+   */
+  ajenas: MatriculaAjena[]
   planificados: { id: string; nombre: string }[]
   /** La admin del centro: confirma (cierra el curso). Una directora prepara, pero no confirma. */
   puedeConfirmar: boolean
@@ -44,6 +51,7 @@ export function PasarDeCursoWizard({
   estado,
   preview,
   filas,
+  ajenas,
   planificados,
   puedeConfirmar,
 }: Props) {
@@ -64,6 +72,8 @@ export function PasarDeCursoWizard({
   // F-3-A: miembros de "Finaliza" y niños aún sin destino (bloquean confirmar).
   const finalizados = filas.filter((f) => f.accion === 'finaliza')
   const sinResolver = filas.filter((f) => f.accion === 'sin_resolver').length
+  // Las matrículas de niños que ya no son del centro bloquean el cierre igual que un niño sin destino.
+  const bloquean = sinResolver + ajenas.length
 
   const run = (fn: () => Promise<{ success: boolean; error?: string }>, okMsg: string) =>
     start(async () => {
@@ -199,6 +209,11 @@ export function PasarDeCursoWizard({
         )}
       </Card>
 
+      {/* Matrículas de niños que ya no son del centro: bloquean el cierre y se dan de baja aquí. */}
+      {!yaConfirmado && ajenas.length > 0 && (
+        <MatriculasAjenas ajenas={ajenas} disabled={pending} onDone={() => router.refresh()} />
+      )}
+
       {/* Confirmar / descartar */}
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
         <Button
@@ -217,11 +232,16 @@ export function PasarDeCursoWizard({
               {t('faltan_destino', { n: sinResolver })}
             </span>
           )}
+          {!yaConfirmado && ajenas.length > 0 && (
+            <span className="text-destructive text-sm">
+              {t('faltan_ajenas', { n: ajenas.length })}
+            </span>
+          )}
           {!yaConfirmado && !puedeConfirmar ? (
             <span className="text-muted-foreground text-sm">{t('confirmar_solo_admin')}</span>
           ) : (
             <Button
-              disabled={pending || yaConfirmado || sinResolver > 0}
+              disabled={pending || yaConfirmado || bloquean > 0}
               onClick={() =>
                 run(() => confirmarRollover({ curso_destino_id: cursoId }), t('confirmado'))
               }
@@ -232,6 +252,70 @@ export function PasarDeCursoWizard({
         </div>
       </Card>
     </div>
+  )
+}
+
+/**
+ * Una matrícula cuyo niño ya no es del centro: sin su nombre (Dirección no lo lee), con el aula y la fecha
+ * de alta, y el botón que la da de baja.
+ */
+function MatriculasAjenas({
+  ajenas,
+  disabled,
+  onDone,
+}: {
+  ajenas: MatriculaAjena[]
+  disabled: boolean
+  onDone: () => void
+}) {
+  const t = useTranslations('admin.pasarDeCurso')
+  const tErrors = useTranslations()
+  const format = useFormatter()
+  const [pending, start] = useTransition()
+
+  const darDeBaja = (matriculaId: string) =>
+    start(async () => {
+      const r = await darDeBajaMatriculaAjena({ matricula_id: matriculaId })
+      if (r.success) {
+        toast.success(t('ajena_baja_hecha'))
+        onDone()
+      } else {
+        toast.error(tErrors(r.error ?? 'rollover.errors.baja_ajena_fallo'))
+      }
+    })
+
+  return (
+    <Card className="border-destructive space-y-3 p-4">
+      <h2 className="text-foreground flex items-center gap-2 font-semibold">
+        <AlertTriangleIcon className="text-destructive size-4" />
+        {t('ajenas_titulo')}
+      </h2>
+      <p className="text-muted-foreground text-sm">{t('ajenas_explicacion')}</p>
+      <ul className="space-y-2">
+        {ajenas.map((a) => (
+          <li key={a.matricula_id} className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-foreground text-sm">
+              {t('ajena_fila', {
+                aula: a.aula,
+                // La fecha de alta es un día, sin hora: medianoche UTC leída en UTC no cambia de día.
+                fecha: format.dateTime(new Date(`${a.fecha_alta}T00:00:00Z`), {
+                  dateStyle: 'long',
+                  timeZone: 'UTC',
+                }),
+              })}
+            </span>
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={disabled || pending}
+              onClick={() => darDeBaja(a.matricula_id)}
+            >
+              {t('ajena_dar_baja')}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Card>
   )
 }
 

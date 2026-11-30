@@ -243,7 +243,10 @@
       "quitar_fallo": "No se pudo quitar la propuesta.",
       "incompletos": "Hay niños/as sin destino asignado (aula o Finaliza). Resuélvelos antes de confirmar.",
       "finaliza_fallo": "No se pudo marcar Finaliza. Inténtalo de nuevo.",
-      "no_autorizado": "Confirmar el pase de curso, que cierra el curso actual, lo hace el administrador del centro."
+      "no_autorizado": "Confirmar el pase de curso, que cierra el curso actual, lo hace el administrador del centro.",
+      "baja_ajena_no_autorizado": "Solo Dirección del centro puede dar de baja esa matrícula.",
+      "matricula_no_ajena": "Esa matrícula ya no está abierta o su niño/a sí es del centro. Recarga la página.",
+      "baja_ajena_fallo": "No se pudo dar de baja la matrícula. Inténtalo de nuevo."
     }
   },
   "admin": {
@@ -355,7 +358,13 @@
       "reasignar_aula": "Reasignar a un aula…",
       "faltan_destino": "Faltan {n} niños/as por asignar destino (aula o Finaliza).",
       "sin_marcar": "Sin marcar",
-      "confirmar_solo_admin": "La confirmación, que cierra el curso actual, la hace el administrador del centro."
+      "confirmar_solo_admin": "La confirmación, que cierra el curso actual, la hace el administrador del centro.",
+      "ajenas_titulo": "Matrículas de niños/as que ya no son del centro",
+      "ajenas_explicacion": "Bloquean el cierre del curso. El niño/a ya pertenece a otro centro y no puedes ver sus datos, pero su matrícula en este curso sigue abierta. Dala de baja para poder cerrar el curso.",
+      "ajena_fila": "Un niño/a que ya no pertenece al centro sigue matriculado/a en {aula} desde el {fecha}.",
+      "ajena_dar_baja": "Dar de baja esta matrícula",
+      "ajena_baja_hecha": "Matrícula dada de baja.",
+      "faltan_ajenas": "{n, plural, one {Una matrícula de un niño/a que ya no es del centro bloquea el cierre.} other {# matrículas de niños/as que ya no son del centro bloquean el cierre.}}"
     },
     "cursos": {
       "title": "Cursos académicos",
