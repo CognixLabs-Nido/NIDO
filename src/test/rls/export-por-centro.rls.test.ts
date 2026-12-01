@@ -274,6 +274,15 @@ async function hoy(u: TestUser) {
     if (r.error) throw new Error(`hoy: ${r.error.message}`)
     return r.data ?? []
   }
+  const contenido = async (
+    fn: 'contenido_firmas' | 'contenido_firmas_documentos',
+    filas: Array<{ id: string }>
+  ) => {
+    if (filas.length === 0) return []
+    const r = await c.rpc(fn, { p_firma_ids: filas.map((f) => f.id) })
+    if (r.error) throw new Error(`hoy: ${fn}: ${r.error.message}`)
+    return r.data ?? []
+  }
   const vinculos = await lee(
     c.from('vinculos_familiares').select('nino_id, tipo_vinculo').eq('usuario_id', P.id)
   )
@@ -318,12 +327,18 @@ async function hoy(u: TestUser) {
     recordatorios_recibidos: marcas(
       await lee(c.from('recordatorios').select('titulo').eq('usuario_destinatario_id', P.id))
     ),
+    // Las dos tablas de firmas son por columnas (20270115130000, 20270125130000): el nombre tecleado
+    // sale por su función de contenido, como lo lee el export.
     firmas_realizadas: marcas(
-      await lee(c.from('firmas_autorizacion').select('nombre_tecleado').eq('firmante_id', P.id))
+      await contenido(
+        'contenido_firmas',
+        await lee(c.from('firmas_autorizacion').select('id').eq('firmante_id', P.id))
+      )
     ),
     firmas_documentos_realizadas: marcas(
-      await lee(
-        c.from('firmas_documentos_centro').select('nombre_tecleado').eq('firmante_id', P.id)
+      await contenido(
+        'contenido_firmas_documentos',
+        await lee(c.from('firmas_documentos_centro').select('id').eq('firmante_id', P.id))
       )
     ),
     firmas_ficha_realizadas: (
@@ -428,8 +443,9 @@ describe('el export de una persona, desde el centro que lo pide', () => {
     const data = await exporta(X, centros.A)
     const s = porSeccion(data)
     for (const [k, v] of Object.entries(DE('A'))) expect(s[k as keyof typeof s], k).toEqual(v)
-    // Sin marca: un vínculo, una firma de la ficha y un rol, los de A.
-    expect(s.vinculos_familiares).toBe(1)
+    // Sin marca: dos vínculos (el del niño de A y el retirado de R, que es de A), una firma de la ficha
+    // y un rol, los de A.
+    expect(s.vinculos_familiares).toBe(2)
     expect(s.firmas_ficha_realizadas).toBe(1)
     expect(s.roles).toBe(1)
     // Y en todo el export, nada de B (lo que añade la base, cobros incluidos).
