@@ -23,4 +23,4 @@ Fecha: 2026-11-30. Decisión del usuario, literal:
 
 ## Hecho
 
-(pendiente)
+En el #562, migración `20270219120000` (sin aplicar a 2026-12-01; la aplica Jose). Ensayada en producción el 2026-12-01, terminada en RAISE: LF y CRLF iguales, aplicada dos veces salta la guarda de entrada. Pregunta 2, medida en la BD efímera (sonda `mide/d11d`): sin estado incoherente, con y sin filtro salen exactamente las mismas filas (150, mismo md5, cinco escalones, tres máquinas); con el estado de antes (un niño de otro centro con matrícula activa en el curso), sin filtro sale (151) y con filtro no. En producción ese estado no existe (0, medido el 2026-12-01) ni se puede crear (`20270214120000`, `20270215120000`). Sin `enable_nestloop = off`.

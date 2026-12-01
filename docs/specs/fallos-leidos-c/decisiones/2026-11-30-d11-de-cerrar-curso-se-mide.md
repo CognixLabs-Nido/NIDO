@@ -22,4 +22,4 @@ pasar de curso le da error. Nada de ANALYZE en el test.»
 
 ## Hecho
 
-Pendiente.
+En el #562, migración `20270219120000` (sin aplicar a 2026-12-01; la aplica Jose). Ensayada en producción el 2026-12-01, terminada en RAISE: LF y CRLF iguales, aplicada dos veces salta la guarda de entrada. La lectura de los niños activos va por `ninos_activos_del_curso` (SECURITY DEFINER), sin ANALYZE en ningún test.

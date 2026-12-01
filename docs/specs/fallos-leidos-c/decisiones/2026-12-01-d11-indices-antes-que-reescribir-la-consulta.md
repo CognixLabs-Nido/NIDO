@@ -28,4 +28,4 @@ Fecha: 2026-12-01. Decisión del usuario, literal:
 
 ## Hecho
 
-(pendiente)
+En el #562, migración `20270219120000` (sin aplicar a 2026-12-01; la aplica Jose). Ensayada en producción el 2026-12-01, terminada en RAISE: LF y CRLF iguales, aplicada dos veces salta la guarda de entrada. Índices: en `matriculas`, `idx_matriculas_curso (curso_academico_id) WHERE deleted_at IS NULL` (nuevo); en `ninos`, ninguno nuevo (`ninos_pkey` para el join, `idx_ninos_centro` para el filtro). Sin CTE. Test D3 en `ninos-activos-del-curso.rls.test.ts` (mutación MI1, sin el índice: rojo solo D3).

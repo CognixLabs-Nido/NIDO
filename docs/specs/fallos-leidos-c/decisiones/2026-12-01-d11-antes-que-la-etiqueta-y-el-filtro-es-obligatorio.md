@@ -25,4 +25,4 @@ Fecha: 2026-12-01. Decisión del usuario, literal (tras mergear el #565):
 
 ## Hecho
 
-(pendiente)
+En el #562, migración `20270219120000` (sin aplicar a 2026-12-01; la aplica Jose). Ensayada en producción el 2026-12-01, terminada en RAISE: LF y CRLF iguales, aplicada dos veces salta la guarda de entrada. La función devuelve solo los niños del centro del curso; test en `nino-cambia-de-centro.rls.test.ts` (mutación MF1, sin el filtro: rojo solo ese test).

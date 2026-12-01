@@ -23,4 +23,4 @@ Fecha: 2026-11-30. Decisión del usuario, literal:
 
 ## Hecho
 
-(pendiente)
+En el #562, migración `20270219120000` (sin aplicar a 2026-12-01; la aplica Jose). Ensayada en producción el 2026-12-01, terminada en RAISE: LF y CRLF iguales, aplicada dos veces salta la guarda de entrada. Medido con 50 000 niños alrededor de un centro de 150 (`mide/d11d`, `mide/d11e`): con el filtro y `idx_matriculas_curso`, 0,2–0,3 ms con el plan normal y con estadísticas viejas, 0,6–2,7 ms con el bucle anidado forzado; sin índices (el peor del 30-11, que apaga lo que añade el índice), 9–12 ms; la llamada real como Dirección, 2,2–5,2 ms. Sin el filtro, el peor forzado llegaba a 452–708 ms y crecía con la base.
