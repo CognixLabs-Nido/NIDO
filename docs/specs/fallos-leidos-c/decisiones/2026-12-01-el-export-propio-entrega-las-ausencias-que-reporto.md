@@ -25,3 +25,12 @@ tiene que desaparecer.
 Con eso, CI y listo.sh.»
 
 ## Hecho
+
+PR #564. Las ausencias que la persona reportó se leen con el servicio, como los mandatos, tras autorizar
+`export_datos_sujeto` y dentro de su alcance; la policy `ausencia_select` no cambia.
+
+- Tests (`src/test/rls/export-por-centro.rls.test.ts`): el negativo, «una ausencia del mismo niño reportada por otra persona no sale en el export de nadie de P»
+  (ella, el superusuario y la Dirección desde A); el positivo, «/export/me: … lo de hoy y las ausencias que reportó» (el
+  resto, fila a fila contra `hoy()`; con su sesión sigue sin verlas); y «el superusuario exporta a la persona entera: lo mismo
+  que ella recibe», con el mismo conjunto de ausencias nombrado.
+- Cada defensa, con su control negativo por mutación en la CI (una rama por mutación, predicciones escritas antes): el resultado, en el PR #564.

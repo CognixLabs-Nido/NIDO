@@ -39,3 +39,17 @@ el mismo día (cada corrección en su fichero):
 3. Control negativo de cada defensa, y el guard de lecturas entre centros con el número exacto.
 
 ## Hecho
+
+PR #564 (`fix/export-por-centro`). Migraciones `20270216120000_fix_export_de_una_persona_por_centro` y
+`20270217120000_fix_consentimientos_no_cruzan_de_centro`, aplicadas por Jose el 2026-12-01 y verificadas en producción en
+solo lectura (md5 de las tres funciones, la policy, el registro).
+
+- La base: `export_datos_sujeto(tipo, sujeto, p_centro_id)`; quien pide es responsable de ese centro con la persona con rol
+  vivo en él, y cada una de las nueve secciones con centro da solo las de ese centro. El niño y el tutor de otro centro, 42501.
+- La app: las diez lecturas de sesión del export, por el alcance que devuelve la base; la ruta toma el centro de la sesión.
+- El guard de lecturas entre centros, con el número exacto: 19.
+- Tests (`src/test/rls/export-por-centro.rls.test.ts`): «la admin de A y de B, desde A: todo lo de A y nada de B, sección por sección», «la misma admin, desde B»,
+  «las nueve secciones de la base, desde cada centro», «niño de B pedido desde A», «el tutor de una familia de B pedido
+  desde A», «la ruta del export de una persona» (cuatro casos); `roles-de-otros.rls.test.ts` y
+  `check-lecturas-por-centro.test.ts` (19).
+- Cada defensa, con su control negativo por mutación en la CI (una rama por mutación, predicciones escritas antes): el resultado, en el PR #564.

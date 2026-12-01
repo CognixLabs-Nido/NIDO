@@ -10,3 +10,12 @@ centro, que se lista.» Y los datos a nivel de cuenta, sin centro, se quedan: no
 centro.»
 
 ## Hecho
+
+PR #564. El export de Dirección de un solo centro es el de hoy fila a fila (lo de otro centro ya no lo veía); lo de cuenta,
+sin centro, se queda (el consentimiento de cuenta, por la decisión del 2026-12-01).
+
+- Tests (`src/test/rls/export-por-centro.rls.test.ts`): «control positivo: la admin de un solo centro recibe lo mismo que hoy» (contra `hoy()`, las mismas lecturas
+  sin centro con su sesión) y «ve el consentimiento del niño de A y el de cuenta; el del niño de B, no».
+- En producción (ensayo del 2026-12-01, RAISE): los 31 exports reales iguales antes y después, y los consentimientos que ve
+  la admin real, las mismas 17 filas comparadas por id.
+- Cada defensa, con su control negativo por mutación en la CI (una rama por mutación, predicciones escritas antes): el resultado, en el PR #564.

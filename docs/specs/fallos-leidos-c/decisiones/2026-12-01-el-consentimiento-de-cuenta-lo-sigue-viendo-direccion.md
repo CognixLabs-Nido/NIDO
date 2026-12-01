@@ -38,3 +38,11 @@ por ninguna vía desde A.»
   el test `export-por-centro.rls.test.ts` y `docs/architecture/rls-policies.md`.
 
 ## Hecho
+
+PR #564. `20270217120000` reescrita antes de aplicarse (md5 `6725df89bcab15ef1bbb98a2049407a5`) y ensayada en producción: la
+admin real ve las mismas 17 filas antes y después, comparadas por id. Barrido hecho (cabecera, `recolectar.ts`, el test,
+`rls-policies.md`, la decisión sustituida).
+
+- Tests (`src/test/rls/export-por-centro.rls.test.ts`): «el de cuenta lo ven la propia persona, el superusuario y la Dirección de cada centro suyo», «la Dirección de
+  A ve el del niño de A y el de cuenta; el del niño de B, no», y el de cuenta en el export desde A y desde B.
+- Cada defensa, con su control negativo por mutación en la CI (una rama por mutación, predicciones escritas antes): el resultado, en el PR #564.

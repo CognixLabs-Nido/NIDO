@@ -8,3 +8,10 @@ test compara fila a fila contra el export de hoy con la familia de dos centros. 
 la lectura sin centro marcada aparte.»
 
 ## Hecho
+
+PR #564. `/export/me` es la persona entera, de todos sus centros, con los mismos datos que hoy salvo las ausencias que
+reportó (decisión del 2026-12-01, que ahora salen todas). Guard: 19.
+
+- Tests (`src/test/rls/export-por-centro.rls.test.ts`): «/export/me: la persona recibe todo lo suyo, de sus dos centros: lo de hoy y las ausencias que reportó» (el
+  resto, fila a fila contra `hoy()`), «/export/me: sus dos hijos, cada uno en su centro»; `check-lecturas-por-centro.test.ts`.
+- Cada defensa, con su control negativo por mutación en la CI (una rama por mutación, predicciones escritas antes): el resultado, en el PR #564.

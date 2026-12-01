@@ -21,3 +21,10 @@ contestarlo antes.
 positivo y negativo de los consentimientos de niño siguen en pie.
 
 ## Hecho
+
+PR #564, `20270217120000`, con el criterio del de cuenta de la decisión del 2026-12-01 que la sustituye: el del niño de otro
+centro no lo ve la Dirección de este, ni por el export ni por ninguna pantalla.
+
+- Tests (`src/test/rls/export-por-centro.rls.test.ts`): «la Dirección de A ve el del niño de A y el de cuenta; el del niño de B, no», «las pantallas (por niño): el
+  de A, sí; el de B, no».
+- Cada defensa, con su control negativo por mutación en la CI (una rama por mutación, predicciones escritas antes): el resultado, en el PR #564.

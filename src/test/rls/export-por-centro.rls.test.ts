@@ -1,4 +1,7 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+
+import type { Database } from '@/types/db'
 
 import {
   recolectarNino,
@@ -8,6 +11,7 @@ import {
 
 import { borrarDocumentosDe, creaDocumento, subeVersion } from './documentos-centro-fixture'
 import { firmarFichaDeFixture } from './ficha-para-cerrar'
+import { borrarMandatos, insertarMandato } from './mandatos-como-postgres'
 import {
   asignarRol,
   clientFor,
@@ -25,11 +29,41 @@ import {
   type TestUser,
 } from './setup'
 
+// La ruta de Dirección (`/export/[tipo]/[id]`): la sesión de quien la pide y el centro elegido (la
+// cookie), como en autorizado-lee-solo-lo-suyo. Las demás pruebas llaman a `recolectar*` con su cliente.
+const sesion = vi.hoisted(() => ({ actual: null as SupabaseClient<Database> | null }))
+const galleta = vi.hoisted(() => ({ valor: null as string | null }))
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: async () => {
+    if (!sesion.actual) throw new Error('test: falta la sesión de quien actúa')
+    return sesion.actual
+  },
+}))
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({
+    getAll: () => [],
+    set: () => {},
+    get: (name: string) => (galleta.valor ? { name, value: galleta.valor } : undefined),
+  }),
+}))
+vi.mock('next-intl/server', () => ({
+  getTranslations: async () =>
+    Object.assign((k: string) => k, {
+      has: () => true,
+      rich: (k: string) => k,
+      raw: (k: string) => k,
+    }),
+}))
+
+const { GET } = await import('@/app/[locale]/export/[tipo]/[id]/route')
+
 /**
  * El export de una persona es del centro desde el que se pide, y la persona entera la reciben ella
  * misma y el superusuario (docs/specs/fallos-leidos-c/decisiones/2026-11-30-el-export-de-una-persona-
- * es-del-centro-desde-el-que-se-pide.md, -el-articulo-15-se-entrega-entero.md y ; y 2026-12-01-el-consentimiento-de-
- * cuenta-lo-sigue-viendo-direccion.md, que sustituye el criterio del de cuenta; migraciones 20270216120000
+ * es-del-centro-desde-el-que-se-pide.md, -el-articulo-15-se-entrega-entero.md, -los-consentimientos-no-cruzan-….md y 2026-12-01-el-
+ * consentimiento-de-cuenta-lo-sigue-viendo-direccion.md (que sustituye el criterio del de cuenta) y
+ * 2026-12-01-el-export-propio-entrega-las-ausencias-que-reporto.md; migraciones 20270216120000
  * y 20270217120000).
  *
  * La familia de dos centros: P, tutora de un niño en A y de otro en B, con datos en las diez lecturas
@@ -49,6 +83,9 @@ let S: TestUser // superusuario
 let O: TestUser // quien organiza citas y crea recordatorios (personal de los dos centros)
 const centros = { A: '', B: '' }
 const ninos = { A: '', B: '', R: '' }
+const cursos = { A: '', B: '' }
+const familias = { A: '', B: '' }
+const conversaciones = { A: '', B: '' }
 const filaTutorB = { id: '' }
 const usuarios: string[] = []
 
@@ -64,9 +101,11 @@ function ok(r: { error: { message: string } | null }, que: string) {
 async function datosEn(m: 'A' | 'B') {
   const c = centros[m]
   const curso = await createTestCurso(c)
+  cursos[m] = curso.id
   const aula = await createTestAula(c, curso.id)
   const n = await createTestNino(c, `Niño ${m}`)
   ninos[m] = n.id
+  familias[m] = n.familia_id
   await matricular(n.id, aula.id, curso.id)
   ok(
     await serviceClient
@@ -108,6 +147,7 @@ async function datosEn(m: 'A' | 'B') {
     .select('id')
     .single()
   ok(conv, 'conversación')
+  conversaciones[m] = conv.data!.id
   ok(
     await serviceClient
       .from('mensajes')
@@ -224,6 +264,96 @@ async function datosEn(m: 'A' | 'B') {
     'firma de documento'
   )
   firmarFichaDeFixture(n.id, P.id)
+}
+
+/**
+ * Las nueve secciones que añade la base (`export_datos_sujeto`), una fila de P en cada centro: cada
+ * una lleva su filtro de centro, y sin una fila del otro centro su mutación no se distinguiría de
+ * «no hay nada». Las que tienen texto llevan su marca.
+ */
+async function seccionesDeLaBase(m: 'A' | 'B') {
+  const c = centros[m]
+  ok(
+    await serviceClient.from('lectura_conversacion').insert({
+      usuario_id: P.id,
+      conversacion_id: conversaciones[m],
+      last_read_at: new Date().toISOString(),
+    }),
+    'lectura de conversación'
+  )
+  const anuncio = await serviceClient
+    .from('anuncios')
+    .insert({
+      centro_id: c,
+      autor_id: O.id,
+      ambito: 'centro',
+      titulo: `Marca${m}-anuncio`,
+      contenido: 'x',
+    })
+    .select('id')
+    .single()
+  ok(anuncio, 'anuncio')
+  ok(
+    await serviceClient.from('lectura_anuncio').insert({
+      usuario_id: P.id,
+      anuncio_id: anuncio.data!.id,
+      leido_at: new Date().toISOString(),
+    }),
+    'lectura de anuncio'
+  )
+  ok(
+    await serviceClient.from('invitaciones').insert({
+      email: P.email,
+      rol_objetivo: 'tutor_legal',
+      centro_id: c,
+      nino_id: ninos[m],
+      tipo_vinculo: 'tutor_legal_principal',
+      expires_at: new Date(Date.now() + 7 * 864e5).toISOString(),
+    }),
+    'invitación'
+  )
+  ok(
+    await serviceClient.from('lista_espera').insert({
+      centro_id: c,
+      curso_academico_id: cursos[m],
+      nombre_nino: 'Hermano',
+      primer_apellido_nino: 'Prueba',
+      fecha_nacimiento: '2025-03-15',
+      telefono_tutor: '600000000',
+      email_tutor: P.email,
+      nota: `Marca${m}-lista`,
+      posicion: 1,
+      tutor_usuario_id: P.id,
+    }),
+    'lista de espera'
+  )
+  ok(
+    await serviceClient
+      .from('export_log')
+      .insert({ sujeto_tipo: 'usuario', sujeto_id: P.id, solicitado_por: X.id, centro_id: c }),
+    'export anterior'
+  )
+  ok(
+    await serviceClient.from('olvido_solicitudes').insert({
+      sujeto_tipo: 'usuario',
+      sujeto_id: P.id,
+      centro_id: c,
+      solicitado_por: P.id,
+      estado: 'pendiente',
+    }),
+    'petición de olvido'
+  )
+  // Los mandatos no se escriben por la tabla (ni el servicio): el de prueba, presencial v2, entra como
+  // `postgres` en la BD efímera del CI (mandatos-como-postgres).
+  const mandato = insertarMandato({
+    centro_id: c,
+    familia_id: familias[m],
+    usuario_id: P.id,
+    titular: `Marca${m}-mandato`,
+    iban_cifrado: '\\x00',
+    identificador_mandato: `EXPORT-CENTRO-${m}-${P.id.slice(0, 8)}`,
+  })
+  if (mandato.error) throw new Error(`mandato: ${mandato.error.message}`)
 }
 
 /** El niño R de A: P le dio un consentimiento y avisó una ausencia; después se le retiró el vínculo. */
@@ -376,6 +506,19 @@ function porSeccion(data: Record<string, unknown>) {
   }
 }
 
+/** Las secciones que añade la base, cada una con su filtro de centro (20270216120000). */
+const SECCIONES_BASE = [
+  'lecturas_conversaciones',
+  'lecturas_anuncios',
+  'invitaciones',
+  'lista_espera_contacto',
+  'exportaciones',
+  'solicitudes_olvido',
+  'perfiles_familia',
+  'mandatos_sepa',
+  'cobros_familia',
+] as const
+
 async function exporta(u: TestUser, centroId: string | null) {
   const rec = await recolectarUsuario(await clientFor(u), serviceClient, P.id, { centroId })
   expect(rec, 'premisa: quien exporta alcanza a la persona').not.toBeNull()
@@ -432,6 +575,7 @@ beforeAll(async () => {
   )
   for (const m of ['A', 'B'] as const) await datosEn(m)
   await ninoRetirado()
+  for (const m of ['A', 'B'] as const) await seccionesDeLaBase(m)
 }, 300_000)
 
 afterAll(async () => {
@@ -446,6 +590,20 @@ afterAll(async () => {
   await serviceClient.from('ausencias').delete().eq('reportada_por', P.id)
   await serviceClient.from('firmas_autorizacion').delete().eq('firmante_id', P.id)
   await serviceClient.from('platform_admins').delete().eq('usuario_id', S.id)
+  await serviceClient.from('lectura_conversacion').delete().eq('usuario_id', P.id)
+  await serviceClient.from('lectura_anuncio').delete().eq('usuario_id', P.id)
+  for (const m of ['A', 'B'] as const) {
+    if (!centros[m]) continue
+    borrarMandatos('centro_id', centros[m])
+    for (const t of [
+      'anuncios',
+      'invitaciones',
+      'lista_espera',
+      'export_log',
+      'olvido_solicitudes',
+    ] as const)
+      await serviceClient.from(t).delete().eq('centro_id', centros[m])
+  }
   for (const m of ['A', 'B'] as const) if (centros[m]) await deleteTestCentro(centros[m])
   for (const u of usuarios) await deleteTestUser(u)
 }, 300_000)
@@ -471,6 +629,17 @@ describe('el export de una persona, desde el centro que lo pide', () => {
     for (const [k, v] of Object.entries(DE('B'))) expect(s[k as keyof typeof s], k).toEqual(v)
     expect(JSON.stringify(data)).toContain('MarcaB-familia')
     expect(JSON.stringify(data)).not.toMatch(/MarcaA-|MarcaR-/)
+  })
+
+  it('las nueve secciones de la base, desde cada centro: la fila de ese centro, ninguna del otro', async () => {
+    // Premisa: la persona entera tiene dos de cada una, la de A y la de B.
+    const entera = await exporta(P, null)
+    for (const k of SECCIONES_BASE) expect(filas(entera[k]), `premisa: ${k}`).toBe(2)
+    // Cada sección, aparte (soft): una mutación de un filtro nombra su sección y no tapa las demás.
+    for (const m of ['A', 'B'] as const) {
+      const data = await exporta(X, centros[m])
+      for (const k of SECCIONES_BASE) expect.soft(filas(data[k]), `${k}, desde ${m}`).toBe(1)
+    }
   })
 
   it('pedir la persona entera sin ser ella ni el superusuario: la base lo rechaza', async () => {
@@ -572,9 +741,29 @@ describe('el niño y el tutor de otro centro no salen por la puerta de este', ()
     expect(desdeB?.centroId).toBe(centros.B)
   })
 
+  it('el niño sin centro: la Dirección, no (22023)', async () => {
+    const r = await (
+      await clientFor(X)
+    ).rpc('export_datos_sujeto', { p_sujeto_tipo: 'nino', p_sujeto_id: ninos.B })
+    expect(r.error?.code).toBe('22023')
+  })
+
   it('el tutor de una familia de B pedido desde A: no sale; desde B, sí', async () => {
     const cX = await clientFor(X)
+    // La app primero (su segunda defensa): desde A, null. Después la base, directamente: desde A y sin
+    // centro, no.
     expect(await recolectarTutor(cX, serviceClient, filaTutorB.id, centros.A)).toBeNull()
+    const desdeA = await cX.rpc('export_datos_sujeto', {
+      p_sujeto_tipo: 'tutor',
+      p_sujeto_id: filaTutorB.id,
+      p_centro_id: centros.A,
+    })
+    expect(desdeA.error?.code).toBe('42501')
+    const sinCentro = await cX.rpc('export_datos_sujeto', {
+      p_sujeto_tipo: 'tutor',
+      p_sujeto_id: filaTutorB.id,
+    })
+    expect(sinCentro.error?.code).toBe('42501')
     const desdeB = await recolectarTutor(cX, serviceClient, filaTutorB.id, centros.B)
     expect(desdeB?.centroId).toBe(centros.B)
   })
@@ -613,6 +802,39 @@ describe('los consentimientos no cruzan de centro', () => {
 })
 
 /**
+ * La ruta de Dirección. Antes del relevo de X en A: con dos centros y sin elegir, X no tiene centro activo.
+ */
+describe('la ruta del export de una persona', () => {
+  async function pide(u: TestUser, centro: string | null, query = '') {
+    sesion.actual = await clientFor(u)
+    galleta.valor = centro
+    const res = await GET(new Request(`http://test.local/es/export/usuario/${P.id}${query}`), {
+      params: Promise.resolve({ locale: 'es', tipo: 'usuario', id: P.id }),
+    })
+    return { status: res.status, texto: res.status === 200 ? '' : await res.text() }
+  }
+
+  it('control: la admin de A y de B, con A elegido, la exporta', async () => {
+    expect(await pide(X, centros.A)).toEqual({ status: 200, texto: '' })
+  })
+
+  it('sin centro elegido (tiene dos), no', async () => {
+    expect(await pide(X, null)).toEqual({ status: 403, texto: 'Sin centro elegido' })
+  })
+
+  it('la persona entera (?alcance=persona) es solo del superusuario', async () => {
+    expect(await pide(X, centros.A, '?alcance=persona')).toEqual({
+      status: 403,
+      texto: 'No autorizado',
+    })
+  })
+
+  it('la directora (un solo centro, activo) no exporta a una persona: es de la admin', async () => {
+    expect(await pide(Z, null)).toEqual({ status: 403, texto: 'No autorizado' })
+  })
+})
+
+/**
  * La admin de un solo centro. Va la última: un centro tiene una sola admin viva
  * (`idx_roles_usuario_una_admin_viva`), así que W releva a X en A, como un traspaso, y ningún test
  * de después cuenta con X en A.
@@ -644,6 +866,17 @@ describe('la admin de un solo centro', () => {
       'MarcaR-consentimiento',
     ])
     expect(porSeccion(data)).toEqual(antes)
+  })
+
+  it('pedida desde un centro donde no es la admin de la persona (B): la base lo rechaza', async () => {
+    const r = await (
+      await clientFor(W)
+    ).rpc('export_datos_sujeto', {
+      p_sujeto_tipo: 'usuario',
+      p_sujeto_id: P.id,
+      p_centro_id: centros.B,
+    })
+    expect(r.error?.code).toBe('42501')
   })
 
   it('ve el consentimiento del niño de A y el de cuenta; el del niño de B, no', async () => {
