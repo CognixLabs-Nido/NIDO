@@ -10,6 +10,7 @@ Decisión de Jose, literal (transmitida por el responsable):
 Y la orden del responsable, literal:
 
 > «Aplícalo tal cual y sin excepciones ni bordes:
+>
 > - Si el niño tuvo matrícula en ese centro en algún momento del mes, ese centro le factura
 >   el 100% del mes. Automático.
 > - Un niño que pasa de A a B a mitad de mes: A le factura el 100% y B le factura el 100%.

@@ -6,6 +6,7 @@ Orden del responsable, literal:
 > tocar nada del #564.
 >
 > Lo acordado:
+>
 > - generar_recibos_mes deja de contar el parte de servicio diario de otro centro. Hoy un
 >   niño que comió un día en A sale con «Comedor B (1 día)» en el recibo de B, al precio de
 >   B. Es dinero mal cobrado y es la regla de Jose: nada cruza entre centros.
