@@ -15,6 +15,13 @@
 --
 -- Las filas siguen sometidas al límite de la API (1000): quien llama pide el recuento exacto y no sigue con una
 -- lista cortada, como antes.
+--
+--   idx_matriculas_curso: `matriculas` no tenía índice por curso, y esta lectura (y `ninos_sin_resolver`, y las
+--     pendientes del destino) filtran justo por ahí. En `ninos` no hace falta ninguno nuevo: el join va por
+--     `ninos_pkey` y el filtro por centro, por `idx_ninos_centro`. Medido en la BD efímera (2026-12-01, base de
+--     50 000 niños alrededor de un centro de 150): con el índice la lectura queda en 0,2–2,7 ms también con el
+--     bucle anidado forzado y con estadísticas viejas, sin crecer con la base (decisión
+--     2026-12-01-d11-indices-antes-que-reescribir-la-consulta.md: índices antes que reescribir la consulta).
 -- =============================================================================
 
 -- Guarda de entrada: el nombre es nuevo y lo que se lee está como se leyó.
@@ -25,6 +32,13 @@ DECLARE
 BEGIN
   IF to_regprocedure('public.ninos_activos_del_curso(uuid)') IS NOT NULL THEN
     RAISE EXCEPTION 'ninos_activos_del_curso ya existe';
+  END IF;
+  IF to_regclass('public.idx_matriculas_curso') IS NOT NULL THEN
+    RAISE EXCEPTION 'idx_matriculas_curso ya existe';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]
+              WHERE i.indrelid = 'public.matriculas'::regclass AND a.attname = 'curso_academico_id') THEN
+    RAISE EXCEPTION 'matriculas ya tiene un índice que empieza por curso_academico_id: se mira antes de añadir otro';
   END IF;
   SELECT md5(regexp_replace(regexp_replace(replace(p.prosrc, E'\r', ''), '--[^\n]*', '', 'g'), '\s+', ' ', 'g'))
     INTO v_md5 FROM pg_proc p WHERE p.oid = to_regprocedure('public.es_admin(uuid)');
@@ -78,6 +92,9 @@ $function$;
 REVOKE ALL ON FUNCTION public.ninos_activos_del_curso(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.ninos_activos_del_curso(uuid) TO authenticated, service_role;
 
+-- El índice que faltaba (la forma parcial de los demás índices de `matriculas`).
+CREATE INDEX idx_matriculas_curso ON public.matriculas (curso_academico_id) WHERE deleted_at IS NULL;
+
 -- Guarda de salida: la función es la de este fichero y solo la ejecuta quien toca.
 DO $guarda$
 DECLARE
@@ -96,6 +113,10 @@ BEGIN
   IF (SELECT provolatile FROM pg_proc WHERE oid = to_regprocedure('public.ninos_activos_del_curso(uuid)')) <> 's' THEN
     RAISE EXCEPTION 'ninos_activos_del_curso no es STABLE';
   END IF;
-  RAISE NOTICE 'guarda de salida: ninos_activos_del_curso en su sitio';
+  IF (SELECT pg_get_indexdef('public.idx_matriculas_curso'::regclass))
+     IS DISTINCT FROM 'CREATE INDEX idx_matriculas_curso ON public.matriculas USING btree (curso_academico_id) WHERE (deleted_at IS NULL)' THEN
+    RAISE EXCEPTION 'idx_matriculas_curso no quedó como este fichero: %', pg_get_indexdef('public.idx_matriculas_curso'::regclass);
+  END IF;
+  RAISE NOTICE 'guarda de salida: ninos_activos_del_curso e idx_matriculas_curso en su sitio';
 END
 $guarda$;

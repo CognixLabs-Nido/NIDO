@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { Database } from '@/types/db'
 
+import { consultaBase } from './columnas-vivas'
 import {
   anonClient,
   asignarProfeAula,
@@ -173,5 +174,23 @@ describe('ninos_activos_del_curso', () => {
       p_curso_id: '00000000-0000-4000-8000-000000000000',
     })
     expect(error?.code).toBe('42501')
+  })
+
+  it('D3: idx_matriculas_curso existe como lo dejó la migración y sirve a la consulta de la función', () => {
+    // Decisión del 2026-12-01 (`2026-12-01-d11-indices-antes-que-reescribir-la-consulta.md`). Se mira el catálogo
+    // y que el predicado de la función puede ir por ese índice: con los recorridos secuenciales y los joins por
+    // hash y por merge apagados, el plan tiene que nombrarlo. Si el índice cambia de columna o de predicado, o
+    // desaparece, el plan no lo nombra. Solo lee (EXPLAIN sin ANALYZE) y solo en la BD efímera.
+    expect(consultaBase(`SELECT pg_get_indexdef('public.idx_matriculas_curso'::regclass);`)).toBe(
+      'CREATE INDEX idx_matriculas_curso ON public.matriculas USING btree (curso_academico_id) WHERE (deleted_at IS NULL)'
+    )
+    const plan = consultaBase(`BEGIN;
+SET LOCAL enable_seqscan = off; SET LOCAL enable_hashjoin = off; SET LOCAL enable_mergejoin = off;
+EXPLAIN SELECT n.id FROM public.matriculas m JOIN public.ninos n ON n.id = m.nino_id
+ WHERE m.curso_academico_id = '${curso}' AND m.estado = 'activa' AND m.fecha_baja IS NULL
+   AND m.deleted_at IS NULL AND n.deleted_at IS NULL
+   AND n.centro_id = (SELECT c.centro_id FROM public.cursos_academicos c WHERE c.id = '${curso}');
+ROLLBACK;`)
+    expect(plan).toContain('idx_matriculas_curso')
   })
 })

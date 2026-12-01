@@ -545,7 +545,12 @@ curso…» (2026-11-28) y «una sola definición de «resuelto»».
   servidor; a cualquier otro, y a un curso que no existe, 42501. Devuelve **solo los niños del centro del
   curso** (`n.centro_id` = el del curso): la regla de Jose, nada cruza entre centros. Una matrícula del curso
   cuyo niño ya es de otro centro (el estado que cierra `20270214120000`) no sale aquí: sale en
-  `ninos_sin_resolver_rollover` como ajena, sin el niño, y la pantalla cuadra las dos. Con la sesión, la policy de `ninos` se
+  `ninos_sin_resolver_rollover` como ajena, sin el niño, y la pantalla cuadra las dos. La misma migración
+  añade `idx_matriculas_curso` (`matriculas (curso_academico_id) WHERE deleted_at IS NULL`; decisión del
+  2026-12-01, índices antes que reescribir la consulta): con él, medido en la BD efímera con 50 000 niños
+  alrededor de un centro de 150, la lectura queda en 0,2–2,7 ms también con el bucle anidado forzado y con
+  estadísticas viejas. En `ninos` no hizo falta ninguno: el join va por `ninos_pkey` y el filtro, por
+  `idx_ninos_centro`. Con la sesión, la policy de `ninos` se
   evaluaba fila a fila y, con un centro grande justo después de meter muchas matrículas (estadísticas
   viejas), la lectura pasaba del límite de 8 s de `authenticated`: **a la directora la pantalla de pasar
   de curso le daba error**, y D11 caía en la CI (6 de 21 ejecuciones medidas). La función sigue sometida
