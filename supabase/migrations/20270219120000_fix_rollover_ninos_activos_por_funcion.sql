@@ -113,9 +113,11 @@ BEGIN
   IF (SELECT provolatile FROM pg_proc WHERE oid = to_regprocedure('public.ninos_activos_del_curso(uuid)')) <> 's' THEN
     RAISE EXCEPTION 'ninos_activos_del_curso no es STABLE';
   END IF;
-  IF (SELECT pg_get_indexdef('public.idx_matriculas_curso'::regclass))
+  IF to_regclass('public.idx_matriculas_curso') IS NULL THEN
+    RAISE EXCEPTION 'idx_matriculas_curso no existe';
+  ELSIF pg_get_indexdef(to_regclass('public.idx_matriculas_curso'))
      IS DISTINCT FROM 'CREATE INDEX idx_matriculas_curso ON public.matriculas USING btree (curso_academico_id) WHERE (deleted_at IS NULL)' THEN
-    RAISE EXCEPTION 'idx_matriculas_curso no quedó como este fichero: %', pg_get_indexdef('public.idx_matriculas_curso'::regclass);
+    RAISE EXCEPTION 'idx_matriculas_curso no quedó como este fichero: %', pg_get_indexdef(to_regclass('public.idx_matriculas_curso'));
   END IF;
   RAISE NOTICE 'guarda de salida: ninos_activos_del_curso e idx_matriculas_curso en su sitio';
 END
