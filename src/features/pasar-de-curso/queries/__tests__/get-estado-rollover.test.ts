@@ -81,7 +81,7 @@ function cliente(falla: Paso | null, sinDestino = false, corta: Paso | null = nu
       Promise.resolve(r).then(ok, ko)
     return b
   }
-  // «Niños activos» sale de una función (D11, 20270213120000): sirve el mismo paso en su orden.
+  // «Niños activos» sale de una función (D11, 20270219120000): sirve el mismo paso en su orden.
   const rpc = (fn: string, args: unknown, opciones: unknown) => {
     llamadasRpc.push({ fn, args, opciones })
     return from()

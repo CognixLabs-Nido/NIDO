@@ -69,7 +69,7 @@ export async function getEstadoRolloverCore(
     }))
 
   // 4. Niños con matrícula ACTIVA en el curso origen (los candidatos a subir), con el aula de origen. Por
-  //    `ninos_activos_del_curso` (20270213120000), que mira UNA vez que quien llama es Dirección del centro: con
+  //    `ninos_activos_del_curso` (20270219120000), que mira UNA vez que quien llama es Dirección del centro: con
   //    la sesión, la policy de `ninos` se evaluaba fila a fila y, con un centro grande justo después de meter
   //    muchas matrículas, la lectura pasaba del límite de 8 s y la pantalla daba error a la directora (D11).
   //    La función también está sometida al límite de filas de la API: se pide el recuento exacto.
