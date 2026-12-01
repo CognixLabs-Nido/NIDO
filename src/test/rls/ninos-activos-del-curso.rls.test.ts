@@ -193,4 +193,72 @@ EXPLAIN SELECT n.id FROM public.matriculas m JOIN public.ninos n ON n.id = m.nin
 ROLLBACK;`)
     expect(plan).toContain('idx_matriculas_curso')
   })
+
+  it('D4: el plan de la lectura de la función entra en matriculas por un índice que empieza por el curso, no la recorre entera', () => {
+    // Decisión del 2026-12-01 (`2026-12-01-d11-v3-es-el-arreglo-y-el-plan-se-defiende-con-test.md`). Medido: sin un
+    // índice por curso, el planificador lee matriculas ENTERA y la lectura crece con la base de todos los centros.
+    // La consulta es la del cuerpo VIVO de la función (auto_explain está prohibido para postgres en Supabase): si
+    // alguien la reescribe, se planifica la nueva. Solo en la transacción del test, sin recorridos secuenciales ni
+    // bucles anidados: así el planificador no elige por el tamaño de las tablas del CI, y lo que se pregunta es si
+    // hay una entrada por el curso y la coge. No mide tiempos. Solo lee, y solo en la BD efímera.
+    const cuerpo = consultaBase(
+      `SELECT prosrc FROM pg_proc WHERE oid = 'public.ninos_activos_del_curso(uuid)'::regprocedure;`
+    )
+    const consulta = /RETURN QUERY\s+([\s\S]*?);\s*END/.exec(cuerpo)?.[1] ?? ''
+    // Premisa: la lectura sale del cuerpo vivo, lee matriculas y depende del curso y del centro.
+    expect(consulta, 'premisa: el RETURN QUERY del cuerpo vivo').toMatch(/public\.matriculas/)
+    expect(consulta).toMatch(/\bp_curso_id\b/)
+    expect(consulta).toMatch(/\bv_centro\b/)
+    const parametrizada = consulta
+      .replace(/\bp_curso_id\b/g, () => '$1')
+      .replace(/\bv_centro\b/g, () => '$2')
+    const centroDelCurso = consultaBase(
+      `SELECT centro_id FROM public.cursos_academicos WHERE id = '${curso}';`
+    )
+
+    type Nodo = {
+      'Node Type': string
+      'Relation Name'?: string
+      'Index Name'?: string
+      Plans?: Nodo[]
+    }
+    for (const modo of ['force_generic_plan', 'force_custom_plan']) {
+      const json = consultaBase(`BEGIN;
+SET LOCAL enable_seqscan = off; SET LOCAL enable_nestloop = off; SET LOCAL plan_cache_mode = ${modo};
+PREPARE d4_lectura(uuid, uuid) AS ${parametrizada};
+EXPLAIN (FORMAT JSON) EXECUTE d4_lectura('${curso}', '${centroDelCurso}');
+ROLLBACK;`)
+      const raiz = (JSON.parse(json) as Array<{ Plan: Nodo }>)[0]!.Plan
+      // Cómo se entra en matriculas: el tipo de nodo y, si es por índice, cuál (el de un Bitmap Heap Scan es el del
+      // Bitmap Index Scan de debajo, que no lleva la relación).
+      const entradas: Array<{ tipo: string; indice: string | null }> = []
+      const recorre = (n: Nodo) => {
+        if (n['Relation Name'] === 'matriculas') {
+          const bajo = (n.Plans ?? []).filter((h) => h['Node Type'] === 'Bitmap Index Scan')
+          if (n['Node Type'] === 'Bitmap Heap Scan')
+            for (const b of bajo) entradas.push({ tipo: n['Node Type'], indice: b['Index Name']! })
+          else entradas.push({ tipo: n['Node Type'], indice: n['Index Name'] ?? null })
+        }
+        for (const h of n.Plans ?? []) recorre(h)
+      }
+      recorre(raiz)
+      const primeraColumna = (indice: string | null) =>
+        indice === null
+          ? '(sin índice)'
+          : consultaBase(`SELECT a.attname FROM pg_index i
+  JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]
+ WHERE i.indexrelid = 'public.${indice}'::regclass;`)
+      const leidas = entradas.map(
+        (e) => `${e.tipo} ${e.indice ?? '-'} (${primeraColumna(e.indice)})`
+      )
+      expect(entradas.length, `${modo}: el plan entra en matriculas`).toBeGreaterThan(0)
+      expect(
+        leidas.filter(
+          (l) =>
+            !/^(Index Scan|Index Only Scan|Bitmap Heap Scan) \S+ \(curso_academico_id\)$/.test(l)
+        ),
+        `${modo}: matriculas solo por índices que empiezan por curso_academico_id; leídas: ${leidas.join('; ')}`
+      ).toEqual([])
+    }
+  })
 })
