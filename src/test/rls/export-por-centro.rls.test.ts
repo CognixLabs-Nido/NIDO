@@ -85,6 +85,8 @@ const centros = { A: '', B: '' }
 const ninos = { A: '', B: '', R: '' }
 // El centro C y su niño Q: P ya no tiene rol vivo allí (la rama del superusuario de la policy).
 const enC = { centro: '', nino: '' }
+// Un niño purgado de P en cada centro: su consentimiento queda bloqueado y la admin lo consultó.
+const purgados = { A: '', B: '' }
 const cursos = { A: '', B: '' }
 const familias = { A: '', B: '' }
 const conversaciones = { A: '', B: '' }
@@ -386,6 +388,48 @@ async function ninoDeUnCentroSinRol() {
   )
 }
 
+/**
+ * Un niño de P en m, purgado (la purga del olvido, como retencion-bloqueo): el consentimiento que dio P
+ * se conserva bloqueado, y X, la admin, lo consulta con motivo (`accesos_datos_bloqueados`). Lo que la
+ * base añade de eso al export (`datos_bloqueados`, `consultas_datos_bloqueados`) lleva su filtro de
+ * centro. La purga deja el vínculo de P borrado (`purga_rgpd`), que la Dirección sigue viendo.
+ */
+async function ninoPurgado(m: 'A' | 'B') {
+  const n = await createTestNino(centros[m], `Niño purgado ${m}`)
+  purgados[m] = n.id
+  await crearVinculo(n.id, P.id, 'tutor_legal_principal')
+  ok(
+    await serviceClient.from('consentimientos').insert({
+      usuario_id: P.id,
+      nino_id: n.id,
+      tipo: 'datos_medicos',
+      version: 'v-purgado',
+    }),
+    'consentimiento del niño purgado'
+  )
+  const sol = await serviceClient.rpc('solicitar_olvido_nino', {
+    p_nino_id: n.id,
+    p_inmediato: true,
+  })
+  ok(sol, 'petición de olvido del niño')
+  ok(
+    await serviceClient.rpc('purgar_sujeto_db', { p_solicitud_id: sol.data as string }),
+    'purga del niño'
+  )
+  ok(
+    await (
+      await clientFor(X)
+    ).rpc('ver_datos_bloqueados', {
+      p_centro_id: centros[m],
+      p_sujeto_tipo: 'nino',
+      p_sujeto_id: n.id,
+      p_motivo_tipo: 'juzgado',
+      p_motivo: 'Oficio 12/2027 del juzgado n.º 3',
+    }),
+    'consulta de lo bloqueado'
+  )
+}
+
 /** El niño R de A: P le dio un consentimiento y avisó una ausencia; después se le retiró el vínculo. */
 async function ninoRetirado() {
   const n = await createTestNino(centros.A, 'Niño R')
@@ -607,6 +651,7 @@ beforeAll(async () => {
   await ninoRetirado()
   for (const m of ['A', 'B'] as const) await seccionesDeLaBase(m)
   await ninoDeUnCentroSinRol()
+  for (const m of ['A', 'B'] as const) await ninoPurgado(m)
 }, 300_000)
 
 afterAll(async () => {
@@ -626,6 +671,7 @@ afterAll(async () => {
   for (const m of ['A', 'B'] as const) {
     if (!centros[m]) continue
     borrarMandatos('centro_id', centros[m])
+    await serviceClient.from('accesos_datos_bloqueados').delete().eq('centro_id', centros[m])
     for (const t of [
       'anuncios',
       'invitaciones',
@@ -645,9 +691,9 @@ describe('el export de una persona, desde el centro que lo pide', () => {
     const data = await exporta(X, centros.A)
     const s = porSeccion(data)
     for (const [k, v] of Object.entries(DE('A'))) expect(s[k as keyof typeof s], k).toEqual(v)
-    // Sin marca: dos vínculos (el del niño de A y el retirado de R, que es de A), una firma de la ficha
-    // y un rol, los de A.
-    expect(s.vinculos_familiares).toBe(2)
+    // Sin marca: tres vínculos (el del niño de A, el retirado de R y el del niño purgado de A, que la
+    // purga deja borrado y la Dirección ve), una firma de la ficha y un rol, los de A.
+    expect(s.vinculos_familiares).toBe(3)
     expect(s.firmas_ficha_realizadas).toBe(1)
     expect(s.roles).toBe(1)
     // Y en todo el export, nada de B (lo que añade la base, cobros incluidos).
@@ -671,6 +717,35 @@ describe('el export de una persona, desde el centro que lo pide', () => {
     for (const m of ['A', 'B'] as const) {
       const data = await exporta(X, centros[m])
       for (const k of SECCIONES_BASE) expect.soft(filas(data[k]), `${k}, desde ${m}`).toBe(1)
+    }
+  })
+
+  it('lo bloqueado y sus consultas, desde cada centro: lo de ese centro; la persona entera, los dos', async () => {
+    const base = async (u: TestUser, centro?: string) => {
+      const r = await (
+        await clientFor(u)
+      ).rpc('export_datos_sujeto', {
+        p_sujeto_tipo: 'usuario',
+        p_sujeto_id: P.id,
+        ...(centro ? { p_centro_id: centro } : {}),
+      })
+      if (r.error) throw new Error(`export_datos_sujeto: ${r.error.message}`)
+      return r.data as Record<string, unknown>
+    }
+    const bloqueados = (d: Record<string, unknown>) =>
+      ((d.datos_bloqueados ?? []) as Array<{ codigo: string; n: number }>).find(
+        (x) => x.codigo === 'consentimientos'
+      )?.n ?? 0
+    // Premisa: la persona entera tiene los dos consentimientos bloqueados y las dos consultas.
+    const entera = await base(P)
+    expect(bloqueados(entera), 'premisa: datos_bloqueados').toBe(2)
+    expect(filas(entera.consultas_datos_bloqueados), 'premisa: consultas').toBe(2)
+    for (const m of ['A', 'B'] as const) {
+      const data = await base(X, centros[m])
+      expect.soft(bloqueados(data), `datos_bloqueados, desde ${m}`).toBe(1)
+      expect
+        .soft(filas(data.consultas_datos_bloqueados), `consultas_datos_bloqueados, desde ${m}`)
+        .toBe(1)
     }
   })
 

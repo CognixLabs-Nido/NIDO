@@ -49,7 +49,7 @@ solo lectura (md5 de las tres funciones, la policy, el registro).
 - La app: las diez lecturas de sesión del export, por el alcance que devuelve la base; la ruta toma el centro de la sesión.
 - El guard de lecturas entre centros, con el número exacto: 19.
 - Tests (`src/test/rls/export-por-centro.rls.test.ts`): «la admin de A y de B, desde A: todo lo de A y nada de B, sección por sección», «la misma admin, desde B»,
-  «las nueve secciones de la base, desde cada centro», «niño de B pedido desde A», «el tutor de una familia de B pedido
+  «las nueve secciones de la base, desde cada centro», «lo bloqueado y sus consultas, desde cada centro» (`privado.datos_bloqueados` y `privado.consultas_datos_bloqueados`, con dos niños purgados), «niño de B pedido desde A», «el tutor de una familia de B pedido
   desde A», «la ruta del export de una persona» (cuatro casos); `roles-de-otros.rls.test.ts` y
   `check-lecturas-por-centro.test.ts` (19).
 - Cada defensa, con su control negativo por mutación en la CI (una rama por mutación, predicciones escritas antes): el resultado, en el PR #564.
