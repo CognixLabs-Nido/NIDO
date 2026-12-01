@@ -621,7 +621,10 @@ Migraciones `20270216120000_fix_export_de_una_persona_por_centro` y
 - **La app** (`recolectar.ts`): `CentroDelExport` es obligatorio en cada llamada. Las diez lecturas de sesión
   del export de una persona filtran por `centro_id` o por `nino_id` del alcance; la de los consentimientos de
   cuenta (`nino_id IS NULL`) es la única sin centro, marcada: no son de ningún centro y salen en el export
-  de Dirección de cada centro de la persona. `recolectarNino` y `recolectarTutor` devuelven
+  de Dirección de cada centro de la persona. Las ausencias que la persona reportó se leen con el servicio,
+  como los mandatos, tras autorizar la base y dentro del alcance (decisión del 2026-12-01): con la sesión,
+  `ausencia_select` solo las deja ver con `puede_ver_agenda` sobre un vínculo vivo y su `/export/me` perdía las
+  de un niño con el que ya no lo tiene. El filtro es «la reportó ella»; la policy no cambia. `recolectarNino` y `recolectarTutor` devuelven
   `null` si el sujeto es de otro centro (la segunda defensa). La ruta toma el centro de la sesión
   (`getEstadoCentro`); la persona entera, `?alcance=persona`, solo el superusuario; `/export/me`, sin centro.
 - **`consentimientos_admin_select`**: para quien no es superusuario, en un centro donde es Dirección y la

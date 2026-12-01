@@ -251,6 +251,18 @@ async function ninoRetirado() {
     }),
     'ausencia de R'
   )
+  // La del mismo niño que reportó OTRA persona (la profe O): no es de P y no sale en su export.
+  ok(
+    await serviceClient.from('ausencias').insert({
+      nino_id: n.id,
+      fecha_inicio: '2027-01-13',
+      fecha_fin: '2027-01-13',
+      motivo: 'otro',
+      descripcion: 'MarcaR-ajena',
+      reportada_por: O.id,
+    }),
+    'ausencia de R de otra persona'
+  )
   ok(
     await serviceClient
       .from('vinculos_familiares')
@@ -474,10 +486,12 @@ describe('el export de una persona, desde el centro que lo pide', () => {
 })
 
 describe('el artículo 15 se entrega entero', () => {
-  it('/export/me: la persona recibe todo lo suyo, de sus dos centros, fila a fila lo de hoy', async () => {
+  it('/export/me: la persona recibe todo lo suyo, de sus dos centros: lo de hoy y las ausencias que reportó', async () => {
     const data = await exporta(P, null)
     const antes = await hoy(P)
-    // Premisa: hoy le llega lo de A, lo de B, lo del niño R y su consentimiento de cuenta.
+    // Premisa: hoy le llega lo de A, lo de B, lo del niño R y su consentimiento de cuenta; y con su
+    // sesión no ve ninguna de las ausencias que reportó (sin `puede_ver_agenda` en A y B; con R, sin
+    // vínculo): `ausencia_select` no mira quién la reportó.
     expect(antes.consentimientos).toEqual(
       [
         'MarcaA-consentimiento',
@@ -486,10 +500,40 @@ describe('el artículo 15 se entrega entero', () => {
         'MarcaR-consentimiento',
       ].sort()
     )
-    expect(porSeccion(data)).toEqual(antes)
+    expect(antes.ausencias_reportadas).toEqual([])
+    const s = porSeccion(data)
+    // Las ausencias que reportó, las tres, leídas en el servidor; la de R de otra persona, no.
+    expect(s.ausencias_reportadas).toEqual([
+      'MarcaA-ausencia',
+      'MarcaB-ausencia',
+      'MarcaR-ausencia',
+    ])
+    // Control positivo: el resto de su export, fila a fila lo de hoy.
+    expect({ ...s, ausencias_reportadas: antes.ausencias_reportadas }).toEqual(antes)
     // Lo que añade la base: sus dos familias.
     expect(JSON.stringify(data)).toContain('MarcaA-familia')
     expect(JSON.stringify(data)).toContain('MarcaB-familia')
+    // Y las pantallas no cambian: con su sesión sigue sin verlas (la policy no se ha tocado).
+    expect((await hoy(P)).ausencias_reportadas).toEqual([])
+  })
+
+  it('una ausencia del mismo niño reportada por otra persona no sale en el export de nadie de P', async () => {
+    // Premisa: existe, es del niño R y la reportó O.
+    const ajena = await serviceClient
+      .from('ausencias')
+      .select('nino_id, reportada_por')
+      .eq('descripcion', 'MarcaR-ajena')
+      .single()
+    expect(ajena.data).toEqual({ nino_id: ninos.R, reportada_por: O.id })
+    for (const [u, centro] of [
+      [P, null],
+      [S, null],
+      [X, centros.A],
+    ] as const) {
+      const data = await exporta(u, centro)
+      expect(porSeccion(data).ausencias_reportadas, u.id).toContain('MarcaR-ausencia')
+      expect(JSON.stringify(data), u.id).not.toContain('MarcaR-ajena')
+    }
   })
 
   it('/export/me: sus dos hijos, cada uno en su centro', async () => {
@@ -503,6 +547,13 @@ describe('el artículo 15 se entrega entero', () => {
   it('el superusuario exporta a la persona entera: lo mismo que ella recibe', async () => {
     const delSuper = porSeccion(await exporta(S, null))
     const suyo = porSeccion(await exporta(P, null))
+    // Las ausencias suyas, el mismo conjunto para los dos (la diferencia que dejó el test en rojo).
+    expect(delSuper.ausencias_reportadas).toEqual([
+      'MarcaA-ausencia',
+      'MarcaB-ausencia',
+      'MarcaR-ausencia',
+    ])
+    expect(suyo.ausencias_reportadas).toEqual(delSuper.ausencias_reportadas)
     expect(delSuper).toEqual(suyo)
   })
 })

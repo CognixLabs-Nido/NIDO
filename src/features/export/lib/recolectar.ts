@@ -513,7 +513,13 @@ export async function recolectarUsuario(
 
   const [ausencias, citasInvitado, recordatorios, firmas, firmasDocumentos, firmasFicha] =
     await Promise.all([
-      client
+      // Las ausencias que la persona reportó se leen con el servicio, como los mandatos: ya autorizó
+      // `export_datos_sujeto` y el alcance (`ninos`) es suyo. Con la sesión, `ausencia_select` solo
+      // deja verlas con `puede_ver_agenda` sobre un vínculo vivo, y su propio export perdía las que
+      // reportó de un niño con el que ya no lo tiene (decisión 2026-12-01-el-export-propio-entrega-
+      // las-ausencias-que-reporto.md). El filtro es «la reportó ella», no «es de un niño suyo»; la
+      // policy no cambia: ninguna pantalla ve nada nuevo.
+      service
         .from('ausencias')
         .select(columnasDe('usuario.ausencias_reportadas'))
         .eq('reportada_por', usuarioId)
