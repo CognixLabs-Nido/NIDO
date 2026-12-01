@@ -192,7 +192,7 @@ describe('ninos_activos_del_curso', () => {
   it('D3: idx_matriculas_curso existe como lo dejó la migración', () => {
     // Solo el catálogo. Que el plan de la lectura lo use lo afirma D4.
     expect(consultaBase(`SELECT pg_get_indexdef('public.idx_matriculas_curso'::regclass);`)).toBe(
-      'CREATE INDEX idx_matriculas_curso ON public.matriculas USING btree (curso_academico_id) WHERE (deleted_at IS NULL)'
+      'CREATE INDEX idx_matriculas_curso ON public.matriculas USING btree (curso_academico_id) WHERE ((fecha_baja IS NULL) AND (deleted_at IS NULL))'
     )
   })
 
@@ -229,15 +229,17 @@ describe('ninos_activos_del_curso', () => {
         .insert(data.map((d) => ({ nino_id: d.id, aula_id: vaula, curso_academico_id: vcurso })))
       if (m.error) throw new Error(`volumen, matrículas: ${m.error.message}`)
     }
-    // POR QUÉ ESTE ANALYZE, y por qué no es «por si acaso» (decisión del 2026-12-01,
-    // `2026-12-01-d11-d4-analiza-matriculas-y-se-mide-que-no-tapa-el-canario.md`): el objeto de D4 ES el plan, y un
-    // plan solo es determinista si las estadísticas describen la tabla. Sin él, las de matriculas eran las de una
-    // tabla de 2 filas con 3 000 dentro, y el mismo código salía rojo (idx_matricula_activa_unica recorrido entero) y
-    // verde en ejecuciones seguidas (D4 v3, 874d0385). Solo matriculas, la tabla cuyo plan se afirma. La regla del
-    // 30-11, «nada de ANALYZE en el test», protege a D11 de cerrar-curso-completo, y sigue en pie: que este ANALYZE no
-    // le tapa el defecto a D11 se mide en el mismo shard y en los dos órdenes (lo medido, en el «Hecho» de la decisión). Quien quite este
-    // ANALYZE vuelve a un D4 que cae a capricho; quien añada otro en otro test, que lo mida igual.
-    consultaBase(`ANALYZE public.matriculas;`)
+    // POR QUÉ ESTE ANALYZE, y por qué no es «por si acaso» (decisiones del 2026-12-01,
+    // `2026-12-01-d11-d4-analiza-matriculas-y-se-mide-que-no-tapa-el-canario.md` y `2026-12-01-d11-v5b-es-el-arreglo.md`):
+    // el objeto de D4 ES el plan, y un plan solo es determinista si las estadísticas describen las tablas. Sin él, las
+    // de matriculas y ninos eran las de unas tablas casi vacías con miles de filas dentro, y el planificador, que las
+    // cree de 1 fila, desempata a capricho (medido: D4 v3 y la ronda 2, con el mismo código rojo y verde). Ese estado
+    // solo lo produce la base del CI y no lo cubre ningún índice (d11h, d11i). Las dos tablas de la lectura, nada más.
+    // La regla del 30-11, «nada de ANALYZE en el test», protegía a D11 de cerrar-curso-completo de que se le tapara su
+    // defecto: leer los niños activos con la sesión. Ese defecto ya no está en el código (la lectura va por
+    // ninos_activos_del_curso, y en pasar-de-curso ninguna lectura con la sesión embebe ninos), así que no hay nada
+    // que tapar. Quien añada un ANALYZE en otro test, que mire antes si tapa algo.
+    consultaBase(`ANALYZE public.matriculas; ANALYZE public.ninos;`)
     // Premisa: el planificador tiene delante una tabla donde elegir significa algo.
     expect(
       Number(consultaBase(`SELECT count(*) FROM public.matriculas;`)),
