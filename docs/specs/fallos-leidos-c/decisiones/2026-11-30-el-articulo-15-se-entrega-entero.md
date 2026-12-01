@@ -24,6 +24,6 @@ PR #564. Las dos vías entregan la persona entera:
 - `/export/me` (sin centro): todo lo suyo de sus dos centros, también las ausencias que reportó (decisión del 2026-12-01).
 - El superusuario: `?alcance=persona` en la ficha (botón propio); la base le deja pedir sin centro. Recibe lo mismo que ella.
 - Tests (`src/test/rls/export-por-centro.rls.test.ts`): «/export/me: la persona recibe todo lo suyo…», «el superusuario exporta a la persona entera: lo mismo que
-  ella recibe» (con el mismo conjunto de ausencias, nombrado), «la persona entera (?alcance=persona) es solo del superusuario».
+  ella recibe» (con el mismo conjunto de ausencias, nombrado, y el consentimiento del niño de un centro donde ya no tiene rol), «la persona entera (?alcance=persona) es solo del superusuario».
 - Lo que no cubre: una persona sin ningún rol vivo en ningún centro no la exporta el superusuario (hoy tampoco).
 - Cada defensa, con su control negativo por mutación en la CI (una rama por mutación, predicciones escritas antes): el resultado, en el PR #564.

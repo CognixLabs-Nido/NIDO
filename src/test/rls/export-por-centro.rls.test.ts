@@ -83,13 +83,15 @@ let S: TestUser // superusuario
 let O: TestUser // quien organiza citas y crea recordatorios (personal de los dos centros)
 const centros = { A: '', B: '' }
 const ninos = { A: '', B: '', R: '' }
+// El centro C y su niño Q: P ya no tiene rol vivo allí (la rama del superusuario de la policy).
+const enC = { centro: '', nino: '' }
 const cursos = { A: '', B: '' }
 const familias = { A: '', B: '' }
 const conversaciones = { A: '', B: '' }
 const filaTutorB = { id: '' }
 const usuarios: string[] = []
 
-const MARCA = /Marca[ABCR]-[a-z]+/g
+const MARCA = /Marca[ABCQR]-[a-z]+/g
 const marcas = (v: unknown) => [...new Set(JSON.stringify(v ?? null).match(MARCA) ?? [])].sort()
 const filas = (v: unknown) => (Array.isArray(v) ? v.length : 0)
 
@@ -356,6 +358,34 @@ async function seccionesDeLaBase(m: 'A' | 'B') {
   if (mandato.error) throw new Error(`mandato: ${mandato.error.message}`)
 }
 
+/**
+ * El niño Q de C: P fue su tutora (dio su consentimiento) y su rol en C se retiró con la baja del niño.
+ * Sin rol vivo de P en C, la Dirección de A o de B no tiene por dónde verlo; el superusuario sí, por su
+ * propia rama de la policy, que es la que sostiene el art. 15 de una familia con niños en dos centros.
+ */
+async function ninoDeUnCentroSinRol() {
+  enC.centro = (await createTestCentro('Export por centro C')).id
+  enC.nino = (await createTestNino(enC.centro, 'Niño Q')).id
+  await asignarRol(P.id, enC.centro, 'tutor_legal')
+  ok(
+    await serviceClient.from('consentimientos').insert({
+      usuario_id: P.id,
+      nino_id: enC.nino,
+      tipo: 'datos_medicos',
+      version: 'v-MarcaQ-consentimiento',
+    }),
+    'consentimiento de Q'
+  )
+  ok(
+    await serviceClient
+      .from('roles_usuario')
+      .update({ deleted_at: new Date().toISOString(), deleted_reason: 'baja_nino' })
+      .eq('usuario_id', P.id)
+      .eq('centro_id', enC.centro),
+    'retirar el rol de P en C'
+  )
+}
+
 /** El niño R de A: P le dio un consentimiento y avisó una ausencia; después se le retiró el vínculo. */
 async function ninoRetirado() {
   const n = await createTestNino(centros.A, 'Niño R')
@@ -576,6 +606,7 @@ beforeAll(async () => {
   for (const m of ['A', 'B'] as const) await datosEn(m)
   await ninoRetirado()
   for (const m of ['A', 'B'] as const) await seccionesDeLaBase(m)
+  await ninoDeUnCentroSinRol()
 }, 300_000)
 
 afterAll(async () => {
@@ -605,6 +636,7 @@ afterAll(async () => {
       await serviceClient.from(t).delete().eq('centro_id', centros[m])
   }
   for (const m of ['A', 'B'] as const) if (centros[m]) await deleteTestCentro(centros[m])
+  if (enC.centro) await deleteTestCentro(enC.centro)
   for (const u of usuarios) await deleteTestUser(u)
 }, 300_000)
 
@@ -666,6 +698,7 @@ describe('el artículo 15 se entrega entero', () => {
         'MarcaA-consentimiento',
         'MarcaB-consentimiento',
         'MarcaC-cuenta',
+        'MarcaQ-consentimiento',
         'MarcaR-consentimiento',
       ].sort()
     )
@@ -723,6 +756,8 @@ describe('el artículo 15 se entrega entero', () => {
       'MarcaR-ausencia',
     ])
     expect(suyo.ausencias_reportadas).toEqual(delSuper.ausencias_reportadas)
+    // Y el consentimiento del niño de C, donde ya no tiene rol: le llega al superusuario por su rama.
+    expect(delSuper.consentimientos).toContain('MarcaQ-consentimiento')
     expect(delSuper).toEqual(suyo)
   })
 })
@@ -794,6 +829,19 @@ describe('los consentimientos no cruzan de centro', () => {
       ).data ?? []
     expect(await de(ninos.A)).toHaveLength(1)
     expect(await de(ninos.B)).toHaveLength(0)
+  })
+
+  it('el del niño de un centro donde ya no tiene rol (Q, en C): la persona y el superusuario; la Dirección de A y de B, no', async () => {
+    // Premisa: P no tiene rol vivo en C (lo tuvo), y el consentimiento es del niño de C.
+    const roles = await serviceClient
+      .from('roles_usuario')
+      .select('deleted_at')
+      .eq('usuario_id', P.id)
+      .eq('centro_id', enC.centro)
+    expect(roles.data?.map((r) => r.deleted_at === null)).toEqual([false])
+    expect(await ve(S)).toContain('MarcaQ-consentimiento')
+    expect(await ve(P)).toContain('MarcaQ-consentimiento')
+    for (const u of [X, Z]) expect(await ve(u)).not.toContain('MarcaQ-consentimiento')
   })
 
   it('el de cuenta lo ven la propia persona, el superusuario y la Dirección de cada centro suyo', async () => {
