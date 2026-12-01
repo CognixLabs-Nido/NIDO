@@ -176,31 +176,22 @@ describe('ninos_activos_del_curso', () => {
     expect(error?.code).toBe('42501')
   })
 
-  it('D3: idx_matriculas_curso existe como lo dejó la migración y sirve a la consulta de la función', () => {
-    // Decisión del 2026-12-01 (`2026-12-01-d11-indices-antes-que-reescribir-la-consulta.md`). Se mira el catálogo
-    // y que el predicado de la función puede ir por ese índice: con los recorridos secuenciales y los joins por
-    // hash y por merge apagados, el plan tiene que nombrarlo. Si el índice cambia de columna o de predicado, o
-    // desaparece, el plan no lo nombra. Solo lee (EXPLAIN sin ANALYZE) y solo en la BD efímera.
+  it('D3: idx_matriculas_curso existe como lo dejó la migración', () => {
+    // Solo el catálogo. Que el plan de la lectura lo use lo afirma D4.
     expect(consultaBase(`SELECT pg_get_indexdef('public.idx_matriculas_curso'::regclass);`)).toBe(
       'CREATE INDEX idx_matriculas_curso ON public.matriculas USING btree (curso_academico_id) WHERE (deleted_at IS NULL)'
     )
-    const plan = consultaBase(`BEGIN;
-SET LOCAL enable_seqscan = off; SET LOCAL enable_hashjoin = off; SET LOCAL enable_mergejoin = off;
-EXPLAIN SELECT n.id FROM public.matriculas m JOIN public.ninos n ON n.id = m.nino_id
- WHERE m.curso_academico_id = '${curso}' AND m.estado = 'activa' AND m.fecha_baja IS NULL
-   AND m.deleted_at IS NULL AND n.deleted_at IS NULL
-   AND n.centro_id = (SELECT c.centro_id FROM public.cursos_academicos c WHERE c.id = '${curso}');
-ROLLBACK;`)
-    expect(plan).toContain('idx_matriculas_curso')
   })
 
   it('D4: el plan de la lectura de la función entra en matriculas por un índice que empieza por el curso, no la recorre entera', () => {
     // Decisión del 2026-12-01 (`2026-12-01-d11-v3-es-el-arreglo-y-el-plan-se-defiende-con-test.md`). Medido: sin un
     // índice por curso, el planificador lee matriculas ENTERA y la lectura crece con la base de todos los centros.
     // La consulta es la del cuerpo VIVO de la función (auto_explain está prohibido para postgres en Supabase): si
-    // alguien la reescribe, se planifica la nueva. Solo en la transacción del test, sin recorridos secuenciales ni
-    // bucles anidados: así el planificador no elige por el tamaño de las tablas del CI, y lo que se pregunta es si
-    // hay una entrada por el curso y la coge. No mide tiempos. Solo lee, y solo en la BD efímera.
+    // alguien la reescribe, se planifica la nueva. Solo en la transacción del test, sin recorridos secuenciales,
+    // sin bucles anidados y sin merge join: en las tablas pequeñas del CI el planificador elegía por el tamaño del
+    // momento (un merge join recorría un índice entero por el orden de nino_id, medido en a939da63). Con solo el hash
+    // join, lo que se pregunta es si hay una entrada por el curso y la coge. No mide tiempos. Solo lee, y solo en la
+    // BD efímera.
     const cuerpo = consultaBase(
       `SELECT prosrc FROM pg_proc WHERE oid = 'public.ninos_activos_del_curso(uuid)'::regprocedure;`
     )
@@ -224,7 +215,8 @@ ROLLBACK;`)
     }
     for (const modo of ['force_generic_plan', 'force_custom_plan']) {
       const json = consultaBase(`BEGIN;
-SET LOCAL enable_seqscan = off; SET LOCAL enable_nestloop = off; SET LOCAL plan_cache_mode = ${modo};
+SET LOCAL enable_seqscan = off; SET LOCAL enable_nestloop = off; SET LOCAL enable_mergejoin = off;
+SET LOCAL plan_cache_mode = ${modo};
 PREPARE d4_lectura(uuid, uuid) AS ${parametrizada};
 EXPLAIN (FORMAT JSON) EXECUTE d4_lectura('${curso}', '${centroDelCurso}');
 ROLLBACK;`)
