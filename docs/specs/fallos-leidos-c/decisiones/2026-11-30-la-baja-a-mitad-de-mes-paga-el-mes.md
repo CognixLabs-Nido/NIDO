@@ -24,3 +24,8 @@ tanda emitida el 15, hoy y con el cambio; controles positivos: el niño que sigu
 cambian de importe. Regla: matrícula activa en algún momento del mes → mes completo; sin prorrateo automático.
 
 ## Hecho
+
+- Migración 20270218120000 (sin aplicar; commit local): `privado.matricula_en_el_mes`, la regla en los seis sitios.
+  Ensayo en producción terminado en RAISE (2026-12-01): baja el 10 y tanda del 15 → hoy nada, después Cuota A 10000
+  (mes entero); kSigue y kNuevo sin cambiar. El panel del mes enseña ese recibo aunque la familia no tenga ya hijos
+  activos.

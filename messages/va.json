@@ -2097,6 +2097,10 @@
   "recibos_panel": {
     "generar": "Generar rebuts",
     "generado_ok": "{n} rebuts generats.",
+    "no_generados_titulo": "No s’ha pogut facturar {n, plural, one {# xiquet} other {# xiquets}} aquest mes. La resta de rebuts sí que s’han generat.",
+    "no_generados_linea": "{nombre}: {motivo} (codi {codigo})",
+    "generado_con_fallos": "{n} rebuts generats. {f, plural, one {# xiquet no s’ha pogut facturar} other {# xiquets no s’han pogut facturar}}: ho tens en l’avís del panell.",
+    "generado_sin_comprobar": "{n} rebuts generats, però no s’ha pogut comprovar si algun xiquet s’ha quedat sense facturar. Recarrega el panell.",
     "confirmado_ok": "Rebut confirmat.",
     "confirmado_cierre": "Rebut confirmat. El mes ha quedat tancat.",
     "lote_ok": "{n} rebuts confirmats.",

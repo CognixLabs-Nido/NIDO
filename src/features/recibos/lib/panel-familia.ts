@@ -47,6 +47,11 @@ export interface LineaPanelInput {
   id: string
   reciboId: string
   ninoId: string | null
+  /**
+   * El nombre que la query ya sabe y que no está entre los hijos activos de la familia: el congelado en la línea del
+   * niño que se fue a otro centro (manda), o el de la ficha del niño de baja. Sin él, el de `hijos`.
+   */
+  ninoNombre?: string | null
   conceptoId: string | null
   descripcion: string
   cantidad: number
@@ -164,7 +169,7 @@ export function construirPanelFamilia(
         .map((l) => ({
           id: l.id,
           ninoId: l.ninoId,
-          ninoNombre: l.ninoId ? (nombrePorNino.get(l.ninoId) ?? null) : null,
+          ninoNombre: l.ninoId ? (l.ninoNombre ?? nombrePorNino.get(l.ninoId) ?? null) : null,
           conceptoId: l.conceptoId,
           descripcion: l.descripcion,
           cantidad: l.cantidad,

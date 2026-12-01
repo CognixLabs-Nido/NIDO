@@ -247,6 +247,62 @@ describe('construirPanelFamilia', () => {
   })
 })
 
+describe('construirPanelFamilia · el nombre de la línea (decisión del 2026-12-01)', () => {
+  // La familia que el niño dejó en este centro al irse a otro: ya no tiene hijos activos aquí, y su recibo del mes
+  // lleva la línea del niño con su nombre congelado. La familia que sigue, con el suyo de la ficha.
+  const conSalida: FamiliaPanelInput[] = [
+    { familiaId: 'fam-salio', etiqueta: 'Salió', tutores: ['Rosa Salió'], hijos: [] },
+    ...familias,
+  ]
+  const recibos: ReciboPanelInput[] = [
+    {
+      id: 'rec-salio',
+      familiaId: 'fam-salio',
+      estado: 'borrador',
+      metodo: 'sepa',
+      totalCentimos: 10000,
+      enRemesa: false,
+    },
+    {
+      id: 'rec-perez',
+      familiaId: 'fam-perez',
+      estado: 'borrador',
+      metodo: 'sepa',
+      totalCentimos: 10000,
+      enRemesa: false,
+    },
+  ]
+
+  it('premisa: la familia sin hijos activos sale con su recibo', () => {
+    const { filas } = construirPanelFamilia(conSalida, recibos, [])
+    expect(filas.find((f) => f.familiaId === 'fam-salio')?.recibo?.id).toBe('rec-salio')
+  })
+
+  it('la línea del niño que se fue enseña su nombre congelado, no un hueco', () => {
+    const lineas = [
+      {
+        ...linea('l1', 'rec-salio', 'nino-salio', 'Cuota', 10000),
+        ninoNombre: 'Pablo Salió Gómez',
+      },
+    ]
+    const { filas } = construirPanelFamilia(conSalida, recibos, lineas)
+    const l = filas.find((f) => f.familiaId === 'fam-salio')!.recibo!.lineas[0]!
+    expect(l.ninoNombre).toBe('Pablo Salió Gómez')
+  })
+
+  it('el congelado manda sobre la ficha; sin congelado, la línea normal sigue con el nombre de la ficha', () => {
+    const lineas = [
+      { ...linea('l1', 'rec-perez', 'nino-sofia', 'Cuota', 10000), ninoNombre: 'Sofía al salir' },
+      linea('l2', 'rec-perez', 'nino-sofia', 'Comedor', 500),
+    ]
+    const { filas } = construirPanelFamilia(conSalida, recibos, lineas)
+    const nombres = filas
+      .find((f) => f.familiaId === 'fam-perez')!
+      .recibo!.lineas.map((x) => `${x.id}:${x.ninoNombre}`)
+    expect(nombres.sort()).toEqual(['l1:Sofía al salir', 'l2:Sofía'])
+  })
+})
+
 function linea(
   id: string,
   reciboId: string,

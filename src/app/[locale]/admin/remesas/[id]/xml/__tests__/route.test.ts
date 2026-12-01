@@ -35,6 +35,8 @@ const { bd } = vi.hoisted(() => ({
     iban1: 'ES7620770024003102575766',
     acreedorCompleto: true,
     errorLineas: null as unknown,
+    // El niño de la segunda línea se fue a otro centro: su línea lleva el nombre congelado y su ficha ya no se lee.
+    congelado: false,
     // Censo C: la lectura de la remesa o la del centro contestan error.
     errorRemesa: null as unknown,
     errorCentro: null as unknown,
@@ -116,15 +118,19 @@ vi.mock('@/lib/supabase/server', () => ({
                 ? { data: null, error: bd.errorLineas }
                 : {
                     data: [
-                      { recibo_id: R_SIN_FECHA, nino_id: NINO_1 },
-                      { recibo_id: R_CON_FECHA, nino_id: NINO_2 },
+                      { recibo_id: R_SIN_FECHA, nino_id: NINO_1, nino_nombre: null },
+                      {
+                        recibo_id: R_CON_FECHA,
+                        nino_id: NINO_2,
+                        nino_nombre: bd.congelado ? 'Nina Congelada Dos' : null,
+                      },
                     ],
                     error: null,
                   }
             return {
               data: [
                 { id: NINO_1, nombre: 'Nino', apellidos: 'Demo Uno' },
-                { id: NINO_2, nombre: 'Nina', apellidos: 'Demo Dos' },
+                ...(bd.congelado ? [] : [{ id: NINO_2, nombre: 'Nina', apellidos: 'Demo Dos' }]),
               ],
               error: null,
             }
@@ -212,6 +218,7 @@ describe('GET /admin/remesas/[id]/xml: el fichero de cada versión, guardado (R-
     bd.iban1 = 'ES7620770024003102575766'
     bd.acreedorCompleto = true
     bd.errorLineas = null
+    bd.congelado = false
     bd.errorRemesa = null
     bd.errorCentro = null
     bd.recibosEnRemesa = [R_SIN_FECHA, R_CON_FECHA]
@@ -326,6 +333,13 @@ describe('GET /admin/remesas/[id]/xml: el fichero de cada versión, guardado (R-
       expect(await descargar()).toMatch(
         /<Ustrd>CEI Ejemplo . Nino Demo Uno . Octubre 2026<\/Ustrd>/
       )
+    })
+
+    it('el niño que se fue a otro centro: su nombre congelado de la línea, no un hueco (2026-12-01)', async () => {
+      bd.congelado = true
+      const xml = await descargar()
+      expect(xml).toMatch(/<Ustrd>CEI Ejemplo . Nino Demo Uno . Octubre 2026<\/Ustrd>/)
+      expect(xml).toMatch(/<Ustrd>CEI Ejemplo . Nina Congelada Dos . Octubre 2026<\/Ustrd>/)
     })
 
     it('si falla una lectura del concepto, no sale el fichero (500) ni se guarda nada', async () => {
