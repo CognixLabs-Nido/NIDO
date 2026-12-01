@@ -30,4 +30,9 @@ vacías, y V4 no basta a 50 000):
 
 ## Hecho
 
-(pendiente)
+En el #562. Medido (d11i, dos repeticiones, tres estados): V5 y V5b planos con las estadísticas al día (0,2–0,3 ms)
+y con las de las dos tablas vacías (V5 3,0–3,5 ms; V5b 2,2–2,4 ms); con `ninos` analizada vacía, los dos siguen
+recorriendo `ninos_pkey` entera (14–25 ms a 50 000): el ORDER BY no era la causa, sino que el planificador cree
+`ninos` de 1 fila. Elegida V5b (`2026-12-01-d11-v5b-es-el-arreglo.md`). La app ordena en memoria
+(`ordenDeLaPantalla` en `get-estado-rollover.ts`; test en `get-estado-rollover.test.ts`: dos órdenes de la base,
+ninguno el de la pantalla, salen igual; sin la ordenación, los dos en rojo).

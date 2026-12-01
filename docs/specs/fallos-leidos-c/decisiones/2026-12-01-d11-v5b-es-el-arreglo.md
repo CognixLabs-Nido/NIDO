@@ -43,4 +43,9 @@ planificador en un estado imposible.
 
 ## Hecho
 
-(pendiente)
+En el #562, migración `20270219120000` (sin aplicar a 2026-12-01; la aplica Jose). Ensayada en producción el
+2026-12-01, terminada en RAISE: LF y CRLF iguales, aplicada dos veces para en la guarda de entrada, producción limpia
+después; md5 normalizado del cuerpo `929308f932eee71b2ab18dd4348f03a0`. El transitorio realista (d11j, estadísticas
+de 20 200 con 50 200 dentro, 6 muestras): plano, 0,2–0,4 ms, 150 / 200 filas, igual que a 20 000. La pregunta 2,
+con el código: el defecto de D11 ya no está (ver el «Hecho» de
+`2026-12-01-d11-d4-analiza-matriculas-y-se-mide-que-no-tapa-el-canario.md`); D4 analiza las dos tablas.

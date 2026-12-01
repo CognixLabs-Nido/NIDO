@@ -37,4 +37,7 @@ por `ninos_pkey` con las estadísticas de `ninos` tomadas vacía):
 
 ## Hecho
 
-(pendiente)
+En el #562. D4 afirma ese criterio sobre el plan genérico y el a medida. Medido (d11h, 0 / 5 000 / 20 000 / 50 000,
+dos repeticiones, tres estados de estadísticas): V3 con `ninos` analizada vacía recorre `ninos_pkey` entera (17–22 ms
+a 50 000); V4 lo arregla hasta 20 000 y a 50 000 vuelve (14–17 ms): descartada. Siguió V5/V5b
+(`2026-12-01-d11-se-quita-el-order-by-y-se-mide-i2-en-lugar-del-indice-del-curso.md`).

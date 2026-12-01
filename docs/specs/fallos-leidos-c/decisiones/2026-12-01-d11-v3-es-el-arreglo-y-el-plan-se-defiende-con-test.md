@@ -24,4 +24,9 @@ Fecha: 2026-12-01. Decisión del usuario, literal:
 
 ## Hecho
 
-(pendiente)
+En el #562. El índice nombrado en los cuatro escalones: en el plan normal, `idx_matriculas_curso` en todos;
+`idx_matricula_activa_unica` no salió en ninguna sonda con las estadísticas al día (d11f, d11g). Sí salió con las
+estadísticas de las dos tablas tomadas vacías (d11h), recorrido entero por su 2.ª columna: por eso V3 se sustituyó
+por V5b (`2026-12-01-d11-v5b-es-el-arreglo.md`), con el índice del curso con el predicado de la lectura, que en ese
+estado gana (d11i). El test es D4 de `ninos-activos-del-curso.rls.test.ts`, con el criterio de
+`2026-12-01-d11-ninguna-tabla-se-recorre-entera-y-se-miden-las-estadisticas-vacias-de-ninos.md`.

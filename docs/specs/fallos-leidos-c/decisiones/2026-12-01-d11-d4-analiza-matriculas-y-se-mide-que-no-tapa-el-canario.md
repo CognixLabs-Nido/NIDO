@@ -31,4 +31,11 @@ tapa.
 
 ## Hecho
 
-(pendiente)
+En el #562. D4 analiza las dos tablas de la lectura (`matriculas` y `ninos`, ver
+`2026-12-01-d11-v5b-es-el-arreglo.md`), con el motivo escrito en el test. El canario: con el código de este PR, el
+defecto que D11 cazaba (leer los niños activos con la sesión, la policy de `ninos` fila a fila) ya no está: la
+lectura va por `ninos_activos_del_curso` (`get-estado-rollover.ts`), en `pasar-de-curso` ninguna lectura con la
+sesión embebe `ninos`, y D11 se para en esa llamada (1001 filas contra el límite de 1000, «cortada»). No hay nada que
+tapar: se cierra sin más repeticiones (decisión del 2026-12-01 en `2026-12-01-d11-v5b-es-el-arreglo.md`). Lo medido
+antes de saberlo (una repetición por orden, solo en el shard donde el canario se puso rojo): D11 rojo igual en los dos
+órdenes. El criterio «condición de índice sobre el curso» quedó sustituido (ver el fichero de «ninguna tabla»).
