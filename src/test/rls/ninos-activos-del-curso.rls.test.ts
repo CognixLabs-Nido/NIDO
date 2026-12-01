@@ -188,18 +188,14 @@ describe('ninos_activos_del_curso', () => {
     )
   })
 
-  it('D4: el plan de la lectura de la función entra en matriculas por un índice que empieza por el curso, no la recorre entera', async () => {
+  it('D4: el plan de la lectura de la función entra en matriculas por una condición sobre el curso, en un índice que empieza por él', async () => {
     // Decisión del 2026-12-01 (`2026-12-01-d11-v3-es-el-arreglo-y-el-plan-se-defiende-con-test.md`). Medido: sin un
     // índice por curso, el planificador lee matriculas ENTERA y la lectura crece con la base de todos los centros.
     // La consulta es la del cuerpo VIVO de la función (auto_explain está prohibido para postgres en Supabase): si
-    // alguien la reescribe, se planifica la nueva. Solo en la transacción del test, sin recorridos secuenciales,
-    // sin bucles anidados y sin merge join: en las tablas pequeñas del CI el planificador elegía por el tamaño del
-    // momento (un merge join recorría un índice entero por el orden de nino_id, medido en a939da63). Con solo el hash
-    // join, lo que se pregunta es si hay una entrada por el curso y la coge. No mide tiempos. Solo lee, y solo en la
-    // BD efímera.
-    // En una tabla de 5 filas todos los caminos cuestan lo mismo y el planificador desempata a capricho (medido en la
-    // rama d4plan: D4 pasaba y caía con el mismo código). El test monta su volumen: 10 centros de 300 matrículas
-    // activas, cada uno en su curso, por el servicio, como el resto de montajes de volumen.
+    // alguien la reescribe, se planifica la nueva. Se pregunta lo que elige el planificador, sin tocar ningún
+    // `enable_*`. No mide tiempos. Solo en la BD efímera.
+    // El test monta su volumen: 10 centros de 300 matrículas activas, cada uno en su curso, por el servicio. En una
+    // tabla de 5 filas todos los caminos cuestan lo mismo y el planificador desempata a capricho (medido en d4plan).
     for (let v = 0; v < 10; v++) {
       const vc = (await createTestCentro('Centro Volumen D4')).id
       vecinos.push(vc)
@@ -225,6 +221,15 @@ describe('ninos_activos_del_curso', () => {
         .insert(data.map((d) => ({ nino_id: d.id, aula_id: vaula, curso_academico_id: vcurso })))
       if (m.error) throw new Error(`volumen, matrículas: ${m.error.message}`)
     }
+    // POR QUÉ ESTE ANALYZE, y por qué no es «por si acaso» (decisión del 2026-12-01,
+    // `2026-12-01-d11-d4-analiza-matriculas-y-se-mide-que-no-tapa-el-canario.md`): el objeto de D4 ES el plan, y un
+    // plan solo es determinista si las estadísticas describen la tabla. Sin él, las de matriculas eran las de una
+    // tabla de 2 filas con 3 000 dentro, y el mismo código salía rojo (idx_matricula_activa_unica recorrido entero) y
+    // verde en ejecuciones seguidas (D4 v3, 874d0385). Solo matriculas, la tabla cuyo plan se afirma. La regla del
+    // 30-11, «nada de ANALYZE en el test», protege a D11 de cerrar-curso-completo, y sigue en pie: que este ANALYZE no
+    // le tapa el defecto a D11 se mide en el mismo shard y en los dos órdenes (lo medido, en el «Hecho» de la decisión). Quien quite este
+    // ANALYZE vuelve a un D4 que cae a capricho; quien añada otro en otro test, que lo mida igual.
+    consultaBase(`ANALYZE public.matriculas;`)
     // Premisa: el planificador tiene delante una tabla donde elegir significa algo.
     expect(
       Number(consultaBase(`SELECT count(*) FROM public.matriculas;`)),
@@ -250,45 +255,61 @@ describe('ninos_activos_del_curso', () => {
       'Node Type': string
       'Relation Name'?: string
       'Index Name'?: string
+      'Index Cond'?: string
       Plans?: Nodo[]
+    }
+    const primeraColumna = (indice: string) =>
+      consultaBase(`SELECT a.attname FROM pg_index i
+  JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]
+ WHERE i.indexrelid = 'public.${indice}'::regclass;`)
+    // Una entrada por índice vale solo si cumple LAS DOS: el índice empieza por curso_academico_id Y el curso va en
+    // su condición de índice. Solo la primera la cumple un recorrido entero de idx_matriculas_curso con el curso como
+    // filtro (MQ1c, `::text`, salió verde así); solo la segunda, idx_matricula_activa_unica con el curso sobre su 2.ª
+    // columna, que también es recorrerlo entero (D4 v3).
+    const porElCurso = (n: Nodo): string | null => {
+      const t = n['Node Type']
+      if (t === 'BitmapAnd') {
+        const hijos = (n.Plans ?? []).map(porElCurso)
+        return hijos.find((h) => h?.endsWith(' ✓')) ?? `BitmapAnd [${hijos.join(', ')}]`
+      }
+      if (t === 'BitmapOr') {
+        const hijos = (n.Plans ?? []).map(porElCurso)
+        const todos = hijos.every((h) => h?.endsWith(' ✓'))
+        return `BitmapOr [${hijos.join(', ')}]${todos ? ' ✓' : ''}`
+      }
+      if (t === 'Index Scan' || t === 'Index Only Scan' || t === 'Bitmap Index Scan') {
+        const indice = n['Index Name']!
+        const cond = n['Index Cond'] ?? '(sin condición)'
+        const ok =
+          primeraColumna(indice) === 'curso_academico_id' && /\bcurso_academico_id = /.test(cond)
+        return `${t} ${indice} ${cond}${ok ? ' ✓' : ''}`
+      }
+      return t
     }
     for (const modo of ['force_generic_plan', 'force_custom_plan']) {
       const json = consultaBase(`BEGIN;
-SET LOCAL enable_seqscan = off; SET LOCAL enable_nestloop = off; SET LOCAL enable_mergejoin = off;
 SET LOCAL plan_cache_mode = ${modo};
 PREPARE d4_lectura(uuid, uuid) AS ${parametrizada};
 EXPLAIN (FORMAT JSON) EXECUTE d4_lectura('${curso}', '${centroDelCurso}');
 ROLLBACK;`)
       const raiz = (JSON.parse(json) as Array<{ Plan: Nodo }>)[0]!.Plan
-      // Cómo se entra en matriculas: el tipo de nodo y, si es por índice, cuál (el de un Bitmap Heap Scan es el del
-      // Bitmap Index Scan de debajo, que no lleva la relación).
-      const entradas: Array<{ tipo: string; indice: string | null }> = []
+      // Cómo se entra en matriculas: un Index Scan o Index Only Scan, o un Bitmap Heap Scan con su árbol de
+      // Bitmap Index Scan debajo (que no lleva la relación).
+      const entradas: string[] = []
       const recorre = (n: Nodo) => {
-        if (n['Relation Name'] === 'matriculas') {
-          const bajo = (n.Plans ?? []).filter((h) => h['Node Type'] === 'Bitmap Index Scan')
-          if (n['Node Type'] === 'Bitmap Heap Scan')
-            for (const b of bajo) entradas.push({ tipo: n['Node Type'], indice: b['Index Name']! })
-          else entradas.push({ tipo: n['Node Type'], indice: n['Index Name'] ?? null })
-        }
+        if (n['Relation Name'] === 'matriculas')
+          entradas.push(
+            n['Node Type'] === 'Bitmap Heap Scan'
+              ? `Bitmap Heap Scan ← ${(n.Plans ?? []).map(porElCurso).join(', ')}`
+              : (porElCurso(n) ?? n['Node Type'])
+          )
         for (const h of n.Plans ?? []) recorre(h)
       }
       recorre(raiz)
-      const primeraColumna = (indice: string | null) =>
-        indice === null
-          ? '(sin índice)'
-          : consultaBase(`SELECT a.attname FROM pg_index i
-  JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]
- WHERE i.indexrelid = 'public.${indice}'::regclass;`)
-      const leidas = entradas.map(
-        (e) => `${e.tipo} ${e.indice ?? '-'} (${primeraColumna(e.indice)})`
-      )
       expect(entradas.length, `${modo}: el plan entra en matriculas`).toBeGreaterThan(0)
       expect(
-        leidas.filter(
-          (l) =>
-            !/^(Index Scan|Index Only Scan|Bitmap Heap Scan) \S+ \(curso_academico_id\)$/.test(l)
-        ),
-        `${modo}: matriculas solo por índices que empiezan por curso_academico_id; leídas: ${leidas.join('; ')}`
+        entradas.filter((e) => !e.endsWith(' ✓')),
+        `${modo}: matriculas solo por una condición sobre el curso en un índice que empieza por él; entradas: ${entradas.join('; ')}`
       ).toEqual([])
     }
   }, 180_000)
