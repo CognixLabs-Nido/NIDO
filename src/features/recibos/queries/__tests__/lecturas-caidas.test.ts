@@ -135,6 +135,17 @@ describe('el recibo de la familia (detalle y PDF)', () => {
     expect(JSON.stringify(await getReciboParaPdf(ambito, 'r-1'))).toContain('CEI Ejemplo')
   })
 
+  it('el niño que se fue a otro centro: el detalle y el PDF dicen su nombre congelado, no un hueco (2026-12-01)', async () => {
+    const lineas = estado.filas.lineas_recibo as Array<Record<string, unknown>>
+    estado.filas.lineas_recibo = [{ ...lineas[0], nino_nombre: 'Niño Congelado Demo' }]
+    estado.filas.ninos = []
+    expect(JSON.stringify(await getReciboFamiliaDetalle(ambito, 'r-1'))).toContain(
+      'Niño Congelado Demo'
+    )
+    expect(JSON.stringify(await getReciboParaPdf(ambito, 'r-1'))).toContain('Niño Congelado Demo')
+    expect(estado.lecturas.ninos, 'con el nombre congelado no se lee la ficha').toBeUndefined()
+  })
+
   it.each(['recibos', 'lineas_recibo', 'ninos'])(
     'detalle con %s caída: no sale sin líneas, lanza',
     async (tabla) => {
