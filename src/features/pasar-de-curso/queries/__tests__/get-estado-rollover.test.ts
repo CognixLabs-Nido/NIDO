@@ -8,6 +8,7 @@ vi.mock('server-only', () => ({}))
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
 
 const { getEstadoRolloverCore } = await import('../get-estado-rollover')
+const { construirFilasRollover } = await import('../../lib/proponer')
 
 /**
  * Censo C (re-clasificación 168 y los F1/F2 de get-estado-rollover, 2026-11-26): el estado del pase de curso decide
@@ -133,6 +134,51 @@ describe('getEstadoRolloverCore · una lectura cortada no es completa', () => {
       )
       expect(esLecturaFallida(e), String(e)).toBe(true)
       expect(String(e)).toContain('cortada')
+    })
+  }
+})
+
+// Decisión del 2026-12-01: la función no ordena; la pantalla no puede cambiar de orden entre recargas. El orden que
+// ve la directora es apellidos, nombre e id, venga como venga de la base.
+describe('getEstadoRolloverCore · el orden que ve la pantalla', () => {
+  const fila = (nino_id: string, apellidos: string | null, nombre: string) => ({
+    nino_id,
+    nombre,
+    apellidos,
+    fecha_nacimiento: '2025-01-01',
+    aula_origen_id: AULA,
+  })
+  const DE_LA_BASE = [
+    fila('n2', 'Álvarez Demo', 'Ana'),
+    fila('n4', 'Zubiri Demo', 'Ana'),
+    fila('n5', null, 'Carla'),
+    fila('n1', 'Álvarez Demo', 'Ana'),
+    fila('n3', 'Álvarez Demo', 'Bea'),
+  ]
+  const ESPERADO = ['n5', 'n1', 'n2', 'n3', 'n4']
+
+  for (const [como, filas] of [
+    ['en un orden', DE_LA_BASE],
+    ['en el orden contrario', [...DE_LA_BASE].reverse()],
+  ] as const) {
+    it(`la base las devuelve ${como}: las filas de la pantalla salen igual`, async () => {
+      const antes = BIEN.ninos_activos
+      BIEN.ninos_activos = filas
+      try {
+        const e = await getEstadoRolloverCore(cliente(null), DESTINO)
+        // Premisa: las filas salen de la función, en un orden que NO es el de la pantalla.
+        expect(llamadasRpc.map((l) => l.fn)).toEqual(['ninos_activos_del_curso'])
+        expect(filas.map((f) => f.nino_id)).not.toEqual(ESPERADO)
+        const pantalla = construirFilasRollover(
+          e!.ninosActivos,
+          new Map(e!.ninosActivos.map((n) => [n.nino_id, AULA])),
+          new Set(),
+          new Set()
+        )
+        expect(pantalla.map((f) => f.nino_id)).toEqual(ESPERADO)
+      } finally {
+        BIEN.ninos_activos = antes
+      }
     })
   }
 })

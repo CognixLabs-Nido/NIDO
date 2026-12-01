@@ -16,6 +16,19 @@ export async function getEstadoRollover(cursoDestinoId: string): Promise<EstadoR
 }
 
 /**
+ * El orden en que la directora ve a los niños activos (decisión del 2026-12-01): apellidos, nombre y, para
+ * desempatar, el id. La función no ordena (el orden en que la base devuelve las filas depende del plan, y cambia con
+ * las estadísticas); sin esto la lista cambiaría de orden de una recarga a otra.
+ */
+export function ordenDeLaPantalla(a: NinoActivoRollover, b: NinoActivoRollover): number {
+  return (
+    (a.apellidos ?? '').localeCompare(b.apellidos ?? '', 'es') ||
+    a.nombre.localeCompare(b.nombre, 'es') ||
+    (a.nino_id < b.nino_id ? -1 : a.nino_id > b.nino_id ? 1 : 0)
+  )
+}
+
+/**
  * Núcleo testeable (cliente inyectable). `null`: el curso destino no existe. Una lectura que FALLA lanza
  * `LecturaFallida` (censo C, re-clasificación 168 y los F1/F2 de este fichero, 2026-11-26): antes el destino caído
  * era «Curso destino no encontrado», y las pendientes o los «Finaliza» caídos eran listas vacías con las que
@@ -96,6 +109,7 @@ export async function getEstadoRolloverCore(
       aula_origen_id: r.aula_origen_id,
       aula_origen_nombre: nombresAula.get(r.aula_origen_id) ?? null,
     }))
+    ninosActivos.sort(ordenDeLaPantalla)
   }
 
   // 5. Pendientes ya creadas en el destino (propuesta persistida → idempotencia).
