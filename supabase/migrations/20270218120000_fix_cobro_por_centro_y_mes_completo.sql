@@ -17,20 +17,78 @@
 --      corrige a mano lo que quiera cobrar de menos. Antes, el niño dado de baja antes de emitir la tanda no se
 --      facturaba. Va por EXISTS, no por JOIN: con dos matrículas en el mes (un cambio de aula, el paso de curso)
 --      el niño sale una vez, y la base del descuento de hermanos no se duplica.
+--   3. Cada centro en el que el niño tuvo matrícula en el mes le factura el mes entero (Jose, 2026-12-01,
+--      2026-12-01-el-mes-de-cada-centro-es-el-cien-por-cien.md): el que pasa de A a B a mitad de mes lo facturan A y
+--      B. Al cambiar de centro el niño cambia de familia (las familias son de un centro) y el trigger de 20270214120000
+--      cierra sus cuotas del centro viejo (deleted_at = now()). Por eso:
+--        - privado.salidas_de_centro apunta, al cambiar de centro, el centro y la familia que deja y el instante
+--          (trigger ninos_apunta_salida_de_centro, en la misma transacción que el cierre: el mismo now()).
+--        - privado.ninos_del_centro(centro) da los niños del centro con su familia en él: los de hoy, y los que se
+--          fueron, con la familia que tenían (la última salida). La tanda recorre esas familias y esos niños.
+--        - Las cuotas y descuentos del niño son los del centro que factura (a.centro_id = p_centro_id): vivas, o las
+--          que cerró su última salida de ese centro (deleted_at = privado.cerradas_al_salir(niño, centro)). Una
+--          cuota que la Dirección borra a mano lleva otro instante y no vuelve. Lo mismo en la comprobación de «quien
+--          tiene la mensual de un servicio no paga sus días» (PR-4), que lleva los filtros del PASE 1.
+--      Medido en producción (2026-12-01, solo lectura): 0 niños con matrícula en otro centro, 0 cuotas de otro centro;
+--      no hay salidas que reconstruir.
+--   4. La línea de A puede nombrar al niño que se fue (decisión del responsable, 2026-12-01,
+--      2026-12-01-la-linea-del-centro-viejo-nombra-al-nino-que-se-fue.md). La coherencia de centro de
+--      lineas_recibo.nino_id lo admite solo con una salida registrada de ese centro y con la familia del recibo igual a
+--      la que dejó allí; lo demás sigue prohibido (23514). Medido: sin esto, la tanda de A entera caía en 23514.
+--      El nombre no se lee, se congela: salidas_de_centro guarda el nombre y apellidos al salir, y
+--      lineas_recibo.nino_nombre lo copia (trigger lineas_recibo_zy_nombre_congelado) en la línea del niño que ya no
+--      es del centro; en las demás queda NULL. La purga RGPD lo borra de salidas_de_centro y de recibos_no_generados
+--      (no de las líneas ya emitidas: lo fiscal se conserva, retencion-plazos.md).
+--   5. La tanda no se cae entera: cada familia en su bloque. Si una falla, se deshace solo esa, y queda en
+--      public.recibos_no_generados un registro por niño del mes (nombre y apellidos, código SQLSTATE y motivo), que la
+--      Dirección ve en el panel del mes. Cada tanda borra antes los del mismo centro y mes.
 -- =============================================================================
 
 -- Guarda de entrada: la función es la que se leyó, y el nombre nuevo está libre.
 DO $guarda$
 DECLARE
-  v_md5 text;
+  v_md5      text;
+  v_f        text;
+  v_esperado text;
 BEGIN
   SELECT md5(regexp_replace(regexp_replace(replace(p.prosrc, E'\r', ''), '--[^\n]*', '', 'g'), '\s+', ' ', 'g'))
     INTO v_md5 FROM pg_proc p WHERE p.oid = to_regprocedure('public.generar_recibos_mes(uuid,integer,integer)');
   IF v_md5 IS DISTINCT FROM '0dc9882936688c5d8039450179a76188' THEN
     RAISE EXCEPTION 'generar_recibos_mes no es la que se reescribe: %', coalesce(v_md5, 'falta');
   END IF;
-  IF to_regprocedure('privado.matricula_en_el_mes(uuid,uuid,date,date)') IS NOT NULL THEN
-    RAISE EXCEPTION 'privado.matricula_en_el_mes ya existe';
+  IF to_regprocedure('privado.matricula_en_el_mes(uuid,uuid,date,date)') IS NOT NULL
+     OR to_regprocedure('privado.ninos_del_centro(uuid)') IS NOT NULL
+     OR to_regprocedure('privado.cerradas_al_salir(uuid,uuid)') IS NOT NULL
+     OR to_regprocedure('privado.ninos_apunta_salida_de_centro()') IS NOT NULL
+     OR to_regclass('privado.salidas_de_centro') IS NOT NULL
+     OR to_regclass('public.recibos_no_generados') IS NOT NULL
+     OR to_regprocedure('privado.lineas_recibo_nombre_congelado()') IS NOT NULL
+     OR to_regprocedure('privado.ninos_borra_nombre_congelado()') IS NOT NULL
+     OR EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'public.lineas_recibo'::regclass AND attname = 'nino_nombre') THEN
+    RAISE EXCEPTION 'algún nombre nuevo del cobro ya existe';
+  END IF;
+  -- Lo que se lee al facturar la salida: el cierre de las cuotas pone deleted_at = now(), desde un trigger AFTER
+  -- UPDATE OF centro_id de ninos, en la misma transacción que el cambio.
+  FOR v_md5, v_f, v_esperado IN SELECT
+      md5(regexp_replace(regexp_replace(replace(p.prosrc, E'\r', ''), '--[^\n]*', '', 'g'), '\s+', ' ', 'g')), t.f, t.esperado
+      FROM (VALUES ('privado.cerrar_asignaciones_de_otro_centro(uuid,uuid)', 'ad8e0b30627f24ebc2639d8f294d6c23'),
+                   ('privado.ninos_cierra_asignaciones_de_otro_centro()', '74577ad1f2670337ee917d79bc05e29b'),
+                   ('privado.lineas_recibo_centro_coherente()', '85c25bb847b68911490dee839580c636')) AS t(f, esperado)
+      LEFT JOIN pg_proc p ON p.oid = to_regprocedure(t.f)
+  LOOP
+    IF v_md5 IS DISTINCT FROM v_esperado THEN
+      RAISE EXCEPTION '% no es la leída: %', v_f, coalesce(v_md5, 'falta');
+    END IF;
+  END LOOP;
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.ninos'::regclass
+                   AND tgname = 'ninos_cierra_asignaciones_de_otro_centro'
+                   AND pg_get_triggerdef(oid) LIKE '%AFTER UPDATE OF centro_id ON public.ninos FOR EACH ROW EXECUTE FUNCTION privado.ninos_cierra_asignaciones_de_otro_centro()') THEN
+    RAISE EXCEPTION 'el trigger que cierra las cuotas al cambiar de centro no es el leído';
+  END IF;
+  -- La purga del niño pone deleted_reason = 'purga_rgpd' y el nombre '[borrado]' en el mismo UPDATE: el trigger que
+  -- borra el nombre congelado mira las dos.
+  IF NOT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'public.ninos'::regclass AND attname = 'deleted_reason') THEN
+    RAISE EXCEPTION 'ninos.deleted_reason no existe';
   END IF;
 END
 $guarda$;
@@ -57,6 +115,207 @@ $function$;
 COMMENT ON FUNCTION privado.matricula_en_el_mes(uuid, uuid, date, date) IS
   'Se factura el mes en el centro: incorporado a más tardar el último día, con una matrícula de un curso de ese centro activa en algún momento del mes. Mes completo, sin prorrateo a la baja (Jose, 2026-11-30). La usa solo generar_recibos_mes.';
 REVOKE ALL ON FUNCTION privado.matricula_en_el_mes(uuid, uuid, date, date) FROM PUBLIC, anon, authenticated, service_role;
+
+-- ---- La salida de un centro: la familia que el niño deja allí, y cuándo ----
+CREATE TABLE privado.salidas_de_centro (
+  id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  nino_id    uuid NOT NULL REFERENCES public.ninos(id) ON DELETE CASCADE,
+  centro_id  uuid NOT NULL REFERENCES public.centros(id) ON DELETE CASCADE,
+  familia_id uuid NOT NULL REFERENCES public.familias(id) ON DELETE CASCADE,
+  -- Nombre y apellidos al salir: lo que enseñan las líneas que el centro viejo le emita después.
+  nino_nombre text NOT NULL,
+  salida_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_salidas_de_centro_centro ON privado.salidas_de_centro (centro_id, nino_id, id);
+CREATE INDEX idx_salidas_de_centro_nino ON privado.salidas_de_centro (nino_id);
+CREATE INDEX idx_salidas_de_centro_familia ON privado.salidas_de_centro (familia_id);
+COMMENT ON TABLE privado.salidas_de_centro IS
+  'Al cambiar de centro: el centro y la familia que el niño deja, y el instante (el mismo now() con el que se cierran sus cuotas de allí). La lee solo generar_recibos_mes, para que el centro viejo facture el mes de la salida (Jose, 2026-12-01).';
+REVOKE ALL ON TABLE privado.salidas_de_centro FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION privado.ninos_apunta_salida_de_centro()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path = ''
+AS $function$
+BEGIN
+  IF NEW.centro_id IS DISTINCT FROM OLD.centro_id AND OLD.centro_id IS NOT NULL AND OLD.familia_id IS NOT NULL THEN
+    INSERT INTO privado.salidas_de_centro (nino_id, centro_id, familia_id, nino_nombre)
+      VALUES (OLD.id, OLD.centro_id, OLD.familia_id, btrim(OLD.nombre || ' ' || coalesce(OLD.apellidos, '')));
+  END IF;
+  RETURN NULL;
+END
+$function$;
+REVOKE ALL ON FUNCTION privado.ninos_apunta_salida_de_centro() FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE TRIGGER ninos_apunta_salida_de_centro
+  AFTER UPDATE OF centro_id ON public.ninos
+  FOR EACH ROW EXECUTE FUNCTION privado.ninos_apunta_salida_de_centro();
+
+-- ---- Los niños de un centro con su familia en él: los de hoy y los que se fueron (con la familia que dejaron) ----
+CREATE FUNCTION privado.ninos_del_centro(p_centro_id uuid)
+ RETURNS TABLE(nino_id uuid, familia_id uuid, nombre text)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public'
+AS $function$
+  SELECT n.id, n.familia_id, btrim(n.nombre || ' ' || coalesce(n.apellidos, '')) FROM public.ninos n WHERE n.centro_id = p_centro_id
+  UNION ALL
+  SELECT s.nino_id, s.familia_id, s.nino_nombre
+    FROM privado.salidas_de_centro s
+    JOIN public.ninos n ON n.id = s.nino_id
+   WHERE s.centro_id = p_centro_id
+     AND n.centro_id IS DISTINCT FROM p_centro_id
+     AND s.id = (SELECT max(s2.id) FROM privado.salidas_de_centro s2
+                  WHERE s2.nino_id = s.nino_id AND s2.centro_id = p_centro_id);
+$function$;
+COMMENT ON FUNCTION privado.ninos_del_centro(uuid) IS
+  'Los niños de un centro con su familia en él: los que están, y los que se fueron con la familia que dejaron (su última salida). Quién se factura de ellos lo dice privado.matricula_en_el_mes. La usa solo generar_recibos_mes.';
+REVOKE ALL ON FUNCTION privado.ninos_del_centro(uuid) FROM PUBLIC, anon, authenticated, service_role;
+
+-- ---- El instante en que el niño dejó el centro (NULL si está en él): sus cuotas de allí se cerraron con él ----
+CREATE FUNCTION privado.cerradas_al_salir(p_nino_id uuid, p_centro_id uuid)
+ RETURNS timestamptz
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public'
+AS $function$
+  SELECT s.salida_at
+    FROM privado.salidas_de_centro s
+    JOIN public.ninos n ON n.id = s.nino_id
+   WHERE s.nino_id = p_nino_id AND s.centro_id = p_centro_id
+     AND n.centro_id IS DISTINCT FROM p_centro_id
+   ORDER BY s.id DESC
+   LIMIT 1;
+$function$;
+COMMENT ON FUNCTION privado.cerradas_al_salir(uuid, uuid) IS
+  'El instante de la última salida del niño de ese centro (NULL si está en él). Las cuotas que se cerraron al salir llevan ese deleted_at, y el centro viejo las factura el mes de la salida. La usa solo generar_recibos_mes.';
+REVOKE ALL ON FUNCTION privado.cerradas_al_salir(uuid, uuid) FROM PUBLIC, anon, authenticated, service_role;
+
+-- ---- La línea del centro viejo: el nombre congelado, la excepción de coherencia, la purga ----
+ALTER TABLE public.lineas_recibo ADD COLUMN nino_nombre text;
+COMMENT ON COLUMN public.lineas_recibo.nino_nombre IS
+  'Nombre y apellidos del niño congelados al salir del centro, en la línea que el centro viejo le emite después (el niño ya es de otro centro y su ficha no se lee). NULL en las demás líneas: su nombre sale de la ficha. Lo escribe solo el trigger lineas_recibo_zy_nombre_congelado.';
+
+CREATE FUNCTION privado.lineas_recibo_nombre_congelado()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path = ''
+AS $function$
+BEGIN
+  -- Lo escribe solo este trigger: lo que traiga la fila se ignora, y una edición que no cambia el niño ni el recibo
+  -- conserva el que había (un recibo es un documento histórico).
+  IF TG_OP = 'UPDATE' AND NEW.nino_id IS NOT DISTINCT FROM OLD.nino_id AND NEW.recibo_id IS NOT DISTINCT FROM OLD.recibo_id
+     AND NEW.centro_id IS NOT DISTINCT FROM OLD.centro_id THEN
+    NEW.nino_nombre := OLD.nino_nombre;
+    RETURN NEW;
+  END IF;
+  NEW.nino_nombre := NULL;
+  IF NEW.nino_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.ninos n
+       WHERE n.id = NEW.nino_id AND n.centro_id IS DISTINCT FROM NEW.centro_id) THEN
+    SELECT s.nino_nombre INTO NEW.nino_nombre
+      FROM privado.salidas_de_centro s
+      JOIN public.recibos r ON r.id = NEW.recibo_id
+     WHERE s.nino_id = NEW.nino_id AND s.centro_id = NEW.centro_id AND s.familia_id = r.familia_id
+     ORDER BY s.id DESC
+     LIMIT 1;
+  END IF;
+  RETURN NEW;
+END
+$function$;
+REVOKE ALL ON FUNCTION privado.lineas_recibo_nombre_congelado() FROM PUBLIC, anon, authenticated, service_role;
+
+-- Después de lineas_recibo_set_centro_id (el centro de la fila ya está puesto) y antes de zz_centro_coherente.
+CREATE TRIGGER lineas_recibo_zy_nombre_congelado
+  BEFORE INSERT OR UPDATE ON public.lineas_recibo
+  FOR EACH ROW EXECUTE FUNCTION privado.lineas_recibo_nombre_congelado();
+
+-- La coherencia de centro de las líneas, reescrita desde su definición viva (guarda de entrada por su md5) con un
+-- cambio: la rama de nino_id admite al niño de otro centro que salió de ESTE centro dejando aquí la familia del
+-- recibo. Las otras cinco ramas, como estaban.
+CREATE OR REPLACE FUNCTION privado.lineas_recibo_centro_coherente()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.arrastre_de_recibo_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.recibos r
+     WHERE r.id = NEW.arrastre_de_recibo_id AND r.centro_id IS DISTINCT FROM NEW.centro_id) THEN
+    RAISE EXCEPTION 'public.lineas_recibo.arrastre_de_recibo_id no es del centro de la fila' USING ERRCODE = '23514', HINT = 'centro_ajeno';
+  END IF;
+  IF NEW.beca_tramo_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.beca_comedor_tramo r
+     WHERE r.id = NEW.beca_tramo_id AND r.centro_id IS DISTINCT FROM NEW.centro_id) THEN
+    RAISE EXCEPTION 'public.lineas_recibo.beca_tramo_id no es del centro de la fila' USING ERRCODE = '23514', HINT = 'centro_ajeno';
+  END IF;
+  IF NEW.concepto_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.conceptos_cobro r
+     WHERE r.id = NEW.concepto_id AND r.centro_id IS DISTINCT FROM NEW.centro_id) THEN
+    RAISE EXCEPTION 'public.lineas_recibo.concepto_id no es del centro de la fila' USING ERRCODE = '23514', HINT = 'centro_ajeno';
+  END IF;
+  -- El niño de otro centro, solo si salió de este dejando aquí la familia del recibo (decisión del 2026-12-01).
+  IF NEW.nino_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.ninos r
+     WHERE r.id = NEW.nino_id AND r.centro_id IS DISTINCT FROM NEW.centro_id)
+     AND NOT EXISTS (SELECT 1 FROM privado.salidas_de_centro s JOIN public.recibos rc ON rc.id = NEW.recibo_id
+     WHERE s.nino_id = NEW.nino_id AND s.centro_id = NEW.centro_id AND s.familia_id = rc.familia_id) THEN
+    RAISE EXCEPTION 'public.lineas_recibo.nino_id no es del centro de la fila' USING ERRCODE = '23514', HINT = 'centro_ajeno';
+  END IF;
+  IF NEW.recibo_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.recibos r
+     WHERE r.id = NEW.recibo_id AND r.centro_id IS DISTINCT FROM NEW.centro_id) THEN
+    RAISE EXCEPTION 'public.lineas_recibo.recibo_id no es del centro de la fila' USING ERRCODE = '23514', HINT = 'centro_ajeno';
+  END IF;
+  IF NEW.sobrante_de_desborde_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.beca_comedor_desborde r
+     WHERE r.id = NEW.sobrante_de_desborde_id AND r.centro_id IS DISTINCT FROM NEW.centro_id) THEN
+    RAISE EXCEPTION 'public.lineas_recibo.sobrante_de_desborde_id no es del centro de la fila' USING ERRCODE = '23514', HINT = 'centro_ajeno';
+  END IF;
+RETURN NEW;
+END
+$function$;
+
+-- ---- Lo que la tanda no pudo facturar: por niño, con su nombre y el motivo, para la Dirección ----
+CREATE TABLE public.recibos_no_generados (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  centro_id   uuid NOT NULL REFERENCES public.centros(id) ON DELETE CASCADE,
+  anio        integer NOT NULL,
+  mes         integer NOT NULL CHECK (mes BETWEEN 1 AND 12),
+  -- Sin clave ajena a propósito: el niño puede ser ya de otro centro (el que se fue), y la fila es un aviso que la
+  -- tanda siguiente del mismo centro y mes borra y rehace.
+  familia_id  uuid NOT NULL,
+  nino_id     uuid,
+  nino_nombre text NOT NULL,
+  codigo      text NOT NULL,
+  motivo      text NOT NULL,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_recibos_no_generados_mes ON public.recibos_no_generados (centro_id, anio, mes);
+COMMENT ON TABLE public.recibos_no_generados IS
+  'Lo que generar_recibos_mes no pudo facturar: un registro por niño de la familia que falló, con su nombre y apellidos, el código (SQLSTATE) y el motivo. La tanda no se cae entera (decisión del 2026-12-01); la Dirección lo ve en el panel del mes. Cada tanda borra antes los de su centro y mes. Solo la escribe generar_recibos_mes.';
+ALTER TABLE public.recibos_no_generados ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.recibos_no_generados FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.recibos_no_generados TO authenticated;
+CREATE POLICY recibos_no_generados_admin_select ON public.recibos_no_generados
+  FOR SELECT TO authenticated USING (public.es_admin(centro_id));
+
+-- La purga RGPD del niño borra su nombre congelado de lo que no es fiscal (las líneas ya emitidas lo conservan).
+CREATE FUNCTION privado.ninos_borra_nombre_congelado()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path = ''
+AS $function$
+BEGIN
+  UPDATE privado.salidas_de_centro SET nino_nombre = NEW.nombre WHERE nino_id = NEW.id;
+  UPDATE public.recibos_no_generados SET nino_nombre = NEW.nombre WHERE nino_id = NEW.id;
+  RETURN NULL;
+END
+$function$;
+REVOKE ALL ON FUNCTION privado.ninos_borra_nombre_congelado() FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE TRIGGER ninos_borra_nombre_congelado
+  AFTER UPDATE OF nombre ON public.ninos
+  FOR EACH ROW WHEN (NEW.deleted_reason = 'purga_rgpd' AND NEW.nombre IS DISTINCT FROM OLD.nombre)
+  EXECUTE FUNCTION privado.ninos_borra_nombre_congelado();
 
 -- ---- El motor ----
 CREATE OR REPLACE FUNCTION public.generar_recibos_mes(p_centro_id uuid, p_anio integer, p_mes integer)
@@ -89,6 +348,8 @@ DECLARE
   v_beca_total integer;
   v_exceso integer;
   v_via_resuelta public.beca_desborde_via;
+  v_err_estado text;
+  v_err_texto  text;
 BEGIN
   IF NOT public.es_admin(p_centro_id) THEN
     RAISE EXCEPTION 'no autorizado' USING ERRCODE = '42501';
@@ -151,12 +412,17 @@ BEGIN
       AND r.deleted_at IS NULL AND r.estado = 'borrador'
       AND d.estado = 'pendiente';
 
+  -- Lo que la tanda anterior del mismo mes no pudo facturar se rehace ahora.
+  DELETE FROM public.recibos_no_generados WHERE centro_id = p_centro_id AND anio = p_anio AND mes = p_mes;
+
   FOR r_fam IN
-    SELECT DISTINCT n.familia_id
-    FROM public.ninos n
-    WHERE n.centro_id = p_centro_id
-      AND privado.matricula_en_el_mes(n.id, p_centro_id, v_first, v_last)
+    SELECT DISTINCT x.familia_id
+    FROM privado.ninos_del_centro(p_centro_id) x
+    WHERE privado.matricula_en_el_mes(x.nino_id, p_centro_id, v_first, v_last)
   LOOP
+   -- Cada familia en su bloque (decisión del 2026-12-01): si falla, se deshace solo la suya, queda escrito por niño
+   -- con su nombre y el motivo, y la tanda sigue con las demás.
+   BEGIN
     -- NUNCA se regenera un CONFIRMADO (R8). Antes bastaba con "existe un recibo regular",
     -- porque los borradores se acababan de borrar; ahora el borrador SOBREVIVE al reset,
     -- así que hay que acotar el guard a estado<>'borrador' o el CONTINUE se dispararía
@@ -209,7 +475,7 @@ BEGIN
     FOR r_nino IN
       SELECT n.id, n.nombre, EXTRACT(YEAR FROM n.fecha_nacimiento)::int AS anio_nac, n.fecha_incorporacion
       FROM public.ninos n
-      WHERE n.familia_id = r_fam.familia_id
+      WHERE n.id IN (SELECT x.nino_id FROM privado.ninos_del_centro(p_centro_id) x WHERE x.familia_id = r_fam.familia_id)
         AND privado.matricula_en_el_mes(n.id, p_centro_id, v_first, v_last)
     LOOP
       -- PASE 1: asignaciones niño, signo=+1, fijo, vigentes en el mes (§4).
@@ -219,7 +485,8 @@ BEGIN
                c.tarifa_por_anio_nacimiento
         FROM public.asignacion_concepto a
         JOIN public.conceptos_cobro c ON c.id = a.concepto_id
-        WHERE a.nino_id = r_nino.id AND a.deleted_at IS NULL
+        WHERE a.nino_id = r_nino.id AND a.centro_id = p_centro_id
+          AND (a.deleted_at IS NULL OR a.deleted_at = privado.cerradas_al_salir(a.nino_id, p_centro_id))
           AND c.deleted_at IS NULL AND c.activo = true
           AND c.signo = 1 AND c.tipo_valor = 'fijo'
           AND (a.vigencia_desde IS NULL OR a.vigencia_desde <= v_last)
@@ -262,7 +529,8 @@ BEGIN
             SELECT 1
             FROM public.asignacion_concepto a2
             JOIN public.conceptos_cobro c2 ON c2.id = a2.concepto_id
-            WHERE a2.nino_id = r_nino.id AND a2.deleted_at IS NULL
+            WHERE a2.nino_id = r_nino.id AND a2.centro_id = p_centro_id
+              AND (a2.deleted_at IS NULL OR a2.deleted_at = privado.cerradas_al_salir(a2.nino_id, p_centro_id))
               AND c2.deleted_at IS NULL AND c2.activo = true
               AND c2.signo = 1 AND c2.tipo_valor = 'fijo'
               AND c2.tipo_concepto = 'mensual' AND c2.servicio = r_asig.servicio
@@ -333,14 +601,15 @@ BEGIN
              c.importe_centimos, c.concepto_base_id
       FROM public.asignacion_concepto a
       JOIN public.conceptos_cobro c ON c.id = a.concepto_id
-      WHERE c.signo = -1 AND c.activo = true AND c.deleted_at IS NULL AND a.deleted_at IS NULL
+      WHERE c.signo = -1 AND c.activo = true AND c.deleted_at IS NULL AND a.centro_id = p_centro_id
+        AND (a.deleted_at IS NULL OR a.deleted_at = privado.cerradas_al_salir(a.nino_id, p_centro_id))
         AND (a.vigencia_desde IS NULL OR a.vigencia_desde <= v_last)
         AND (a.vigencia_hasta IS NULL OR a.vigencia_hasta >= v_first)
         AND (
           (c.ambito = 'familia' AND a.familia_id = r_fam.familia_id)
           OR (c.ambito = 'nino' AND a.nino_id IN (
                 SELECT n.id FROM public.ninos n
-                WHERE n.familia_id = r_fam.familia_id
+                WHERE n.id IN (SELECT x.nino_id FROM privado.ninos_del_centro(p_centro_id) x WHERE x.familia_id = r_fam.familia_id)
                   AND privado.matricula_en_el_mes(n.id, p_centro_id, v_first, v_last)))
         )
     LOOP
@@ -402,7 +671,7 @@ BEGIN
             -- queda primero y mover el descuento a otro hermano sin que nadie lo pida.
             LEFT JOIN public.lineas_recibo l ON l.recibo_id = v_recibo AND l.nino_id = n.id
                  AND l.origen = 'automatico'
-            WHERE n.familia_id = r_fam.familia_id
+            WHERE n.id IN (SELECT x.nino_id FROM privado.ninos_del_centro(p_centro_id) x WHERE x.familia_id = r_fam.familia_id)
               AND privado.matricula_en_el_mes(n.id, p_centro_id, v_first, v_last)
             GROUP BY n.id, n.nombre
           ) x
@@ -427,7 +696,7 @@ BEGIN
               -- R-2 (decisión A): mismo criterio que el ranking porcentual.
               LEFT JOIN public.lineas_recibo l ON l.recibo_id = v_recibo AND l.nino_id = n.id
                    AND l.origen = 'automatico'
-              WHERE n.familia_id = r_fam.familia_id
+              WHERE n.id IN (SELECT x.nino_id FROM privado.ninos_del_centro(p_centro_id) x WHERE x.familia_id = r_fam.familia_id)
                 AND privado.matricula_en_el_mes(n.id, p_centro_id, v_first, v_last)
               GROUP BY n.id, n.nombre, n.fecha_incorporacion
             ) x
@@ -487,7 +756,7 @@ BEGIN
         -- consulta beca_comedor_elegibilidad (un tramo previo a una baja SE aplica).
         AND EXISTS (
           SELECT 1 FROM public.ninos n
-          WHERE n.id = t.nino_id AND n.familia_id = r_fam.familia_id
+          WHERE n.id = t.nino_id AND n.id IN (SELECT x.nino_id FROM privado.ninos_del_centro(p_centro_id) x WHERE x.familia_id = r_fam.familia_id)
             AND privado.matricula_en_el_mes(n.id, p_centro_id, v_first, v_last))
       ORDER BY t.anio_correspondiente, t.mes_correspondiente, t.nino_id
     LOOP
@@ -556,6 +825,14 @@ BEGIN
         WHERE id = v_recibo;
       v_count := v_count + 1;
     END IF;
+   EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_err_estado = RETURNED_SQLSTATE, v_err_texto = MESSAGE_TEXT;
+    INSERT INTO public.recibos_no_generados (centro_id, anio, mes, familia_id, nino_id, nino_nombre, codigo, motivo)
+      SELECT p_centro_id, p_anio, p_mes, r_fam.familia_id, x.nino_id, x.nombre, v_err_estado, v_err_texto
+        FROM privado.ninos_del_centro(p_centro_id) x
+       WHERE x.familia_id = r_fam.familia_id
+         AND privado.matricula_en_el_mes(x.nino_id, p_centro_id, v_first, v_last);
+   END;
   END LOOP;
 
   -- R-2 · BARRIDO FINAL. El bucle solo visita familias CON hijos activos. Antes, el
@@ -586,17 +863,34 @@ DECLARE
   v_src text;
   v_md5 text;
   v_n   int;
+  v_f   text;
 BEGIN
   SELECT p.prosrc INTO v_src FROM pg_proc p
    WHERE p.oid = to_regprocedure('public.generar_recibos_mes(uuid,integer,integer)');
   v_md5 := md5(regexp_replace(regexp_replace(replace(v_src, E'\r', ''), '--[^\n]*', '', 'g'), '\s+', ' ', 'g'));
-  IF v_md5 IS DISTINCT FROM 'aab19cfb81e9ef2121ffc62d7a862355' THEN
+  IF v_md5 IS DISTINCT FROM '9d564bc660bb25255caa5e94405221b1' THEN
     RAISE EXCEPTION 'generar_recibos_mes no es la del fichero: %', v_md5;
   END IF;
+  -- Las comprobaciones de texto, sobre el código sin comentarios: un comentario no cuenta como la expresión.
+  v_src := regexp_replace(replace(v_src, E'\r', ''), '--[^\n]*', '', 'g');
   v_n := (length(v_src) - length(replace(v_src, 'privado.matricula_en_el_mes(n.id, p_centro_id, v_first, v_last)', '')))
          / length('privado.matricula_en_el_mes(n.id, p_centro_id, v_first, v_last)');
-  IF v_n <> 6 THEN
-    RAISE EXCEPTION 'la regla del mes está en % sitios, no en 6', v_n;
+  IF v_n <> 5 OR position('privado.matricula_en_el_mes(x.nino_id, p_centro_id, v_first, v_last)' IN v_src) = 0 THEN
+    RAISE EXCEPTION 'la regla del mes no está en los seis sitios (% con n.id)', v_n;
+  END IF;
+  v_n := (length(v_src) - length(replace(v_src, 'privado.ninos_del_centro(p_centro_id) x WHERE x.familia_id = r_fam.familia_id', '')))
+         / length('privado.ninos_del_centro(p_centro_id) x WHERE x.familia_id = r_fam.familia_id');
+  IF v_n <> 5 OR position('FROM privado.ninos_del_centro(p_centro_id) x' || E'\n' || '    WHERE privado.matricula_en_el_mes(x.nino_id' IN replace(v_src, E'\r', '')) = 0
+     OR position('n.familia_id = r_fam.familia_id' IN v_src) > 0 OR position('n.centro_id = p_centro_id' IN v_src) > 0 THEN
+    RAISE EXCEPTION 'la familia del niño en el centro no está en los seis sitios (% de cinco)', v_n;
+  END IF;
+  IF (length(replace(v_src, E'\r', '')) - length(replace(replace(v_src, E'\r', ''), 'AND (a.deleted_at IS NULL OR a.deleted_at = privado.cerradas_al_salir(a.nino_id, p_centro_id))', '')))
+       / length('AND (a.deleted_at IS NULL OR a.deleted_at = privado.cerradas_al_salir(a.nino_id, p_centro_id))') <> 2
+     OR position('a.nino_id = r_nino.id AND a.centro_id = p_centro_id' IN v_src) = 0
+     OR position('c.deleted_at IS NULL AND a.centro_id = p_centro_id' IN v_src) = 0
+     OR position('a2.nino_id = r_nino.id AND a2.centro_id = p_centro_id' || E'\n' || '              AND (a2.deleted_at IS NULL OR a2.deleted_at = privado.cerradas_al_salir(a2.nino_id, p_centro_id))' IN v_src) = 0
+     OR position('a2.deleted_at IS NULL AND' IN v_src) > 0 THEN
+    RAISE EXCEPTION 'las cuotas y descuentos del niño no se acotan al centro que factura';
   END IF;
   IF position('JOIN public.matriculas' IN v_src) > 0 OR position('m.fecha_baja IS NULL' IN v_src) > 0 THEN
     RAISE EXCEPTION 'queda la regla de antes (matrícula activa sin baja) en el motor';
@@ -608,11 +902,53 @@ BEGIN
   IF v_n <> 5 OR position('h.nino_id IS NOT DISTINCT FROM a.nino_id' IN v_src) = 0 THEN
     RAISE EXCEPTION 'se ha perdido lo de 20270121120000 (prorrateos: %)', v_n;
   END IF;
-  IF has_function_privilege('authenticated', 'privado.matricula_en_el_mes(uuid,uuid,date,date)', 'EXECUTE')
-     OR has_function_privilege('anon', 'privado.matricula_en_el_mes(uuid,uuid,date,date)', 'EXECUTE')
-     OR has_function_privilege('service_role', 'privado.matricula_en_el_mes(uuid,uuid,date,date)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'privado.matricula_en_el_mes está abierta';
+  FOR v_f IN SELECT unnest(ARRAY['privado.matricula_en_el_mes(uuid,uuid,date,date)', 'privado.ninos_del_centro(uuid)',
+                                  'privado.cerradas_al_salir(uuid,uuid)', 'privado.ninos_apunta_salida_de_centro()',
+                                  'privado.lineas_recibo_nombre_congelado()', 'privado.ninos_borra_nombre_congelado()',
+                                  'privado.lineas_recibo_centro_coherente()'])
+  LOOP
+    IF has_function_privilege('authenticated', v_f, 'EXECUTE') OR has_function_privilege('anon', v_f, 'EXECUTE')
+       OR has_function_privilege('service_role', v_f, 'EXECUTE') THEN
+      RAISE EXCEPTION '% está abierta', v_f;
+    END IF;
+  END LOOP;
+  IF has_table_privilege('authenticated', 'privado.salidas_de_centro', 'SELECT,INSERT,UPDATE,DELETE')
+     OR has_table_privilege('anon', 'privado.salidas_de_centro', 'SELECT,INSERT,UPDATE,DELETE')
+     OR has_table_privilege('service_role', 'privado.salidas_de_centro', 'SELECT,INSERT,UPDATE,DELETE') THEN
+    RAISE EXCEPTION 'privado.salidas_de_centro está abierta';
   END IF;
-  RAISE NOTICE 'guarda posterior: el cuerpo del fichero, la regla en 6 sitios, el parte por centro, cerrada';
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.ninos'::regclass AND tgname = 'ninos_apunta_salida_de_centro'
+                   AND pg_get_triggerdef(oid) LIKE '%AFTER UPDATE OF centro_id ON public.ninos FOR EACH ROW EXECUTE FUNCTION privado.ninos_apunta_salida_de_centro()') THEN
+    RAISE EXCEPTION 'falta el trigger que apunta la salida de centro';
+  END IF;
+  -- La tanda no se cae entera: el bloque por familia y su registro.
+  IF position('EXCEPTION WHEN OTHERS THEN' IN v_src) = 0
+     OR position('INSERT INTO public.recibos_no_generados' IN v_src) = 0
+     OR position('DELETE FROM public.recibos_no_generados WHERE centro_id = p_centro_id AND anio = p_anio AND mes = p_mes' IN v_src) = 0 THEN
+    RAISE EXCEPTION 'la tanda no aísla el fallo de cada familia';
+  END IF;
+  -- La coherencia de las líneas: el cuerpo del fichero, con la excepción de la salida y las seis ramas.
+  SELECT md5(regexp_replace(regexp_replace(replace(p.prosrc, E'\r', ''), '--[^\n]*', '', 'g'), '\s+', ' ', 'g'))
+    INTO v_md5 FROM pg_proc p WHERE p.oid = to_regprocedure('privado.lineas_recibo_centro_coherente()');
+  IF v_md5 IS DISTINCT FROM '9c254073b480de8569948acd4a3a044e' THEN
+    RAISE EXCEPTION 'privado.lineas_recibo_centro_coherente no es la del fichero: %', v_md5;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.lineas_recibo'::regclass AND tgname = 'lineas_recibo_zy_nombre_congelado'
+                   AND pg_get_triggerdef(oid) LIKE '%BEFORE INSERT OR UPDATE ON public.lineas_recibo FOR EACH ROW EXECUTE FUNCTION privado.lineas_recibo_nombre_congelado()')
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.ninos'::regclass AND tgname = 'ninos_borra_nombre_congelado')
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.lineas_recibo'::regclass AND tgname = 'zz_centro_coherente'
+                      AND tgfoid = 'privado.lineas_recibo_centro_coherente()'::regprocedure) THEN
+    RAISE EXCEPTION 'faltan los triggers del nombre congelado o la coherencia de las líneas no es la de zz_centro_coherente';
+  END IF;
+  -- El orden de los BEFORE es el alfabético: el nombre se congela después de poner el centro y antes de la coherencia.
+  IF NOT ('lineas_recibo_set_centro_id' < 'lineas_recibo_zy_nombre_congelado' AND 'lineas_recibo_zy_nombre_congelado' < 'zz_centro_coherente') THEN
+    RAISE EXCEPTION 'el orden de los triggers de lineas_recibo no es el esperado';
+  END IF;
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.recibos_no_generados'::regclass)
+     OR has_table_privilege('authenticated', 'public.recibos_no_generados', 'INSERT,UPDATE,DELETE')
+     OR has_table_privilege('anon', 'public.recibos_no_generados', 'SELECT,INSERT,UPDATE,DELETE') THEN
+    RAISE EXCEPTION 'public.recibos_no_generados no está cerrada: RLS y solo lectura para la Dirección';
+  END IF;
+  RAISE NOTICE 'guarda posterior: el cuerpo del fichero, la regla y la familia en el centro en 6 sitios, el parte y las cuotas por centro, la tanda por familia, la línea del niño que se fue, cerradas';
 END
 $post$;

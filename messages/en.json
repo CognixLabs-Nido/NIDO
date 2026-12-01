@@ -2097,6 +2097,10 @@
   "recibos_panel": {
     "generar": "Generate receipts",
     "generado_ok": "{n} receipts generated.",
+    "no_generados_titulo": "{n, plural, one {# child} other {# children}} could not be billed this month. All other receipts were generated.",
+    "no_generados_linea": "{nombre}: {motivo} (code {codigo})",
+    "generado_con_fallos": "{n} receipts generated. {f, plural, one {# child could not be billed} other {# children could not be billed}}: see the notice in the panel.",
+    "generado_sin_comprobar": "{n} receipts generated, but it could not be checked whether any child was left unbilled. Reload the panel.",
     "confirmado_ok": "Receipt confirmed.",
     "confirmado_cierre": "Receipt confirmed. The month is now closed.",
     "lote_ok": "{n} receipts confirmed.",

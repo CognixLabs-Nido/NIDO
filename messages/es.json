@@ -2097,6 +2097,10 @@
   "recibos_panel": {
     "generar": "Generar recibos",
     "generado_ok": "{n} recibos generados.",
+    "no_generados_titulo": "No se ha podido facturar a {n, plural, one {# niño} other {# niños}} este mes. Los demás recibos sí se han generado.",
+    "no_generados_linea": "{nombre}: {motivo} (código {codigo})",
+    "generado_con_fallos": "{n} recibos generados. {f, plural, one {# niño no se ha podido facturar} other {# niños no se han podido facturar}}: lo tienes en el aviso del panel.",
+    "generado_sin_comprobar": "{n} recibos generados, pero no se ha podido comprobar si algún niño se quedó sin facturar. Recarga el panel.",
     "confirmado_ok": "Recibo confirmado.",
     "confirmado_cierre": "Recibo confirmado. El mes ha quedado cerrado.",
     "lote_ok": "{n} recibos confirmados.",

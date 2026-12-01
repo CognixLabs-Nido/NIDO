@@ -3248,6 +3248,7 @@ export type Database = {
           id: string
           importe_centimos: number
           nino_id: string | null
+          nino_nombre: string | null
           origen: string
           precio_unitario_centimos: number
           recibo_id: string
@@ -3264,6 +3265,7 @@ export type Database = {
           id?: string
           importe_centimos: number
           nino_id?: string | null
+          nino_nombre?: string | null
           origen?: string
           precio_unitario_centimos: number
           recibo_id: string
@@ -3280,6 +3282,7 @@ export type Database = {
           id?: string
           importe_centimos?: number
           nino_id?: string | null
+          nino_nombre?: string | null
           origen?: string
           precio_unitario_centimos?: number
           recibo_id?: string
@@ -4694,6 +4697,53 @@ export type Database = {
             columns: ["nino_id"]
             isOneToOne: false
             referencedRelation: "ninos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recibos_no_generados: {
+        Row: {
+          anio: number
+          centro_id: string
+          codigo: string
+          created_at: string
+          familia_id: string
+          id: string
+          mes: number
+          motivo: string
+          nino_id: string | null
+          nino_nombre: string
+        }
+        Insert: {
+          anio: number
+          centro_id: string
+          codigo: string
+          created_at?: string
+          familia_id: string
+          id?: string
+          mes: number
+          motivo: string
+          nino_id?: string | null
+          nino_nombre: string
+        }
+        Update: {
+          anio?: number
+          centro_id?: string
+          codigo?: string
+          created_at?: string
+          familia_id?: string
+          id?: string
+          mes?: number
+          motivo?: string
+          nino_id?: string | null
+          nino_nombre?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recibos_no_generados_centro_id_fkey"
+            columns: ["centro_id"]
+            isOneToOne: false
+            referencedRelation: "centros"
             referencedColumns: ["id"]
           },
         ]

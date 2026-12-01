@@ -10,6 +10,7 @@ import {
 import { createServiceRoleClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/types/db'
+import { nombresCongelados } from '@/features/recibos/lib/nombre-congelado'
 
 type EstadoRecibo = Database['public']['Enums']['estado_recibo']
 type MetodoPago = Database['public']['Enums']['metodo_pago']
@@ -68,7 +69,7 @@ export async function getReciboParaPdf(
   const { data: lineas, error: errLineas } = await supabase
     .from('lineas_recibo')
     .select(
-      'id, nino_id, concepto_id, descripcion, cantidad, precio_unitario_centimos, importe_centimos'
+      'id, nino_id, nino_nombre, concepto_id, descripcion, cantidad, precio_unitario_centimos, importe_centimos'
     )
     .eq('recibo_id', reciboId)
     .order('created_at', { ascending: true })
@@ -76,10 +77,17 @@ export async function getReciboParaPdf(
   if (errLineas) throw new LecturaFallida('getReciboParaPdf: líneas', errLineas)
 
   // Nombres de los hijos con línea (RLS del usuario: ve a sus hijos).
+  // El niño que se fue a otro centro lleva su nombre congelado en la línea (decisión del 2026-12-01): un recibo es un
+  // documento histórico, y su ficha ya es de otro centro. Ese nombre manda; la ficha solo se lee para los demás.
+  const nombreCongelado = nombresCongelados(lineas ?? [])
   const ninoIds = [
-    ...new Set((lineas ?? []).map((l) => l.nino_id).filter((id): id is string => id != null)),
+    ...new Set(
+      (lineas ?? [])
+        .map((l) => l.nino_id)
+        .filter((id): id is string => id != null && !nombreCongelado.has(id))
+    ),
   ]
-  const nombrePorNino = new Map<string, string>()
+  const nombrePorNino = new Map<string, string>(nombreCongelado)
   if (ninoIds.length > 0) {
     const { data: ninos, error: errNinos } = await supabase
       .from('ninos')

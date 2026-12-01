@@ -32,3 +32,11 @@ de mes lo factura A (el 100%, a la familia que tenía en A, con las cuotas de A)
 de la primera incorporación no se toca. md5 nuevo con su ensayo.
 
 ## Hecho
+
+- En la migración 20270218120000 (sin aplicar; commit local): `privado.salidas_de_centro` (centro, familia y nombre que
+  el niño deja, y el instante), `privado.ninos_del_centro`, `privado.cerradas_al_salir`; cuotas, descuentos y la
+  comprobación de la mensual de servicio, por centro. El panel del mes enseña el recibo de la familia que ya no tiene
+  hijos activos (el de baja y el que se fue).
+- Ensayo en producción terminado en RAISE (2026-12-01, `~/nido-logs/19/cobro/linea/`): A factura a kM el 100 % (Cuota A,
+  Comedor mensual A, Desc A) a la familia que dejó y B le factura el 100 %; C+ (kSigue 10000, kNuevo 5484) sin cambiar;
+  N1–N16 cada uno rojo donde se predijo. La vuelta de CIEN que se quedó en 23514 no cuenta: se repitió entera.

@@ -167,6 +167,7 @@ describe('getRecibosMesPanel', () => {
     'familias',
     'familia_tutores',
     'recibos',
+    'recibos_no_generados',
     'cierre_mensual',
     'metodo_pago_familia',
     'mandatos_sepa',

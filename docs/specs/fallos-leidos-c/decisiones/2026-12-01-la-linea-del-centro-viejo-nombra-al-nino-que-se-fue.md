@@ -41,3 +41,17 @@ En la migración del cobro cruzado (20270218120000), antes de dársela a Jose:
    de A medidos.
 
 ## Hecho
+
+- Migración 20270218120000 (sin aplicar; commit local): la rama `nino_id` de `privado.lineas_recibo_centro_coherente`
+  admite al niño de otro centro solo con salida de ESTE centro y la familia del recibo igual a la que dejó;
+  `lineas_recibo.nino_nombre` lo congela el trigger `lineas_recibo_zy_nombre_congelado` (lo que traiga la fila se
+  ignora); la purga lo borra de `salidas_de_centro` y de `recibos_no_generados`, no de las líneas emitidas.
+  `generar_recibos_mes`: un bloque por familia; lo que falla queda en `recibos_no_generados` por niño (nombre y
+  apellidos, código y motivo) y el panel del mes lo enseña; el aviso de «generar» lo cuenta.
+- Ensayo en producción terminado en RAISE (2026-12-01, `~/nido-logs/19/cobro/linea/`), LF = CRLF (65 líneas):
+  E1/E1b (niño de B sin salida) y E2 (familia equivocada) rechazadas con 23514; E+ pasa con «kM Ensayo»; las líneas
+  normales siguen con `nino_nombre` NULL, también si la fila trae uno falso. Sus mutaciones (NE0, NE1, NN1, NN2), rojas.
+  Lo que ve la directora de A en el recibo de la familia que dejó kM: «kM Ensayo» en cada línea, con su ficha ya no
+  legible. F1 (sin la excepción): 5 recibos emitidos y kM y kM2 en el aviso, que ve dA y no dB; F2 (sin el bloque): la
+  tanda entera en 23514, el defecto de antes. Purga: `[borrado]` en salidas, el nombre se queda en las líneas; sin el
+  trigger, se quedaba.
