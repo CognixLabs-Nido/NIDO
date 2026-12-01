@@ -254,7 +254,7 @@ async function ninoRetirado() {
   ok(
     await serviceClient
       .from('vinculos_familiares')
-      .update({ deleted_at: new Date().toISOString() })
+      .update({ deleted_at: new Date().toISOString(), deleted_reason: 'revocacion_familia' })
       .eq('id', v),
     'retirar el vínculo de R'
   )
@@ -554,7 +554,7 @@ describe('la admin de un solo centro', () => {
   beforeAll(async () => {
     const retirado = await serviceClient
       .from('roles_usuario')
-      .update({ deleted_at: new Date().toISOString(), deleted_reason: 'salida_centro' })
+      .update({ deleted_at: new Date().toISOString(), deleted_reason: 'traspaso_admin' })
       .eq('usuario_id', X.id)
       .eq('centro_id', centros.A)
       .eq('rol', 'admin')
