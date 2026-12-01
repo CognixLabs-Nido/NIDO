@@ -140,7 +140,7 @@ describe('RLS export de datos — F11-A5', () => {
   // e01 — la familia recolecta su propio usuario
   it('e01 — recolectarUsuario devuelve la ficha + consentimientos + vínculos del sujeto', async () => {
     const c = await clientFor(tutor)
-    const rec = await recolectarUsuario(c, serviceClient, tutor.id)
+    const rec = await recolectarUsuario(c, serviceClient, tutor.id, { centroId: null })
     expect(rec).not.toBeNull()
     // La ficha es la suya (por su nombre): su uuid no sale (R5, 2026-11-01: apunta a la propia
     // persona interesada, así que no une nada).
@@ -159,7 +159,7 @@ describe('RLS export de datos — F11-A5', () => {
   // e02 — la familia recolecta a su hijo
   it('e02 — recolectarNino devuelve la ficha del niño accesible', async () => {
     const c = await clientFor(tutor)
-    const rec = await recolectarNino(c, serviceClient, nino.id)
+    const rec = await recolectarNino(c, serviceClient, nino.id, { centroId: null })
     expect(rec).not.toBeNull()
     // La ficha es la suya (por su nombre); su uuid no sale (R5, 2026-11-01).
     const ficha = rec!.data.ficha as Record<string, unknown>
@@ -174,11 +174,15 @@ describe('RLS export de datos — F11-A5', () => {
 
   // e03 — info médica: descifrada con permiso; nota sin permiso (#3)
   it('e03 — info médica descifrada con puede_ver_info_medica; nota de existencia sin permiso', async () => {
-    const conPermiso = await recolectarNino(await clientFor(tutor), serviceClient, nino.id)
+    const conPermiso = await recolectarNino(await clientFor(tutor), serviceClient, nino.id, {
+      centroId: null,
+    })
     const med = conPermiso!.data.info_medica_emergencia as Record<string, unknown>
     expect(med.medico_familia).toBe('Dra. García')
 
-    const sinPermiso = await recolectarNino(await clientFor(tutorSec), serviceClient, nino.id)
+    const sinPermiso = await recolectarNino(await clientFor(tutorSec), serviceClient, nino.id, {
+      centroId: null,
+    })
     const medSec = sinPermiso!.data.info_medica_emergencia as Record<string, unknown>
     expect(medSec._nota).toBeDefined()
     expect(medSec.medico_familia).toBeUndefined()
@@ -187,7 +191,7 @@ describe('RLS export de datos — F11-A5', () => {
   // e04 — aislamiento: una familia no exporta al niño de otra
   it('e04 — un tutor de otra familia NO puede recolectar a este niño (RLS → null)', async () => {
     const c = await clientFor(tutorB)
-    const rec = await recolectarNino(c, serviceClient, nino.id)
+    const rec = await recolectarNino(c, serviceClient, nino.id, { centroId: null })
     expect(rec).toBeNull()
   })
 
@@ -236,7 +240,9 @@ describe('RLS export de datos — F11-A5', () => {
       { media_id: comp, nino_id: ninoB.id, centro_id: centro.id },
     ])
 
-    const rec = await recolectarNino(await clientFor(tutor), serviceClient, nino.id)
+    const rec = await recolectarNino(await clientFor(tutor), serviceClient, nino.id, {
+      centroId: null,
+    })
     const adjuntos = rec!.data.adjuntos as Array<{ path: string }>
     const compartidas = rec!.data.fotos_compartidas as Array<{ aparece_junto_a_otros: number }>
     expect(adjuntos.some((a) => a.path.endsWith('excl.jpg'))).toBe(true)
@@ -257,7 +263,9 @@ describe('RLS export de datos — F11-A5', () => {
       .from('mensajes')
       .insert({ conversacion_id: conv!.id, autor_id: tutor.id, contenido: 'Hola, soy la familia' })
 
-    const rec = await recolectarUsuario(await clientFor(tutor), serviceClient, tutor.id)
+    const rec = await recolectarUsuario(await clientFor(tutor), serviceClient, tutor.id, {
+      centroId: null,
+    })
     const conversaciones = rec!.data.conversaciones as Array<{
       con: string
       nino: string | null
@@ -293,7 +301,9 @@ describe('RLS export de datos — F11-A5', () => {
     expect(error).toBeNull()
 
     // Con la sesión de Dirección, que lo descarga del niño (`/export/nino/[id]`) y ve las ausencias.
-    const rec = await recolectarNino(await clientFor(admin), serviceClient, nino.id)
+    const rec = await recolectarNino(await clientFor(admin), serviceClient, nino.id, {
+      centroId: centro.id,
+    })
     const ausencias = rec!.data.ausencias as Array<Record<string, unknown>>
     // Premisa: la ausencia está, y la profe tiene su tipo en el aula del niño.
     expect(ausencias).toHaveLength(1)

@@ -408,6 +408,7 @@ describe('Los gastos de gestión (fase 9)', () => {
     const { data, error } = await s.admin.rpc('export_datos_sujeto', {
       p_sujeto_tipo: 'nino',
       p_sujeto_id: N,
+      p_centro_id: centro.id,
     })
     expect(error).toBeNull()
     const g = (data as { gastos_gestion?: Record<string, unknown>[] }).gastos_gestion ?? []

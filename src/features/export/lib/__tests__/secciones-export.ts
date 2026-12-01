@@ -9,7 +9,10 @@ import { join } from 'node:path'
  */
 
 const MIGRACIONES = join(process.cwd(), 'supabase', 'migrations')
-const DEFINE = 'CREATE OR REPLACE FUNCTION public.export_datos_sujeto('
+// Con OR REPLACE o sin él: 20270216120000 la borra y la crea con su tercer argumento, y una ancla que
+// solo casara con OR REPLACE leería en silencio la definición de antes.
+const DEFINE = /CREATE (?:OR REPLACE )?FUNCTION public\.export_datos_sujeto\(/
+const DEFINE_G = new RegExp(DEFINE.source, 'g')
 
 export interface SeccionLeida {
   tabla: string
@@ -31,7 +34,7 @@ export function ultimaMigracionDelExport(): string {
   const fichero = readdirSync(MIGRACIONES)
     .filter((f) => f.endsWith('.sql'))
     .sort()
-    .filter((f) => readFileSync(join(MIGRACIONES, f), 'utf8').includes(DEFINE))
+    .filter((f) => DEFINE.test(readFileSync(join(MIGRACIONES, f), 'utf8')))
     .at(-1)
   if (!fichero) throw new Error('ninguna migración define export_datos_sujeto')
   return fichero
@@ -40,7 +43,8 @@ export function ultimaMigracionDelExport(): string {
 /** El cuerpo de la función, sin comentarios. */
 export function cuerpoDelExport(fichero = ultimaMigracionDelExport()): string {
   const sql = readFileSync(join(MIGRACIONES, fichero), 'utf8')
-  const desde = sql.lastIndexOf(DEFINE)
+  const desde = [...sql.matchAll(DEFINE_G)].at(-1)?.index ?? -1
+  if (desde < 0) throw new Error(`${fichero} no define export_datos_sujeto`)
   const ini = sql.indexOf('$function$', desde) + '$function$'.length
   const fin = sql.indexOf('$function$', ini)
   return sql.slice(ini, fin).replace(/--[^\n]*/g, '')

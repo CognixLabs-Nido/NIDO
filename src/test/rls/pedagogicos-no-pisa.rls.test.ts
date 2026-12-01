@@ -49,6 +49,12 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/es/alta',
   useSearchParams: () => new URLSearchParams(),
 }))
+// La página y la ruta leen el centro activo (`getEstadoCentro`, la cookie): sin petición, sin cookie.
+// Con un solo centro, el resolver da ese centro.
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({ getAll: () => [], set: () => {}, get: () => undefined }),
+}))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next-intl/server', () => ({
   getTranslations: async () =>

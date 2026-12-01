@@ -76,21 +76,24 @@ describe('registrarExport', () => {
 
 describe('recolectarTutor (el tutor sin cuenta)', () => {
   it('premisa: con todo leído, su centro y su DNI firmado', async () => {
-    const r = await recolectarTutor(client, service, 'ft-1')
+    const r = await recolectarTutor(client, service, 'ft-1', 'c-1')
     expect(r?.centroId).toBe('c-1')
     expect(JSON.stringify(r?.data)).toContain('https://firmada')
   })
+  it('pedido desde otro centro: no sale (la segunda defensa; la primera es la base)', async () => {
+    expect(await recolectarTutor(client, service, 'ft-1', 'c-2')).toBeNull()
+  })
   it('sin el centro de su familia: lanza, no un export sin registrar', async () => {
     estado.familiaCaida = true
-    await expect(recolectarTutor(client, service, 'ft-1')).rejects.toThrow(/familias/)
+    await expect(recolectarTutor(client, service, 'ft-1', 'c-1')).rejects.toThrow(/familias/)
   })
   it('sin firmar su DNI: lanza, no un adjunto sin enlace', async () => {
     estado.firmaFalla = true
-    await expect(recolectarTutor(client, service, 'ft-1')).rejects.toThrow(/firmar/)
+    await expect(recolectarTutor(client, service, 'ft-1', 'c-1')).rejects.toThrow(/firmar/)
   })
   it('su DNI no está en Storage (404): el export sale, y el adjunto dice por qué no tiene enlace', async () => {
     estado.noEsta = true
-    const r = await recolectarTutor(client, service, 'ft-1')
+    const r = await recolectarTutor(client, service, 'ft-1', 'c-1')
     expect(r?.data.adjuntos).toEqual([
       expect.objectContaining({
         path: 'c-1/n-1/dni.pdf',

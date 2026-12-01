@@ -32,7 +32,9 @@ export async function GET(
   const service = createServiceRoleClient()
 
   // Sin `incluirMotivoBaja`: el motivo de baja es de Dirección, nunca sale en /export/me.
+  // Sin centro: la persona entera, de todos sus centros (art. 15, 2026-11-30).
   const usuarioRec = await recolectarUsuario(supabase, service, user.id, {
+    centroId: null,
     enlaceMandato: (id) =>
       new URL(`/${locale}/mandato-sepa/${id}?origen=export`, request.url).toString(),
   })
@@ -56,7 +58,7 @@ export async function GET(
   ]
   const hijos: Array<Record<string, unknown>> = []
   for (const ninoId of ninoIds) {
-    const rec = await recolectarNino(supabase, service, ninoId)
+    const rec = await recolectarNino(supabase, service, ninoId, { centroId: null })
     if (!rec) continue
     hijos.push(rec.data)
     sujetos.push({ sujeto_tipo: 'nino', sujeto_id: ninoId, centro_id: rec.centroId })

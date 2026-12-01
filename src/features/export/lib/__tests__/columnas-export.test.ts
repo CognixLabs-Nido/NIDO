@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { NOMBRES_DE_OTROS, SECCIONES_EXPORT, type DecisionColumna } from '../columnas-export'
@@ -17,6 +20,7 @@ import {
  * Que las columnas del catálogo son las de la base de verdad lo prueba `export-columnas.rls.test.ts`.
  */
 
+const MIGRACIONES = join(process.cwd(), 'supabase', 'migrations')
 const leidas = seccionesDelExport()
 const catalogo = SECCIONES_EXPORT as Record<
   string,
@@ -26,6 +30,14 @@ const catalogo = SECCIONES_EXPORT as Record<
 describe('la red del export: el catálogo y el export de verdad', () => {
   it('premisa: lee el export de la última migración, y todas sus secciones', () => {
     expect(ultimaMigracionDelExport()).toMatch(/^\d{14}_.*\.sql$/)
+    // Y es la última que la crea, se escriba como se escriba (con OR REPLACE o tras un DROP).
+    const crean = readdirSync(MIGRACIONES)
+      .filter((f) => f.endsWith('.sql'))
+      .sort()
+      .filter((f) =>
+        /FUNCTION public\.export_datos_sujeto\(/.test(readFileSync(join(MIGRACIONES, f), 'utf8'))
+      )
+    expect(ultimaMigracionDelExport()).toBe(crean.at(-1))
     // Cada fila del export es un jsonb_agg(jsonb_build_object(…)): las tiene que haber leído todas.
     const filas = cuerpoDelExport().match(/jsonb_agg\(\s*jsonb_build_object\(/g) ?? []
     expect(Object.keys(leidas)).toHaveLength(filas.length)

@@ -250,7 +250,7 @@ describe('las puertas de la ficha firmada (10b-3, migración 1)', () => {
       expect(firmas(N)).toBe('1')
       expect(
         comoPostgres(
-          `SELECT (privado.datos_bloqueados('usuario', '${legalA.id}', true)::text LIKE '%firmas_ficha%')::text`
+          `SELECT (privado.datos_bloqueados('usuario', '${legalA.id}', true, NULL::uuid)::text LIKE '%firmas_ficha%')::text`
         )
       ).toBe('true')
       const contenido = comoPostgres(

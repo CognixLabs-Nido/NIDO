@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 
+import { getEstadoCentro } from '@/features/centros/contexto/get-contexto-centro'
 import { createServiceRoleClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
@@ -30,6 +31,12 @@ export const runtime = 'nodejs'
  *
  * `incluirMotivoBaja`: esta es la ruta de Dirección, la única donde sale
  * `matriculas.motivo_baja` (y solo si quien exporta es admin del centro).
+ *
+ * Los centros no se cruzan (2026-11-30): el export sale del centro desde el que se pide, el de la
+ * sesión (la cookie validada contra sus roles, `getEstadoCentro`), nunca uno que mande el navegador.
+ * Quien dirige dos centros sale y entra en el otro. La persona ENTERA, de todos sus centros (art. 15),
+ * solo la pide el superusuario, con `?alcance=persona`; la propia persona tiene `/export/me`. Una
+ * persona la exporta la admin (`esResponsable`), como enseña la ficha del niño.
  */
 export async function GET(
   request: Request,
@@ -47,14 +54,32 @@ export async function GET(
   } = await supabase.auth.getUser()
   if (!user) return new Response('No autenticado', { status: 401 })
 
+  const estado = await getEstadoCentro()
+  const entera = new URL(request.url).searchParams.get('alcance') === 'persona'
+  let centroId: string | null
+  if (entera) {
+    // La persona entera: solo el superusuario (la base también lo exige: 22023 a cualquier otro).
+    const esSuper =
+      (estado.tipo === 'activo' && estado.contexto.esSuperusuario) ||
+      (estado.tipo === 'elegir' && estado.esSuperusuario)
+    if (sujetoTipo !== 'usuario' || !esSuper) return new Response('No autorizado', { status: 403 })
+    centroId = null
+  } else {
+    if (estado.tipo !== 'activo') return new Response('Sin centro elegido', { status: 403 })
+    if (sujetoTipo === 'usuario' && !estado.contexto.esResponsable)
+      return new Response('No autorizado', { status: 403 })
+    centroId = estado.contexto.centroId
+  }
+
   const service = createServiceRoleClient()
 
   const rec =
     sujetoTipo === 'nino'
-      ? await recolectarNino(supabase, service, id, { incluirMotivoBaja: true })
+      ? await recolectarNino(supabase, service, id, { centroId, incluirMotivoBaja: true })
       : sujetoTipo === 'tutor'
-        ? await recolectarTutor(supabase, service, id)
+        ? await recolectarTutor(supabase, service, id, centroId)
         : await recolectarUsuario(supabase, service, id, {
+            centroId,
             enlaceMandato: (m) =>
               new URL(`/${locale}/mandato-sepa/${m}?origen=export`, request.url).toString(),
           })

@@ -120,10 +120,12 @@ describe('roles de otros usuarios — funciones del módulo de contexto', () => 
     expect(await rolesDeAutores(serviceClient, [], centroA.id)).toEqual([])
   })
 
-  it('rolesDelSujetoParaExport: también los borrados (el export los incluye)', async () => {
-    const filas = await rolesDelSujetoParaExport(serviceClient, borrado.id)
+  it('rolesDelSujetoParaExport: también los borrados (el export los incluye), y solo los del centro', async () => {
+    const filas = await rolesDelSujetoParaExport(serviceClient, borrado.id, [centroA.id])
     expect(filas).toHaveLength(1)
     expect(filas[0]?.deleted_at).not.toBeNull()
+    // Su único rol es de A: pedido desde B, nada.
+    expect(await rolesDelSujetoParaExport(serviceClient, borrado.id, [centroB.id])).toEqual([])
   })
 
   it('rolesEnCualquierCentro: los roles vivos del usuario, sin el centro', async () => {
