@@ -84,6 +84,14 @@ beforeAll(async () => {
 
 afterAll(async () => {
   for (const v of vecinos) await deleteTestCentro(v)
+  // El volumen de D4 no se queda en la BD del shard para los ficheros siguientes (hasta el 2026-12-01 se quedaba:
+  // deleteTestCentro fallaba en silencio con 300 niños).
+  if (vecinos.length > 0) {
+    const quedan = consultaBase(
+      `SELECT count(*) FROM public.ninos WHERE centro_id IN (${vecinos.map((v) => `'${v}'`).join(',')});`
+    )
+    if (quedan !== '0') throw new Error(`el volumen de D4 no se borró: quedan ${quedan} niños`)
+  }
   await deleteTestCentro(centro)
   await deleteTestCentro(otroCentro)
   for (const u of usuarios) await deleteTestUser(u)
@@ -188,7 +196,7 @@ describe('ninos_activos_del_curso', () => {
     )
   })
 
-  it('D4: el plan de la lectura de la función entra en matriculas por una condición sobre el curso, en un índice que empieza por él', async () => {
+  it('D4: el plan de la lectura de la función no recorre entera ninguna de sus dos tablas', async () => {
     // Decisión del 2026-12-01 (`2026-12-01-d11-v3-es-el-arreglo-y-el-plan-se-defiende-con-test.md`). Medido: sin un
     // índice por curso, el planificador lee matriculas ENTERA y la lectura crece con la base de todos los centros.
     // La consulta es la del cuerpo VIVO de la función (auto_explain está prohibido para postgres en Supabase): si
@@ -262,26 +270,28 @@ describe('ninos_activos_del_curso', () => {
       consultaBase(`SELECT a.attname FROM pg_index i
   JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]
  WHERE i.indexrelid = 'public.${indice}'::regclass;`)
-    // Una entrada por índice vale solo si cumple LAS DOS: el índice empieza por curso_academico_id Y el curso va en
-    // su condición de índice. Solo la primera la cumple un recorrido entero de idx_matriculas_curso con el curso como
-    // filtro (MQ1c, `::text`, salió verde así); solo la segunda, idx_matricula_activa_unica con el curso sobre su 2.ª
-    // columna, que también es recorrerlo entero (D4 v3).
-    const porElCurso = (n: Nodo): string | null => {
+    // «Plano» (decisión del 2026-12-01): cada entrada en matriculas y en ninos va por un índice con una condición de
+    // igualdad sobre SU PRIMERA columna, así que lee lo que esa clave acota y no la tabla ni el índice enteros. No
+    // vale un recorrido entero de idx_matriculas_curso con el curso como filtro (MQ1c, `::text`, salía verde con el
+    // D4 que solo miraba la primera columna), ni idx_matricula_activa_unica con el curso sobre su 2.ª columna (D4 v3).
+    // Vale el curso (`curso_academico_id = $1`), y también el plan genérico medido en d11g y en la cabeza 4eca19da:
+    // ninos por idx_ninos_centro (`centro_id = $2`) y, niño a niño, matriculas por idx_matriculas_nino
+    // (`nino_id = n.id`), que lee lo del centro y no crece con la base.
+    const acotada = (n: Nodo): string => {
       const t = n['Node Type']
       if (t === 'BitmapAnd') {
-        const hijos = (n.Plans ?? []).map(porElCurso)
-        return hijos.find((h) => h?.endsWith(' ✓')) ?? `BitmapAnd [${hijos.join(', ')}]`
+        const hijos = (n.Plans ?? []).map(acotada)
+        return `BitmapAnd [${hijos.join(', ')}]${hijos.some((h) => h.endsWith(' ✓')) ? ' ✓' : ''}`
       }
       if (t === 'BitmapOr') {
-        const hijos = (n.Plans ?? []).map(porElCurso)
-        const todos = hijos.every((h) => h?.endsWith(' ✓'))
-        return `BitmapOr [${hijos.join(', ')}]${todos ? ' ✓' : ''}`
+        const hijos = (n.Plans ?? []).map(acotada)
+        return `BitmapOr [${hijos.join(', ')}]${hijos.every((h) => h.endsWith(' ✓')) ? ' ✓' : ''}`
       }
       if (t === 'Index Scan' || t === 'Index Only Scan' || t === 'Bitmap Index Scan') {
         const indice = n['Index Name']!
         const cond = n['Index Cond'] ?? '(sin condición)'
-        const ok =
-          primeraColumna(indice) === 'curso_academico_id' && /\bcurso_academico_id = /.test(cond)
+        const col = primeraColumna(indice)
+        const ok = new RegExp(`(^|[(\\s])${col} = `).test(cond)
         return `${t} ${indice} ${cond}${ok ? ' ✓' : ''}`
       }
       return t
@@ -293,23 +303,29 @@ PREPARE d4_lectura(uuid, uuid) AS ${parametrizada};
 EXPLAIN (FORMAT JSON) EXECUTE d4_lectura('${curso}', '${centroDelCurso}');
 ROLLBACK;`)
       const raiz = (JSON.parse(json) as Array<{ Plan: Nodo }>)[0]!.Plan
-      // Cómo se entra en matriculas: un Index Scan o Index Only Scan, o un Bitmap Heap Scan con su árbol de
-      // Bitmap Index Scan debajo (que no lleva la relación).
+      // Cada entrada en las dos tablas: un Index Scan o Index Only Scan, o un Bitmap Heap Scan con su árbol de
+      // Bitmap Index Scan debajo (que no lleva la relación); cualquier otra cosa (Seq Scan) no está acotada.
       const entradas: string[] = []
       const recorre = (n: Nodo) => {
-        if (n['Relation Name'] === 'matriculas')
+        const rel = n['Relation Name']
+        if (rel === 'matriculas' || rel === 'ninos')
           entradas.push(
-            n['Node Type'] === 'Bitmap Heap Scan'
-              ? `Bitmap Heap Scan ← ${(n.Plans ?? []).map(porElCurso).join(', ')}`
-              : (porElCurso(n) ?? n['Node Type'])
+            `${rel}: ` +
+              (n['Node Type'] === 'Bitmap Heap Scan'
+                ? `Bitmap Heap Scan ← ${(n.Plans ?? []).map(acotada).join(', ')}`
+                : acotada(n))
           )
         for (const h of n.Plans ?? []) recorre(h)
       }
       recorre(raiz)
-      expect(entradas.length, `${modo}: el plan entra en matriculas`).toBeGreaterThan(0)
+      for (const rel of ['matriculas', 'ninos'])
+        expect(
+          entradas.some((e) => e.startsWith(`${rel}: `)),
+          `${modo}: el plan entra en ${rel}`
+        ).toBe(true)
       expect(
         entradas.filter((e) => !e.endsWith(' ✓')),
-        `${modo}: matriculas solo por una condición sobre el curso en un índice que empieza por él; entradas: ${entradas.join('; ')}`
+        `${modo}: cada entrada en matriculas y ninos, por igualdad sobre la primera columna de su índice; entradas: ${entradas.join('; ')}`
       ).toEqual([])
     }
   }, 180_000)
