@@ -12,6 +12,7 @@ import {
   createTestAula,
   createTestCentro,
   createTestCurso,
+  createTestFamilia,
   createTestNino,
   createTestUser,
   crearVinculo,
@@ -19,6 +20,7 @@ import {
   deleteTestUser,
   matricular,
   serviceClient,
+  FECHA_INCORPORACION_DE_TEST,
 } from './setup'
 
 /**
@@ -38,6 +40,8 @@ let curso: string
 let aula: string
 const ids: Record<'k1' | 'k2' | 'kBaja' | 'kBorrado', string> = {} as never
 const usuarios: string[] = []
+/** Los centros del volumen de D4. */
+const vecinos: string[] = []
 const c = {} as Record<'direccion' | 'profe' | 'tutor' | 'otraDireccion', Cliente>
 
 beforeAll(async () => {
@@ -79,10 +83,11 @@ beforeAll(async () => {
 }, 120_000)
 
 afterAll(async () => {
+  for (const v of vecinos) await deleteTestCentro(v)
   await deleteTestCentro(centro)
   await deleteTestCentro(otroCentro)
   for (const u of usuarios) await deleteTestUser(u)
-}, 120_000)
+}, 300_000)
 
 async function fechaAlta(nino: string) {
   const { data } = await serviceClient
@@ -183,7 +188,7 @@ describe('ninos_activos_del_curso', () => {
     )
   })
 
-  it('D4: el plan de la lectura de la función entra en matriculas por un índice que empieza por el curso, no la recorre entera', () => {
+  it('D4: el plan de la lectura de la función entra en matriculas por un índice que empieza por el curso, no la recorre entera', async () => {
     // Decisión del 2026-12-01 (`2026-12-01-d11-v3-es-el-arreglo-y-el-plan-se-defiende-con-test.md`). Medido: sin un
     // índice por curso, el planificador lee matriculas ENTERA y la lectura crece con la base de todos los centros.
     // La consulta es la del cuerpo VIVO de la función (auto_explain está prohibido para postgres en Supabase): si
@@ -192,6 +197,40 @@ describe('ninos_activos_del_curso', () => {
     // momento (un merge join recorría un índice entero por el orden de nino_id, medido en a939da63). Con solo el hash
     // join, lo que se pregunta es si hay una entrada por el curso y la coge. No mide tiempos. Solo lee, y solo en la
     // BD efímera.
+    // En una tabla de 5 filas todos los caminos cuestan lo mismo y el planificador desempata a capricho (medido en la
+    // rama d4plan: D4 pasaba y caía con el mismo código). El test monta su volumen: 10 centros de 300 matrículas
+    // activas, cada uno en su curso, por el servicio, como el resto de montajes de volumen.
+    for (let v = 0; v < 10; v++) {
+      const vc = (await createTestCentro('Centro Volumen D4')).id
+      vecinos.push(vc)
+      const vcurso = (await createTestCurso(vc, 'activo')).id
+      const vaula = (await createTestAula(vc, vcurso)).id
+      const fam = await createTestFamilia(vc)
+      const { data, error } = await serviceClient
+        .from('ninos')
+        .insert(
+          Array.from({ length: 300 }, (_, k) => ({
+            centro_id: vc,
+            familia_id: fam,
+            nombre: `Niño Volumen ${k}`,
+            primer_apellido: 'Demo D4',
+            fecha_nacimiento: '2024-03-15',
+            fecha_incorporacion: FECHA_INCORPORACION_DE_TEST,
+          }))
+        )
+        .select('id')
+      if (error || !data) throw new Error(`volumen, niños: ${error?.message}`)
+      const m = await serviceClient
+        .from('matriculas')
+        .insert(data.map((d) => ({ nino_id: d.id, aula_id: vaula, curso_academico_id: vcurso })))
+      if (m.error) throw new Error(`volumen, matrículas: ${m.error.message}`)
+    }
+    // Premisa: el planificador tiene delante una tabla donde elegir significa algo.
+    expect(
+      Number(consultaBase(`SELECT count(*) FROM public.matriculas;`)),
+      'premisa: matriculas con volumen'
+    ).toBeGreaterThanOrEqual(3000)
+
     const cuerpo = consultaBase(
       `SELECT prosrc FROM pg_proc WHERE oid = 'public.ninos_activos_del_curso(uuid)'::regprocedure;`
     )
@@ -252,5 +291,5 @@ ROLLBACK;`)
         `${modo}: matriculas solo por índices que empiezan por curso_academico_id; leídas: ${leidas.join('; ')}`
       ).toEqual([])
     }
-  })
+  }, 180_000)
 })
