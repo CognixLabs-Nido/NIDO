@@ -487,12 +487,13 @@ export async function recolectarUsuario(
   const ninoIds = vinculos.filter((v) => v.tipo_vinculo !== 'autorizado').map((v) => v.nino_id)
   const orParts = [`tutor_id.eq.${usuarioId}`]
   if (ninoIds.length > 0) orParts.push(`nino_id.in.(${ninoIds.join(',')})`)
-  const convs = leido<{
+  type Conversacion = {
     id: string
     centro_id: string
     nino_id: string | null
     tipo_conversacion: Database['public']['Enums']['tipo_conversacion']
-  }>(
+  }
+  const convsDeSesion = leido<Conversacion>(
     'conversaciones',
     await client
       .from('conversaciones')
@@ -500,16 +501,47 @@ export async function recolectarUsuario(
       .in('centro_id', centros)
       .or(orParts.join(','))
   )
-  const convIds = convs.map((c) => c.id)
-  const mensajes = convIds.length
-    ? filasDe(
-        'usuario.mensajes',
-        await client
-          .from('mensajes')
-          .select(columnasDe('usuario.mensajes'))
-          .in('conversacion_id', convIds)
-      )
-    : []
+  // La persona entera (sin centro: ella o el superusuario; a la Dirección sin centro la base ya le dio
+  // 22023) lee sus hilos con Dirección con el servicio, tras autorizar `export_datos_sujeto` y dentro del
+  // alcance, como las ausencias y los mandatos: un hilo `admin_familia` solo lo ven con sesión quien lo
+  // abrió y la familia, y el export del superusuario no los traía (decisión 2026-12-01-el-export-de-la-
+  // persona-entera-lee-sus-hilos-con-direccion-en-el-servidor.md). El export de Dirección, con centro, lee
+  // como siempre con la sesión; las policies no cambian.
+  const hilosConDireccion =
+    opts.centroId === null
+      ? leido<Conversacion>(
+          'conversaciones',
+          await service
+            .from('conversaciones')
+            .select('id, centro_id, nino_id, tipo_conversacion')
+            .eq('tipo_conversacion', 'admin_familia')
+            .eq('tutor_id', usuarioId)
+            .in('centro_id', centros)
+        )
+      : []
+  const leidosEnServidor = new Set(hilosConDireccion.map((c) => c.id))
+  const convs = [...convsDeSesion.filter((c) => !leidosEnServidor.has(c.id)), ...hilosConDireccion]
+  const convIdsDeSesion = convs.filter((c) => !leidosEnServidor.has(c.id)).map((c) => c.id)
+  const mensajes = [
+    ...(convIdsDeSesion.length
+      ? filasDe(
+          'usuario.mensajes',
+          await client
+            .from('mensajes')
+            .select(columnasDe('usuario.mensajes'))
+            .in('conversacion_id', convIdsDeSesion)
+        )
+      : []),
+    ...(leidosEnServidor.size
+      ? filasDe(
+          'usuario.mensajes',
+          await service
+            .from('mensajes')
+            .select(columnasDe('usuario.mensajes'))
+            .in('conversacion_id', [...leidosEnServidor])
+        )
+      : []),
+  ]
 
   const [ausencias, citasInvitado, recordatorios, firmas, firmasDocumentos, firmasFicha] =
     await Promise.all([

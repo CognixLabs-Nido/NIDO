@@ -158,6 +158,28 @@ async function datosEn(m: 'A' | 'B') {
       .insert({ conversacion_id: conv.data!.id, autor_id: P.id, contenido: `Marca${m}-mensaje` }),
     'mensaje'
   )
+  // El hilo de Dirección con P (admin_familia), como lo abre abrirConversacionAdminFamilia: X con su
+  // sesión, y P escribe con la suya.
+  const hilo = await (
+    await clientFor(X)
+  )
+    .from('conversaciones')
+    .insert({
+      tipo_conversacion: 'admin_familia',
+      admin_id: X.id,
+      tutor_id: P.id,
+      centro_id: c,
+      expires_at: new Date(Date.now() + 3 * 864e5).toISOString(),
+    })
+    .select('id')
+    .single()
+  ok(hilo, 'hilo de Dirección')
+  ok(
+    await (await clientFor(P))
+      .from('mensajes')
+      .insert({ conversacion_id: hilo.data!.id, autor_id: P.id, contenido: `Marca${m}-direccion` }),
+    'mensaje a Dirección'
+  )
   ok(
     await serviceClient.from('ausencias').insert({
       nino_id: n.id,
@@ -609,7 +631,7 @@ const DE = (m: 'A' | 'B') => ({
     m === 'A'
       ? ['MarcaA-consentimiento', 'MarcaC-cuenta', 'MarcaR-consentimiento']
       : ['MarcaB-consentimiento', 'MarcaC-cuenta'],
-  conversaciones: [`Marca${m}-mensaje`],
+  conversaciones: [`Marca${m}-direccion`, `Marca${m}-mensaje`],
   ausencias_reportadas: m === 'A' ? ['MarcaA-ausencia', 'MarcaR-ausencia'] : ['MarcaB-ausencia'],
   invitaciones_a_citas: [`Marca${m}-cita`],
   recordatorios_recibidos: [`Marca${m}-recordatorio`],
@@ -833,6 +855,13 @@ describe('el artículo 15 se entrega entero', () => {
     expect(suyo.ausencias_reportadas).toEqual(delSuper.ausencias_reportadas)
     // Y el consentimiento del niño de C, donde ya no tiene rol: le llega al superusuario por su rama.
     expect(delSuper.consentimientos).toContain('MarcaQ-consentimiento')
+    // Sus hilos con Dirección, de los dos centros, a los dos (leídos en el servidor: decisión del
+    // 2026-12-01); y la pantalla no cambia: con su sesión el superusuario sigue sin verlos.
+    for (const s of [delSuper, suyo])
+      expect(s.conversaciones).toEqual(
+        ['MarcaA-direccion', 'MarcaA-mensaje', 'MarcaB-direccion', 'MarcaB-mensaje'].sort()
+      )
+    expect((await hoy(S)).conversaciones).toEqual(['MarcaA-mensaje', 'MarcaB-mensaje'])
     expect(delSuper).toEqual(suyo)
   })
 })
@@ -988,6 +1017,9 @@ describe('la admin de un solo centro', () => {
       'MarcaC-cuenta',
       'MarcaR-consentimiento',
     ])
+    // El export de Dirección no cambia quién ve mensajes: el hilo de P con X (que lo abrió) no le llega
+    // a W, ni en pantalla ni en el export.
+    expect(antes.conversaciones).toEqual(['MarcaA-mensaje'])
     expect(porSeccion(data)).toEqual(antes)
   })
 
