@@ -22,8 +22,10 @@ let usersFixture: Array<{ id: string; email: string }>
 let rolesParaUsuario: Array<{ usuario_id: string }>
 // Argumentos de `dar_vinculos_de_invitacion` (auto-vínculo, por la tabla de motivos de la BD).
 let vinculosDados: Record<string, unknown> | undefined
-// Patch de los UPDATE sobre `usuarios` (el idioma que elige la persona al aceptar).
+// Patch de los UPDATE sobre `usuarios` (el nombre y el idioma que elige la persona al aceptar).
 let usuariosUpdates: unknown[]
+// El UPDATE de `usuarios` falla (el nombre no se escribe).
+let usuariosFalla: boolean
 
 // Spies de auth admin.
 let updateSpy: ReturnType<typeof vi.fn>
@@ -50,8 +52,15 @@ function makeServiceFake() {
       table,
       op: 'select' as 'select' | 'insert' | 'update' | 'upsert',
       single: false,
+      // `.update(...).select('id')` pasa por `select`: esto recuerda que fue un UPDATE.
+      actualiza: false,
     }
     const result = () => {
+      if (table === 'usuarios' && state.actualiza) {
+        return usuariosFalla
+          ? { data: null, error: { message: 'fallo simulado' } }
+          : { data: { id: 'stub-id' }, error: null }
+      }
       if (table === 'invitaciones') {
         if (state.op === 'update') return { data: null, error: null }
         return { data: INVITATION_ROW, error: null }
@@ -86,6 +95,7 @@ function makeServiceFake() {
     }
     b.update = (patch: unknown) => {
       state.op = 'update'
+      state.actualiza = true
       if (table === 'usuarios') usuariosUpdates.push(patch)
       return self()
     }
@@ -185,6 +195,7 @@ beforeEach(() => {
   rolesParaUsuario = []
   vinculosDados = undefined
   usuariosUpdates = []
+  usuariosFalla = false
   updateSpy = vi.fn(() => Promise.resolve({ data: { user: { id: 'stub-id' } }, error: null }))
   createSpy = vi.fn(() => Promise.resolve({ data: { user: { id: 'new-id' } }, error: null }))
   deleteSpy = vi.fn(() => Promise.resolve({ error: null }))
@@ -205,20 +216,36 @@ describe('acceptInvitation — completar stub vs crear vs rechazar', () => {
       expect.objectContaining({ password: 'Password1234!', email_confirm: true })
     )
     expect(createSpy).not.toHaveBeenCalled()
-    // El idioma elegido al aceptar pasa también a `usuarios` (la fila del stub nació con el de
-    // la invitación) y a los metadatos (de donde lo leen los correos).
+    // El nombre y el idioma elegidos al aceptar pasan también a `usuarios` (la fila del stub nació sin
+    // nombre, con lo de delante de la arroba del email, y con el idioma de la invitación) y a los metadatos
+    // (de donde los leen los correos).
     expect(updateSpy).toHaveBeenCalledWith(
       'stub-id',
       expect.objectContaining({
         user_metadata: expect.objectContaining({ idioma_preferido: 'es' }),
       })
     )
-    expect(usuariosUpdates).toContainEqual({ idioma_preferido: 'es' })
+    expect(usuariosUpdates).toContainEqual({
+      nombre_completo: 'María Tutora',
+      idioma_preferido: 'es',
+    })
     // El alta completa: login automático tras aceptar.
     expect(signInSpy).toHaveBeenCalledTimes(1)
     // …y redirección server-side al panel del rol (tutor_legal → /family; el gate P3c
     // reenvía a /alta). locale por defecto 'es'.
     expect(redirect).toHaveBeenCalledWith('/es/family')
+  })
+
+  it('STUB y el nombre no se escribe en usuarios → se deshace la cuenta y no se da por aceptada', async () => {
+    usersFixture = [{ id: 'stub-id', email: 'tutor@nido.test' }]
+    rolesParaUsuario = []
+    usuariosFalla = true
+
+    const r = await acceptInvitation(VALID_INPUT)
+
+    expect(r).toEqual({ success: false, error: 'auth.invitation.errors.create_failed' })
+    expect(deleteSpy).toHaveBeenCalledWith('stub-id')
+    expect(signInSpy).not.toHaveBeenCalled()
   })
 
   it('REAL (auth.users con roles) → email_already_registered, sin update ni create', async () => {
