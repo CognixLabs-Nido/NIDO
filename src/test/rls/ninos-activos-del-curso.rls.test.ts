@@ -200,7 +200,11 @@ describe('ninos_activos_del_curso', () => {
     // Decisión del 2026-12-01 (`2026-12-01-d11-v3-es-el-arreglo-y-el-plan-se-defiende-con-test.md`). Medido: sin un
     // índice por curso, el planificador lee matriculas ENTERA y la lectura crece con la base de todos los centros.
     // La consulta es la del cuerpo VIVO de la función (auto_explain está prohibido para postgres en Supabase): si
-    // alguien la reescribe, se planifica la nueva. Se pregunta lo que elige el planificador, sin tocar ningún
+    // alguien la reescribe, se planifica la nueva.
+    // Es el test permanente de «ninguna tabla se recorre entera» A SU VOLUMEN (decisión del 2026-12-02,
+    // `2026-12-02-d11-d4-es-el-test-permanente-de-ninguna-tabla-entera.md`). Sus controles: sin el índice, rojo por el
+    // plan (y D3); con la consulta reescrita conservando el índice (`::text`), el ÚNICO rojo es este. Su límite: no
+    // demuestra la planitud a 50 000; eso lo respaldan las mediciones de la decisión. Se pregunta lo que elige el planificador, sin tocar ningún
     // `enable_*`. No mide tiempos. Solo en la BD efímera.
     // El test monta su volumen: 10 centros de 300 matrículas activas, cada uno en su curso, por el servicio. En una
     // tabla de 5 filas todos los caminos cuestan lo mismo y el planificador desempata a capricho (medido en d4plan).

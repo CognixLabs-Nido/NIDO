@@ -556,6 +556,10 @@ curso…» (2026-11-28) y «una sola definición de «resuelto»».
   y recorre `ninos_pkey` entera (14–25 ms a 50 000); ningún índice ni forma de la consulta lo evita (cuatro variantes
   medidas; una lectura en dos pasos tendría el mismo empate). Solo lo produce la base del CI: en producción el
   autovacuum (1 min, umbral 50 filas + 10 %) no lo deja durar más de un ciclo, y está lejos del límite de 8 s.
+  **El test permanente** de «ninguna tabla se recorre entera» es D4 de `ninos-activos-del-curso.rls.test.ts`, a su
+  propio volumen (10 centros de 300, las dos tablas analizadas): sin el índice se pone rojo por el plan (y D3); con la
+  consulta reescrita conservando el índice, es el único rojo. No demuestra la planitud a 50 000: eso lo respaldan las
+  mediciones (decisión del 2026-12-02).
   `idx_ninos_centro`. Con la sesión, la policy de `ninos` se
   evaluaba fila a fila y, con un centro grande justo después de meter muchas matrículas (estadísticas
   viejas), la lectura pasaba del límite de 8 s de `authenticated`: **a la directora la pantalla de pasar
