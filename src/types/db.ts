@@ -114,8 +114,6 @@ type FuncionTabla = (typeof FUNCIONES_RETURNS_TABLE)[number]
  * Los comentarios dicen por qué regla entra cada una; lo que manda es el test.
  */
 export const NO_NULAS = {
-  /** La función lanza sin documento (`documento_path` NULL); `identificador_mandato` es NOT NULL. */
-  abrir_mandato_bloqueado: ['documento_path', 'identificador_mandato'],
   /** NOT NULL de `accesos_datos_bloqueados`; `lector_nombre` viene de un LEFT JOIN. */
   accesos_datos_bloqueados_centro: [
     'leido_en',

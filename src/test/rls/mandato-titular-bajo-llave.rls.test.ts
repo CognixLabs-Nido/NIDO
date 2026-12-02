@@ -145,7 +145,10 @@ async function titularesQueVe(u: TestUser): Promise<string[]> {
 async function filaDeAntes(id: string) {
   const r = await serviceClient
     .from('mandatos_sepa')
-    .select(`id, identificador_mandato, documento_path, fecha_firma, estado, ${SIETE.join(', ')}`)
+    // Literal: con una cadena compuesta el tipo de la fila se pierde. Son las de SIETE, una a una.
+    .select(
+      'id, identificador_mandato, documento_path, fecha_firma, estado, titular, titular_documento, titular_direccion, nombre_tecleado, firma_imagen, ip_address, user_agent'
+    )
     .eq('id', id)
     .single()
   ok(r, 'fila de antes')
@@ -400,7 +403,7 @@ describe('control positivo: con el titular vivo (C), cada lector devuelve lo mis
       .is('deleted_at', null)
     const r = await getMandatosPorRefirmar(await clientFor(X), centro.id)
     expect(r).not.toBeNull()
-    expect(r!.map((m) => m.familia_id).sort()).toEqual(
+    expect(r!.map((m) => m.familiaId).sort()).toEqual(
       (antes.data ?? []).map((m) => m.familia_id).sort()
     )
   })

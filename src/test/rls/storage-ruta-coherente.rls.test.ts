@@ -178,7 +178,10 @@ describe('PR 3 — las rutas de Storage no cruzan de centro', () => {
 
     const propia = `${centroB.id}/familia/${ninoB.familia_id}/${randomUUID()}.pdf`
     expect((await subir(tutorB, 'mandato-sepa', propia, PDF, 'application/pdf')).error).toBeNull()
-    expect((await leer(directoraB, 'mandato-sepa', propia)).error).toBeNull()
+    // Desde 20270221120000 ninguna sesión lee el bucket, tampoco la directora de su centro: el PDF lo
+    // sirve la ruta con el servidor. Lo subido está (lo lee el servicio) y la sesión no lo baja.
+    expect((await serviceClient.storage.from('mandato-sepa').download(propia)).error).toBeNull()
+    expect((await leer(directoraB, 'mandato-sepa', propia)).error).not.toBeNull()
   })
 
   it('mandato-sepa por niño: la ruta del niño ya no admite nada, ni la propia (20270204120000)', async () => {
