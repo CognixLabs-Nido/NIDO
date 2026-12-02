@@ -638,6 +638,38 @@ Migraciones `20270216120000_fix_export_de_una_persona_por_centro` y
 - Guard de lecturas entre centros: 19 (29 − 11 + la de los consentimientos de cuenta).
 - Test: `export-por-centro.rls.test.ts`.
 
+### El niño purgado y su familia: qué ve Dirección (2026-12-01 y 2026-12-02)
+
+Migración `20270220120000_fix_etiqueta_familia_bajo_llave`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-12-01-la-etiqueta-de-la-familia-del-nino-purgado-se-borra-si-no-queda-nadie.md`,
+`2026-12-02-la-etiqueta-se-borra-aunque-haya-recibos-y-la-identidad-sigue-por-datos-bloqueados.md` y
+`2026-12-02-la-etiqueta-va-bajo-llave-antes-de-borrarse.md`.
+
+- **El vínculo del niño purgado** (medido el 2026-12-01 sobre el código vivo de `privado.purgar_nino`): la
+  purga le pone `deleted_reason = 'purga_rgpd'`, `deleted_at` y `descripcion_parentesco = NULL`; `parentesco` y
+  `permisos` son del adulto, y del niño solo queda `nino_id`. Por él, Dirección (`ninos_admin_all`) lee la fila del
+  niño ya reescrita: nombre y apellidos `'[borrado]'`, nacimiento 1900-01-01, el resto de datos personales NULL. Se
+  quedan `centro_id`, las fechas, `requiere_ambos_firmantes`, `puede_aparecer_en_fotos` y `familia_id`.
+- **La etiqueta de la familia nace con el nombre y los apellidos del niño** (`crear_o_anadir_a_familia`) y la lee
+  Dirección (`familias_select`, `es_admin`; la profe y los tutores de otras familias, no) en «Familias», la ficha de
+  la familia, el filtro del historial de recibos y, con filas fiscales, en recibos, mandatos y becas. Medido el
+  2026-12-02 (ensayo en producción terminado en RAISE): con el único niño purgado, la etiqueta seguía a la vista, en
+  `sujetos_bloqueados`, en `sujetos_retencion` y en `audit_log`.
+- **Cuando la familia se queda sin nadie** (ningún niño sin purgar ni ningún tutor con datos; tutor con datos =
+  fila viva, o dada de baja con alguno de los doce datos personales que la purga vacía), `privado.cerrar_etiqueta_familia`:
+  copia la etiqueta a `privado.etiquetas_familia_bloqueadas` (sin privilegios para nadie; se va con la familia, que
+  `destruir_fiscal_familia` borra al vencer lo fiscal), la pone a `'[borrado]'` y redacta `etiqueta` en `audit_log`.
+  La disparan dos triggers: `ninos_cierra_etiqueta_familia` (el niño pasa a `purga_rgpd`: el olvido y el plazo del
+  expediente) y `familia_tutores_cierra_etiqueta_familia` (la fila del tutor queda dada de baja y sin datos: las dos
+  ramas de `purgar_sujeto_db`). Con un hermano vivo o un tutor con sus datos, la etiqueta es de ellos y se queda.
+- **La trazabilidad del recibo, con motivo:** `ver_datos_bloqueados` (la titular, con motivo y su fila en
+  `accesos_datos_bloqueados`) devuelve el apartado `etiqueta_familia` (familia, etiqueta y fecha) por el niño purgado
+  y por el tutor purgado de esa familia; `privado.datos_bloqueados` lo cuenta para el export del sujeto. Hasta esta
+  migración, esa vía no devolvía nada fiscal, y el nombre del niño **no** está congelado en la línea del recibo
+  (`lineas_recibo.nino_nombre` solo existe para el niño que cambió de centro).
+- Medido en producción el 2026-12-02 (ensayo terminado en RAISE, LF y CRLF iguales).
+- Tests: `etiqueta-familia-purgada.rls.test.ts` y `export-por-centro.rls.test.ts` (sus dos niños purgados).
+
 ### El barrido de huérfanos de los 8 buckets de adjuntos (censo C, #549)
 
 Migración `20270211120000_feat_barrido_adjuntos_huerfanos`; spec `docs/specs/fallos-leidos-c.md`, «el barrido

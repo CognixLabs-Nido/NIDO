@@ -36,6 +36,8 @@ export const APARTADOS = [
   'firmas_ficha',
   'medicacion_administrada',
   'lecturas_ficha_medica',
+  // `20270220120000`: la etiqueta de la familia que se quedó sin nadie, cerrada al purgar al último.
+  'etiqueta_familia',
 ] as const
 
 export const MOTIVO_MIN = 10

@@ -87,6 +87,9 @@ const ninos = { A: '', B: '', R: '' }
 const enC = { centro: '', nino: '' }
 // Un niño purgado de P en cada centro: su consentimiento queda bloqueado y la admin lo consultó.
 const purgados = { A: '', B: '' }
+// Sus familias (createTestNino: una para cada uno, sin tutores) y lo que la admin leyó de cada uno con motivo.
+const familiasPurgadas = { A: '', B: '' }
+const vistoConMotivo: Record<'A' | 'B', unknown> = { A: null, B: null }
 const cursos = { A: '', B: '' }
 const familias = { A: '', B: '' }
 const conversaciones = { A: '', B: '' }
@@ -419,6 +422,16 @@ async function ninoDeUnCentroSinRol() {
 async function ninoPurgado(m: 'A' | 'B') {
   const n = await createTestNino(centros[m], `Niño purgado ${m}`)
   purgados[m] = n.id
+  familiasPurgadas[m] = n.familia_id
+  // La etiqueta de su familia (sin la marca: no es un dato de P). Se queda sin nadie al purgarlo
+  // (`20270220120000`).
+  ok(
+    await serviceClient
+      .from('familias')
+      .update({ etiqueta: `Etiqueta purgada ${m}` })
+      .eq('id', n.familia_id),
+    'etiqueta de la familia del purgado'
+  )
   await crearVinculo(n.id, P.id, 'tutor_legal_principal')
   ok(
     await serviceClient.from('consentimientos').insert({
@@ -438,18 +451,17 @@ async function ninoPurgado(m: 'A' | 'B') {
     await serviceClient.rpc('purgar_sujeto_db', { p_solicitud_id: sol.data as string }),
     'purga del niño'
   )
-  ok(
-    await (
-      await clientFor(X)
-    ).rpc('ver_datos_bloqueados', {
-      p_centro_id: centros[m],
-      p_sujeto_tipo: 'nino',
-      p_sujeto_id: n.id,
-      p_motivo_tipo: 'juzgado',
-      p_motivo: 'Oficio 12/2027 del juzgado n.º 3',
-    }),
-    'consulta de lo bloqueado'
-  )
+  const visto = await (
+    await clientFor(X)
+  ).rpc('ver_datos_bloqueados', {
+    p_centro_id: centros[m],
+    p_sujeto_tipo: 'nino',
+    p_sujeto_id: n.id,
+    p_motivo_tipo: 'juzgado',
+    p_motivo: 'Oficio 12/2027 del juzgado n.º 3',
+  })
+  ok(visto, 'consulta de lo bloqueado')
+  vistoConMotivo[m] = visto.data
 }
 
 /** El niño R de A: P le dio un consentimiento y avisó una ausencia; después se le retiró el vínculo. */
@@ -768,6 +780,29 @@ describe('el export de una persona, desde el centro que lo pide', () => {
       expect
         .soft(filas(data.consultas_datos_bloqueados), `consultas_datos_bloqueados, desde ${m}`)
         .toBe(1)
+    }
+  })
+
+  it('los dos niños purgados, cada uno solo en su familia: la etiqueta, a [borrado] y bajo llave', async () => {
+    // Decisión del 2026-12-01 («la aserción en el test, que ya tienes el fixture con dos niños
+    // purgados»), con la de 2026-12-02 (bajo llave antes de borrarla). La lectura con motivo es la que
+    // ya hizo ninoPurgado: no se añade otra, que cambiaría las consultas del test de arriba.
+    for (const m of ['A', 'B'] as const) {
+      const { data, error } = await (await clientFor(X))
+        .from('familias')
+        .select('etiqueta')
+        .eq('id', familiasPurgadas[m])
+        .single()
+      expect(error, `la admin lee la familia de ${m}`).toBeNull()
+      expect.soft(data?.etiqueta, `a la vista, ${m}`).toBe('[borrado]')
+      const apartados = (vistoConMotivo[m] as { apartados?: Record<string, unknown> } | null)
+        ?.apartados
+      expect.soft(apartados?.etiqueta_familia, `con motivo, ${m}`).toEqual([
+        expect.objectContaining({
+          familia_id: familiasPurgadas[m],
+          etiqueta: `Etiqueta purgada ${m}`,
+        }),
+      ])
     }
   })
 

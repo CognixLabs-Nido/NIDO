@@ -5603,7 +5603,8 @@
       "firmas_documentos": "Firmas de los documentos del centro",
       "firmas_ficha": "Firmas de la ficha del alta",
       "medicacion_administrada": "Medicación administrada",
-      "lecturas_ficha_medica": "Consultas de la ficha médica"
+      "lecturas_ficha_medica": "Consultas de la ficha médica",
+      "etiqueta_familia": "Nombre de la familia"
     },
     "html": {
       "titulo": "Datos bloqueados",

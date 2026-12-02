@@ -5603,7 +5603,8 @@
       "firmas_documentos": "Signatures dels documents del centre",
       "firmas_ficha": "Firmes de la fitxa de l'alta",
       "medicacion_administrada": "Medicació administrada",
-      "lecturas_ficha_medica": "Consultes de la fitxa mèdica"
+      "lecturas_ficha_medica": "Consultes de la fitxa mèdica",
+      "etiqueta_familia": "Nom de la família"
     },
     "html": {
       "titulo": "Dades bloquejades",

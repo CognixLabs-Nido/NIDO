@@ -5603,7 +5603,8 @@
       "firmas_documentos": "Signed centre documents",
       "firmas_ficha": "Enrolment record signatures",
       "medicacion_administrada": "Medication given",
-      "lecturas_ficha_medica": "Medical record consultations"
+      "lecturas_ficha_medica": "Medical record consultations",
+      "etiqueta_familia": "Family name"
     },
     "html": {
       "titulo": "Blocked data",
