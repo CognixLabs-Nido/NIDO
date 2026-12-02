@@ -8,6 +8,7 @@ vi.mock('server-only', () => ({}))
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
 
 const { getEstadoRolloverCore } = await import('../get-estado-rollover')
+const { construirFilasRollover } = await import('../../lib/proponer')
 
 /**
  * Censo C (re-clasificación 168 y los F1/F2 de get-estado-rollover, 2026-11-26): el estado del pase de curso decide
@@ -38,14 +39,11 @@ const BIEN: Record<Paso, unknown> = {
   ],
   ninos_activos: [
     {
-      aula_id: AULA,
-      nino: {
-        id: 'n1',
-        nombre: 'Niño Demo 1',
-        apellidos: null,
-        fecha_nacimiento: '2025-01-01',
-        deleted_at: null,
-      },
+      nino_id: 'n1',
+      nombre: 'Niño Demo 1',
+      apellidos: null,
+      fecha_nacimiento: '2025-01-01',
+      aula_origen_id: AULA,
     },
   ],
   nombres_aula: [{ id: AULA, nombre: 'Sol' }],
@@ -63,8 +61,12 @@ const ORDEN: Paso[] = [
 ]
 
 // `corta`: esa lectura llega sin error con una fila menos que su recuento exacto (el `max_rows` de la API).
+// Las llamadas a funciones, con su nombre, sus argumentos y sus opciones.
+const llamadasRpc: Array<{ fn: string; args: unknown; opciones: unknown }> = []
+
 function cliente(falla: Paso | null, sinDestino = false, corta: Paso | null = null) {
   let i = 0
+  llamadasRpc.length = 0
   const from = () => {
     const paso = ORDEN[i++]!
     const data = paso === 'destino' && sinDestino ? null : BIEN[paso]
@@ -80,7 +82,12 @@ function cliente(falla: Paso | null, sinDestino = false, corta: Paso | null = nu
       Promise.resolve(r).then(ok, ko)
     return b
   }
-  return { from } as unknown as SupabaseClient<Database>
+  // «Niños activos» sale de una función (D11, 20270219120000): sirve el mismo paso en su orden.
+  const rpc = (fn: string, args: unknown, opciones: unknown) => {
+    llamadasRpc.push({ fn, args, opciones })
+    return from()
+  }
+  return { from, rpc } as unknown as SupabaseClient<Database>
 }
 
 describe('getEstadoRolloverCore · una lectura caída no es «no hay»', () => {
@@ -89,6 +96,16 @@ describe('getEstadoRolloverCore · una lectura caída no es «no hay»', () => {
     expect(e?.cursoOrigen).toEqual({ id: ORIGEN, nombre: '2026-27' })
     expect(e?.pendientes).toEqual([{ nino_id: 'n1', aula_id: AULA }])
     expect(e?.ninosActivos.map((n) => n.aula_origen_nombre)).toEqual(['Sol'])
+    expect(e?.ninosActivos.map((n) => [n.nino_id, n.nombre, n.aula_origen_id])).toEqual([
+      ['n1', 'Niño Demo 1', AULA],
+    ])
+  })
+
+  it('los niños activos salen de la función del curso de origen, con el recuento exacto', async () => {
+    await getEstadoRolloverCore(cliente(null), DESTINO)
+    expect(llamadasRpc).toEqual([
+      { fn: 'ninos_activos_del_curso', args: { p_curso_id: ORIGEN }, opciones: { count: 'exact' } },
+    ])
   })
 
   it('el destino que no existe (sin error) → null', async () => {
@@ -117,6 +134,51 @@ describe('getEstadoRolloverCore · una lectura cortada no es completa', () => {
       )
       expect(esLecturaFallida(e), String(e)).toBe(true)
       expect(String(e)).toContain('cortada')
+    })
+  }
+})
+
+// Decisión del 2026-12-01: la función no ordena; la pantalla no puede cambiar de orden entre recargas. El orden que
+// ve la directora es apellidos, nombre e id, venga como venga de la base.
+describe('getEstadoRolloverCore · el orden que ve la pantalla', () => {
+  const fila = (nino_id: string, apellidos: string | null, nombre: string) => ({
+    nino_id,
+    nombre,
+    apellidos,
+    fecha_nacimiento: '2025-01-01',
+    aula_origen_id: AULA,
+  })
+  const DE_LA_BASE = [
+    fila('n2', 'Álvarez Demo', 'Ana'),
+    fila('n4', 'Zubiri Demo', 'Ana'),
+    fila('n5', null, 'Carla'),
+    fila('n1', 'Álvarez Demo', 'Ana'),
+    fila('n3', 'Álvarez Demo', 'Bea'),
+  ]
+  const ESPERADO = ['n5', 'n1', 'n2', 'n3', 'n4']
+
+  for (const [como, filas] of [
+    ['en un orden', DE_LA_BASE],
+    ['en el orden contrario', [...DE_LA_BASE].reverse()],
+  ] as const) {
+    it(`la base las devuelve ${como}: las filas de la pantalla salen igual`, async () => {
+      const antes = BIEN.ninos_activos
+      BIEN.ninos_activos = filas
+      try {
+        const e = await getEstadoRolloverCore(cliente(null), DESTINO)
+        // Premisa: las filas salen de la función, en un orden que NO es el de la pantalla.
+        expect(llamadasRpc.map((l) => l.fn)).toEqual(['ninos_activos_del_curso'])
+        expect(filas.map((f) => f.nino_id)).not.toEqual(ESPERADO)
+        const pantalla = construirFilasRollover(
+          e!.ninosActivos,
+          new Map(e!.ninosActivos.map((n) => [n.nino_id, AULA])),
+          new Set(),
+          new Set()
+        )
+        expect(pantalla.map((f) => f.nino_id)).toEqual(ESPERADO)
+      } finally {
+        BIEN.ninos_activos = antes
+      }
     })
   }
 })

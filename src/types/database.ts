@@ -6355,6 +6355,16 @@ export type Database = {
       }
       nino_de_recibo: { Args: { p_recibo_id: string }; Returns: string }
       nino_toma_comida_solida: { Args: { p_nino_id: string }; Returns: boolean }
+      ninos_activos_del_curso: {
+        Args: { p_curso_id: string }
+        Returns: {
+          apellidos: string
+          aula_origen_id: string
+          fecha_nacimiento: string
+          nino_id: string
+          nombre: string
+        }[]
+      }
       ninos_sin_resolver_rollover: {
         Args: { p_curso_destino_id: string }
         Returns: Json

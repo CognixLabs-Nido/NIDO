@@ -260,19 +260,49 @@ export async function deleteTestCentro(id: string): Promise<void> {
   // Niños del centro: los dependientes con FK RESTRICT sobre ninos hay que borrarlos
   // ANTES que los propios niños. El resto (vinculos, autorizaciones-instancia, firmas,
   // facturación, citas, eventos, recordatorios…) cae por CASCADE al borrar ninos.
-  const { data: ninos } = await svc.from('ninos').select('id').eq('centro_id', id)
-  const ninoIds = (ninos ?? []).map((n) => n.id)
-  if (ninoIds.length > 0) {
-    await svc.from('administraciones_medicacion').delete().in('nino_id', ninoIds)
-    await svc.from('informes_evolucion').delete().in('nino_id', ninoIds)
-    await svc.from('conversaciones').delete().in('nino_id', ninoIds)
-    await svc.from('asistencias').delete().in('nino_id', ninoIds)
-    await svc.from('ausencias').delete().in('nino_id', ninoIds)
-    await svc.from('agendas_diarias').delete().in('nino_id', ninoIds)
-    await svc.from('info_medica_emergencia').delete().in('nino_id', ninoIds)
-    await svc.from('datos_pedagogicos_nino').delete().in('nino_id', ninoIds)
-    await svc.from('matriculas').delete().in('nino_id', ninoIds)
-    await svc.from('ninos').delete().in('id', ninoIds)
+  // En páginas de 100: con todos los ids en un `.in()` la URL pasaba del límite («URI too long», medido con los 300
+  // niños de un centro de volumen el 2026-12-01) y la lectura de los ids se corta en el límite de filas de la API
+  // (1000). Los dos fallaban en silencio y dejaban el volumen en la BD del shard para los ficheros siguientes.
+  for (let vuelta = 0; ; vuelta++) {
+    const { data: ninos, error: errLee } = await svc
+      .from('ninos')
+      .select('id')
+      .eq('centro_id', id)
+      .limit(100)
+    if (errLee) {
+      console.error(`deleteTestCentro(${id}): leer niños: ${errLee.message}`)
+      break
+    }
+    const ninoIds = (ninos ?? []).map((n) => n.id)
+    if (ninoIds.length === 0) break
+    if (vuelta > 200) {
+      console.error(`deleteTestCentro(${id}): quedan niños tras 200 vueltas`)
+      break
+    }
+    let fallo = false
+    for (const tabla of [
+      'administraciones_medicacion',
+      'informes_evolucion',
+      'conversaciones',
+      'asistencias',
+      'ausencias',
+      'agendas_diarias',
+      'info_medica_emergencia',
+      'datos_pedagogicos_nino',
+      'matriculas',
+    ] as const) {
+      const { error: e } = await svc.from(tabla).delete().in('nino_id', ninoIds)
+      if (e) {
+        console.error(`deleteTestCentro(${id}): borrar ${tabla}: ${e.message}`)
+        fallo = true
+      }
+    }
+    const { error: e } = await svc.from('ninos').delete().in('id', ninoIds)
+    if (e || fallo) {
+      // Como antes: best-effort, lo dice y sigue (el DELETE de centros de abajo lo vuelve a decir).
+      if (e) console.error(`deleteTestCentro(${id}): borrar ninos: ${e.message}`)
+      break
+    }
   }
 
   // Estructura del centro: aulas cascadea aulas_curso + profes_aulas; familias cascadea

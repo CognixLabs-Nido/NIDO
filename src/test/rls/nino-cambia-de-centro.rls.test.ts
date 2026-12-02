@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { construirFilasRollover } from '@/features/pasar-de-curso/lib/proponer'
+import { getEstadoRolloverCore } from '@/features/pasar-de-curso/queries/get-estado-rollover'
 import { getSinResolverCore } from '@/features/pasar-de-curso/queries/get-sin-resolver'
 import type { Database } from '@/types/db'
 
@@ -353,6 +355,28 @@ UPDATE public.ninos SET centro_id = '${B}', familia_id = '${fB}' WHERE id = '${k
     const mat = await matriculaDe(k3, SA)
     expect(s.ajenas).toEqual([{ matricula_id: mat.id, aula: aSA.nombre, fecha_alta: ALTA }])
     expect([...s.ninos]).toEqual([k1])
+  })
+
+  it('los niños activos del curso de A no traen a k3, y la pantalla de pasar de curso de A sale (20270219120000)', async () => {
+    // Premisa: k3 es de B y su matrícula en el curso de A sigue activa; k1, de A y activa.
+    expect(await centroDe(k3)).toBe(B)
+    expect((await matriculaDe(k3, SA)).estado).toBe('activa')
+    expect(await centroDe(k1)).toBe(A)
+    // La función, con la sesión de dA: solo los niños del centro del curso. Ni el id ni el nombre de k3.
+    const { data, error } = await cA.rpc('ninos_activos_del_curso', { p_curso_id: SA })
+    expect(error).toBeNull()
+    expect((data ?? []).map((r) => r.nino_id)).toEqual([k1])
+    // La pantalla, como la compone la página: la lista y la regla del cierre cuadran; k3 solo como ajena.
+    const estado = await getEstadoRolloverCore(cA, DA)
+    const s = await getSinResolverCore(cA, DA)
+    const filas = construirFilasRollover(
+      estado!.ninosActivos,
+      new Map(estado!.pendientes.map((p) => [p.nino_id, p.aula_id])),
+      new Set(estado!.finalizados),
+      s.ninos
+    )
+    expect(filas.map((f) => [f.nino_id, f.accion])).toEqual([[k1, 'sin_resolver']])
+    expect(s.ajenas.map((j) => j.matricula_id)).toEqual([(await matriculaDe(k3, SA)).id])
   })
 
   it('solo Dirección del centro del curso la da de baja, y solo una ajena', async () => {

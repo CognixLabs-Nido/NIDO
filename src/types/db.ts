@@ -77,6 +77,8 @@ export const FUNCIONES_RETURNS_TABLE = [
   'listar_esqueletos_huerfanos_stub',
   'mandatos_sepa_huerfanos',
   'mis_peticiones_olvido',
+  // D11: los niños activos de un curso, para pasar de curso (sin la policy de `ninos` fila a fila).
+  'ninos_activos_del_curso',
   'nombres_de_recogidas',
   'olvido_destinatarios',
   'olvido_pendientes',
@@ -196,6 +198,8 @@ export const NO_NULAS = {
     'inmediato',
     'por_plazo',
   ],
+  /** `ninos.id` y `ninos.nombre` (NOT NULL, JOIN interior); `aula_origen_id`, `matriculas.aula_id` (NOT NULL, FROM). */
+  ninos_activos_del_curso: ['nino_id', 'nombre', 'aula_origen_id'],
   /** NOT NULL de `autorizaciones` y `ninos`, por JOIN; `apellidos` no (como el pase). */
   nombres_de_recogidas: ['autorizacion_id', 'nino_id', 'nombre'],
   /** Filtrado con `x.u IS NOT NULL`. */

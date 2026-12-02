@@ -539,6 +539,34 @@ curso…» (2026-11-28) y «una sola definición de «resuelto»».
   propuestas y los «finaliza» de `getEstadoRolloverCore` piden el recuento exacto y, si no coincide,
   lanzan `LecturaFallida`. Medido en la base efímera: ninguna de las lecturas cruza centros, también
   con una admin de 21 centros y 1260 filas visibles.
+- **Los niños activos, por función** (`20270219120000`, D11, decisiones del 2026-11-30 y del 2026-12-01):
+  `ninos_activos_del_curso(curso)` (`SECURITY DEFINER`, `STABLE`, `EXECUTE` para `authenticated` y
+  `service_role`) mira una sola vez que quien llama es Dirección del centro del curso (`es_admin`) o el
+  servidor; a cualquier otro, y a un curso que no existe, 42501. Devuelve **solo los niños del centro del
+  curso** (`n.centro_id` = el del curso): la regla de Jose, nada cruza entre centros. Una matrícula del curso
+  cuyo niño ya es de otro centro (el estado que cierra `20270214120000`) no sale aquí: sale en
+  `ninos_sin_resolver_rollover` como ajena, sin el niño, y la pantalla cuadra las dos. La misma migración
+  añade `idx_matriculas_curso` (`matriculas (curso_academico_id) WHERE fecha_baja IS NULL AND deleted_at IS NULL`, el
+  predicado de la lectura; decisiones del 2026-12-01, índices antes que reescribir la consulta y V5b): medido en la BD
+  efímera con 50 000 niños alrededor de un centro de 150, la lectura queda plana, 0,2–2,4 ms, con las estadísticas al
+  día y con las de las dos tablas tomadas vacías, sin recorrer entera ninguna tabla. En `ninos` no hizo falta ninguno:
+  el join va por `ninos_pkey` y el filtro, por `idx_ninos_centro`. La función **no ordena** (el orden de las filas
+  depende del plan): la pantalla ordena en memoria por apellidos, nombre e id (`ordenDeLaPantalla`, con su test).
+  **Lo que no cubre, a propósito:** con `ninos` analizada vacía y la tabla ya llena, el planificador la cree de 1 fila
+  y recorre `ninos_pkey` entera (14–25 ms a 50 000); ningún índice ni forma de la consulta lo evita (cuatro variantes
+  medidas; una lectura en dos pasos tendría el mismo empate). Solo lo produce la base del CI: en producción el
+  autovacuum (1 min, umbral 50 filas + 10 %) no lo deja durar más de un ciclo, y está lejos del límite de 8 s.
+  **El test permanente** de «ninguna tabla se recorre entera» es D4 de `ninos-activos-del-curso.rls.test.ts`, a su
+  propio volumen (10 centros de 300, las dos tablas analizadas): sin el índice se pone rojo por el plan (y D3); con la
+  consulta reescrita conservando el índice, es el único rojo. No demuestra la planitud a 50 000: eso lo respaldan las
+  mediciones (decisión del 2026-12-02).
+  `idx_ninos_centro`. Con la sesión, la policy de `ninos` se
+  evaluaba fila a fila y, con un centro grande justo después de meter muchas matrículas (estadísticas
+  viejas), la lectura pasaba del límite de 8 s de `authenticated`: **a la directora la pantalla de pasar
+  de curso le daba error**, y D11 caía en la CI (6 de 21 ejecuciones medidas). La función sigue sometida
+  al límite de filas y se pide con recuento exacto. La profe, que leía su parte por la RLS, ya no la lee
+  por aquí: la pantalla es solo de Dirección. Tests: `ninos-activos-del-curso.rls.test.ts` y, con el niño de
+  otro centro, `nino-cambia-de-centro.rls.test.ts`.
 - Medido en producción el 2026-11-28 (ensayo terminado en RAISE, LF y CRLF iguales; aplicada dos veces,
   salta la guarda previa).
 - Tests: `cerrar-curso-completo.rls.test.ts`, `cerrar-curso.rls.test.ts`, `proponer.test.ts` y
