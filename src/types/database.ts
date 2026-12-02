@@ -6476,6 +6476,7 @@ export type Database = {
           purgado_en: string
           rechazada_en: string
           retirada_en: string
+          sin_cumplir: boolean
           solicitado_en: string
           solicitado_por_nombre: string
           sujeto_id: string

@@ -21,7 +21,9 @@ export async function BorradoDatos({ locale, usuarioId }: { locale: string; usua
   const fecha = new Intl.DateTimeFormat(localeIntl(locale), { dateStyle: 'medium' })
   const f = (iso: string | null) => (iso ? fecha.format(new Date(iso)) : '')
 
-  if ((peticiones ?? []).length === 0 && opciones.length === 0) return null
+  // Solo se calla con las dos lecturas bien y vacías: una lectura caída no es «no hay nada que pedir».
+  if (peticiones !== null && opciones !== null && peticiones.length === 0 && opciones.length === 0)
+    return null
 
   return (
     <div className="space-y-3 border-t border-dashed border-neutral-200 pt-4">
@@ -96,7 +98,11 @@ export async function BorradoDatos({ locale, usuarioId }: { locale: string; usua
         )
       })}
 
-      {opciones.map((o) => (
+      {opciones === null && (
+        <p className="text-muted-foreground text-sm">{t('error_lectura_opciones')}</p>
+      )}
+
+      {(opciones ?? []).map((o) => (
         <div
           key={`${o.sujeto_tipo}-${o.sujeto_id}-${o.centro_id}`}
           className="flex items-center justify-between gap-2"

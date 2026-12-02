@@ -5433,6 +5433,7 @@
     "perfil": {
       "descripcion": "Esborrat de dades. Pots demanar que s'esborren les dades del teu fill o del teu compte. És una petició: la revisa el centre abans d'esborrar res. Les signatures i els rebuts es conserven, perquè la llei obliga a guardar-los.",
       "error_lectura": "No hem pogut carregar les teues peticions d'esborrat.",
+      "error_lectura_opciones": "No hem pogut carregar quines dades pots demanar que s'esborren. Recarrega la pàgina.",
       "cuenta": "El meu compte",
       "pedir": "Demanar l'esborrat",
       "pedir_nino": "Demanar que s'esborren les dades de {nombre}",
@@ -5483,6 +5484,8 @@
       "nota_texto": "La família la veu en el seu perfil mentres la petició estiga pendent.",
       "guardar": "Guardar",
       "se_borra": "S'esborra el {fecha}.",
+      "sin_cumplir": "S'havia d'esborrar el {fecha} i l'esborrat no s'ha completat. Es reintenta cada nit; si demà continua ací, avisa a suport.",
+      "sin_cumplir_marca": "Sense complir",
       "deshacer": "Desfer la confirmació",
       "deshacer_texto": "Les dades tornen a quedar com estaven i la petició torna a pendent. Es pot fins al {fecha}.",
       "rechazada": "Rebutjada el {fecha}: {motivo}",

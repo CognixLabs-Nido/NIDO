@@ -19,9 +19,9 @@ Hasta #355 el orden era el inverso (next-intl primero): el navegador recibía la
 
 El patrón oficial actual usa `supabase.auth.getClaims()`, que valida el JWT en local con la clave pública del proyecto (ES256), sin llamada de red. NIDO usa `getUser()`, que pregunta a Auth en cada navegación.
 
-**Por qué (decisión del responsable, 2026-10-15):** la purga RGPD banea la cuenta (`anonimizarCuentaAuth`). Con `getClaims()`, un usuario purgado y baneado seguiría pasando el proxy hasta que caduque su token (≤1 h por defecto), porque su JWT sigue siendo válido. Con `getUser()`, Auth responde que la cuenta ya no vale y el proxy lo manda a `/login` al momento. Con purgas RGPD de por medio, eso pesa más que la latencia de la llamada.
+**Por qué (decisión del responsable, 2026-10-15):** la purga RGPD banea la cuenta (desde `20270223120000`, `purgar_sujeto_db` en su transacción; antes `anonimizarCuentaAuth` por la Admin API). Con `getClaims()`, un usuario purgado y baneado seguiría pasando el proxy hasta que caduque su token (≤1 h por defecto), porque su JWT sigue siendo válido. Con `getUser()`, Auth responde que la cuenta ya no vale y el proxy lo manda a `/login` al momento. Con purgas RGPD de por medio, eso pesa más que la latencia de la llamada.
 
-Medido contra el GoTrue real en `src/test/audit/purga-cierre.test.ts`: tras `anonimizarCuentaAuth`, `getUser` con el token que el usuario ya tenía falla y `getClaims` lo sigue aceptando.
+Medido contra el GoTrue real en `src/test/audit/purga-cierre.test.ts`: tras la purga, `getUser` con el token que el usuario ya tenía falla y `getClaims` lo sigue aceptando.
 
 La RLS ya le cierra los datos en ese hueco (sus roles y vínculos quedan dados de baja), así que `getClaims()` no abriría datos; lo que se evita es que la cuenta purgada siga navegando por la app.
 

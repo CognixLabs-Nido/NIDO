@@ -94,6 +94,11 @@ export default async function OlvidoPage({ params }: PageProps) {
               </Badge>
             )}
             {lista(p) && <Badge variant="success">{t('lista')}</Badge>}
+            {p.sin_cumplir === true && (
+              <Badge variant="destructive" data-testid="olvido-sin-cumplir">
+                {t('sin_cumplir_marca')}
+              </Badge>
+            )}
             <Badge variant={estado === 'rechazada' ? 'destructive' : 'secondary'}>
               {tEstado(estado)}
             </Badge>
@@ -172,7 +177,13 @@ export default async function OlvidoPage({ params }: PageProps) {
         )}
         {estado === 'confirmada' && (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p>{t('se_borra', { fecha: f(p.gracia_hasta) })}</p>
+            {/* Sin cumplir (2026-12-02): vencida la gracia, nada la retiene y sigue sin borrar. La calcula
+                la base (peticiones_olvido_centro), no un fallo anotado: también salta si el cron no corre. */}
+            {p.sin_cumplir === true ? (
+              <p className="text-destructive">{t('sin_cumplir', { fecha: f(p.gracia_hasta) })}</p>
+            ) : (
+              <p>{t('se_borra', { fecha: f(p.gracia_hasta) })}</p>
+            )}
             {p.gracia_hasta && new Date(p.gracia_hasta) > ahora && (
               <DialogoOlvido
                 cta={t('deshacer')}

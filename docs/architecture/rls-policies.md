@@ -665,7 +665,8 @@ Migraciones `20270216120000_fix_export_de_una_persona_por_centro` y
   2026-12-01) y los del niño de ese centro. El del niño de otro centro, solo el superusuario. Un subconjunto
   estricto: nadie gana una fila. En producción la Dirección real no pierde ninguna (la admin ve las mismas 17
   filas antes y después, comparadas por id; ensayo del 2026-12-01).
-- Guard de lecturas entre centros: 19 (29 − 11 + la de los consentimientos de cuenta).
+- Guard de lecturas entre centros: 19 (29 − 11 + la de los consentimientos de cuenta). 18 desde `20270223120000`: las
+  invitaciones de la persona purgada las tacha la base, no `purgarUno`.
 - Test: `export-por-centro.rls.test.ts`.
 
 ### El niño purgado y su familia: qué ve Dirección (2026-12-01 y 2026-12-02)
@@ -747,6 +748,33 @@ Migración `20270221120000_fix_mandato_titular_bajo_llave`; decisiones
 - Tests: `mandato-titular-bajo-llave.rls.test.ts` (el cierre y el control positivo de los lectores), `pdf-mandato-ruta.rls.test.ts` (la ruta por la función y el marcador), `f12b-5-remesas`,
   `f45-remesa-familia`, `f2c2-iban-ultimos4`, `f2c4-domiciliacion-storage-familia`, `prueba-tras-validar` (la cola) y,
   en unit, `preparar-remesa`, `generar-pain008` y la ruta del XML.
+
+### La purga de una cuenta, en una sola transacción (2026-12-02)
+
+Migración `20270223120000_fix_purga_de_la_cuenta_en_una_transaccion`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-12-02-la-purga-de-una-cuenta-es-una-sola-transaccion-y-se-revoca-la-decision-b.md`
+y las siete del mismo día que cita.
+
+- **El estado:** `purgarUno` tachaba las invitaciones de la persona por `ilike` (`_` y `%` casaban el email de otra
+  persona, medido) y dejaba viva la pendiente; si ese UPDATE fallaba, la purga se marcaba igual y la solicitud salía de
+  la cola con el email en `audit_log`. La cuenta de Auth la anonimizaba la Admin API, fuera de la transacción.
+- **`purgar_sujeto_db`** lee el email de `auth.users` y, en la misma transacción, tacha las invitaciones por el email
+  exacto sin mayúsculas y cierra las pendientes con `rejected_at` (el sello de `revocarInvitacionProfe`: aceptarla da
+  `invalid`). En su último centro, todas, y anonimiza Auth: email `borrado+<id>@borrado.invalid`, metadatos `{}`,
+  `banned_until` a 100 años y el email de `auth.identities.identity_data` (la columna `email` es generada). Si le queda
+  otro centro, las de ese centro y Auth no se toca. Si algo falla, no se marca nada: la solicitud sigue en
+  `olvido_pendientes`.
+- **Se revoca la Decisión B para la cuenta** (`20260614130000`: las partes no transaccionales, antes del commit): la
+  app ya no llama a la Admin API ni tacha invitaciones. Storage sigue antes, y es lo único fuera.
+- **Escribir en `auth`:** solo esas columnas, con la guarda de md5 normalizado de las dos funciones y la comprobación
+  de que `postgres` tiene UPDATE en `auth.users` y `auth.identities`. Medido: con `banned_until`, GoTrue rechaza el
+  token y el refresco.
+- **«Sin cumplir»:** `peticiones_olvido_centro` devuelve `sin_cumplir` (confirmada, sin purgar, gracia vencida hace
+  más de 2 días, no retenida y, la de un usuario, sin bloqueos: lo mismo que `olvido_pendientes`). Dirección la ve
+  marcada en `/admin/olvido`.
+- **El perfil:** si falla la lectura de las opciones del olvido, dice que no pudo leerlas, en vez de esconder la
+  sección.
+- Tests: `purga-de-la-cuenta.rls.test.ts`, `purga-cierre.test.ts` y `grupo1b-audit.test.ts`.
 
 ### El nombre de la cuenta invitada (2026-12-02)
 
@@ -1568,7 +1596,7 @@ Tests Fases 1–4 en `src/test/rls/`:
 - `src/test/audit/retencion-fiscal.test.ts`: lo fiscal de la familia espera a sus tutores purgados, al dinero vivo y a la retención, y no a un pendiente de 0 €; libre, se destruye entera sin copia en `audit_log`, con la cadena del re-giro, y la remesa compartida se queda con lo de la otra familia; sin recibo pagado cuenta el final del curso de la baja; la cuenta espera mientras algo la nombra y después se borra; solo `service_role` (`20261208120000`).
 - `src/test/audit/altas-sin-terminar.test.ts`: el barrido ya no borra altas; la lista es de Dirección; el botón es del servidor y la base vuelve a mirar quién actúa y qué vio; con la invitación abierta la cancela; la invitación nueva corrige el email y se lleva el viejo; familia nueva, desaparece todo, también la cuenta; con un hijo anterior, solo el alta (`20261209120000`).
 - `src/test/audit/purga-lista-espera.test.ts`: la purga del niño borra su prospecto de `lista_espera` y la del tutor limpia su teléfono y su email, en la tabla y en `audit_log` (también el INSERT); los de otro niño o centro no se tocan (`20261012140000`).
-- `src/test/audit/purga-cierre.test.ts`: el cierre de la purga (`20261015120000`): `idioma_principal` a `'zz'` y su CHECK, `_redactar_jsonb` con null, el perfil de `familia_tutores` y su auditoría, foto, preferencias, lecturas, cambios pendientes y comentarios de cita; el manifiesto de adjuntos (DNI por ruta exacta), `promover_a_titular` y la anonimización de Auth contra el GoTrue real.
+- `src/test/audit/purga-cierre.test.ts`: el cierre de la purga (`20261015120000`): `idioma_principal` a `'zz'` y su CHECK, `_redactar_jsonb` con null, el perfil de `familia_tutores` y su auditoría, foto, preferencias, lecturas, cambios pendientes y comentarios de cita; el manifiesto de adjuntos (DNI por ruta exacta), `promover_a_titular` y la anonimización de Auth contra el GoTrue real (desde `20270223120000`, la hace `purgar_sujeto_db`).
 
 ## Calendario laboral (Fase 4.5a)
 

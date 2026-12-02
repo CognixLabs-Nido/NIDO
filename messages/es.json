@@ -5433,6 +5433,7 @@
     "perfil": {
       "descripcion": "Borrado de datos. Puedes pedir que se borren los datos de tu hijo o de tu cuenta. Es una petición: la revisa el centro antes de borrar nada. Las firmas y los recibos se conservan, porque la ley obliga a guardarlos.",
       "error_lectura": "No hemos podido cargar tus peticiones de borrado.",
+      "error_lectura_opciones": "No hemos podido cargar qué datos puedes pedir que se borren. Recarga la página.",
       "cuenta": "Mi cuenta",
       "pedir": "Pedir el borrado",
       "pedir_nino": "Pedir que se borren los datos de {nombre}",
@@ -5483,6 +5484,8 @@
       "nota_texto": "La familia la ve en su perfil mientras la petición esté pendiente.",
       "guardar": "Guardar",
       "se_borra": "Se borra el {fecha}.",
+      "sin_cumplir": "Debía borrarse el {fecha} y el borrado no se ha completado. Se reintenta cada noche; si mañana sigue aquí, avisa a soporte.",
+      "sin_cumplir_marca": "Sin cumplir",
       "deshacer": "Deshacer la confirmación",
       "deshacer_texto": "Los datos vuelven a quedar como estaban y la petición vuelve a pendiente. Se puede hasta el {fecha}.",
       "rechazada": "Rechazada el {fecha}: {motivo}",
