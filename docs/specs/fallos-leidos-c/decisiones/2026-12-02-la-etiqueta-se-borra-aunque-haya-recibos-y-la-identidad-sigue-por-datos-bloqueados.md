@@ -21,20 +21,21 @@ lo fiscal exige motivo registrado.
 
 Cuatro cosas en el arreglo:
 1 · La etiqueta a [borrado] cuando no quede ningún niño sin purgar ni ningún tutor con
-    datos, igual que ya se hace con el nombre del niño.
+datos, igual que ya se hace con el nombre del niño.
 2 · Su copia en audit_log redactada también, por tu principio de que nada vive más en el
-    log que en su tabla.
+log que en su tabla.
 3 · Lo dispara tanto la purga del niño como la del tutor, el que deje la familia sin nadie.
 4 · Y mídeme esto, que es la contrapartida: con la etiqueta borrada, Dirección sigue
-    pudiendo recuperar la identidad por la vía de datos bloqueados dejando constancia del
-    motivo. Si esa vía no la da, no estamos cerrando un dato: estamos perdiendo la
-    trazabilidad de un recibo, y eso no.
+pudiendo recuperar la identidad por la vía de datos bloqueados dejando constancia del
+motivo. Si esa vía no la da, no estamos cerrando un dato: estamos perdiendo la
+trazabilidad de un recibo, y eso no.
 
 Controles: positivo, una familia con un hermano activo o con un tutor con datos conserva su
 etiqueta intacta; negativos, uno por cada pata. Y lo de siempre: predicciones antes de
 mutar, ensayo en producción que acaba en RAISE y el md5 del fichero commiteado.»
 
 ## Corrección de la premisa
+
 La decisión del 2026-12-01 decía «deducible a la vista de cualquiera con acceso al centro». Medido: solo
 Dirección (admin, directora, superusuario; RLS de `familias` = `es_admin(centro_id)`). La profe y los tutores
 de otras familias leen 0 filas, y 42501 en las funciones de datos bloqueados y retención.

@@ -26,16 +26,17 @@ con dos niños purgados.
 Eso después del PR del cobro cruzado, que es dinero y lleva esperando.»
 
 ## Orden
+
 1. PR #564: cerrar (mutaciones, CI, listo.sh) sin tocar nada más.
 2. PR del cobro cruzado de centro.
 3. PR del hilo de familias: medir primero (pantallas que muestran `familias.etiqueta`, quién las ve,
    con una familia cuyo único niño está purgado); aserción en `export-por-centro.rls.test.ts` sobre los
    dos niños purgados del fixture; la nota de `vinculo-purgado.md` a `rls-policies.md`; la regla solo si
    la medida la confirma. Hecho (2026-12-02): medido primero (ensayo en producción acabado en RAISE): la etiqueta de una familia cuyo único niño
-está purgado la lee Dirección (admin, directora y superusuario) en `familias`, `sujetos_bloqueados`,
-`sujetos_retencion` y `audit_log`; la profe y los tutores de otras familias, no. Pantallas, leídas en el código:
-«Familias», la ficha de la familia y el filtro del historial de recibos; con filas fiscales, recibos, mandatos y
-becas; «Cuotas», no. La regla, con la contrapartida de `2026-12-02-la-etiqueta-va-bajo-llave-antes-de-borrarse.md`,
-en `20270220120000` (aplicada y registrada por Jose el 2026-12-02; verificada en solo lectura). La aserción sobre los
-dos niños purgados, en `export-por-centro.rls.test.ts`; la nota del vínculo purgado, en `rls-policies.md` («El niño
-purgado y su familia»).
+   está purgado la lee Dirección (admin, directora y superusuario) en `familias`, `sujetos_bloqueados`,
+   `sujetos_retencion` y `audit_log`; la profe y los tutores de otras familias, no. Pantallas, leídas en el código:
+   «Familias», la ficha de la familia y el filtro del historial de recibos; con filas fiscales, recibos, mandatos y
+   becas; «Cuotas», no. La regla, con la contrapartida de `2026-12-02-la-etiqueta-va-bajo-llave-antes-de-borrarse.md`,
+   en `20270220120000` (aplicada y registrada por Jose el 2026-12-02; verificada en solo lectura). La aserción sobre los
+   dos niños purgados, en `export-por-centro.rls.test.ts`; la nota del vínculo purgado, en `rls-policies.md` («El niño
+   purgado y su familia»).

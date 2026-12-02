@@ -18,6 +18,7 @@ hasta entonces. Literal entero, fuera del repo hasta ese PR.]
 El arreglo de la etiqueta se sostiene solo, así que sigue con él.»
 
 ## Las dos premisas corregidas, medidas
+
 Ensayo en producción del 2026-12-02 acabado en RAISE (familia cuyo único niño y única tutora con cuenta se purgan por
 el camino real; recibo con una línea del niño; mandato v2 registrado por la admin con `registrar_mandato_sepa`;
 lecturas con la sesión de la admin):

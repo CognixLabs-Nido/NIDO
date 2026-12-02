@@ -36,6 +36,8 @@ let U3: TestUser // tutora de F3 (se purga primero ella)
 let U4: TestUser // tutora de F4 (se purga después de su hijo)
 let centro = ''
 const usuarios: string[] = []
+// La etiqueta de F3 tras purgar a su tutora y antes de purgar al niño: la premisa de la pata del niño.
+let etiquetaTrasLaTutora: string | null = null
 
 const ETIQUETA = {
   hermano: 'Etiqueta Hermano Vivo',
@@ -190,6 +192,8 @@ beforeAll(async () => {
   await crearVinculo(nino.ninoUltimo, U3.id, 'tutor_legal_principal')
   await crearFamiliaTutor(familia.ninoUltimo, U3.id)
   await purgarUsuario(U3.id)
+  etiquetaTrasLaTutora = await etiquetaQueVeLaAdmin(familia.ninoUltimo)
+  await purgarNino(nino.ninoUltimo)
 
   // Pata del tutor: el niño se purga primero (la tutora sigue: la etiqueta se queda); al purgar
   // después a la tutora, la familia se queda sin nadie.
@@ -252,6 +256,8 @@ describe('la familia en la que queda alguien conserva su etiqueta', () => {
 
 describe('la familia que se queda sin nadie: la etiqueta, bajo llave', () => {
   it('la purga del niño, tras la de su tutora: [borrado] a la vista y en audit_log', async () => {
+    // Premisa: con la tutora purgada y el niño todavía no, la etiqueta seguía a la vista.
+    expect(etiquetaTrasLaTutora).toBe(ETIQUETA.ninoUltimo)
     expect(await etiquetaQueVeLaAdmin(familia.ninoUltimo)).toBe('[borrado]')
     const a = await auditoria(familia.ninoUltimo, ETIQUETA.ninoUltimo)
     expect(a.filas).toBeGreaterThan(0) // ancla: las copias existen
