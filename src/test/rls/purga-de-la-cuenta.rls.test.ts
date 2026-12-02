@@ -244,6 +244,14 @@ describe('la purga de una cuenta, en una sola transacción', () => {
     const Q = await persona(`purga-${randomUUID()}@nido.test`, 'Profe Purga Dos')
     const ids = [Q.aceptada.id, Q.pendiente.id]
     const sol = await solicitar(Q.uid)
+    // El nombre de `usuarios` se compara con el que había ANTES de purgar, no con el que se escribió
+    // al aceptar: el alta lo deja como lo puso `handle_new_user` al crear la cuenta provisional.
+    const nombreAntes = async () =>
+      (await serviceClient.from('usuarios').select('nombre_completo').eq('id', Q.uid).single()).data
+        ?.nombre_completo
+    const antes = await nombreAntes()
+    expect(antes, 'premisa: tiene nombre y no está borrado').toBeTruthy()
+    expect(antes).not.toBe(BORRADO)
     comoPostgres(`CREATE FUNCTION public.prueba_rompe_tachado() RETURNS trigger LANGUAGE plpgsql AS $f$
       BEGIN RAISE EXCEPTION 'prueba: el tachado falla'; END $f$;
       CREATE TRIGGER prueba_rompe_tachado BEFORE UPDATE ON public.invitaciones FOR EACH ROW
@@ -265,12 +273,7 @@ describe('la purga de una cuenta, en una sola transacción', () => {
     expect(cuentaAuth(Q.uid).email.toLowerCase(), 'Auth, sin tocar: misma transacción').toBe(
       Q.email.toLowerCase()
     )
-    const { data: u } = await serviceClient
-      .from('usuarios')
-      .select('nombre_completo')
-      .eq('id', Q.uid)
-      .single()
-    expect(u?.nombre_completo, 'la base, sin tocar').toBe(Q.nombre)
+    expect(await nombreAntes(), 'la base, sin tocar').toBe(antes)
 
     await purgar(sol, Q.uid)
     expect(await solicitudEnCola(sol)).toEqual({ purgada: true, enCola: false })
