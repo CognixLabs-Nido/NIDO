@@ -2,10 +2,12 @@ import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { titularesDeMandatos } from '@/shared/lib/titular-mandatos'
 
 export interface MandatoFamiliaActivo {
   ultimos4: string | null
-  titular: string
+  /** NULL si el mandato está cerrado (`titular_mandatos`, `20270221120000`). */
+  titular: string | null
   identificador_mandato: string
   fecha_firma: string | null
   metodo_firma: 'digital' | 'presencial'
@@ -30,7 +32,7 @@ export async function familiaTieneMandatoActivo(
 
   const { data, error } = await supabase
     .from('mandatos_sepa')
-    .select('iban_ultimos4, titular, identificador_mandato, fecha_firma, metodo_firma')
+    .select('id, iban_ultimos4, identificador_mandato, fecha_firma, metodo_firma')
     .eq('familia_id', familiaId)
     .eq('estado', 'activo')
     .is('deleted_at', null)
@@ -40,9 +42,11 @@ export async function familiaTieneMandatoActivo(
   if (error) throw new LecturaFallida('familiaTieneMandatoActivo', error)
 
   if (!data) return null
+  // El nombre del titular, por su función (la sesión ya no lee la columna); si no se lee, lanza.
+  const titulares = await titularesDeMandatos(supabase, [data.id])
   return {
     ultimos4: data.iban_ultimos4,
-    titular: data.titular,
+    titular: titulares.get(data.id) ?? null,
     identificador_mandato: data.identificador_mandato,
     fecha_firma: data.fecha_firma,
     // El mandato SEPA se firma en pantalla (digital) o presencial; nunca por 'checkbox'

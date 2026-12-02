@@ -12,8 +12,17 @@ Y corrige en la decisión las dos premisas que has desmentido: el nombre congela
 línea del recibo solo existe para el niño que cambió de centro, y la vía de datos
 bloqueados nunca ha devuelto nada fiscal. Escríbelo medido, que yo las daba por ciertas.
 
-[El punto 2 de este literal se publica con su PR, el siguiente a este: describe algo que sigue abierto
-hasta entonces. Literal entero, fuera del repo hasta ese PR.]
+2 · El mandato va en su propio PR, inmediatamente después de este, y no a una lista de
+pendientes: con fecha y en el orden escrito. Razón: toca remesas y pantallas, y mezclarlo
+arriesga los dos; pero es más grave que la etiqueta, porque ahí lo que queda a la vista es
+el DNI de una persona que pidió el olvido, y eso es un dato de identificación, no un nombre
+de conveniencia.
+
+Déjalo apuntado fuera del repo como los otros, y en ese PR quiero: los campos del titular
+purgado bajo llave con constancia del motivo, qué pantallas y qué parte de las remesas
+dejan de leerlos, y si la remesa puede seguir generándose sin ellos. Eso último mídelo
+antes de proponer nada: si la remesa necesita el nombre del titular para el fichero del
+banco, la solución no es borrarlo sino cerrarlo con constancia.
 
 El arreglo de la etiqueta se sostiene solo, así que sigue con él.»
 

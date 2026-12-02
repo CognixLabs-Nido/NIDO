@@ -52,6 +52,36 @@ vi.mock('@/shared/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() 
 
 vi.mock('@/lib/supabase/admin', () => ({
   createServiceRoleClient: () => ({
+    rpc: async (nombre: string) => {
+      bd.llamadas.push(`servicio:${nombre}`)
+      if (nombre === 'get_mandatos_remesa')
+        return {
+          data: [
+            {
+              recibo_id: R_SIN_FECHA,
+              familia_id: 'f1',
+              familia_etiqueta: 'Familia Demo Uno',
+              total_centimos: 12000,
+              identificador_mandato: 'NIDO-33C79B50-87319A17-MH3K2Q8L',
+              iban: bd.iban1,
+              titular: 'Tutor Demo Uno',
+              fecha_mandato: '2026-06-01',
+            },
+            {
+              recibo_id: R_CON_FECHA,
+              familia_id: 'f2',
+              familia_etiqueta: 'Familia Demo Dos',
+              total_centimos: 8050,
+              identificador_mandato: 'NIDO-33C79B50-8F54B0D9-MH3K2Q8M',
+              iban: 'ES1000492352082414205416',
+              titular: 'Tutor Demo Dos',
+              fecha_mandato: '2026-06-02',
+            },
+          ],
+          error: null,
+        }
+      throw new Error(`rpc del servicio inesperada: ${nombre}`)
+    },
     storage: {
       from: () => ({
         upload: async (ruta: string, xml: string, o: { upsert: boolean }) => {
@@ -139,32 +169,13 @@ vi.mock('@/lib/supabase/server', () => ({
       }),
     }),
     rpc: async (nombre: string, a: Record<string, unknown>) => {
-      bd.llamadas.push(nombre)
+      bd.llamadas.push(nombre === 'get_mandatos_remesa' ? `sesion:${nombre}` : nombre)
+      // `20270221120000`: ninguna sesión llama a `get_mandatos_remesa` (la base contesta 42501); la ruta la lee con
+      // el servidor, ya autorizada.
       if (nombre === 'get_mandatos_remesa')
         return {
-          data: [
-            {
-              recibo_id: R_SIN_FECHA,
-              familia_id: 'f1',
-              familia_etiqueta: 'Familia Demo Uno',
-              total_centimos: 12000,
-              identificador_mandato: 'NIDO-33C79B50-87319A17-MH3K2Q8L',
-              iban: bd.iban1,
-              titular: 'Tutor Demo Uno',
-              fecha_mandato: '2026-06-01',
-            },
-            {
-              recibo_id: R_CON_FECHA,
-              familia_id: 'f2',
-              familia_etiqueta: 'Familia Demo Dos',
-              total_centimos: 8050,
-              identificador_mandato: 'NIDO-33C79B50-8F54B0D9-MH3K2Q8M',
-              iban: 'ES1000492352082414205416',
-              titular: 'Tutor Demo Dos',
-              fecha_mandato: '2026-06-02',
-            },
-          ],
-          error: null,
+          data: null,
+          error: { code: '42501', message: 'solo el servidor genera la remesa' },
         }
       if (nombre === 'get_datos_acreedor')
         return {
@@ -229,6 +240,12 @@ describe('GET /admin/remesas/[id]/xml: el fichero de cada versión, guardado (R-
   })
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('los deudores los lee el servidor: la sesión no llama a get_mandatos_remesa (20270221120000)', async () => {
+    await descargar()
+    expect(bd.llamadas).toContain('servicio:get_mandatos_remesa')
+    expect(bd.llamadas).not.toContain('sesion:get_mandatos_remesa')
   })
 
   it('la primera descarga guarda el fichero y su registro, con la marca de esa hora', async () => {

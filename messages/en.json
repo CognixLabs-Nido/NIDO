@@ -5595,6 +5595,8 @@
     "ver": "View the data",
     "descargar": "Download to hand over",
     "sin_filas": "No data in this section.",
+    "descargar_mandato": "Download the signed document",
+    "descargar_mandato_fallo": "The document could not be downloaded.",
     "apartados": {
       "ficha_medica": "Medical record",
       "firmas": "Authorisation signatures",
@@ -5605,7 +5607,8 @@
       "firmas_ficha": "Enrolment record signatures",
       "medicacion_administrada": "Medication given",
       "lecturas_ficha_medica": "Medical record consultations",
-      "etiqueta_familia": "Family name"
+      "etiqueta_familia": "Family name",
+      "titular_mandato": "Direct debits (account holder's details)"
     },
     "html": {
       "titulo": "Blocked data",

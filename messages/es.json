@@ -5595,6 +5595,8 @@
     "ver": "Ver los datos",
     "descargar": "Descargar para entregar",
     "sin_filas": "Sin datos en este apartado.",
+    "descargar_mandato": "Descargar el documento firmado",
+    "descargar_mandato_fallo": "No se ha podido descargar el documento.",
     "apartados": {
       "ficha_medica": "Ficha médica",
       "firmas": "Firmas de autorizaciones",
@@ -5605,7 +5607,8 @@
       "firmas_ficha": "Firmas de la ficha del alta",
       "medicacion_administrada": "Medicación administrada",
       "lecturas_ficha_medica": "Consultas de la ficha médica",
-      "etiqueta_familia": "Nombre de la familia"
+      "etiqueta_familia": "Nombre de la familia",
+      "titular_mandato": "Domiciliaciones bancarias (datos del titular)"
     },
     "html": {
       "titulo": "Datos bloqueados",

@@ -187,7 +187,8 @@ describe('confirmar_recibo: un recibo con el total desfasado no se confirma', ()
     let filas: Array<{ recibo_id: string; total_centimos: number }> = []
     let importes: number[] = []
     if (remesa.success) {
-      const { data, error } = await cAdmin.rpc('get_mandatos_remesa', {
+      // `20270221120000`: la lee el servidor, como la ruta.
+      const { data, error } = await serviceClient.rpc('get_mandatos_remesa', {
         p_remesa_id: remesa.data.remesaId,
       })
       if (error) throw new Error(`get_mandatos_remesa: ${error.message}`)

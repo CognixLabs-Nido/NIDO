@@ -5514,6 +5514,20 @@ export type Database = {
           identificador_mandato: string
         }[]
       }
+      abrir_mandato_bloqueado: {
+        Args: {
+          p_centro_id: string
+          p_mandato_id: string
+          p_motivo: string
+          p_motivo_tipo: string
+          p_sujeto_id: string
+          p_sujeto_tipo: string
+        }
+        Returns: {
+          documento_path: string
+          identificador_mandato: string
+        }[]
+      }
       abrir_purga_cuenta: {
         Args: { p_anios: number; p_centro_id: string; p_usuario_id: string }
         Returns: string
@@ -6911,6 +6925,19 @@ export type Database = {
       tipo_de_dia: {
         Args: { p_centro_id: string; p_fecha: string }
         Returns: Database["public"]["Enums"]["tipo_dia_centro"]
+      }
+      titular_mandatos: {
+        Args: { p_ids: string[] }
+        Returns: {
+          firma_imagen: string
+          id: string
+          ip_address: unknown
+          nombre_tecleado: string
+          titular: string
+          titular_direccion: string
+          titular_documento: string
+          user_agent: string
+        }[]
       }
       traspasar_admin: {
         Args: { p_centro_id: string; p_nueva_admin: string }

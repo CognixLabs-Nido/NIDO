@@ -109,7 +109,9 @@ describe('F-2c-4 — domiciliación del tutor (storage familia + RPC digital)', 
     const client = await clientFor(user)
     const res = await client.storage
       .from('mandato-sepa')
-      .upload(path, PDF, { contentType: 'application/pdf', upsert: true })
+      // Como la app (`mandato-v3-servidor`): sin sobrescribir. Desde `20270221120000` ninguna sesión lee el bucket,
+      // y subir sin `upsert` no lo necesita (medido en la CI el 2026-12-02); las rutas de este test son únicas.
+      .upload(path, PDF, { contentType: 'application/pdf', upsert: false })
     if (!res.error) creados.push({ bucket: 'mandato-sepa', path })
     return res
   }
@@ -125,13 +127,15 @@ describe('F-2c-4 — domiciliación del tutor (storage familia + RPC digital)', 
     expect(res.error).not.toBeNull()
   })
 
-  it('el tutor puede firmar (leer) lo suyo y NO lo de otra familia', async () => {
+  it('ninguna sesión firma un enlace del bucket: ni el tutor lo suyo ni lo de otra familia (20270221120000)', async () => {
+    // Decisión del 2026-12-02: una URL firmada sobrevive al cierre del mandato hasta que caduca (medido), así que
+    // ninguna sesión puede emitirlas. El PDF lo sirve la ruta (`/mandato-sepa/[id]`), con el servidor.
     const propio = `${centro.id}/familia/${familiaA}/mandato-${Date.now()}.pdf`
-    await subir(tutorA, propio)
+    // Premisa: subir sigue funcionando sin poder leer el bucket.
+    expect((await subir(tutorA, propio)).error).toBeNull()
 
-    const okPropio = await cTutorA.storage.from('mandato-sepa').createSignedUrl(propio, 60)
-    expect(okPropio.error).toBeNull()
-    expect(okPropio.data?.signedUrl).toBeTruthy()
+    const propia = await cTutorA.storage.from('mandato-sepa').createSignedUrl(propio, 60)
+    expect(propia.data?.signedUrl).toBeFalsy()
 
     const cB = await clientFor(tutorB)
     const ajeno = await cB.storage.from('mandato-sepa').createSignedUrl(propio, 60)

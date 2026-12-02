@@ -1,6 +1,6 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
@@ -38,11 +38,37 @@ export function VerDatosBloqueados({
 }) {
   const t = useTranslations('datos_bloqueados')
   const tTodo = useTranslations()
+  const locale = useLocale()
   const [motivoTipo, setMotivoTipo] = useState<MotivoTipo | ''>('')
   const [motivo, setMotivo] = useState('')
   const [contenido, setContenido] = useState<ContenidoBloqueado | null>(null)
   const [pending, startTransition] = useTransition()
   const valido = motivoTipo !== '' && motivo.trim().length >= MOTIVO_MIN
+
+  /**
+   * El PDF de un mandato cerrado (`20270221120000`): con el mismo motivo, por su ruta, que vuelve a pedirlo a la BD y
+   * deja su fila. No se guarda nada: se descarga y se suelta.
+   */
+  function descargarMandato(mandatoId: string) {
+    if (!valido) return
+    startTransition(async () => {
+      const res = await fetch(`/${locale}/datos-bloqueados/mandato`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ centroId, sujetoTipo, sujetoId, mandatoId, motivoTipo, motivo }),
+      }).catch(() => null)
+      if (!res?.ok) {
+        toast.error(t('descargar_mandato_fallo'))
+        return
+      }
+      const url = URL.createObjectURL(await res.blob())
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `mandato-sepa-${mandatoId}.pdf`
+      a.click()
+      URL.revokeObjectURL(url)
+    })
+  }
 
   function pedir(accion: 'ver' | 'descargar') {
     if (!valido) return
@@ -163,6 +189,21 @@ export function VerDatosBloqueados({
                             </dd>
                           </div>
                         ))}
+                      {a === 'titular_mandato' &&
+                        f.con_documento === true &&
+                        typeof f.id === 'string' && (
+                          <div className="col-span-2 pt-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={!valido || pending}
+                              onClick={() => descargarMandato(f.id as string)}
+                            >
+                              {t('descargar_mandato')}
+                            </Button>
+                          </div>
+                        )}
                     </dl>
                   ))}
                 </Card>

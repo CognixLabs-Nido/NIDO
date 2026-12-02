@@ -174,8 +174,16 @@ describe('F-4-5 — get_mandatos_remesa a grano familia', () => {
     await deleteTestUser(admin.id)
   }, 60_000)
 
-  it('resuelve el IBAN de un recibo FAMILIAR (nino_id NULL) vía su familia', async () => {
+  it('la admin, llamándola a pelo, es rechazada: la lee el servidor (20270221120000)', async () => {
     const { data, error } = await cAdmin.rpc('get_mandatos_remesa', { p_remesa_id: remesaId })
+    expect(error?.code).toBe('42501')
+    expect(data).toBeNull()
+  })
+
+  it('resuelve el IBAN de un recibo FAMILIAR (nino_id NULL) vía su familia', async () => {
+    const { data, error } = await serviceClient.rpc('get_mandatos_remesa', {
+      p_remesa_id: remesaId,
+    })
     expect(error).toBeNull()
     const fila = (data ?? []).find((f) => f.recibo_id === ids.confirmadoSepa)
     expect(fila).toBeDefined()
@@ -186,22 +194,22 @@ describe('F-4-5 — get_mandatos_remesa a grano familia', () => {
   })
 
   it('un BORRADOR enlazado NO sale de la RPC (gate defensivo)', async () => {
-    const { data } = await cAdmin.rpc('get_mandatos_remesa', { p_remesa_id: remesaId })
+    const { data } = await serviceClient.rpc('get_mandatos_remesa', { p_remesa_id: remesaId })
     expect((data ?? []).some((f) => f.recibo_id === ids.borrador)).toBe(false)
   })
 
   it('un confirmado NO-sepa no es remesable (filtro metodo=sepa)', async () => {
-    const { data } = await cAdmin.rpc('get_mandatos_remesa', { p_remesa_id: remesaId })
+    const { data } = await serviceClient.rpc('get_mandatos_remesa', { p_remesa_id: remesaId })
     expect((data ?? []).some((f) => f.recibo_id === ids.efectivo)).toBe(false)
   })
 
   it('un enviado_banco SÍ sale (gate IN → re-descarga del XML preservada)', async () => {
-    const { data } = await cAdmin.rpc('get_mandatos_remesa', { p_remesa_id: remesaId })
+    const { data } = await serviceClient.rpc('get_mandatos_remesa', { p_remesa_id: remesaId })
     expect((data ?? []).some((f) => f.recibo_id === ids.enviado)).toBe(true)
   })
 
   it('familia sin mandato → sale con iban/mandato NULL', async () => {
-    const { data } = await cAdmin.rpc('get_mandatos_remesa', { p_remesa_id: remesaId })
+    const { data } = await serviceClient.rpc('get_mandatos_remesa', { p_remesa_id: remesaId })
     const fila = (data ?? []).find((f) => f.recibo_id === ids.sinMandato)
     expect(fila).toBeDefined()
     expect(fila!.iban).toBeNull()

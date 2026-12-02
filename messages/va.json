@@ -5595,6 +5595,8 @@
     "ver": "Veure les dades",
     "descargar": "Descarregar per a lliurar",
     "sin_filas": "Sense dades en aquest apartat.",
+    "descargar_mandato": "Descarregar el document signat",
+    "descargar_mandato_fallo": "No s'ha pogut descarregar el document.",
     "apartados": {
       "ficha_medica": "Fitxa mèdica",
       "firmas": "Signatures d'autoritzacions",
@@ -5605,7 +5607,8 @@
       "firmas_ficha": "Firmes de la fitxa de l'alta",
       "medicacion_administrada": "Medicació administrada",
       "lecturas_ficha_medica": "Consultes de la fitxa mèdica",
-      "etiqueta_familia": "Nom de la família"
+      "etiqueta_familia": "Nom de la família",
+      "titular_mandato": "Domiciliacions bancàries (dades del titular)"
     },
     "html": {
       "titulo": "Dades bloquejades",

@@ -34,6 +34,8 @@ type FG = PG['Functions']
 export const FUNCIONES_RETURNS_TABLE = [
   // 2026-11-22, el mandato como prueba: el PDF sin enlace, quién lo abre y los huérfanos del bucket.
   'abrir_documento_mandato',
+  // 20270221120000: el PDF de un mandato cerrado, con motivo; y los datos del titular de los no cerrados.
+  'abrir_mandato_bloqueado',
   'accesos_datos_bloqueados_centro',
   // Censo C, #549: los ficheros de los 8 buckets de adjuntos que ninguna fila nombra, para el barrido.
   'adjuntos_huerfanos',
@@ -93,6 +95,7 @@ export const FUNCIONES_RETURNS_TABLE = [
   'sujetos_bloqueados',
   'sujetos_retencion',
   'telefonos_familia_de_nino',
+  'titular_mandatos',
   'tutores_de_familia',
 ] as const satisfies readonly (keyof FG)[]
 
@@ -111,6 +114,8 @@ type FuncionTabla = (typeof FUNCIONES_RETURNS_TABLE)[number]
  * Los comentarios dicen por qué regla entra cada una; lo que manda es el test.
  */
 export const NO_NULAS = {
+  /** La función lanza sin documento (`documento_path` NULL); `identificador_mandato` es NOT NULL. */
+  abrir_mandato_bloqueado: ['documento_path', 'identificador_mandato'],
   /** NOT NULL de `accesos_datos_bloqueados`; `lector_nombre` viene de un LEFT JOIN. */
   accesos_datos_bloqueados_centro: [
     'leido_en',
@@ -249,6 +254,8 @@ export const NO_NULAS = {
   /** `ninos.id` por FROM. `ve_documento` es un OR de dos funciones: no demostrable, va `| null`. */
   sip_de_ninos: ['nino_id'],
   telefonos_familia_de_nino: ['rol_familia'],
+  /** `id` y `titular`, NOT NULL de `mandatos_sepa`; los otros seis, no. */
+  titular_mandatos: ['id', 'titular'],
   /** `id` y `rol_familia` NOT NULL por FROM; `tiene_cuenta`, `IS NOT NULL`. */
   tutores_de_familia: ['id', 'rol_familia', 'tiene_cuenta'],
 } as const satisfies { readonly [F in FuncionTabla]?: readonly (keyof Fila<F>)[] }

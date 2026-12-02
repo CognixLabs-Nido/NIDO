@@ -340,7 +340,10 @@ describe('F-2c-1 — mandato SEPA de FAMILIA', () => {
       .from('recibos_remesa')
       .insert({ centro_id: centroA.id, remesa_id: remesa!.id, recibo_id: reciboId })
 
-    const { data, error } = await cAdminA.rpc('get_mandatos_remesa', { p_remesa_id: remesa!.id })
+    // `20270221120000`: la lee el servidor (la ruta, tras autorizar la sesión).
+    const { data, error } = await serviceClient.rpc('get_mandatos_remesa', {
+      p_remesa_id: remesa!.id,
+    })
     expect(error).toBeNull()
     expect(data).toHaveLength(1)
     // El mandato vigente de la familia tras sustituir usa IBAN_1.
