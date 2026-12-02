@@ -728,12 +728,23 @@ Migración `20270221120000_fix_mandato_titular_bajo_llave`; decisiones
   (55000 `mandato_bloqueado`) antes de dejar lectura. Con motivo: `abrir_mandato_bloqueado` (la titular; deja su fila
   en `accesos_datos_bloqueados` y en `lecturas_mandato_sepa`, origen `datos_bloqueados`) y la ruta POST
   `/datos-bloqueados/mandato` (el motivo no va en la URL).
+- **Las URLs ya emitidas** (decisiones del 2026-12-02, «la ventana de las URLs firmadas»): medido en la CI, una sesión
+  con SELECT firmaba URLs de la duración que quisiera (10 y 100 años, sin recorte), el token va atado a la RUTA y no
+  pasa por la RLS al bajarse. Quitar la política no las corta; mover el objeto, o copiarlo y borrar el viejo, sí. Los
+  tres PDF de producción pasaron a una ruta nueva en su carpeta (`20270222120000`; Jose copió y borró con la API de
+  Storage) y en producción una URL de cada ruta vieja dio 200 antes de borrar y 400 después. **Vale para cualquier
+  bucket donde una sesión tenga SELECT**: el día que se cierre otro documento, la misma medida y el mismo cierre.
+- **La ruta del PDF cambia solo por una función con nombre** (`20270222120000`): `zz_firma_inmutable` acepta el
+  cambio de `documento_path`, y nada más, con el marcador local `app.cambiar_ruta_pdf_mandato` = el id del mandato y
+  sin humano; lo pone solo `privado.cambiar_ruta_pdf_mandato` (cerrada a las sesiones y a `service_role`), que exige
+  la copia en el bucket con el mismo tamaño y todos o ninguno. Ningún trigger se apaga (la condición de «La llave de
+  `postgres`»).
 - **Lo bloqueado:** `contenido_bloqueado` da el apartado `titular_mandato` (los siete datos y si hay PDF) por el
   niño de la familia y por quien firmó o fue tutor; `datos_bloqueados` lo cuenta. El export no entrega de un mandato
   cerrado los siete datos ni su `documento_path`.
 - **`audit_log`** no cambia: ya excluía los siete datos del mandato (`20261229120000`; medido: 0 filas).
 - Medido en producción el 2026-12-02 (ensayo terminado en RAISE, LF y CRLF iguales).
-- Tests: `mandato-titular-bajo-llave.rls.test.ts` (el cierre y el control positivo de los lectores), `f12b-5-remesas`,
+- Tests: `mandato-titular-bajo-llave.rls.test.ts` (el cierre y el control positivo de los lectores), `pdf-mandato-ruta.rls.test.ts` (la ruta por la función y el marcador), `f12b-5-remesas`,
   `f45-remesa-familia`, `f2c2-iban-ultimos4`, `f2c4-domiciliacion-storage-familia`, `prueba-tras-validar` (la cola) y,
   en unit, `preparar-remesa`, `generar-pain008` y la ruta del XML.
 
