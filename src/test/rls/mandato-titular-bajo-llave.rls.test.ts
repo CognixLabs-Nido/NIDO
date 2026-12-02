@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { Database } from '@/types/db'
 
-import { borrarMandatos } from './mandatos-como-postgres'
+import { borrarMandatos, insertarMandatoV1Existente } from './mandatos-como-postgres'
 import { firmarV3 } from './mandato-v3-de-test'
 import {
   asignarRol,
@@ -30,6 +30,11 @@ import {
  *   familia sin nadie.
  * - C: tutor y niño vivos → abierto. El control positivo de los lectores: devuelven lo mismo que la consulta de
  *   antes, que leía la columna de la tabla (aquí, con el servicio).
+ * - D: tutor y niño vivos, con un mandato v1 activo: el control de getMandatosPorRefirmar, que solo lista v1.
+ *   EXCEPCIÓN a «la premisa la monta una sesión real» (Jose, 2026-12-02): ese estado existe en producción (los
+ *   3 mandatos que hay son v1) y ninguna sesión puede crearlo, porque v1 está cerrado
+ *   (`mandatos_sepa_v1_cerrado`). Se crea como postgres (`insertarMandatoV1Existente`, BD efímera del CI) y el
+ *   test afirma PRIMERO que la lista no está vacía: sin eso comparaba vacío con vacío y salía verde.
  *
  * Purgas por el camino real (`solicitar_olvido_*` + `purgar_sujeto_db`). Lecturas con sesiones reales.
  */
@@ -66,9 +71,9 @@ const SIETE = [
 let centro: TestCentro
 let X: TestUser // admin
 let Y: TestUser // profe
-const tutor: Record<'A' | 'B' | 'C', TestUser> = {} as never
-const nino: Record<'A' | 'B' | 'C', string> = { A: '', B: '', C: '' }
-const familia: Record<'A' | 'B' | 'C', string> = { A: '', B: '', C: '' }
+const tutor: Record<'A' | 'B' | 'C' | 'D', TestUser> = {} as never
+const nino: Record<'A' | 'B' | 'C' | 'D', string> = { A: '', B: '', C: '', D: '' }
+const familia: Record<'A' | 'B' | 'C' | 'D', string> = { A: '', B: '', C: '', D: '' }
 const mandato: Record<'A' | 'B' | 'C', string> = { A: '', B: '', C: '' }
 let titularesAntes: string[] = []
 
@@ -76,7 +81,7 @@ function ok(r: { error: { message: string } | null }, que: string) {
   if (r.error) throw new Error(`${que}: ${r.error.message}`)
 }
 
-async function familiaCon(k: 'A' | 'B' | 'C') {
+async function familiaCon(k: 'A' | 'B' | 'C' | 'D') {
   const n = await createTestNino(centro.id, `Niño mandato ${k}`)
   nino[k] = n.id
   familia[k] = n.familia_id
@@ -163,7 +168,7 @@ beforeAll(async () => {
   centro = await createTestCentro('Mandato bajo llave')
   await asignarRol(X.id, centro.id, 'admin')
   await asignarRol(Y.id, centro.id, 'profe')
-  for (const k of ['A', 'B', 'C'] as const) await familiaCon(k)
+  for (const k of ['A', 'B', 'C', 'D'] as const) await familiaCon(k)
 
   // A y C, digitales, firmados por su tutora (con el PDF que compone la app, subido con su sesión); B, en papel,
   // registrado por la admin.
@@ -180,6 +185,24 @@ beforeAll(async () => {
     'mandato C'
   )
   for (const k of ['A', 'B', 'C'] as const) mandato[k] = await idDe(k)
+  // D: un v1 de los que existen en producción (ver la cabecera: la excepción, y por qué).
+  const v1 = insertarMandatoV1Existente(
+    {
+      centro_id: centro.id,
+      familia_id: familia.D,
+      nino_id: nino.D,
+      usuario_id: tutor.D.id,
+      titular: 'Titular D Llave',
+      iban_ultimos4: '5766',
+      metodo_firma: 'digital',
+      identificador_mandato: 'NIDO-LLAVE-D',
+      estado: 'activo',
+      texto_hash: 'a'.repeat(64),
+      fecha_firma: '2026-10-01T10:00:00Z',
+    },
+    { iban: IBAN }
+  )
+  if (v1.error) throw new Error(`mandato v1 de D: ${v1.error.code} ${v1.error.message}`)
   titularesAntes = await titularesQueVe(X)
 
   await purgarUsuario(tutor.A)
@@ -196,7 +219,7 @@ afterAll(async () => {
     borrarMandatos('centro_id', centro.id)
     await deleteTestCentro(centro.id)
   }
-  for (const u of [X, Y, tutor.A, tutor.B, tutor.C]) if (u) await deleteTestUser(u.id)
+  for (const u of [X, Y, tutor.A, tutor.B, tutor.C, tutor.D]) if (u) await deleteTestUser(u.id)
 }, 300_000)
 
 describe('el mandato cerrado: sus datos del titular, bajo llave', () => {
@@ -393,18 +416,26 @@ describe('control positivo: con el titular vivo (C), cada lector devuelve lo mis
     expect(JSON.stringify(r!.get(nino.C))).toContain('sepa')
   })
 
-  it('getMandatosPorRefirmar (no lee los siete): la misma lista que la consulta de siempre', async () => {
+  it('getMandatosPorRefirmar (no lee los siete): la misma lista que la consulta de siempre, con el v1 de D', async () => {
     const antes = await serviceClient
       .from('mandatos_sepa')
-      .select('familia_id')
+      .select('familia_id, fecha_firma, familias!inner(etiqueta)')
       .eq('centro_id', centro.id)
       .eq('estado', 'activo')
       .eq('version_canonico', 1)
       .is('deleted_at', null)
+    // Premisa, primero: hay algo que comparar. Sin el v1 de D esto era vacío contra vacío, en verde.
+    expect(
+      antes.data?.map((m) => m.familia_id),
+      'premisa: el v1 de D está montado'
+    ).toEqual([familia.D])
     const r = await getMandatosPorRefirmar(await clientFor(X), centro.id)
-    expect(r).not.toBeNull()
-    expect(r!.map((m) => m.familiaId).sort()).toEqual(
-      (antes.data ?? []).map((m) => m.familia_id).sort()
+    expect(r).toEqual(
+      antes.data!.map((m) => ({
+        familiaId: m.familia_id,
+        etiqueta: m.familias.etiqueta,
+        fechaFirma: m.fecha_firma,
+      }))
     )
   })
 
