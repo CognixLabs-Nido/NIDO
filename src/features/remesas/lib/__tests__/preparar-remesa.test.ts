@@ -150,6 +150,53 @@ describe('prepararRemesa', () => {
     })
   })
 
+  describe('un mandato sin el nombre del titular (decisión del 2026-12-02)', () => {
+    const sinNombre = [
+      row({}),
+      row({
+        recibo_id: '66666666-6666-4666-8666-666666666666',
+        identificador_mandato: 'NIDO-33C79B50-87319A17-VACIO001',
+        titular: '',
+      }),
+      row({
+        recibo_id: '77777777-7777-4777-8777-777777777777',
+        identificador_mandato: 'NIDO-33C79B50-87319A17-BLANCO01',
+        titular: '   ',
+      }),
+      row({
+        recibo_id: '88888888-8888-4888-8888-888888888888',
+        identificador_mandato: 'NIDO-33C79B50-87319A17-NULO0001',
+        titular: null,
+      }),
+    ]
+
+    it('control positivo: el mismo lote, con los nombres escritos, genera el fichero', () => {
+      const conNombre = sinNombre.map((r) => ({ ...r, titular: 'Ana Pérez' }))
+      const r = preparar(conNombre)
+      expect(r.ok).toBe(true)
+      if (r.ok) expect(r.numOperaciones).toBe(4)
+    })
+
+    it('vacío, en blanco o nulo: no se produce fichero y dice qué mandatos', () => {
+      const r = preparar(sinNombre)
+      expect(r).toEqual({
+        ok: false,
+        motivo: 'sin_titular',
+        mandatosSinTitular: [
+          'NIDO-33C79B50-87319A17-VACIO001',
+          'NIDO-33C79B50-87319A17-BLANCO01',
+          'NIDO-33C79B50-87319A17-NULO0001',
+        ],
+      })
+      expect(r).not.toHaveProperty('xml')
+    })
+
+    it('un recibo excluido por importe 0 no frena: no va al fichero', () => {
+      const r = preparar([row({}), { ...sinNombre[1]!, total_centimos: 0 }])
+      expect(r.ok).toBe(true)
+    })
+  })
+
   it('un recibo cobrable sin concepto lanza: el fichero no sale con el extracto vacío', () => {
     expect(() =>
       prepararRemesa([row({})], acreedorOk, meta, new Map(), fechasDe([row({})]))

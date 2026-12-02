@@ -154,7 +154,9 @@ export async function GET(
           ? { error: resultado.motivo, familias: resultado.familiasSinMandato }
           : resultado.motivo === 'identificador_largo'
             ? { error: resultado.motivo, familias: resultado.familiasIdentificadorLargo }
-            : { error: resultado.motivo }
+            : resultado.motivo === 'sin_titular'
+              ? { error: resultado.motivo, mandatos: resultado.mandatosSinTitular }
+              : { error: resultado.motivo }
       return { status: 422, body }
     }
     return { xml: resultado.xml, msgId: version.messageId, adeudos: resultado.adeudos }

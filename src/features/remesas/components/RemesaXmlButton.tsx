@@ -30,12 +30,20 @@ export function RemesaXmlButton({ remesaId, disabled }: Props) {
         const body = (await res.json().catch(() => null)) as {
           error?: string
           familias?: string[]
+          mandatos?: string[]
         } | null
         const motivo = body?.error
         if (motivo === 'sin_mandato') {
           toast.error(t('errors.sin_mandato', { num: body?.familias?.length ?? 0 }))
         } else if (motivo === 'identificador_largo') {
           toast.error(t('errors.identificador_largo', { num: body?.familias?.length ?? 0 }))
+        } else if (motivo === 'sin_titular') {
+          toast.error(
+            t('errors.sin_titular', {
+              num: body?.mandatos?.length ?? 0,
+              mandatos: (body?.mandatos ?? []).join(', '),
+            })
+          )
         } else if (motivo === 'acreedor_incompleto') {
           toast.error(t('errors.acreedor_incompleto'))
         } else if (motivo === 'remesa_vacia') {
