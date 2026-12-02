@@ -49,7 +49,7 @@ Migración `20261022120000_feat_olvido_por_centro`:
 
 En la app:
 
-- `purgar-vencidos.ts` pregunta una vez `olvido_es_ultimo_centro`. Si no es el último: las invitaciones de su email solo del centro, ni avatar ni Auth. El manifiesto de adjuntos recibe el alcance (`soloCentroId`): el DNI es el de la familia de ese centro.
+- `purgar-vencidos.ts` pregunta una vez `olvido_es_ultimo_centro`. Si no es el último: las invitaciones de su email solo del centro, ni avatar ni Auth. _(Sustituido el 2026-12-02 por `20270223120000`: las invitaciones y la cuenta de Auth las decide y las escribe `purgar_sujeto_db`, en su transacción; la app solo decide el avatar y los adjuntos.)_ El manifiesto de adjuntos recibe el alcance (`soloCentroId`): el DNI es el de la familia de ese centro.
 - `solicitarOlvidoUsuario(usuarioId, centroId, inmediato)`.
 - Hilo: `abrirConversacionAdminFamilia(tutorId, centroId)` (el de la página; al reabrir, el del hilo), `getAdminFamiliaList(rol, centroId)`, y el hilo de cada tutor en la pestaña Dirección y la rama del admin del badge de mensajes, los de ese centro.
 
@@ -63,7 +63,7 @@ En la app:
 ### Negativas
 
 - Dos ramas de la purga que mantener a la par: una sentencia nueva en una tiene que ir también, acotada, en la otra.
-- `purgar-vencidos.ts` decide «último centro» antes del punto de commit. Si en ese intervalo le dan un rol en otro centro, la cuenta de Auth ya se habrá bloqueado.
+- `purgar-vencidos.ts` decide «último centro» antes del punto de commit. Si en ese intervalo le dan un rol en otro centro, la cuenta de Auth ya se habrá bloqueado. _(Sustituido el 2026-12-02 por `20270223120000`: Auth la decide `purgar_sujeto_db` con `olvido_es_ultimo_centro` en el mismo commit; el intervalo queda solo para el avatar de Storage.)_
 
 ### Neutras
 
@@ -75,7 +75,7 @@ En la app:
   - Solicitud: sin centro ya no existe; la dirección de otro centro da 42501; un centro donde no está da `no_data_found`.
   - A y después B: la solicitud de A retira solo su rol de A y no bloquea la cuenta; purgar A borra lo de A y deja intacto lo de B y la cuenta; la de B bloquea la cuenta y su purga se lo lleva todo.
   - Con las dos pendientes, ninguna es la última hasta que se purga la otra.
-  - `purgarUno`: las invitaciones de su centro, y la cuenta de Auth solo con el último.
+  - `purgarUno`: las invitaciones de su centro, y la cuenta de Auth solo con el último (desde `20270223120000`, por `purgar_sujeto_db`; `purga-de-la-cuenta.rls.test.ts`).
   - El manifiesto: sin ser el último, solo el DNI de ese centro y ni el avatar.
 - `src/test/rls/hilo-direccion-por-centro.rls.test.ts`: una directora de A y B y una tutora con hijos en los dos. Dos hilos, uno por centro; reabrir da el del centro; la dirección de otro centro no abre; la lista de la tutora, el badge de la directora y la pestaña Dirección, cada uno con el hilo de su centro.
 - Los tests de purga que ya existían (un solo centro, es decir, el último) siguen pasando sin cambiar lo que comprueban.

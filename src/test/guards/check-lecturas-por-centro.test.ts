@@ -35,7 +35,9 @@ describe('el árbol real cumple', () => {
     // 19 desde el export por centro (2026-11-30): las 11 del export de una persona se acotan al centro
     // pedido (o a todos los de la persona, ella misma o el superusuario), y entra una: sus consentimientos de
     // cuenta, que no son de ningún centro.
-    expect(recuento.marcadas).toBe(19)
+    // 18 desde 20270223120000 (2026-12-02): las invitaciones de la persona purgada (todas en su último centro)
+    // ya no las tacha `purgarUno`, las tacha y cierra `purgar_sujeto_db` en su transacción.
+    expect(recuento.marcadas).toBe(18)
     expect(marcas.every((m) => m.motivo.length >= 10)).toBe(true)
   })
 
