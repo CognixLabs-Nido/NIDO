@@ -1,0 +1,34 @@
+# 2026-12-01 · La etiqueta de la familia de un niño purgado se borra si no queda nadie en ella
+
+(Escrita fuera del repo el 2026-12-01, a propósito: el PR #564 no se tocaba, ni el doc, para no reiniciar la CI.
+Entra en el repo en el PR del hilo de familias. El 2026-12-01 el orden cambió: D11 (#562) antes que este PR,
+`2026-12-01-d11-antes-que-la-etiqueta-y-el-filtro-es-obligatorio.md`. El 2026-12-02, con el #562 listo: «Después,
+la etiqueta de la familia, midiendo primero».)
+
+Literal:
+
+«Y sí, el hilo de familias es un defecto, aunque pequeño, y lo quiero en el PR siguiente. La
+diferencia que lo convierte en defecto es ésta: el nombre del niño en lo fiscal se conserva
+por decisión y está BAJO LLAVE, solo accesible dejando constancia del motivo. La etiqueta
+de la familia se ve en pantallas normales. Así que si el niño purgado era hijo único, sus
+apellidos quedan deducibles a la vista de cualquiera con acceso al centro, mientras que los
+mismos apellidos en la factura están cerrados. Eso no se sostiene.
+
+La regla que quiero medir y, si se confirma, aplicar: si después de la purga no queda en esa
+familia ningún niño sin purgar ni ningún tutor con datos, la etiqueta de la familia se borra
+también. Si quedan hermanos activos o un tutor con sus datos, la etiqueta es de ellos y se
+queda.
+
+Mídelo antes de escribir nada: qué pantallas muestran hoy la etiqueta de una familia cuyo
+único niño está purgado, y quién las ve. Y la aserción en el test, que ya tienes el fixture
+con dos niños purgados.
+
+Eso después del PR del cobro cruzado, que es dinero y lleva esperando.»
+
+## Orden
+1. PR #564: cerrar (mutaciones, CI, listo.sh) sin tocar nada más.
+2. PR del cobro cruzado de centro.
+3. PR del hilo de familias: medir primero (pantallas que muestran `familias.etiqueta`, quién las ve,
+   con una familia cuyo único niño está purgado); aserción en `export-por-centro.rls.test.ts` sobre los
+   dos niños purgados del fixture; la nota de `vinculo-purgado.md` a `rls-policies.md`; la regla solo si
+   la medida la confirma. Hecho: vacío hasta entonces.
