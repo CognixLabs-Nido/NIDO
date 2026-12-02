@@ -1,4 +1,4 @@
-# Visto bueno al PR del nombre de la cuenta invitada (orden y condiciones)
+# 2026-12-02 · Visto bueno al PR del nombre de la cuenta invitada (orden y condiciones)
 
 **Fecha:** 2026-12-02 · **Decide:** el usuario · **Estado:** Hecho (pendiente)
 

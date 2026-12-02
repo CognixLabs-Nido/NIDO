@@ -1,4 +1,4 @@
-# El nombre de la cuenta invitada va antes que la correspondencia, justo detrás del #568
+# 2026-12-02 · El nombre de la cuenta invitada va antes que la correspondencia, justo detrás del #568
 
 **Fecha:** 2026-12-02 · **Decide:** el usuario · **Estado:** Hecho (pendiente)
 
