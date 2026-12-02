@@ -85,13 +85,16 @@ export async function getMisPeticiones(): Promise<PeticionMia[] | null> {
   return data ?? []
 }
 
-/** Lo que la persona puede pedir. Vacío si no se pudo leer (el perfil no ofrece nada). */
-export async function getOpcionesOlvido(): Promise<OpcionOlvido[]> {
+/**
+ * Lo que la persona puede pedir. `null` si no se pudo leer: con `[]` el perfil callaba y la sección del
+ * borrado desaparecía, como si no hubiera nada que pedir (decisión del 2026-12-02, censo C, punto 9).
+ */
+export async function getOpcionesOlvido(): Promise<OpcionOlvido[] | null> {
   const supabase = await createClient()
   const { data, error } = await supabase.rpc('opciones_olvido')
   if (error) {
     logger.warn('olvido: opciones_olvido', error.code)
-    return []
+    return null
   }
   return (data ?? []).flatMap((o) => {
     if (o.sujeto_id !== null) return [{ ...o, sujeto_id: o.sujeto_id }]

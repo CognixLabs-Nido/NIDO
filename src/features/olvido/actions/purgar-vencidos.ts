@@ -10,7 +10,7 @@ import type { Database } from '@/types/db'
 
 import { enviarAvisos, prepararAvisoFamilia } from '../lib/avisar'
 import { recolectarAdjuntosDe } from '../lib/fuentes-adjuntos'
-import { MARCADOR_PII, ok, fail, type ActionResult } from '../types'
+import { ok, fail, type ActionResult } from '../types'
 
 type Service = SupabaseClient<Database>
 type Pendiente = Database['public']['Functions']['olvido_pendientes']['Returns'][number]
@@ -27,10 +27,11 @@ export interface ResultadoPurga {
  * cron (`api/cron/retencion`, tras `CRON_SECRET`). Con `'use server'` cualquiera podía
  * dispararlo por POST.
  * Para cada solicitud cuya gracia ha vencido, ejecuta la purga del sujeto y la
- * marca como `purgado_en`. Idempotente y REINTENTABLE: las partes no-transaccionales
- * (Storage + `auth.users`, Decisión B) van ANTES del commit SQL, que es el punto
- * único que fija `purgado_en`. Si una falla, su solicitud sigue pendiente y se
- * reintenta en la siguiente pasada sin dañar a las demás.
+ * marca como `purgado_en`. Idempotente y REINTENTABLE: Storage, la única parte no-transaccional, va
+ * ANTES del commit SQL, que es el punto único que fija `purgado_en`. Las invitaciones y la cuenta de
+ * Auth van DENTRO de ese commit (`purgar_sujeto_db`, 20270223120000; se revoca la Decisión B para la
+ * cuenta, 2026-12-02). Si algo falla, su solicitud sigue pendiente y se reintenta en la siguiente
+ * pasada sin dañar a las demás.
  *
  * NO simula nunca, a propósito: no recibe `dryRun` y borra de verdad aunque el resto del cron esté
  * en simulación (`RETENCION_DRY_RUN`). Lo pidió la familia (o la titular en su nombre), la titular
@@ -83,18 +84,16 @@ export async function purgarYAvisar(
 /**
  * Purga un único sujeto en el orden reintentable:
  *  0. ¿es su último centro? (multicentro, Fase 2) — solo usuario; un niño es de un centro;
- *  1. lee el email original (auth.users) — solo usuario;
- *  2. recolecta rutas de Storage vía el manifiesto (antes de anularlas en BD);
- *  3. borra los objetos de Storage (idempotente);
- *  4. redacta invitaciones por email (email y nombre) + anonimiza auth.users (Admin API,
- *     idempotente); `purgar_sujeto_db` redacta después sus copias en audit_log;
- *  5. punto de commit: `purgar_sujeto_db` anonimiza el schema public y fija purgado_en.
+ *  1. recolecta rutas de Storage vía el manifiesto (antes de anularlas en BD);
+ *  2. borra los objetos de Storage (idempotente);
+ *  3. punto de commit, UNA transacción: `purgar_sujeto_db` anonimiza el schema public, tacha y cierra
+ *     las invitaciones de la persona, anonimiza su cuenta de Auth (en su último centro) y fija
+ *     purgado_en. Si algo de eso falla, no queda nada a medias y la solicitud sigue en la cola.
  *
- * Si no es el último centro, todo va acotado al de la solicitud: sus invitaciones y su DNI de
- * ese centro, y ni el avatar ni la cuenta de Auth, que son de la cuenta y se van con el último.
- * La respuesta sale de `olvido_es_ultimo_centro`, la misma función que usa `purgar_sujeto_db`,
- * así que la app y la BD deciden lo mismo. Queda un hueco: si entre esta pregunta y el commit le
- * dan un rol en otro centro, la cuenta de Auth ya se habrá bloqueado. Exportada para su test.
+ * Si no es el último centro, todo va acotado al de la solicitud: su DNI de ese centro aquí, y en la
+ * base sus invitaciones de ese centro; ni el avatar ni la cuenta de Auth, que son de la cuenta y se
+ * van con el último. La respuesta sale de `olvido_es_ultimo_centro`, la misma función que usa
+ * `purgar_sujeto_db`, así que la app y la BD deciden lo mismo. Exportada para su test.
  */
 export async function purgarUno(service: Service, p: Pendiente): Promise<void> {
   // 0. ¿Último centro?
@@ -109,63 +108,17 @@ export async function purgarUno(service: Service, p: Pendiente): Promise<void> {
     esUltimo = data
   }
 
-  // 1. Email original ANTES de tocar auth.users (para redactar invitaciones).
-  let emailOriginal: string | null = null
-  let metadatos: Record<string, unknown> = {}
-  if (p.sujeto_tipo === 'usuario') {
-    const { data, error: getError } = await service.auth.admin.getUserById(p.sujeto_id)
-    if (getError) throw new Error(`auth lectura falló: ${getError.message}`)
-    emailOriginal = data.user?.email ?? null
-    metadatos = data.user?.user_metadata ?? {}
-  }
-
-  // 2. Recolectar rutas de Storage mientras siguen siendo resolubles.
+  // 1. Recolectar rutas de Storage mientras siguen siendo resolubles.
   const porBucket = await recolectarAdjuntosDe(service, p, esUltimo)
 
-  // 3. Borrar objetos de Storage. Si Storage falla, `borrarObjetosBucket` lanza y la purga de este
+  // 2. Borrar objetos de Storage. Si Storage falla, `borrarObjetosBucket` lanza y la purga de este
   //    sujeto para ANTES de la base: las rutas siguen ahí y la pasada siguiente lo reintenta (censo C).
   //    Idempotente: una ruta que ya no existe no es un error.
   for (const [bucket, paths] of porBucket) {
     await borrarObjetosBucket(service, bucket, paths)
   }
 
-  // 4. auth.users + invitaciones (solo usuarios; no van en la misma transacción). Las
-  //    invitaciones de este centro; las de los demás, y la cuenta de Auth, con el último.
-  if (p.sujeto_tipo === 'usuario') {
-    if (emailOriginal) {
-      // entre-centros: con su último centro, todas; si le queda otro, se acota abajo al de la
-      // solicitud (ADR-0059).
-      let inv = service
-        .from('invitaciones')
-        .update({ email: MARCADOR_PII, nombre_completo: MARCADOR_PII })
-        .ilike('email', emailOriginal)
-      if (!esUltimo) inv = inv.eq('centro_id', p.centro_id)
-      await inv
-    }
-    if (esUltimo) await anonimizarCuentaAuth(service, p.sujeto_id, metadatos)
-  }
-
-  // 5. Commit: anonimización del schema public + marca de purga.
+  // 3. Commit: la base, las invitaciones y la cuenta de Auth, y la marca de purga, en una transacción.
   const { error } = await service.rpc('purgar_sujeto_db', { p_solicitud_id: p.solicitud_id })
   if (error) throw new Error(`purgar_sujeto_db falló: ${error.message}`)
-}
-
-/**
- * Anonimiza la cuenta de Auth del sujeto: email ficticio, metadatos vacíos y baneo de ~100
- * años. GoTrue FUSIONA `user_metadata` (una clave con `null` se borra, una ausente se queda),
- * así que `{}` no vaciaba nada: el nombre y el idioma seguían en `raw_user_meta_data`. Se manda
- * cada clave que había con `null`. Idempotente. Exportada para su test contra el GoTrue real.
- */
-export async function anonimizarCuentaAuth(
-  service: Service,
-  usuarioId: string,
-  metadatos: Record<string, unknown>
-): Promise<void> {
-  const vaciar = Object.fromEntries(Object.keys(metadatos).map((k) => [k, null]))
-  const { error } = await service.auth.admin.updateUserById(usuarioId, {
-    email: `borrado+${usuarioId}@borrado.invalid`,
-    user_metadata: vaciar,
-    ban_duration: '876000h', // ~100 años: la cuenta deja de operar
-  })
-  if (error) throw new Error(`auth anonimización falló: ${error.message}`)
 }

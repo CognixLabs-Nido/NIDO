@@ -5433,6 +5433,7 @@
     "perfil": {
       "descripcion": "Data deletion. You can ask for your child's data or your account's data to be deleted. It is a request: the school reviews it before deleting anything. Signatures and bills are kept, because the law requires it.",
       "error_lectura": "We could not load your deletion requests.",
+      "error_lectura_opciones": "We could not load which data you can ask us to delete. Reload the page.",
       "cuenta": "My account",
       "pedir": "Request deletion",
       "pedir_nino": "Ask for {nombre}'s data to be deleted",
@@ -5483,6 +5484,8 @@
       "nota_texto": "The family sees it on their profile while the request is pending.",
       "guardar": "Save",
       "se_borra": "Deleted on {fecha}.",
+      "sin_cumplir": "It was due to be deleted on {fecha} and the deletion has not been completed. It is retried every night; if it is still here tomorrow, contact support.",
+      "sin_cumplir_marca": "Not carried out",
       "deshacer": "Undo the confirmation",
       "deshacer_texto": "The data goes back to how it was and the request goes back to pending. Possible until {fecha}.",
       "rechazada": "Rejected on {fecha}: {motivo}",

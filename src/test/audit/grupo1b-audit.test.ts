@@ -211,7 +211,7 @@ describe('Audit log — Grupo 1, PR B', () => {
     expect(error?.code).toBe('23514')
   })
 
-  it('invitaciones: la purga del usuario redacta email y nombre en audit_log; actor de la purga', async () => {
+  it('invitaciones: la purga del usuario las tacha, cierra la pendiente y redacta audit_log; actor de la purga', async () => {
     const nombre = 'Invitado Purgable Grupo1B'
     const u = await createTestUser({ nombre })
     usuariosExtra.push(u.id)
@@ -231,12 +231,7 @@ describe('Audit log — Grupo 1, PR B', () => {
       .single()
     expect(iErr).toBeNull()
 
-    // Paso 4 de purgar-vencidos.ts, tal cual.
-    await serviceClient
-      .from('invitaciones')
-      .update({ email: '[borrado]', nombre_completo: '[borrado]' })
-      .ilike('email', u.email)
-
+    // Sin tachar antes: desde 20270223120000 lo hace purgar_sujeto_db, en su transacción (antes, el paso 4 de la app).
     const { data: solicitud, error: sErr } = await serviceClient.rpc('solicitar_olvido_usuario', {
       p_usuario_id: u.id,
       p_centro_id: centro.id,
@@ -258,6 +253,14 @@ describe('Audit log — Grupo 1, PR B', () => {
     const json = JSON.stringify(filas)
     expect(json).not.toContain(u.email)
     expect(json).not.toContain(nombre)
+    const { data: fila } = await serviceClient
+      .from('invitaciones')
+      .select('email, nombre_completo, rejected_at')
+      .eq('id', inv!.id)
+      .single()
+    expect(fila?.email).toBe('[borrado]')
+    expect(fila?.nombre_completo).toBe('[borrado]')
+    expect(fila?.rejected_at, 'la pendiente queda cerrada').not.toBeNull()
 
     const { data: filaUsuario } = await serviceClient
       .from('audit_log')
