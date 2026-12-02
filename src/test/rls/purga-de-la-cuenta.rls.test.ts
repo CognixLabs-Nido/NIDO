@@ -55,6 +55,18 @@ vi.mock('next-intl/server', () => ({
 }))
 vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://127.0.0.1:3000')
 const sesion = vi.hoisted(() => ({ cliente: null as unknown }))
+// La pantalla de Dirección (admin/olvido): su contexto de centro, solo mientras se pinta; el resto del fichero, el real.
+const contexto = vi.hoisted(() => ({ centroId: null as string | null }))
+vi.mock('@/features/centros/contexto/get-contexto-centro', async (original) => {
+  const real = await original<typeof import('@/features/centros/contexto/get-contexto-centro')>()
+  return {
+    ...real,
+    requireContextoCentro: async (locale: string, returnTo?: string) =>
+      contexto.centroId
+        ? { centroId: contexto.centroId, esResponsable: true, esSuperusuario: false }
+        : real.requireContextoCentro(locale, returnTo),
+  }
+})
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => sesion.cliente ?? anonClient(),
 }))
@@ -63,6 +75,7 @@ const { invitarProfe } = await import('@/features/auth/actions/invitar-profe')
 const { acceptInvitationCore } = await import('@/features/auth/actions/accept-invitation')
 const { purgarUno } = await import('@/features/olvido/actions/purgar-vencidos')
 const { BorradoDatos } = await import('@/features/olvido/components/BorradoDatos')
+const { default: OlvidoPage } = await import('@/app/[locale]/admin/olvido/page')
 
 const PASS = 'Purga-Cuenta-2026!'
 const BORRADO = '[borrado]'
@@ -331,6 +344,45 @@ describe('Dirección ve la solicitud que quedó sin cumplir', () => {
     expect(error).toBeNull()
     const de = (id: string) => data?.find((p) => p.id === id)?.sin_cumplir
     expect([de(s1), de(s2), de(s3)]).toEqual([true, false, false])
+
+    // Y Dirección lo VE: la pantalla, pintada con su sesión. Cada tarjeta (`Tarjeta`, el componente de dentro de
+    // la página) se despliega con su petición; de cada una, si lleva la marca y el texto «sin cumplir».
+    sesion.cliente = cDir
+    contexto.centroId = centro.id
+    let pagina: unknown
+    try {
+      pagina = await OlvidoPage({ params: Promise.resolve({ locale: 'es' }) } as never)
+    } finally {
+      sesion.cliente = null
+      contexto.centroId = null
+    }
+    const marcas = new Map<string, { marca: boolean; texto: boolean }>()
+    function recorre(n: unknown, id: string | null): void {
+      if (Array.isArray(n)) return n.forEach((x) => recorre(x, id))
+      if (!n || typeof n !== 'object' || !('props' in n)) return
+      const el = n as { type: unknown; props: Record<string, unknown> }
+      if (typeof el.type === 'function' && el.type.name === 'Tarjeta') {
+        const p = el.props.p as { id: string }
+        marcas.set(p.id, { marca: false, texto: false })
+        return recorre((el.type as (q: unknown) => unknown)(el.props), p.id)
+      }
+      if (id) {
+        const m = marcas.get(id)!
+        if (el.props['data-testid'] === 'olvido-sin-cumplir') m.marca = true
+        if (el.props.children === 'sin_cumplir') m.texto = true
+      }
+      recorre(el.props.children, id)
+    }
+    recorre(pagina, null)
+    expect(
+      marcas.has(s1) && marcas.has(s2),
+      'premisa: la pantalla pinta las dos tarjetas abiertas'
+    ).toBe(true)
+    expect(marcas.get(s1), 'la que quedó sin cumplir: marca y texto').toEqual({
+      marca: true,
+      texto: true,
+    })
+    expect(marcas.get(s2), 'la que venció ayer: ninguno').toEqual({ marca: false, texto: false })
   })
 })
 
