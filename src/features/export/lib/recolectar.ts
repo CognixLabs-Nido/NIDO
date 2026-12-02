@@ -1170,6 +1170,7 @@ export const DATOS_BLOQUEADOS: Record<string, string> = {
   medicacion_administrada: 'medicación administrada',
   lecturas_ficha_medica: 'registro de consultas de la ficha médica',
   etiqueta_familia: 'nombre de la familia',
+  titular_mandato: 'datos del titular de la domiciliación bancaria y el documento firmado',
 }
 
 /**

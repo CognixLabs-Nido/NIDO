@@ -132,7 +132,8 @@ describe('F11-G — RLS validación + buckets (mandatos_sepa / cambios_pendiente
       // El tutor ve su mandato, pero el IBAN viaja como bytea cifrado (no el texto claro).
       const { data, error: selErr } = await cTutorA
         .from('mandatos_sepa')
-        .select('id, iban_cifrado, titular')
+        // `20270221120000`: el titular ya no se lee de la tabla con sesión (va por `titular_mandatos`).
+        .select('id, iban_cifrado')
         .eq('nino_id', ninoA.id)
         .maybeSingle()
       expect(selErr).toBeNull()

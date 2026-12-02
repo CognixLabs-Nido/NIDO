@@ -150,6 +150,16 @@ describe('generarPain008 · identificadores de 35 como máximo (Max35)', () => {
     ).toThrow(/más de 35/)
     expect(() => generarPain008({ ...baseInput, messageId: 'X'.repeat(36) })).toThrow(/más de 35/)
   })
+
+  it('un adeudo sin nombre del deudor no sale: ni vacío ni en blanco (decisión del 2026-12-02)', () => {
+    const d = baseInput.deudores[0]
+    // Control positivo: con el nombre, el mismo adeudo genera y lleva su <Nm>.
+    expect(generarPain008({ ...baseInput, deudores: [d] })).toContain('<Nm>Ana Pérez</Nm>')
+    for (const debtorName of ['', '   '])
+      expect(() => generarPain008({ ...baseInput, deudores: [{ ...d, debtorName }] })).toThrow(
+        /sin nombre del deudor/
+      )
+  })
 })
 
 describe('textoSepa', () => {

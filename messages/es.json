@@ -2426,6 +2426,7 @@
       "fichero_no_coincide": "La remesa ha cambiado desde que se descargó su fichero (se ha borrado o cambiado algún recibo), así que ese fichero ya no es esta remesa. Para enviarla, la administradora del centro tiene que reabrirla y después hay que descargar el fichero nuevo. Si ya subiste el fichero anterior al banco, díselo a la administradora.",
       "sin_mandato": "{num} recibo(s) sin mandato SEPA activo. Corrígelo antes de generar el fichero.",
       "identificador_largo": "{num} familia(s) tienen un mandato SEPA con un identificador de más de 35 caracteres, que el banco rechaza. Tienen que volver a firmar la domiciliación antes de generar el fichero.",
+      "sin_titular": "{num} mandato(s) SEPA no tienen el nombre del titular ({mandatos}). Sin él el adeudo no tiene deudor y el fichero no se genera.",
       "acreedor_incompleto": "Completa los datos del acreedor (CID e IBAN) antes de generar el fichero.",
       "remesa_vacia": "La remesa no tiene recibos domiciliables (importe mayor que 0).",
       "xml_failed": "No se pudo generar el fichero SEPA.",
@@ -5594,6 +5595,8 @@
     "ver": "Ver los datos",
     "descargar": "Descargar para entregar",
     "sin_filas": "Sin datos en este apartado.",
+    "descargar_mandato": "Descargar el documento firmado",
+    "descargar_mandato_fallo": "No se ha podido descargar el documento.",
     "apartados": {
       "ficha_medica": "Ficha médica",
       "firmas": "Firmas de autorizaciones",
@@ -5604,7 +5607,8 @@
       "firmas_ficha": "Firmas de la ficha del alta",
       "medicacion_administrada": "Medicación administrada",
       "lecturas_ficha_medica": "Consultas de la ficha médica",
-      "etiqueta_familia": "Nombre de la familia"
+      "etiqueta_familia": "Nombre de la familia",
+      "titular_mandato": "Domiciliaciones bancarias (datos del titular)"
     },
     "html": {
       "titulo": "Datos bloqueados",

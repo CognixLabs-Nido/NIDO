@@ -4,6 +4,7 @@ import type { Database } from '@/types/db'
 
 import { leerTutoresDeNino } from '@/features/alta/lib/tutores-familia'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { titularesDeMandatos } from '@/shared/lib/titular-mandatos'
 import { createClient } from '@/lib/supabase/server'
 import { leerFichaGestionDe } from '@/features/ninos/lib/ficha-gestion'
 import {
@@ -90,7 +91,8 @@ export async function getAltaDocumentacion(ninoId: string): Promise<AltaDocument
 
   let mandatoRow: {
     estado: EstadoMandato
-    titular: string
+    /** NULL si el mandato está cerrado (`titular_mandatos`, `20270221120000`). */
+    titular: string | null
     identificador_mandato: string
     fecha_firma: string | null
     documento_path: string | null
@@ -99,7 +101,7 @@ export async function getAltaDocumentacion(ninoId: string): Promise<AltaDocument
   if (ninoRow?.familia_id) {
     const { data, error } = await supabase
       .from('mandatos_sepa')
-      .select('id, estado, titular, identificador_mandato, fecha_firma, documento_path')
+      .select('id, estado, identificador_mandato, fecha_firma, documento_path')
       .eq('familia_id', ninoRow.familia_id)
       .eq('estado', 'activo')
       .is('deleted_at', null)
@@ -107,7 +109,11 @@ export async function getAltaDocumentacion(ninoId: string): Promise<AltaDocument
       .limit(1)
       .maybeSingle()
     if (error) throw new LecturaFallida('getAltaDocumentacion: mandato', error)
-    mandatoRow = data
+    // El nombre del titular, por su función (la sesión ya no lee la columna); si no se lee, lanza.
+    const titulares = data
+      ? await titularesDeMandatos(supabase, [data.id])
+      : new Map<string, string>()
+    mandatoRow = data ? { ...data, titular: titulares.get(data.id) ?? null } : null
   }
 
   // Consentimiento de datos médicos vigente de algún tutor (última fila sin revocar).

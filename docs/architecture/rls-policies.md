@@ -335,7 +335,9 @@ conserva tras la purga queda bloqueado (art. 32 LOPDGDD): nadie lo ve ni lo toca
   `consentimientos`, `autorizaciones` y `administraciones_medicacion`. Son las primeras de la casa.
   La guarda comprueba que todas las políticas de esas tablas son de `authenticated`, que `anon` no
   lee ninguna y que no hay ninguna otra restrictiva: **lo fiscal no se oculta** (recibos, líneas,
-  remesas, mandatos, método de pago, parte de servicio, conceptos, becas).
+  remesas, mandatos, método de pago, parte de servicio, conceptos, becas). Desde `20270221120000`, del mandato
+  de un titular purgado se cierran sus **datos personales** (los siete del titular y su PDF), no el mandato: ver
+  «El titular del mandato cerrado, bajo llave».
 - **Las preguntas** viven en `privado` (`nino_bloqueado`, `firma_bloqueada`,
   `consentimiento_bloqueado`, `usuario_olvidado_en`, `cuenta_olvidada`), SECURITY DEFINER y abiertas
   a `authenticated` porque las usan las políticas; solo contestan sí o no.
@@ -697,6 +699,54 @@ Migración `20270220120000_fix_etiqueta_familia_bajo_llave`; decisiones
   (`lineas_recibo.nino_nombre` solo existe para el niño que cambió de centro).
 - Medido en producción el 2026-12-02 (ensayo terminado en RAISE, LF y CRLF iguales).
 - Tests: `etiqueta-familia-purgada.rls.test.ts` y `export-por-centro.rls.test.ts` (sus dos niños purgados).
+
+### El titular del mandato cerrado, bajo llave (2026-12-02)
+
+Migración `20270221120000_fix_mandato_titular_bajo_llave`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-12-02-*mandato*.md` y `2026-12-02-el-nombre-del-titular-*.md`.
+
+- **El estado:** la purga del titular no toca `mandatos_sepa`, y Dirección seguía leyendo, sin motivo, sus siete
+  datos personales: nombre, documento, dirección, nombre tecleado, trazo de la firma, IP y navegador; el PDF del
+  mandato los lleva dentro. Medido en producción el 2026-12-02 (ensayo terminado en RAISE).
+- **Cerrado** (`privado.mandato_cerrado`, regla c): quien lo firmó está purgado en el centro, o la familia se quedó
+  sin nadie (`privado.familia_sin_nadie`, la regla de la etiqueta, que ahora usan las dos). Se calcula al leer. El
+  mandato en sí (identificador, estado, últimas cifras, fechas) sigue a la vista: es fiscal.
+- **Las sesiones no leen las siete columnas** (`GRANT SELECT` por columnas: 23 de 30). Las piden a
+  `titular_mandatos(ids)` (las filas de `mandatos_sepa_select` que no están cerradas). **Cada columna nueva de
+  `mandatos_sepa` necesita su `GRANT SELECT (columna)` o su sitio en la función.** Los lectores de la app
+  (el alta, `get-mandato-familia`, `get-alta-documentacion`, la cola) pasan por `titularesDeMandatos`; un fallo de esa
+  lectura lanza, nunca «sin titular». La lectura del alta salió de la página a `getMandatoDelAlta`.
+- **La remesa:** `get_mandatos_remesa` (nombre del titular e IBAN descifrado) solo la ejecuta el servidor; ninguna
+  sesión, tampoco la admin a pelo (42501). La ruta del XML autoriza la sesión (la remesa por `remesas_select`, y
+  `get_datos_acreedor`) y la llama con el servicio. El fichero lleva el nombre: es para el banco, y cada descarga ya
+  queda registrada (decisión del 2026-12-02). El generador no saca un adeudo sin nombre del deudor
+  (`sin_titular`, con los identificadores de mandato; y `generarPain008` lanza).
+- **El PDF:** ninguna sesión lee el bucket `mandato-sepa` (se quitan sus dos políticas de SELECT). Medido en la CI
+  (sonda, 2026-12-02): una URL firmada sobrevive a quitar la política hasta que caduca, y subir sin `upsert` no la
+  necesita; así que la única forma de que no haya URLs vivas de un PDF cerrado es que ninguna sesión pueda emitirlas.
+  La ruta `/mandato-sepa/[id]` lee los bytes con el servidor tras `abrir_documento_mandato`, que niega el cerrado
+  (55000 `mandato_bloqueado`) antes de dejar lectura. Con motivo: `abrir_mandato_bloqueado` (la titular; deja su fila
+  en `accesos_datos_bloqueados` y en `lecturas_mandato_sepa`, origen `datos_bloqueados`) y la ruta POST
+  `/datos-bloqueados/mandato` (el motivo no va en la URL).
+- **Las URLs ya emitidas** (decisiones del 2026-12-02, «la ventana de las URLs firmadas»): medido en la CI, una sesión
+  con SELECT firmaba URLs de la duración que quisiera (10 y 100 años, sin recorte), el token va atado a la RUTA y no
+  pasa por la RLS al bajarse. Quitar la política no las corta; mover el objeto, o copiarlo y borrar el viejo, sí. Los
+  tres PDF de producción pasaron a una ruta nueva en su carpeta (`20270222120000`; Jose copió y borró con la API de
+  Storage) y en producción una URL de cada ruta vieja dio 200 antes de borrar y 400 después. **Vale para cualquier
+  bucket donde una sesión tenga SELECT**: el día que se cierre otro documento, la misma medida y el mismo cierre.
+- **La ruta del PDF cambia solo por una función con nombre** (`20270222120000`): `zz_firma_inmutable` acepta el
+  cambio de `documento_path`, y nada más, con el marcador local `app.cambiar_ruta_pdf_mandato` = el id del mandato y
+  sin humano; lo pone solo `privado.cambiar_ruta_pdf_mandato` (cerrada a las sesiones y a `service_role`), que exige
+  la copia en el bucket con el mismo tamaño y todos o ninguno. Ningún trigger se apaga (la condición de «La llave de
+  `postgres`»).
+- **Lo bloqueado:** `contenido_bloqueado` da el apartado `titular_mandato` (los siete datos y si hay PDF) por el
+  niño de la familia y por quien firmó o fue tutor; `datos_bloqueados` lo cuenta. El export no entrega de un mandato
+  cerrado los siete datos ni su `documento_path`.
+- **`audit_log`** no cambia: ya excluía los siete datos del mandato (`20261229120000`; medido: 0 filas).
+- Medido en producción el 2026-12-02 (ensayo terminado en RAISE, LF y CRLF iguales).
+- Tests: `mandato-titular-bajo-llave.rls.test.ts` (el cierre y el control positivo de los lectores), `pdf-mandato-ruta.rls.test.ts` (la ruta por la función y el marcador), `f12b-5-remesas`,
+  `f45-remesa-familia`, `f2c2-iban-ultimos4`, `f2c4-domiciliacion-storage-familia`, `prueba-tras-validar` (la cola) y,
+  en unit, `preparar-remesa`, `generar-pain008` y la ruta del XML.
 
 ### El barrido de huérfanos de los 8 buckets de adjuntos (censo C, #549)
 

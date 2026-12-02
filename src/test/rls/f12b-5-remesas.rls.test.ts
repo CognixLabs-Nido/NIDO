@@ -182,8 +182,11 @@ describe('F12-B-5 — remesa SEPA (congelado afinado · RPCs)', () => {
     expect(error?.message).toBe('recibo confirmado: inmutable salvo estado/fecha de cobro')
   })
 
-  it('get_mandatos_remesa: el admin descifra el IBAN del deudor de la remesa', async () => {
-    const { data, error } = await cAdminA.rpc('get_mandatos_remesa', { p_remesa_id: remesaId })
+  it('get_mandatos_remesa: el servidor descifra el IBAN del deudor de la remesa', async () => {
+    // `20270221120000`: la lee el servidor, después de que la ruta autorice la sesión; ninguna sesión la llama.
+    const { data, error } = await serviceClient.rpc('get_mandatos_remesa', {
+      p_remesa_id: remesaId,
+    })
     expect(error).toBeNull()
     expect(data).toHaveLength(1)
     const fila = data![0]
@@ -191,6 +194,12 @@ describe('F12-B-5 — remesa SEPA (congelado afinado · RPCs)', () => {
     expect(fila.identificador_mandato).toBe('NIDO-F12B5-TUT-1')
     expect(fila.titular).toBe('Ana Pérez')
     expect(fila.fecha_mandato).not.toBeNull()
+  })
+
+  it('get_mandatos_remesa: la admin, llamándola a pelo, es rechazada (42501; decisión del 2026-12-02)', async () => {
+    const { data, error } = await cAdminA.rpc('get_mandatos_remesa', { p_remesa_id: remesaId })
+    expect(error?.code).toBe('42501')
+    expect(data).toBeNull()
   })
 
   it('get_mandatos_remesa: un tutor (no admin) es rechazado', async () => {
