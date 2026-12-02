@@ -748,6 +748,25 @@ Migración `20270221120000_fix_mandato_titular_bajo_llave`; decisiones
   `f45-remesa-familia`, `f2c2-iban-ultimos4`, `f2c4-domiciliacion-storage-familia`, `prueba-tras-validar` (la cola) y,
   en unit, `preparar-remesa`, `generar-pain008` y la ruta del XML.
 
+### El nombre de la cuenta invitada (2026-12-02)
+
+Migración `20270224120000_fix_nombre_de_la_cuenta_invitada`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-12-02-el-nombre-de-la-cuenta-invitada-va-antes-que-la-correspondencia.md` y
+`2026-12-02-visto-bueno-al-pr-del-nombre-de-la-cuenta-invitada.md`.
+
+- **El estado:** una invitación a un email sin cuenta crea la cuenta provisional con `inviteUserByEmail`, sin nombre en
+  los metadatos, y `handle_new_user` pone en `usuarios.nombre_completo` lo de delante de la arroba. Al aceptar, el
+  nombre tecleado iba solo a los metadatos de Auth. Las pantallas leen `usuarios` (la cabecera, el perfil, el
+  personal, la mensajería, los anuncios, las autorizaciones, la auditoría…), y la firma de una autorización compara el
+  nombre tecleado con `usuarios`: la persona no podía firmar con su nombre real. Medido en producción el 2026-12-02: 6
+  cuentas así (3 profes y 3 tutoras legales).
+- **Al aceptar** (`acceptInvitationCore`, la cuenta provisional): el nombre y el idioma van también a `usuarios`. Si esa
+  escritura falla, se deshace la cuenta (`deshacerCuentaNueva`) y la invitación sigue abierta.
+- **Las que ya están:** `privado.corregir_nombre_cuenta_invitada()` (solo `postgres`) pone el nombre de los metadatos
+  donde el de `usuarios` es exactamente lo de delante de la arroba y los metadatos traen uno; sin nombre en los
+  metadatos, la fila se queda como está. El cambio queda en `audit_log` con su actor.
+- Test: `nombre-cuenta-invitada.rls.test.ts` y, en unit, `accept-invitation.stub.test.ts`.
+
 ### El barrido de huérfanos de los 8 buckets de adjuntos (censo C, #549)
 
 Migración `20270211120000_feat_barrido_adjuntos_huerfanos`; spec `docs/specs/fallos-leidos-c.md`, «el barrido

@@ -329,14 +329,26 @@ export async function acceptInvitationCore(
       return fail('auth.invitation.errors.create_failed')
     }
     userId = updated.user.id
-    // `usuarios` se creó con el stub (handle_new_user, idioma de la invitación); el idioma que
-    // elige ahora la persona hay que copiarlo también aquí, que es la fuente de verdad (los
-    // correos lo leen de los metadatos, que ya lleva el updateUserById de arriba).
-    const { error: idiomaErr } = await service
+    // `usuarios` se creó con el stub (handle_new_user), y el stub nace sin nombre: `handle_new_user`
+    // le pone lo que va delante de la arroba del email. El nombre y el idioma que elige ahora la persona
+    // van también aquí, que es la fuente de verdad de las pantallas (los correos leen los metadatos, que
+    // ya lleva el updateUserById de arriba). Sin el nombre la cuenta saldría con el trozo del email en
+    // todas las pantallas y no podría firmar con su nombre: si no se escribe, se deshace la cuenta y la
+    // invitación sigue abierta para volver a aceptarla.
+    const { data: conNombre, error: nombreErr } = await service
       .from('usuarios')
-      .update({ idioma_preferido: parsed.data.idiomaPreferido })
+      .update({
+        nombre_completo: parsed.data.nombreCompleto,
+        idioma_preferido: parsed.data.idiomaPreferido,
+      })
       .eq('id', userId)
-    if (idiomaErr) escrituraSecundariaFallida('accept: idioma_preferido en usuarios', idiomaErr)
+      .select('id')
+      .maybeSingle()
+    if (nombreErr || !conNombre) {
+      logger.warn('accept: nombre en usuarios', nombreErr?.message)
+      await deshacerCuentaNueva(service, userId, 'accept: nombre en usuarios')
+      return fail('auth.invitation.errors.create_failed')
+    }
   } else {
     const { data: created, error: createErr } = await service.auth.admin.createUser({
       email: invitation.email,
