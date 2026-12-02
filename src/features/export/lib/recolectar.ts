@@ -1169,6 +1169,7 @@ export const DATOS_BLOQUEADOS: Record<string, string> = {
   firmas_ficha: 'firmas de la ficha del alta',
   medicacion_administrada: 'medicación administrada',
   lecturas_ficha_medica: 'registro de consultas de la ficha médica',
+  etiqueta_familia: 'nombre de la familia',
 }
 
 /**
