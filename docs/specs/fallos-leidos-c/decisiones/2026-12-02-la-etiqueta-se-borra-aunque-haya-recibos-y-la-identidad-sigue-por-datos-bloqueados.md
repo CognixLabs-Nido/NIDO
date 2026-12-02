@@ -39,4 +39,7 @@ La decisión del 2026-12-01 decía «deducible a la vista de cualquiera con acce
 Dirección (admin, directora, superusuario; RLS de `familias` = `es_admin(centro_id)`). La profe y los tutores
 de otras familias leen 0 filas, y 42501 en las funciones de datos bloqueados y retención.
 
-Hecho: vacío hasta entonces.
+Hecho (2026-12-02): las cuatro cosas en `20270220120000` (aplicada y registrada por Jose el 2026-12-02). El punto 4
+se midió antes y la vía no daba la identidad (ver la corrección de premisas en
+`2026-12-02-la-etiqueta-va-bajo-llave-antes-de-borrarse.md`); por eso la etiqueta va bajo llave antes de borrarse.
+Controles: positivos (hermano vivo, tutor con datos, cuenta viva sin datos) y una mutación por pata, en el PR.
