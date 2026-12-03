@@ -81,17 +81,15 @@ describe('PR-14 — la devolución llevada al siguiente recibo', () => {
 
   async function borrador(familiaId: string, mes: number): Promise<string> {
     const id = await recibo(familiaId, { mes, total_centimos: 50000 })
-    const { error } = await serviceClient
-      .from('lineas_recibo')
-      .insert({
-        origen: 'automatico',
-        centro_id: centro.id,
-        recibo_id: id,
-        descripcion: 'Escolaridad PR14',
-        cantidad: 1,
-        precio_unitario_centimos: 50000,
-        importe_centimos: 50000,
-      })
+    const { error } = await serviceClient.from('lineas_recibo').insert({
+      origen: 'automatico',
+      centro_id: centro.id,
+      recibo_id: id,
+      descripcion: 'Escolaridad PR14',
+      cantidad: 1,
+      precio_unitario_centimos: 50000,
+      importe_centimos: 50000,
+    })
     if (error) throw new Error(`línea: ${error.message}`)
     return id
   }

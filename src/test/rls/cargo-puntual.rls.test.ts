@@ -129,17 +129,15 @@ describe('PR-13 — cargo puntual a varios niños', () => {
       .select('id')
       .single()
     if (error || !data) throw new Error(`recibo: ${error?.message}`)
-    const linea = await serviceClient
-      .from('lineas_recibo')
-      .insert({
-        origen: 'automatico',
-        centro_id: centroA.id,
-        recibo_id: data.id,
-        descripcion: 'Escolaridad PR13',
-        cantidad: 1,
-        precio_unitario_centimos: 50000,
-        importe_centimos: 50000,
-      })
+    const linea = await serviceClient.from('lineas_recibo').insert({
+      origen: 'automatico',
+      centro_id: centroA.id,
+      recibo_id: data.id,
+      descripcion: 'Escolaridad PR13',
+      cantidad: 1,
+      precio_unitario_centimos: 50000,
+      importe_centimos: 50000,
+    })
     if (linea.error) throw new Error(`linea: ${linea.error.message}`)
     // Validado como lo pasa confirmar_recibo (20261223120000): un recibo nace en borrador.
     if (estado !== 'borrador') prepararRecibo(data.id, { estado })

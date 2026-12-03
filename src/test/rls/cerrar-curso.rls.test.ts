@@ -106,15 +106,13 @@ describe('F-3-C-2 — cerrar_curso (RPC)', () => {
       .select('id')
       .single()
     const ninoId = nino!.id
-    await serviceClient
-      .from('matriculas')
-      .insert({
-        estado: 'activa',
-        nino_id: ninoId,
-        aula_id: e.aulaSaliente.id,
-        curso_academico_id: e.salienteId,
-        fecha_alta: opts.fechaAlta ?? ALTA,
-      })
+    await serviceClient.from('matriculas').insert({
+      estado: 'activa',
+      nino_id: ninoId,
+      aula_id: e.aulaSaliente.id,
+      curso_academico_id: e.salienteId,
+      fecha_alta: opts.fechaAlta ?? ALTA,
+    })
     return { ninoId, familiaId }
   }
 
@@ -256,15 +254,13 @@ describe('F-3-C-2 — cerrar_curso (RPC)', () => {
         })
         .select('id')
         .single()
-      await serviceClient
-        .from('matriculas')
-        .insert({
-          estado: 'activa',
-          nino_id: data!.id,
-          aula_id: e.aulaSaliente.id,
-          curso_academico_id: e.salienteId,
-          fecha_alta: ALTA,
-        })
+      await serviceClient.from('matriculas').insert({
+        estado: 'activa',
+        nino_id: data!.id,
+        aula_id: e.aulaSaliente.id,
+        curso_academico_id: e.salienteId,
+        fecha_alta: ALTA,
+      })
       return data!.id
     }
     const ninoFinaliza = await insNino('Hermano Finaliza')

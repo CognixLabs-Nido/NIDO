@@ -130,16 +130,16 @@ async function contarCorreos(para: string): Promise<number> {
 
 async function invitar(
   email: string,
-  idioma?: 'es' | 'va' | 'en'
+  idioma: 'es' | 'va' | 'en'
 ): Promise<{ id: string; redirectTo: string }> {
-  const redirectTo = `${APP}/${idioma ?? 'es'}/invitation/tok-${randomUUID().slice(0, 8)}`
+  const redirectTo = `${APP}/${idioma}/invitation/tok-${randomUUID().slice(0, 8)}`
   const { data, error } = await serviceClient.auth.admin.inviteUserByEmail(email, {
     redirectTo,
     data: {
       token: 'tok',
       rol_objetivo: 'tutor_legal',
       centro_nombre: 'Escuela Demo',
-      ...(idioma ? { idioma_preferido: idioma } : {}),
+      idioma_preferido: idioma,
     },
   })
   expect(error).toBeNull()
@@ -172,9 +172,27 @@ describe.skipIf(!BUZON)('plantillas de Auth por idioma (GoTrue real, buzón loca
     )
 
     it('sin idioma en los metadatos → castellano', async () => {
+      // Desde 20270227120000 una invitación nueva sin idioma ya no crea la cuenta (handle_new_user ya no pone 'es'
+      // de reserva), y la app siempre lo manda (`prepararIdiomaInvitacion`). Lo que se mide es la plantilla: la
+      // cuenta provisional nace en inglés, se le quita el idioma de los metadatos y se reenvía. GoTrue reenvía con
+      // los metadatos guardados, así que el castellano no puede venir ni de la cuenta ni de la invitación.
       const email = emailNuevo('inv-sin')
-      await invitar(email)
-      const correo = await ultimoCorreo(email)
+      const { id } = await invitar(email, 'en')
+      expect((await ultimoCorreo(email)).asunto, 'premisa: el primero, en inglés').toBe(
+        "You've been invited to NIDO — complete your access"
+      )
+      const { error: sinIdioma } = await serviceClient.auth.admin.updateUserById(id, {
+        user_metadata: { idioma_preferido: null },
+      })
+      expect(sinIdioma, 'premisa: se le quita el idioma de los metadatos').toBeNull()
+      expect(await metadatosIdioma(id), 'premisa: sin idioma').toBeUndefined()
+      await new Promise((res) => setTimeout(res, 1_100))
+      const previos = await contarCorreos(email)
+      await serviceClient.auth.admin.inviteUserByEmail(email, {
+        redirectTo: `${APP}/es/invitation/tok-sin`,
+        data: { token: 'tok', rol_objetivo: 'tutor_legal', centro_nombre: 'Escuela Demo' },
+      })
+      const correo = await ultimoCorreo(email, previos)
       expect(correo.asunto).toBe('Te han invitado a NIDO — completa tu acceso')
       expect(correo.html).toContain('Completar mi acceso')
     })
@@ -245,7 +263,8 @@ describe.skipIf(!BUZON)('plantillas de Auth por idioma (GoTrue real, buzón loca
         user_metadata: { idioma_preferido: null },
       })
       expect(sinIdioma, 'premisa: se le quita el idioma de los metadatos').toBeNull()
-      expect(await metadatosIdioma(data.user!.id), 'premisa: sin idioma').toBeNull()
+      // GoTrue quita la clave al mandarla a null: «sin idioma» es que no esté.
+      expect(await metadatosIdioma(data.user!.id), 'premisa: sin idioma').toBeUndefined()
       await anonClient().auth.resetPasswordForEmail(email, {
         redirectTo: `${APP}/es/reset-password`,
       })

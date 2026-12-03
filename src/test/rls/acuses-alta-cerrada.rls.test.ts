@@ -52,15 +52,13 @@ describe('acuses_alta: nadie con sesión escribe la casilla (4b-2)', () => {
     await crearVinculo(nino.id, tutor.id, 'tutor_legal_principal')
 
     // Un acuse de antes del 4b-2, del histórico: lo escribe el servidor.
-    const { error } = await serviceClient
-      .from('acuses_alta')
-      .insert({
-        metodo: 'checkbox',
-        nino_id: nino.id,
-        centro_id: centroA.id,
-        tipo: 'imagen',
-        firmante_id: tutor.id,
-      })
+    const { error } = await serviceClient.from('acuses_alta').insert({
+      metodo: 'checkbox',
+      nino_id: nino.id,
+      centro_id: centroA.id,
+      tipo: 'imagen',
+      firmante_id: tutor.id,
+    })
     if (error) throw new Error(`acuse histórico: ${error.message}`)
   })
 
@@ -82,7 +80,9 @@ describe('acuses_alta: nadie con sesión escribe la casilla (4b-2)', () => {
   }
 
   const normas = async (u: TestUser) => {
-    const { data, error } = await (await clientFor(u))
+    const { data, error } = await (
+      await clientFor(u)
+    )
       .from('acuses_alta')
       .insert({
         metodo: 'checkbox',
@@ -120,15 +120,13 @@ describe('acuses_alta: nadie con sesión escribe la casilla (4b-2)', () => {
     // Con sesión solo se ve el primer cerrojo que salta, el privilegio («permission denied for
     // table»). Que la política sola también basta lo midió el ensayo en producción devolviendo el
     // privilegio (42501 de la RLS), y lo vigila la guarda posterior de la migración.
-    const { error } = await (await clientFor(tutor))
-      .from('acuses_alta')
-      .insert({
-        metodo: 'checkbox',
-        nino_id: nino.id,
-        centro_id: centroA.id,
-        tipo: 'normas',
-        firmante_id: tutor.id,
-      })
+    const { error } = await (await clientFor(tutor)).from('acuses_alta').insert({
+      metodo: 'checkbox',
+      nino_id: nino.id,
+      centro_id: centroA.id,
+      tipo: 'normas',
+      firmante_id: tutor.id,
+    })
     expect(error?.code).toBe('42501')
     expect(error?.message).toContain('permission denied for table acuses_alta')
   })

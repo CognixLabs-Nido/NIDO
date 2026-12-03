@@ -89,15 +89,13 @@ describe('F-3-F — desarchivar_nino (RPC)', () => {
       .select('id')
       .single()
     const ninoId = nino!.id
-    await serviceClient
-      .from('matriculas')
-      .insert({
-        estado: 'activa',
-        nino_id: ninoId,
-        aula_id: e.aulaId,
-        curso_academico_id: e.cursoId,
-        fecha_alta: '2025-09-01',
-      })
+    await serviceClient.from('matriculas').insert({
+      estado: 'activa',
+      nino_id: ninoId,
+      aula_id: e.aulaId,
+      curso_academico_id: e.cursoId,
+      fecha_alta: '2025-09-01',
+    })
 
     let tutor: TestUser | undefined
     if (opts.conTutor) {

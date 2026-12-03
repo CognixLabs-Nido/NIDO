@@ -97,18 +97,16 @@ describe('F-6 — histórico general de recibos', () => {
   }
 
   async function linea(reciboId: string, ninoId: string) {
-    const { error } = await serviceClient
-      .from('lineas_recibo')
-      .insert({
-        origen: 'automatico',
-        centro_id: centro.id,
-        recibo_id: reciboId,
-        nino_id: ninoId,
-        descripcion: 'Escolaridad F6',
-        cantidad: 1,
-        precio_unitario_centimos: 11000,
-        importe_centimos: 11000,
-      })
+    const { error } = await serviceClient.from('lineas_recibo').insert({
+      origen: 'automatico',
+      centro_id: centro.id,
+      recibo_id: reciboId,
+      nino_id: ninoId,
+      descripcion: 'Escolaridad F6',
+      cantidad: 1,
+      precio_unitario_centimos: 11000,
+      importe_centimos: 11000,
+    })
     if (error) throw new Error(`línea: ${error.message}`)
   }
 

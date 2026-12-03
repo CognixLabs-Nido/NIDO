@@ -28,6 +28,8 @@ let centro: TestCentro
 let curso: TestCurso
 let aula: TestAula
 let nino: TestNino
+/** El del control de la matrícula: si el caso «sin estado» llegara a entrar, su matrícula activa no lo tumba. */
+let ninoControl: TestNino
 let firmante: TestUser
 const cuentas: string[] = []
 const clave = `apuntado-${randomUUID()}`
@@ -37,13 +39,14 @@ beforeAll(async () => {
   curso = await createTestCurso(centro.id)
   aula = await createTestAula(centro.id, curso.id)
   nino = await createTestNino(centro.id)
+  ninoControl = await createTestNino(centro.id)
   firmante = await createTestUser({ nombre: 'Firmante Apuntado' })
 }, 90_000)
 
 afterAll(async () => {
   await serviceClient.from('avisos_plataforma').delete().eq('clave', clave)
   await serviceClient.from('acuses_alta').delete().eq('nino_id', nino.id)
-  await serviceClient.from('matriculas').delete().eq('nino_id', nino.id)
+  await serviceClient.from('matriculas').delete().in('nino_id', [nino.id, ninoControl.id])
   await deleteTestCentro(centro.id)
   for (const id of [firmante.id, ...cuentas]) await deleteTestUser(id)
 })
@@ -61,7 +64,7 @@ describe('la matrícula dice su estado', () => {
   it('con su estado, entra (control)', async () => {
     const { error } = await serviceClient.from('matriculas').insert({
       estado: 'pendiente',
-      nino_id: nino.id,
+      nino_id: ninoControl.id,
       aula_id: aula.id,
       curso_academico_id: curso.id,
     })

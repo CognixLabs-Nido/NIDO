@@ -135,18 +135,16 @@ describe('F-4-1 — recibos a grano familia', () => {
       .single()
     const reciboId = r!.id
 
-    const linHijo = await cAdmin
-      .from('lineas_recibo')
-      .insert({
-        origen: 'automatico',
-        centro_id: centro.id,
-        recibo_id: reciboId,
-        nino_id: ninoA1,
-        descripcion: 'Cuota mensual · A1',
-        cantidad: 1,
-        precio_unitario_centimos: 10000,
-        importe_centimos: 10000,
-      })
+    const linHijo = await cAdmin.from('lineas_recibo').insert({
+      origen: 'automatico',
+      centro_id: centro.id,
+      recibo_id: reciboId,
+      nino_id: ninoA1,
+      descripcion: 'Cuota mensual · A1',
+      cantidad: 1,
+      precio_unitario_centimos: 10000,
+      importe_centimos: 10000,
+    })
     expect(linHijo.error).toBeNull()
 
     const linFamiliar = await cAdmin.from('lineas_recibo').insert({

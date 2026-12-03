@@ -112,15 +112,13 @@ describe('Alta del 2.º hijo — la RPC vincula a todos los tutores', () => {
       })
       .select('id')
       .single()
-    await serviceClient
-      .from('matriculas')
-      .insert({
-        estado: 'activa',
-        nino_id: nino!.id,
-        aula_id: aulaId,
-        curso_academico_id: cursoId,
-        fecha_alta: '2025-09-01',
-      })
+    await serviceClient.from('matriculas').insert({
+      estado: 'activa',
+      nino_id: nino!.id,
+      aula_id: aulaId,
+      curso_academico_id: cursoId,
+      fecha_alta: '2025-09-01',
+    })
     await crearVinculo(nino!.id, t1.id, 'tutor_legal_principal')
     await serviceClient.from('vinculos_familiares').insert({
       nino_id: nino!.id,
@@ -254,15 +252,13 @@ describe('Alta del 2.º hijo — la RPC vincula a todos los tutores', () => {
       })
       .select('id')
       .single()
-    await serviceClient
-      .from('matriculas')
-      .insert({
-        estado: 'activa',
-        nino_id: nino!.id,
-        aula_id: aulaId,
-        curso_academico_id: cursoId,
-        fecha_alta: '2025-09-01',
-      })
+    await serviceClient.from('matriculas').insert({
+      estado: 'activa',
+      nino_id: nino!.id,
+      aula_id: aulaId,
+      curso_academico_id: cursoId,
+      fecha_alta: '2025-09-01',
+    })
     await crearVinculo(nino!.id, t1.id, 'tutor_legal_principal')
 
     const { data, error } = await alta(centroId, aulaId, {

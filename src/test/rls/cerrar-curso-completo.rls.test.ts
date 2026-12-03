@@ -118,17 +118,15 @@ async function ninos(c: { centroId: string; salienteId: string; aulaSId: string 
       .select('id')
     if (error || !data) throw new Error(`niños: ${error?.message}`)
     const lote = data.map((d) => d.id)
-    const m = await serviceClient
-      .from('matriculas')
-      .insert(
-        lote.map((id) => ({
-          estado: 'activa',
-          nino_id: id,
-          aula_id: c.aulaSId,
-          curso_academico_id: c.salienteId,
-          fecha_alta: ALTA,
-        }))
-      )
+    const m = await serviceClient.from('matriculas').insert(
+      lote.map((id) => ({
+        estado: 'activa',
+        nino_id: id,
+        aula_id: c.aulaSId,
+        curso_academico_id: c.salienteId,
+        fecha_alta: ALTA,
+      }))
+    )
     if (m.error) throw new Error(`matrículas: ${m.error.message}`)
     ids.push(...lote)
   }

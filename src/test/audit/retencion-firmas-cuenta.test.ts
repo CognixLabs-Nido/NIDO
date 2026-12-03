@@ -230,15 +230,13 @@ describe('Retención: las firmas y la cuenta del tutor al vencer', () => {
       .select('id, nino_id')
     expect(co.error).toBeNull()
     consentimientoBea = co.data!.find((c) => c.nino_id === bea)!.id
-    const ac = await serviceClient
-      .from('acuses_alta')
-      .insert({
-        metodo: 'checkbox',
-        nino_id: inigo,
-        centro_id: centro.id,
-        tipo: 'normas',
-        firmante_id: madre.id,
-      })
+    const ac = await serviceClient.from('acuses_alta').insert({
+      metodo: 'checkbox',
+      nino_id: inigo,
+      centro_id: centro.id,
+      tipo: 'normas',
+      firmante_id: madre.id,
+    })
     expect(ac.error).toBeNull()
     const { data: ev, error: eErr } = await serviceClient
       .from('eventos')

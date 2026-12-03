@@ -148,15 +148,13 @@ describe('El cierre del alta y los documentos del centro (4b-2)', () => {
       p_user_agent: null as unknown as string,
     })
     if (ef) throw new Error(`firmar lo de Bea: ${ef.message}`)
-    const { error: ea } = await serviceClient
-      .from('acuses_alta')
-      .insert({
-        metodo: 'checkbox',
-        nino_id: n.dani,
-        centro_id: centro.id,
-        tipo: 'normas',
-        firmante_id: tutora.id,
-      })
+    const { error: ea } = await serviceClient.from('acuses_alta').insert({
+      metodo: 'checkbox',
+      nino_id: n.dani,
+      centro_id: centro.id,
+      tipo: 'normas',
+      firmante_id: tutora.id,
+    })
     if (ea) throw new Error(`la casilla de antes: ${ea.message}`)
   })
 
