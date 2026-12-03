@@ -3875,7 +3875,8 @@
       "med_campos_requeridos": "Rellena medicamento, dosis y pauta.",
       "adm_notas_largas": "Las notas no pueden superar 500 caracteres.",
       "excursion_evento_requerido": "Elige una excursión existente o crea una nueva.",
-      "modalidad_requerida": "Elige si es la lista de siempre o solo para hoy."
+      "modalidad_requerida": "Elige si es la lista de siempre o solo para hoy.",
+      "publicar_o_borrador": "Elige si la publicas a las familias o la guardas como borrador."
     },
     "errors": {
       "no_autorizado": "No tienes permiso para esta acción.",
@@ -4033,7 +4034,10 @@
       "nuevo_aula": "Aula que va",
       "texto": "Texto de consentimiento",
       "texto_placeholder": "Texto que firmarán las familias (autorizo la salida…)",
-      "guardar_borrador": "Guardar como borrador (revisar antes de publicar)"
+      "al_crear": "¿Qué hago al crearla?",
+      "al_crear_publicar": "Publicarla a las familias",
+      "al_crear_borrador": "Guardarla como borrador",
+      "al_crear_placeholder": "Elige…"
     },
     "tipos_area": {
       "titulo": "Tipos de autorización",

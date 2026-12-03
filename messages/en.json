@@ -3875,7 +3875,8 @@
       "med_campos_requeridos": "Fill in medication, dose and schedule.",
       "adm_notas_largas": "Notes can't exceed 500 characters.",
       "excursion_evento_requerido": "Choose an existing field trip or create a new one.",
-      "modalidad_requerida": "Choose whether it is the usual list or just for today."
+      "modalidad_requerida": "Choose whether it is the usual list or just for today.",
+      "publicar_o_borrador": "Choose whether to publish it to families or save it as a draft."
     },
     "errors": {
       "no_autorizado": "You don't have permission for this action.",
@@ -4033,7 +4034,10 @@
       "nuevo_aula": "Class attending",
       "texto": "Consent text",
       "texto_placeholder": "Text families will sign (I authorise the trip…)",
-      "guardar_borrador": "Save as draft (review before publishing)"
+      "al_crear": "What should I do when creating it?",
+      "al_crear_publicar": "Publish it to families",
+      "al_crear_borrador": "Save it as a draft",
+      "al_crear_placeholder": "Choose…"
     },
     "tipos_area": {
       "titulo": "Authorisation types",

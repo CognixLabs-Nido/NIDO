@@ -3875,7 +3875,8 @@
       "med_campos_requeridos": "Ompli medicament, dosi i pauta.",
       "adm_notas_largas": "Les notes no poden superar els 500 caràcters.",
       "excursion_evento_requerido": "Tria una excursió existent o crea’n una de nova.",
-      "modalidad_requerida": "Tria si és la llista de sempre o només per a hui."
+      "modalidad_requerida": "Tria si és la llista de sempre o només per a hui.",
+      "publicar_o_borrador": "Tria si la publiques a les famílies o la guardes com a esborrany."
     },
     "errors": {
       "no_autorizado": "No tens permís per a esta acció.",
@@ -4033,7 +4034,10 @@
       "nuevo_aula": "Aula que va",
       "texto": "Text de consentiment",
       "texto_placeholder": "Text que firmaran les famílies (autoritze l’eixida…)",
-      "guardar_borrador": "Guardar com a esborrany (revisar abans de publicar)"
+      "al_crear": "Què faig en crear-la?",
+      "al_crear_publicar": "Publicar-la a les famílies",
+      "al_crear_borrador": "Guardar-la com a esborrany",
+      "al_crear_placeholder": "Tria…"
     },
     "tipos_area": {
       "titulo": "Tipus d'autorització",

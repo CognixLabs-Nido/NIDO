@@ -8,7 +8,6 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -79,7 +78,9 @@ export function CrearPlantillaDialog({
   const [nuevoFecha, setNuevoFecha] = useState('')
   const [nuevoAula, setNuevoAula] = useState('')
   const [textoSalida, setTextoSalida] = useState('')
-  const [borrador, setBorrador] = useState(false)
+  // Publicar a las familias o guardar como borrador: lo elige Dirección (forma 4, 2026-12-03; antes la casilla
+  // de borrador venía sin marcar y se publicaba sin mirar).
+  const [alCrear, setAlCrear] = useState<'publicar' | 'borrador' | null>(null)
 
   const tipoItems = useMemo(
     () => [
@@ -107,7 +108,7 @@ export function CrearPlantillaDialog({
     setNuevoFecha('')
     setNuevoAula('')
     setTextoSalida('')
-    setBorrador(false)
+    setAlCrear(null)
   }
 
   function onSubmit() {
@@ -121,11 +122,15 @@ export function CrearPlantillaDialog({
         toast.error(t('errors.creacion_fallo'))
         return
       }
+      if (alCrear === null) {
+        toast.error(t('validation.publicar_o_borrador'))
+        return
+      }
       startTransition(async () => {
         const res = await crearAutorizacionExcursion({
           titulo: titulo.trim(),
           texto: textoSalida.trim(),
-          borrador,
+          borrador: alCrear === 'borrador',
           evento_id: creaNuevo ? null : eventoId,
           nuevo_evento: creaNuevo
             ? { titulo: nuevoTitulo.trim(), fecha: nuevoFecha, aula_id: nuevoAula }
@@ -281,10 +286,21 @@ export function CrearPlantillaDialog({
                 />
               </div>
 
-              <label className="flex items-center gap-2 text-sm">
-                <Checkbox checked={borrador} onCheckedChange={(c) => setBorrador(c === true)} />
-                {t('excursion.guardar_borrador')}
-              </label>
+              <div className="space-y-2">
+                <Label>{t('excursion.al_crear')}</Label>
+                <Select
+                  value={alCrear}
+                  onValueChange={(v) => setAlCrear(v === 'publicar' || v === 'borrador' ? v : null)}
+                >
+                  <SelectTrigger className="w-full" data-testid="excursion-al-crear">
+                    <SelectValue placeholder={t('excursion.al_crear_placeholder')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="publicar">{t('excursion.al_crear_publicar')}</SelectItem>
+                    <SelectItem value="borrador">{t('excursion.al_crear_borrador')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </>
           )}
 
