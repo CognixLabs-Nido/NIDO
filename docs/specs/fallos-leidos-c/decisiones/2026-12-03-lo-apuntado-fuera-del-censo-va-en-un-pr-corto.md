@@ -10,4 +10,4 @@ Decisión del responsable, literal (2026-12-03):
 
 ## Hecho
 
-(pendiente: PR corto detrás del #572)
+PR #573, migración `20270227120000_fix_lo_apuntado_fuera_del_censo`: `lineas_recibo.origen`, `matriculas.estado`, `usuarios.idioma_preferido` (y `handle_new_user` sin «es» de reserva) y `acuses_alta.metodo` sin DEFAULT; el motor escribe «automatico» y el esporádico y el re-giro «manual»; el aviso de plataforma `cuenta_auth_sin_borrar` en `borrarCuentasDeAuth`. Detalle en `docs/architecture/rls-policies.md`, «Lo apuntado fuera del censo C».
