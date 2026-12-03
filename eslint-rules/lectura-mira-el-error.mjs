@@ -7,9 +7,19 @@
 //   4. la llamada esperada y tirada:                      await supabase.from('x').insert(…)
 // Lo mismo dentro de un `Promise.all([...])` destructurado.
 //
+// Y (decisión de Jose del 2026-12-03, «extiende la regla para que lo vea»):
+//   5. `error` mirado y CONVERTIDO en un valor que significa algo: `if (error) { log/Sentry; return [] }`, y lo
+//      mismo con `false`, `true`, `0`, `''`, `{}`, `undefined`, `new Set()`/`new Map()`. El `return null` NO: es la
+//      convención del #551 («no se pudo leer», que la pantalla pinta como tal; decisión del 2026-12-03, V2 fuera);
+//   6. el `null` de un helper convertido por quien lo llama: `const x = await helper(); … x ?? []` (también
+//      `|| []`, y con `false`, `0`… y desde un `Promise.all` desestructurado, o `(await helper()) ?? []`);
+//   7. `if (error) { lecturaFallidaTrasEscritura/escrituraSecundariaFallida(…) }` y sigue (el fallo solo va a
+//      Sentry): vale solo con una marca justo encima, `// aviso: <dónde lo ve quién puede resolverlo>` o
+//      `// basta-sentry: <por qué ahí basta>`; el recuento exacto de cada marca, en
+//      `src/test/guards/marcas-de-sentry.test.ts`. No para: lo del 25-11 (no se para tras una escritura) sigue.
+//
 // Lo que NO ve:
-//   - un `if (error) return []` (lo mira y lo convierte en vacío): no se distingue de un tratamiento bueno por
-//     la forma; lo vigila el censo, no el lint;
+//   - un `if (error) return null` (V2: la convención del #551; decisión del 2026-12-03);
 //   - una cadena que acaba en `.then(fn)`/`.catch(fn)`: el resultado es de quien escribe `fn` (falso positivo
 //     de `export/recolectar.ts`, arreglado con su caso el 2026-11-26), y por eso tampoco un `.then((r) => r)`
 //     que lo pasa tal cual;
@@ -153,6 +163,99 @@ function soloLog(ref) {
   return false
 }
 
+// --- 5, 6 y 7 (2026-12-03) ---
+const AVISOS_A_SENTRY =
+  /^(lecturaFallidaTrasEscritura|escrituraSecundariaFallida|captureException)$/
+const MARCA = /^\s*(aviso|basta-sentry):\s*\S.{8,}/
+
+/** 'log' (logger./console.), 'sentry' (lecturaFallidaTrasEscritura…), o false. */
+function llamadaDeAviso(x) {
+  if (x.type !== 'ExpressionStatement') return false
+  const e = x.expression.type === 'AwaitExpression' ? x.expression.argument : x.expression
+  if (e.type !== 'CallExpression') return false
+  const c = e.callee
+  if (
+    c.type === 'MemberExpression' &&
+    c.object.type === 'Identifier' &&
+    /^(logger|console|Sentry)$/.test(c.object.name)
+  )
+    return c.object.name === 'Sentry' ? 'sentry' : 'log'
+  if (c.type === 'Identifier' && AVISOS_A_SENTRY.test(c.name)) return 'sentry'
+  return false
+}
+
+/** ¿Es un valor que SIGNIFICA algo (vacío, «no», «sí»)? `null` no: es la convención del #551. */
+function valorQueSignifica(a) {
+  if (!a) return false
+  if (a.type === 'ArrayExpression') return a.elements.length === 0
+  if (a.type === 'ObjectExpression') return a.properties.length === 0
+  if (a.type === 'Literal')
+    return a.value === false || a.value === true || a.value === 0 || a.value === ''
+  if (a.type === 'Identifier') return a.name === 'undefined'
+  if (a.type === 'NewExpression')
+    return (
+      a.callee.type === 'Identifier' &&
+      /^(Set|Map)$/.test(a.callee.name) &&
+      a.arguments.length === 0
+    )
+  return false
+}
+
+/** ¿La función devuelve JSX en algún `return` propio (un componente)? */
+function devuelveJsx(fn) {
+  let si = false
+  const visitar = (n) => {
+    if (!n || si || typeof n.type !== 'string') return
+    if (n !== fn && /Function/.test(n.type)) return
+    if (n.type === 'ReturnStatement' && n.argument && /^JSX/.test(n.argument.type)) {
+      si = true
+      return
+    }
+    for (const k of Object.keys(n)) {
+      if (k === 'parent') continue
+      const v = n[k]
+      if (Array.isArray(v)) v.forEach(visitar)
+      else if (v && typeof v.type === 'string') visitar(v)
+    }
+  }
+  if (fn.body && fn.body.type !== 'BlockStatement') return /^JSX/.test(fn.body.type)
+  visitar(fn.body)
+  return si
+}
+
+/** El `if` cuya condición es (o contiene con `||`) el nodo dado. */
+function ifDeLaCondicion(n) {
+  let c = n
+  while (c.parent && c.parent.type === 'LogicalExpression' && c.parent.operator === '||')
+    c = c.parent
+  return c.parent && c.parent.type === 'IfStatement' && c.parent.test === c ? c.parent : null
+}
+
+/** 'convierte' | 'sigue' | null, para el `if` que mira el error. */
+function formaDelIf(ifNode) {
+  const sts =
+    ifNode.consequent.type === 'BlockStatement' ? ifNode.consequent.body : [ifNode.consequent]
+  if (sts.length === 0) return null
+  const ultimo = sts[sts.length - 1]
+  if (ultimo.type === 'ReturnStatement')
+    return valorQueSignifica(ultimo.argument) && sts.slice(0, -1).every(llamadaDeAviso)
+      ? 'convierte'
+      : null
+  if (
+    !ifNode.alternate &&
+    sts.every(llamadaDeAviso) &&
+    sts.some((x) => llamadaDeAviso(x) === 'sentry')
+  )
+    return 'sigue'
+  return null
+}
+
+function marcado(sc, ifNode) {
+  const antes = sc.getCommentsBefore(ifNode)
+  const ultimo = antes[antes.length - 1]
+  return !!ultimo && ultimo.loc.end.line >= ifNode.loc.start.line - 1 && MARCA.test(ultimo.value)
+}
+
 /** @type {import('eslint').Rule.RuleModule} */
 export default {
   meta: {
@@ -165,11 +268,123 @@ export default {
       soloLog:
         '`error` solo se loguea (o ni eso): el fallo sigue leyéndose como «no hay». Lanza LecturaFallida o devuelve fail.',
       tirada: 'Llamada a Supabase esperada y tirada: si falla, nadie se entera.',
+      convierte:
+        '`error` mirado y convertido en un valor que significa algo (vacío, «no», «sí»): el fallo se lee como «no hay» o como regla. Lanza LecturaFallida, devuelve fail o `null` (#551).',
+      nullComoVacio:
+        'El `null` de este helper («no se pudo leer», #551) se convierte aquí en vacío o en «no»: el fallo se lee como «no hay» o como regla. Trátalo como fallo.',
+      sinMarca:
+        '`error` solo va a Sentry y se sigue: encima del `if`, `// aviso: <dónde lo ve quién lo resuelve>` o `// basta-sentry: <por qué basta>` (decisión de Jose del 2026-12-03).',
     },
   },
   create(context) {
     const sc = context.sourceCode
     const hallados = []
+
+    const ifsVistos = new Set()
+    function revisarIf(n) {
+      const ifNode = ifDeLaCondicion(n)
+      if (!ifNode || ifsVistos.has(ifNode)) return
+      ifsVistos.add(ifNode)
+      const forma = formaDelIf(ifNode)
+      if (forma === 'convierte') hallados.push({ node: ifNode, messageId: 'convierte' })
+      else if (forma === 'sigue' && !marcado(sc, ifNode))
+        hallados.push({ node: ifNode, messageId: 'sinMarca' })
+    }
+
+    /** 6 · el valor de un helper (no una cadena de Supabase) que se convierte con `?? []` / `|| false`… */
+    function revisarNullDelHelper(idNodo, declNodo) {
+      if (idNodo.type !== 'Identifier') return
+      const v = sc.getDeclaredVariables(declNodo).find((x) => x.name === idNodo.name)
+      if (!v) return
+      // Si en algún sitio se mira su `null` (`x === null`, `x !== null`…), quien llama ya trata el fallo (pinta
+      // «no se pudo leer») y el `x ?? []` de después solo recorre lo que hay (BorradoDatos, la página de mensajes).
+      const miraElNull = v.references.some((ref) => {
+        const p = ref.identifier.parent
+        return (
+          p &&
+          p.type === 'BinaryExpression' &&
+          /^[!=]==?$/.test(p.operator) &&
+          [p.left, p.right].some((x) => x.type === 'Literal' && x.value === null)
+        )
+      })
+      // Un componente que, con el `null` de su lectura, no pinta nada (`if (!x) return null`): el aviso o la sección
+      // desaparecen como si no hubiera nada (AvisoPeticionesOlvido, censo del 2026-12-03). Solo en una función que
+      // devuelve JSX: en un helper, propagar el `null` es la convención del #551.
+      const fnDecl = funcionDe(declNodo)
+      if (fnDecl && devuelveJsx(fnDecl))
+        for (const ref of v.references) {
+          const ifNode = ifDeLaCondicion(
+            ref.identifier.parent?.type === 'UnaryExpression'
+              ? ref.identifier.parent
+              : ref.identifier
+          )
+          const sinNada =
+            ifNode &&
+            (ifNode.test === ref.identifier.parent ||
+              ifNode.test === ref.identifier ||
+              ifNode.test.type === 'LogicalExpression') &&
+            (ifNode.consequent.type === 'ReturnStatement'
+              ? ifNode.consequent
+              : ifNode.consequent.type === 'BlockStatement' && ifNode.consequent.body.length === 1
+                ? ifNode.consequent.body[0]
+                : null)
+          if (
+            sinNada &&
+            sinNada.type === 'ReturnStatement' &&
+            (!sinNada.argument ||
+              (sinNada.argument.type === 'Literal' && sinNada.argument.value === null)) &&
+            ref.identifier.parent?.type === 'UnaryExpression' &&
+            ref.identifier.parent.operator === '!'
+          )
+            hallados.push({ node: ifNode, messageId: 'nullComoVacio' })
+        }
+      if (miraElNull) return
+      for (const ref of v.references) {
+        const p = ref.identifier.parent
+        if (
+          p &&
+          p.type === 'LogicalExpression' &&
+          (p.operator === '??' || p.operator === '||') &&
+          p.left === ref.identifier &&
+          valorQueSignifica(p.right)
+        )
+          hallados.push({ node: p, messageId: 'nullComoVacio' })
+      }
+    }
+    const esLlamadaDeHelper = (e) =>
+      !!e &&
+      e.type === 'CallExpression' &&
+      !esCadenaSupabase(e) &&
+      !(
+        e.callee.type === 'MemberExpression' &&
+        e.callee.object.type === 'Identifier' &&
+        e.callee.object.name === 'Promise'
+      )
+
+    function revisarIfsDelError(idNodo, declNodo) {
+      const fn = funcionDe(declNodo) ?? sc.ast
+      if (idNodo.type === 'ObjectPattern') {
+        const prop = idNodo.properties.find(
+          (p) =>
+            p.type === 'Property' &&
+            !p.computed &&
+            p.key.type === 'Identifier' &&
+            p.key.name === 'error'
+        )
+        if (!prop || prop.value.type !== 'Identifier') return
+        for (const r of referencias(fn, prop.value.name, declNodo.range[1], sc)) revisarIf(r.n)
+      } else if (idNodo.type === 'Identifier') {
+        for (const r of referencias(fn, idNodo.name, declNodo.range[1], sc))
+          if (
+            r.padre &&
+            r.padre.type === 'MemberExpression' &&
+            r.padre.object === r.n &&
+            !r.padre.computed &&
+            r.padre.property.name === 'error'
+          )
+            revisarIf(r.padre)
+      }
+    }
 
     function revisarPatron(idNodo, declNodo) {
       const fn = funcionDe(declNodo) ?? sc.ast
@@ -193,8 +408,11 @@ export default {
               : null
         if (!local) return
         const refs = referencias(fn, local, declNodo.range[1], sc)
-        if (refs.length === 0 || refs.every(soloLog))
+        if (refs.length === 0 || refs.every(soloLog)) {
           hallados.push({ node: prop, messageId: 'soloLog' })
+          return
+        }
+        for (const r of refs) revisarIf(r.n)
       } else if (idNodo.type === 'Identifier') {
         const refs = referencias(fn, idNodo.name, declNodo.range[1], sc)
         const leeError = refs.some(
@@ -218,6 +436,15 @@ export default {
               r.padre.type === 'ArrayExpression')
         )
         if (!leeError && !seDevuelveOSePasa) hallados.push({ node: idNodo, messageId: 'sinError' })
+        for (const r of refs)
+          if (
+            r.padre &&
+            r.padre.type === 'MemberExpression' &&
+            r.padre.object === r.n &&
+            !r.padre.computed &&
+            r.padre.property.name === 'error'
+          )
+            revisarIf(r.padre)
       }
     }
 
@@ -229,6 +456,12 @@ export default {
           revisarPatron(node.id, node)
           return
         }
+        if (esLlamadaDeHelper(expr)) revisarNullDelHelper(node.id, node)
+        // 5 y 7 miran el `if` que trata el error, venga de donde venga el resultado: también el de un helper que
+        // devuelve el builder (`aplicarMatriculaActiva(s.from(…))`) o una consulta armada en una variable y
+        // esperada después (los dos ciegos de 1-4, arriba). Un `{ error }` esperado y convertido en vacío es el
+        // defecto aunque la regla no sepa que es Supabase.
+        revisarIfsDelError(node.id, node)
         // Promise.all([...]) destructurado
         if (
           expr.type === 'CallExpression' &&
@@ -243,8 +476,16 @@ export default {
           expr.arguments[0].elements.forEach((el, i) => {
             const pat = node.id.elements[i]
             if (el && pat && esCadenaSupabase(desenvolver(el).expr)) revisarPatron(pat, node)
+            else if (el && pat && esLlamadaDeHelper(desenvolver(el).expr))
+              revisarNullDelHelper(pat, node)
           })
         }
+      },
+      LogicalExpression(node) {
+        if (node.operator !== '??' && node.operator !== '||') return
+        if (!valorQueSignifica(node.right)) return
+        const { expr, awaited } = desenvolver(node.left)
+        if (awaited && esLlamadaDeHelper(expr)) hallados.push({ node, messageId: 'nullComoVacio' })
       },
       ExpressionStatement(node) {
         const { expr, awaited } = desenvolver(node.expression)

@@ -41,6 +41,23 @@ tester.run('lectura-mira-el-error', regla, {
     // Promise.all de cadenas que acaban en `.then(fn)`: quien escribe `fn` mira el error (export/recolectar.ts,
     // falso positivo arreglado el 2026-11-26).
     `async function f(s) { const [a, b] = await Promise.all([s.from('a').select().then((r) => leido('a', r)), s.from('b').select().then((r) => leido('b', r))]); return a.filter((x) => b.includes(x)) }`,
+    // --- 2026-12-03 (5, 6 y 7) ---
+    // 5 · `return null` con el error: la convención del #551 (V2 fuera, decisión de Jose del 2026-12-03).
+    `async function f(s) { const { data, error } = await s.from('a').select('id'); if (error) { logger.warn('f'); return null } return data }`,
+    // 5 · mira el error y lanza, aunque antes avise a Sentry.
+    `async function f(s) { const { data, error } = await s.from('a').select('id'); if (error) { lecturaFallidaTrasEscritura('f', error); throw new LecturaFallida('f', error) } return data }`,
+    // 6 · el `null` mirado (pinta «no se pudo leer») y después recorrido: no es convertirlo.
+    `async function f() { const x = await helper(); if (x === null) pintarError(); return (x ?? []).map(g) }`,
+    // 6 · `?? null` no convierte nada.
+    `async function f() { const x = await helper(); return x ?? null }`,
+    // 6 · fuera de un componente, `if (!x) return null` propaga el null (#551).
+    `async function f() { const x = await helper(); if (!x) return null; return x.y }`,
+    // 7 · solo a Sentry y sigue, con la marca encima.
+    `async function f(s) { const { error } = await s.from('a').insert({}); // basta-sentry: el intento ya ocurrió y nadie puede rehacerlo
+ if (error) escrituraSecundariaFallida('f', error); return ok() }`,
+    `async function f(s) { const { error } = await s.from('a').insert({});
+ // aviso: la acción devuelve sigueEnCola y la pantalla de Dirección lo pinta
+ if (error) escrituraSecundariaFallida('f', error); return ok() }`,
   ],
   invalid: [
     {
@@ -70,6 +87,57 @@ tester.run('lectura-mira-el-error', regla, {
     {
       code: `async function f(s) { const [{ data: a }, { data: b, error }] = await Promise.all([s.from('a').select(), s.from('b').select()]); if (error) throw error; return [a, b] }`,
       errors: [{ messageId: 'sinError' }],
+    },
+    // --- 2026-12-03 · 5: el error mirado y convertido en un valor que significa algo ---
+    {
+      code: `async function f(s) { const { data, error } = await s.from('a').select('id'); if (error) return []; return data }`,
+      errors: [{ messageId: 'convierte' }],
+    },
+    {
+      code: `async function f(s) { const { data, error } = await s.from('a').select('id'); if (error) { logger.warn('f', error.message); return false } return true }`,
+      errors: [{ messageId: 'convierte' }],
+    },
+    {
+      code: `async function f(s) { const { data, error } = await s.from('a').select('id'); if (error || !data) { lecturaFallidaTrasEscritura('f', error); return true } return data.x }`,
+      errors: [{ messageId: 'convierte' }],
+    },
+    // El resultado de un helper que devuelve el builder, y una consulta armada y esperada después.
+    {
+      code: `async function f(s) { const r = await aplicarMatriculaActiva(s.from('m').select('a')); if (r.error) { logger.warn('f'); return [] } return r.data }`,
+      errors: [{ messageId: 'convierte' }],
+    },
+    {
+      code: `async function f(s) { let q = s.from('a').select('id'); q = q.limit(1); const { data, error } = await q; if (error) return 0; return data.length }`,
+      errors: [{ messageId: 'convierte' }],
+    },
+    // --- 6: el null de un helper convertido por quien lo llama ---
+    {
+      code: `async function f() { const x = await helper(); return (x ?? []).map(g) }`,
+      errors: [{ messageId: 'nullComoVacio' }],
+    },
+    {
+      code: `async function f() { return (await helper()) ?? [] }`,
+      errors: [{ messageId: 'nullComoVacio' }],
+    },
+    {
+      code: `async function f() { const [a, b] = await Promise.all([uno(), dos()]); return [a ?? false, b] }`,
+      errors: [{ messageId: 'nullComoVacio' }],
+    },
+    {
+      code: `async function Aviso() { const x = await helper(); if (!x) return null; return <p>{x.n}</p> }`,
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+      errors: [{ messageId: 'nullComoVacio' }],
+    },
+    // --- 7: solo a Sentry y sigue, sin marca (o con una marca sin motivo) ---
+    {
+      code: `async function f(s) { const { error } = await s.from('a').insert({}); if (error) escrituraSecundariaFallida('f', error); return ok() }`,
+      errors: [{ messageId: 'sinMarca' }],
+    },
+    {
+      code: `async function f(s) { const { error } = await s.from('a').insert({});
+ // basta-sentry: sí
+ if (error) escrituraSecundariaFallida('f', error); return ok() }`,
+      errors: [{ messageId: 'sinMarca' }],
     },
   ],
 })
