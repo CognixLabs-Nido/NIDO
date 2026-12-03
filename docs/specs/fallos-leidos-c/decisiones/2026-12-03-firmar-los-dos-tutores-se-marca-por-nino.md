@@ -27,4 +27,4 @@ Caso: `ninos.requiere_ambos_firmantes` (defecto false). Hoy no lo escribe nadie 
 
 ## Hecho
 
-(pendiente: PR 2)
+En `20270226120000_fix_lo_que_queda_censo_c` (PR #572): `ninos.requiere_ambos_firmantes` sin DEFAULT; `crear_o_anadir_a_familia` escribe `false` («a priori es un tutor»), a la vista. Dirección lo marca en la ficha del niño (`FirmantesNinoFicha`, `fijarFirmantesNino`) y vale para toda su documentación.

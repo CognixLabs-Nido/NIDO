@@ -7,4 +7,4 @@ pueda traer valor por defecto sin estar declarado, igual que hiciste con rutas-d
 
 ## Hecho
 
-(pendiente: PR 2)
+`src/test/rls/forma-d-en-la-columna.rls.test.ts` (los 65 DEFAULT que quedan, cada uno con su categoría y motivo, y los 14 quitados) y `src/test/guards/forma-d-en-zod.test.ts` (los 5 `.default(` de zod declarados). PR #572.

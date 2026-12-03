@@ -11,4 +11,4 @@ Medido el 2026-12-03 (solo lectura): 1 superusuario en platform_admins, 0 filas 
 
 ## Hecho
 
-(pendiente: PR 2)
+En `20270226120000_fix_lo_que_queda_censo_c` (PR #572): `roles_usuario_sin_superusuario` y `platform_admins_sin_roles` (23514, HINT `superusuario_con_rol`). Test: `superusuario-sin-roles.rls.test.ts`; mutado en la CI (C5), 2 rojos.

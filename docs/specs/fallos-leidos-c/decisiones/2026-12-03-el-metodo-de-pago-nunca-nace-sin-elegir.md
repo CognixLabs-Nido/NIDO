@@ -30,4 +30,4 @@ Caso: `familias.metodo_pago` (defecto 'efectivo'); `crear_o_anadir_a_familia` no
 
 ## Hecho
 
-(pendiente: PR 2)
+En `20270226120000_fix_lo_que_queda_censo_c` (PR #572): `familias.metodo_pago` sin DEFAULT y con NULL («sin elegir»); `registrar_mandato_sepa` y `decidir_mandato_propuesto` domicilian a la familia sin método; la familia de producción que nació «efectivo» sin elegir vuelve a NULL. En la app, `MetodoPagoFicha` con «sin elegir» y su aviso. Test: `metodo-pago-familia.rls.test.ts`; mutado en la CI (C4), 3 rojos.

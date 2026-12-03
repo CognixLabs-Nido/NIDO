@@ -12,4 +12,4 @@ Código puro: mandar el valor que toca y quitar el defecto.)
 
 ## Hecho
 
-(pendiente: PR 2)
+Los 7, en `20270226120000_fix_lo_que_queda_censo_c` (PR #572), sección 7, con las 8 funciones reescritas desde su definición viva (guarda de md5 normalizado) y los escritores de la app que ya los mandan. Test: `forma-d-funciones.rls.test.ts` y `forma-d-en-la-columna.rls.test.ts`.

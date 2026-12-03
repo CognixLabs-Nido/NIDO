@@ -25,4 +25,4 @@ confirmó. Lo que sí era forma (d), y se quita, es el DEFAULT de la columna
 
 ## Hecho
 
-(pendiente: PR 2)
+En `20270226120000_fix_lo_que_queda_censo_c` (PR #572): `ninos.idioma_principal` sin DEFAULT y con NULL («sin contestar»), y `crear_o_anadir_a_familia` ya no lo pone. El paso del menor del alta (`PasoMenor`) lo pregunta con el castellano propuesto y a la vista (`idiomaValido`); la invitación lo manda sin contestar. En `forma-d-en-la-columna.rls.test.ts`, entre los 14 quitados.

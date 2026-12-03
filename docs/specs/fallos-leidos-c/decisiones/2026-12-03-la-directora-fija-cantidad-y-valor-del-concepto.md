@@ -28,4 +28,4 @@ Caso: `asignacion_concepto.cantidad_default` (defecto 1); ningún escritor la ma
 
 ## Hecho
 
-(pendiente: PR 2)
+Medido: el valor ya lo fijaba (`fijarImportePropio`). Entra la cantidad: `fijarCantidadAsignacion` (1 a 99) y `CantidadPropia` en `ImportesPropios`, en los conceptos mensuales y fijos. En `20270226120000_fix_lo_que_queda_censo_c` (PR #572): `asignacion_concepto.cantidad_default` sin DEFAULT; las cuatro funciones de asignaciones escriben 1.

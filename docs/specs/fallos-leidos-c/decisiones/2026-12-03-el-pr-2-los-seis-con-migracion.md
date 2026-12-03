@@ -8,4 +8,4 @@ Literal:
 
 ## Hecho
 
-(pendiente: PR 2)
+Los seis, en `20270226120000_fix_lo_que_queda_censo_c` (PR #572), con su ensayo contra producción (datos sintéticos, LF y CRLF iguales) y sus mutaciones (locales 14/14, CI C1-C5). Detalle en `docs/architecture/rls-policies.md`, «Lo que queda del censo C».
