@@ -482,7 +482,11 @@ export default async function NinoDetallePage({ params, searchParams }: PageProp
               <p className="text-muted-foreground border-info-300 bg-info-100 text-info-700 border-l-4 px-3 py-2 text-xs">
                 {tMed('aviso_cifrado')}
               </p>
-              {info && 'bloqueadaDesde' in info ? (
+              {info && 'noLeida' in info ? (
+                <p className="text-destructive text-sm" role="alert" data-testid="medica-no-leida">
+                  {t('medica_no_leida')}
+                </p>
+              ) : info && 'bloqueadaDesde' in info ? (
                 <FichaMedicaBloqueada desde={info.bloqueadaDesde} paraDireccion />
               ) : info ? (
                 <>

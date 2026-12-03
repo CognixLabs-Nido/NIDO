@@ -16,11 +16,13 @@ import { parentescoEnum, permisosDefault } from '@/features/vinculos/schemas/vin
 import { createClient } from '@/lib/supabase/server'
 import { CONSENT_OBLIGATORIOS, CONSENT_VERSIONS } from '@/shared/lib/consent-versions'
 import { escrituraSecundariaFallida } from '@/shared/lib/tras-escritura'
+import { oNoLeido } from '@/shared/lib/en-seccion'
 import { logger } from '@/shared/lib/logger'
 import type { Database } from '@/types/db'
 
 import { clasificarCuenta } from '../lib/clasificar-cuenta'
 import { estaBloqueada, leerCuentasAMedias } from '../lib/cuenta-a-medias'
+import { acusesQueFaltan } from '../lib/acuse-de-la-cuenta'
 import { cuentaHaOperado } from '../lib/cuenta-ha-operado'
 import { deshacerCuentaNueva } from '../lib/deshacer-cuenta-nueva'
 import { crearVinculoProfeAula } from '../lib/vincular-profe-aula'
@@ -512,6 +514,8 @@ export async function acceptInvitationCore(
     .from('invitaciones')
     .update({ accepted_at: new Date().toISOString() })
     .eq('id', invitation.id)
+  // aviso: la invitación sigue saliendo como pendiente en /admin/personal o /admin/direccion (Dirección la
+  // revoca) y en /profile/invitations de la persona (la rechaza); la cuenta ya funciona.
   if (acceptedErr) {
     // La cuenta ya está creada y usable; solo el sello de aceptación falló (la invitación
     // quedaría reutilizable). No se revierte, pero NO se traga en silencio: a Sentry.
@@ -563,7 +567,7 @@ function dashboardPorRol(locale: string, rolObjetivo: string): string {
 
 // Acepta una invitación pendiente para un usuario YA autenticado (flujo B8).
 // `vinculo` recoge el parentesco que declara el usuario; obligatorio cuando la
-// invitación es de rol familiar (no necesita consents: ya los dio al registrarse).
+// invitación es de rol familiar. El acuse de la cuenta lo mira el núcleo (no se supone).
 export async function acceptPendingInvitation(
   invitationId: string,
   vinculo?: { parentesco?: string; descripcionParentesco?: string | null }
@@ -615,6 +619,13 @@ export async function acceptPendingInvitationCore(
   if (invitation.accepted_at || invitation.rejected_at)
     return fail('auth.invitation.errors.invalid')
   if (new Date(invitation.expires_at) < new Date()) return fail('auth.invitation.errors.expired')
+
+  // El acuse de la cuenta, ANTES de tocar nada (decisión de Jose del 2026-12-03, opción B). Antes se suponía
+  // («ya los dio al registrarse»), y una cuenta hecha a mano, sin acuse, recibía aquí un rol de personal. Si le
+  // falta, no se le da el rol y se le dice; la salida es la puerta del acuse al entrar (`/aceptar-terminos`).
+  const faltan = await oNoLeido(acusesQueFaltan(service, user.id), 'acceptPending: el acuse')
+  if (faltan === null) return fail('common.lectura_fallida')
+  if (faltan.length > 0) return fail('auth.invitation.errors.falta_acuse')
 
   // Valida parentesco para rol familiar ANTES de tocar nada.
   const creaVinculo = esRolFamilia(invitation.rol_objetivo) && !!invitation.nino_id
@@ -716,6 +727,8 @@ export async function acceptPendingInvitationCore(
     .from('invitaciones')
     .update({ accepted_at: new Date().toISOString() })
     .eq('id', invitation.id)
+  // aviso: la invitación sigue en /profile/invitations de quien acaba de aceptarla (puede rechazarla) y como
+  // pendiente en /admin/personal o /admin/direccion; el rol y los vínculos ya están.
   if (acceptedErr) {
     // El vínculo ya está hecho: lo mismo que arriba.
     escrituraSecundariaFallida('acceptPending: marcar invitación accepted_at', acceptedErr)

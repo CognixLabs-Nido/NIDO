@@ -279,14 +279,21 @@ export interface InfoMedicaBloqueada {
   bloqueadaDesde: string
 }
 
+/** La ficha médica no se pudo leer (2026-12-03): no es «sin datos médicos», que escondería unas alergias. */
+export interface InfoMedicaNoLeida {
+  noLeida: true
+}
+
 /**
  * Descifra la ficha médica. Cada llamada autorizada queda registrada: no la llames para nada más.
- * Si está bloqueada lo dice, con la fecha: no es lo mismo que no tener datos.
+ * Si está bloqueada lo dice, con la fecha: no es lo mismo que no tener datos. Si no se pudo leer, también
+ * lo dice (`noLeida`): antes era `null`, y la pestaña pintaba «sin ficha médica» (2026-12-03, censo C). `null`
+ * es solo «no tiene datos».
  */
 export async function getInfoMedica(
   ninoId: string,
   origen: OrigenLecturaFicha
-): Promise<InfoMedica | InfoMedicaBloqueada | null> {
+): Promise<InfoMedica | InfoMedicaBloqueada | InfoMedicaNoLeida | null> {
   const supabase = await createClient()
   const { data, error } = await supabase.rpc('get_info_medica_emergencia', {
     p_nino_id: ninoId,
@@ -294,7 +301,8 @@ export async function getInfoMedica(
   })
   const bloqueadaDesde = fichaMedicaBloqueadaDesde(error)
   if (bloqueadaDesde) return { bloqueadaDesde }
-  if (error || !data || data.length === 0) return null
+  if (error) return { noLeida: true }
+  if (!data || data.length === 0) return null
   const row = data[0]
   return {
     alergias_graves: row.alergias_graves ?? null,

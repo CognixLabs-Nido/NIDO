@@ -60,14 +60,17 @@ beforeEach(() => {
 
 describe('prepararAvisoFamilia', () => {
   it('premisa: con todo leído, el correo lleva el nombre del centro y nada va a Sentry', async () => {
-    const [c] = await avisos()
+    const correos = await avisos()
+    expect(correos, 'premisa: redactados').not.toBeNull()
+    const [c] = correos!
     expect(c?.texto).toContain('[CEI Ejemplo]')
     expect(enSentry()).toEqual([])
   })
 
-  it('sin destinatarios: ningún correo, y va a Sentry', async () => {
+  // 2026-12-03 (forma 5 de la regla): sin poder leer los destinatarios no es «nadie», es `null`.
+  it('sin poder leer los destinatarios: null (no «nadie»), y va a Sentry', async () => {
     estado.falla = 'olvido_destinatarios'
-    expect(await avisos()).toEqual([])
+    expect(await avisos()).toBeNull()
     expect(enSentry()).toContainEqual(expect.stringContaining('destinatarios del aviso'))
   })
 
@@ -76,7 +79,7 @@ describe('prepararAvisoFamilia', () => {
     ['centros', 'centro del aviso'],
   ])('sin %s: el correo sale sin el centro, y va a Sentry', async (tabla, donde) => {
     estado.falla = tabla
-    const [c] = await avisos()
+    const [c] = (await avisos()) ?? []
     expect(c?.para).toBe('tutor@example.test')
     expect(c?.texto).toContain('[]')
     expect(enSentry()).toContainEqual(expect.stringContaining(donde))

@@ -1,6 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import { logger } from '@/shared/lib/logger'
 import type { Database } from '@/types/db'
 
 import { centrosDelSuperusuario, centrosDelUsuario, type CentroDelUsuario } from './resolver'
@@ -15,8 +14,7 @@ import { LecturaFallida } from '@/shared/lib/lectura-fallida'
  * todas reciben el centro EXPLÍCITO o devuelven la lista entera.
  *
  * Una lectura fallida lanza `LecturaFallida` (censo C, 2026-11-25; antes devolvía `null` y quien llamaba lo
- * leía como «sin roles» o «no autorizado»). La excepción es `esSuperusuario`: un fallo cuenta como «no»
- * (nunca abre de más); el censo lo tiene como F2, en su grupo.
+ * leía como «sin roles» o «no autorizado»). `esSuperusuario` tiene su propia regla (2026-12-03): ver abajo.
  *
  * El superusuario (Fase 3, ADR-0061) no tiene filas de admin en `roles_usuario`: es admin de
  * todos los centros. `is_superadmin()` mira al usuario de la SESIÓN de `supabase`, así que estas
@@ -25,14 +23,36 @@ import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 
 type Client = SupabaseClient<Database>
 
-/** ¿El usuario de la sesión es superusuario? Un fallo cuenta como «no» (nunca abre de más). */
+/**
+ * ¿El usuario de la sesión es superusuario? La usan puertas en los dos sentidos: unas abren al
+ * superusuario (el panel de plataforma, el export de la persona entera) y otras le cierran el paso (los
+ * registros presenciales en nombre de una familia, ADR-0061: `registros-presenciales.test.ts`). Antes,
+ * con `is_superadmin` caída contaba como «no», y en los siete bloqueos presenciales eso los abría (censo
+ * C, decisión de Jose del 2026-12-03).
+ *
+ * Con `is_superadmin` caída se decide por las filas propias, sin esa tabla (decisión de Jose del
+ * 2026-12-03, «la admin del centro tiene permiso propio: no debería depender de que se pueda leer la
+ * tabla de superusuarios»): quien tiene un rol vivo propio en `roles_usuario` NO es superusuario (el
+ * superusuario no tiene filas: ADR-0061, la migración `20261023120100` retiró las suyas; en producción,
+ * 0 el 2026-12-03; hoy no lo impide ninguna constraint de la base), y se contesta «no»; quien no tiene ninguna solo podría ser el superusuario, y
+ * lanza `LecturaFallida`. Así el fallo bloquea solo a quien SOLO sería superusuario.
+ */
 export async function esSuperusuario(supabase: Client): Promise<boolean> {
   const { data, error } = await supabase.rpc('is_superadmin')
-  if (error) {
-    logger.warn('esSuperusuario: is_superadmin falló', { code: error.code })
-    return false
-  }
-  return data === true
+  if (!error) return data === true
+  const { data: sesion, error: errSesion } = await supabase.auth.getUser()
+  const usuarioId = sesion?.user?.id
+  if (errSesion || !usuarioId) throw new LecturaFallida('esSuperusuario', error)
+  // entre-centros: cualquier rol vivo propio, en el centro que sea, dice que no es superusuario (no tiene filas).
+  const { data: propias, error: errPropias } = await supabase
+    .from('roles_usuario')
+    .select('id')
+    .eq('usuario_id', usuarioId)
+    .is('deleted_at', null)
+    .limit(1)
+  if (errPropias) throw new LecturaFallida('esSuperusuario: roles propios', errPropias)
+  if ((propias ?? []).length > 0) return false
+  throw new LecturaFallida('esSuperusuario', error)
 }
 
 /**

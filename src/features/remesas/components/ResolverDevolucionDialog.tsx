@@ -1,7 +1,7 @@
 'use client'
 
 import { type ReactElement, useState, useTransition } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { useForm, useWatch, type DefaultValues } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -59,7 +59,7 @@ interface Props {
    * validado, o el mes cerrado sin recibo, la salida no se ofrece y se dice por qué.
    */
   arrastre: DestinoArrastre | null
-  /** Hoy en Madrid (YYYY-MM-DD): la fecha por defecto y el máximo. */
+  /** Hoy en Madrid (YYYY-MM-DD): el máximo de la fecha (ya no la propone: 2026-12-03). */
   hoy: string
   trigger: ReactElement
 }
@@ -89,10 +89,12 @@ export function ResolverDevolucionDialog({
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
-  const valoresIniciales: ResolverDevolucionInput = {
+  // En blanco (decisión de Jose del 2026-11-25, forma 4): re-girar al banco o cobrar en mano, y la fecha del
+  // cobro, los elige Dirección; antes venía «banco» (o «efectivo») y la fecha de hoy.
+  const valoresIniciales: DefaultValues<ResolverDevolucionInput> = {
     reciboId,
-    salida: permiteSepa ? 'banco' : 'efectivo',
-    fecha: hoy,
+    salida: undefined,
+    fecha: undefined,
     nota: '',
   }
   const form = useForm<ResolverDevolucionInput>({
@@ -168,10 +170,14 @@ export function ResolverDevolucionDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t('resolver_dialog.salida')}</FormLabel>
-                  <Select items={salidaItems} value={field.value} onValueChange={field.onChange}>
+                  <Select
+                    items={salidaItems}
+                    value={field.value ?? null}
+                    onValueChange={field.onChange}
+                  >
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
+                      <SelectTrigger data-testid="devolucion-salida">
+                        <SelectValue placeholder={t('resolver_dialog.salida_placeholder')} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -209,6 +215,7 @@ export function ResolverDevolucionDialog({
                     <FormControl>
                       <Input
                         type="date"
+                        data-testid="devolucion-fecha"
                         min={fechaDevolucion ?? undefined}
                         max={hoy}
                         {...field}

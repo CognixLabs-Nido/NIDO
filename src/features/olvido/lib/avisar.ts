@@ -49,13 +49,15 @@ export interface CorreoAviso {
  *
  * No nombra al niño ni a nadie: dice el centro y lleva al perfil, donde está el detalle. Solo los
  * redacta: la purga los prepara antes de borrar, mientras aún se conoce la dirección, y los envía
- * después. Nunca lanza: sin destinatarios, ninguno.
+ * después. Nunca lanza. `null` si no se pudo saber a quién avisar (la lectura de los destinatarios, o
+ * cualquier fallo al redactar): no es «nadie» (2026-12-03, regla `nido/lectura-mira-el-error`, forma 5).
+ * Quien llama decide: la purga del cron no purga y lo reintenta; tras pedir o confirmar, ya escrito, no para.
  */
 export async function prepararAvisoFamilia(
   service: Service,
   solicitudId: string,
   evento: EventoOlvido
-): Promise<CorreoAviso[]> {
+): Promise<CorreoAviso[] | null> {
   try {
     const { data: destinos, error } = await service.rpc('olvido_destinatarios', {
       p_solicitud_id: solicitudId,
@@ -64,7 +66,7 @@ export async function prepararAvisoFamilia(
     // puede mandar, y antes era un `warn` que no lee nadie: ahora va a Sentry.
     if (error) {
       lecturaFallidaTrasEscritura('olvido: destinatarios del aviso', error)
-      return []
+      return null
     }
     const ids = (destinos ?? []).map((d) => d.usuario_id)
     if (ids.length === 0) return []
@@ -76,10 +78,13 @@ export async function prepararAvisoFamilia(
       .select('centro_id')
       .eq('id', solicitudId)
       .maybeSingle()
+    // basta-sentry: cosmético; el correo a la familia sale igual, sin el nombre del centro, y lleva a su
+    // perfil con el detalle.
     if (errSolicitud) lecturaFallidaTrasEscritura('olvido: solicitud del aviso', errSolicitud)
     const { data: centro, error: errCentro } = solicitud
       ? await service.from('centros').select('nombre').eq('id', solicitud.centro_id).maybeSingle()
       : { data: null, error: null }
+    // basta-sentry: cosmético; el correo a la familia sale igual, sin el nombre del centro.
     if (errCentro) lecturaFallidaTrasEscritura('olvido: centro del aviso', errCentro)
     const idiomas = await idiomasDeUsuarios(ids)
 
@@ -103,8 +108,8 @@ export async function prepararAvisoFamilia(
     }
     return correos
   } catch (err) {
-    logger.warn('olvido: aviso a la familia', err instanceof Error ? err.message : String(err))
-    return []
+    logger.error('olvido: aviso a la familia', err instanceof Error ? err.message : String(err))
+    return null
   }
 }
 
@@ -128,7 +133,11 @@ export async function avisarFamilia(
   solicitudId: string,
   evento: EventoOlvido
 ): Promise<number> {
-  return enviarAvisos(await prepararAvisoFamilia(service, solicitudId, evento))
+  const correos = await prepararAvisoFamilia(service, solicitudId, evento)
+  // aviso: el cambio ya está escrito (pedida, confirmada) y no se para; la familia ve el estado de su petición en
+  // su perfil (BorradoDatos), y el fallo ya fue a Sentry en prepararAvisoFamilia.
+  if (correos === null) return 0
+  return enviarAvisos(correos)
 }
 
 /**
@@ -148,6 +157,8 @@ export async function avisarTitular(service: Service, centroId: string): Promise
       }
     })
   } catch (err) {
-    logger.warn('olvido: aviso a la titular', err instanceof Error ? err.message : String(err))
+    // aviso: la petición ya está creada y no se para; la titular la ve en el aviso de su Inicio
+    // (AvisoPeticionesOlvido) y en Olvido, que dicen «no se pudo leer» si tampoco se leen.
+    logger.error('olvido: aviso a la titular', err instanceof Error ? err.message : String(err))
   }
 }

@@ -91,10 +91,8 @@ export async function getNinosMensajeriaParaUsuario(
         .in('aula_id', aulaIds)
     )
 
-    if (matErr) {
-      logger.warn('getNinosMensajeriaParaUsuario: matriculas profe', matErr.message)
-      return []
-    }
+    // 2026-12-03 (forma 5): «sin niños» no es «no se pudo leer»; la página lo pinta con oNoLeido.
+    if (matErr) throw new LecturaFallida('getNinosMensajeriaParaUsuario: matriculas profe', matErr)
 
     const seen = new Set<string>()
     for (const m of matriculas ?? []) {
@@ -161,10 +159,8 @@ export async function getNinosMensajeriaParaUsuario(
         .eq('nino.centro_id', centroId)
     )
 
-    if (matErr) {
-      logger.warn('getNinosMensajeriaParaUsuario: matriculas admin', matErr.message)
-      return []
-    }
+    // 2026-12-03 (forma 5): «sin niños» no es «no se pudo leer»; la página lo pinta con oNoLeido.
+    if (matErr) throw new LecturaFallida('getNinosMensajeriaParaUsuario: matriculas admin', matErr)
     const seen = new Set<string>()
     const pend: Array<{ idx: number; aulaId: string | null }> = []
     for (const m of matriculas ?? []) {

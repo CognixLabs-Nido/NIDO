@@ -26,5 +26,9 @@
   "src/app/[locale]/admin/ninos/[id]/page.tsx|leerFichaGestionDe|NO_USA": {
     "n": 1,
     "motivo": "Límite conocido del escáner (spec, «la clase 1 medida», admin/ninos/[id] 113): a Dirección le contesta siempre. Correcto."
+  },
+  "src/features/auth/actions/sign-in.ts|oNoLeido|NO_USA": {
+    "n": 1,
+    "motivo": "Límite conocido del escáner (2026-12-03, PR 1 del censo de lo que queda): el null de oNoLeido(esSuperusuario) no se pierde, viaja tal cual en ok({ esSuperusuario }) a LoginForm, que solo decide con === true y si no manda al reparto por rol, que vuelve a preguntarlo y, si sigue caída, enseña «no se ha podido leer». Lo fija sign-in.test («la consulta falla tras entrar: entra … y no dice ni sí ni no»; la mutación T2 lo pone rojo). Correcto."
   }
 }

@@ -123,7 +123,9 @@
         "centro_ya_tiene_admin": "The centre already has an admin: this invitation can no longer be accepted.",
         "vinculo_failed": "We couldn't link your account to the family record. Please try again or talk to the centre's management.",
         "cuenta_a_medias": "Your account was left half set up when you signed up. There is no need to try again: let the centre management know, they can fix it from their staff list.",
-        "cuenta_bloqueada": "This account cannot finish signing up. Please talk to the centre."
+        "cuenta_bloqueada": "This account cannot finish signing up. Please talk to the centre.",
+        "consentimiento_no_registrado": "We couldn't record the acceptance of the terms and privacy policy, so the enrolment wasn't created. Please try again.",
+        "falta_acuse": "Before accepting the invitation you need to accept the terms and the privacy policy. Sign in to NIDO and we will ask you for them."
       },
       "idioma_correo": {
         "label": "Email language",
@@ -205,6 +207,16 @@
       "title": "Could not be read",
       "description": "We could not check what you can access. Reload the page in a moment.",
       "back_to_home": "Back to home"
+    },
+    "aceptar_terminos": {
+      "title": "Before you continue",
+      "description": "To use NIDO you need to read and accept the terms and the privacy policy. We only ask once, or when they change.",
+      "submit": "Accept and continue",
+      "errors": {
+        "no_registrado": "We couldn't record your acceptance. Please try again.",
+        "a_medias": "Only part of your acceptance was recorded. Please try again: we will ask for what is missing.",
+        "no_leido": "We couldn't check what you still need to accept. Reload the page to try again."
+      }
     }
   },
   "legal": {
@@ -807,7 +819,8 @@
         "retirado": "Person removed",
         "tipo_cambiado": "Type updated",
         "sustituida": "Coordinator updated",
-        "movido": "Person moved"
+        "movido": "Person moved",
+        "error_candidatos": "We couldn't load the centre's staff list. Please try again."
       }
     },
     "ninos": {
@@ -1036,7 +1049,8 @@
         },
         "no_leido_lista": "We could not read which enrolments have been unfinished for more than 30 days: that mark is missing from this list. Reload the page.",
         "no_leido": "We could not read the status of this unfinished enrolment. Reload the page."
-      }
+      },
+      "medica_no_leida": "We couldn't read the medical record. It doesn't mean it's empty: please try again."
     },
     "audit": {
       "title": "Audit log",
@@ -2411,7 +2425,8 @@
       "devolucion_antes_del_envio": "The return cannot be earlier than the date it was sent to the bank",
       "gastos_invalidos": "Enter the charges (0 if none)",
       "fecha_cobro_devolucion": "The payment date cannot be in the future or earlier than the return",
-      "demasiados_recibos": "At most 1000 receipts at once."
+      "demasiados_recibos": "At most 1000 receipts at once.",
+      "salida_requerida": "Choose what happens with this bill."
     },
     "errors": {
       "invalid": "Invalid data.",
@@ -2491,7 +2506,8 @@
       },
       "diferencia_aparte": "It goes to a separate receipt for the same month, collected like any other.",
       "diferencia_sin_mandato": "It goes to a separate receipt for the same month. The family has no active SEPA mandate, so it cannot go to the bank.",
-      "sobrante_pendiente": "The voucher is {importe} more than the receipt. The receipt is marked paid and the surplus stays pending: then you choose whether it is deducted from next month’s receipt or refunded by transfer."
+      "sobrante_pendiente": "The voucher is {importe} more than the receipt. The receipt is marked paid and the surplus stays pending: then you choose whether it is deducted from next month’s receipt or refunded by transfer.",
+      "forma_placeholder": "Choose…"
     },
     "forma_cobro": {
       "efectivo": "Cash",
@@ -2539,7 +2555,8 @@
       "siguiente_ayuda": "A line for {importe} is added to the family’s {mes} receipt, which is a draft. If that line is removed, the return goes back to unresolved.",
       "siguiente_ayuda_crear": "The family has no {mes} receipt: one is created as a draft with a line for {importe}. If that line is removed, the return goes back to unresolved.",
       "recibo_siguiente_cerrado": "The family’s {mes} receipt is already validated: it cannot be added there. Choose another option or, if there is still time, set that receipt back to draft.",
-      "mes_siguiente_cerrado": "{mes} is already closed and the family has no receipt in it: it cannot be added to the next receipt. Choose another option."
+      "mes_siguiente_cerrado": "{mes} is already closed and the family has no receipt in it: it cannot be added to the next receipt. Choose another option.",
+      "salida_placeholder": "Choose…"
     },
     "arrastrada_a": "Added to the {mes} receipt · {importe}",
     "sobrante_pendiente": "surplus of {importe}, pending",
@@ -2810,7 +2827,8 @@
       "hora_inicio": "Start",
       "hora_fin": "End",
       "calidad": "Quality",
-      "consistencia": "Consistency"
+      "consistencia": "Consistency",
+      "elige": "Choose…"
     },
     "estado_general_opciones": {
       "bien": "Good",
@@ -3086,7 +3104,9 @@
       "resumen": "From {desde} to {hasta} ({dias} days).",
       "confirmacion": "You will mark {dias} days as {tipo}.",
       "aplicar": "Apply",
-      "cancelar": "Cancel"
+      "cancelar": "Cancel",
+      "tipo_placeholder": "Choose…",
+      "elige_tipo": "Choose what kind of day these {dias} days are."
     },
     "validation": {
       "fecha_invalida": "Invalid date.",
@@ -3868,7 +3888,9 @@
       "med_fechas_incoherentes": "End date cannot be before start date.",
       "med_campos_requeridos": "Fill in medication, dose and schedule.",
       "adm_notas_largas": "Notes can't exceed 500 characters.",
-      "excursion_evento_requerido": "Choose an existing field trip or create a new one."
+      "excursion_evento_requerido": "Choose an existing field trip or create a new one.",
+      "modalidad_requerida": "Choose whether it is the usual list or just for today.",
+      "publicar_o_borrador": "Choose whether to publish it to families or save it as a draft."
     },
     "errors": {
       "no_autorizado": "You don't have permission for this action.",
@@ -3964,7 +3986,8 @@
       "modalidad_puntual": "One-off (today only)",
       "rgpd_terceros": "You are providing third-party data (name and ID of whoever picks up). The center processes it to verify pick-up; inform those people that their data is shared with the center.",
       "sin_vigencia_revocado": "The family has revoked this authorisation. Right now no one is authorised to pick up through it.",
-      "sin_vigencia_rechazado": "The family has rejected this authorisation. No one is authorised to pick up through it."
+      "sin_vigencia_rechazado": "The family has rejected this authorisation. No one is authorised to pick up through it.",
+      "modalidad_placeholder": "Choose…"
     },
     "medicacion": {
       "crear": "Authorise medication",
@@ -4025,7 +4048,10 @@
       "nuevo_aula": "Class attending",
       "texto": "Consent text",
       "texto_placeholder": "Text families will sign (I authorise the trip…)",
-      "guardar_borrador": "Save as draft (review before publishing)"
+      "al_crear": "What should I do when creating it?",
+      "al_crear_publicar": "Publish it to families",
+      "al_crear_borrador": "Save it as a draft",
+      "al_crear_placeholder": "Choose…"
     },
     "tipos_area": {
       "titulo": "Authorisation types",
@@ -5225,7 +5251,8 @@
       "alta_creada_sin_correo": "The enrolment has been created, but the invitation email was not sent: the family has not received it. Do not enrol again; ask the NIDO administrator to resend it.",
       "sigue_en_cola": "The registration is done, but the prospect is still on the waiting list. Do not register it again (another child would be created); let the NIDO administrator know.",
       "tutor_olvido": "The enrolment cannot be completed with this account: there is a request in progress to erase their data at this centre (right to be forgotten).",
-      "orden_desfasado": "The list changed while you were ordering it (someone added or discarded a prospect). It has been reloaded: please order it again."
+      "orden_desfasado": "The list changed while you were ordering it (someone added or discarded a prospect). It has been reloaded: please order it again.",
+      "alta_creada_sin_correo_en_cola": "The registration is created, but the email to the family wasn't sent and the prospect is still on the waiting list. Don't create it again: resend the invitation from the child's record."
     }
   },
   "recibos": {

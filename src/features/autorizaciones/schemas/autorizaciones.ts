@@ -41,8 +41,9 @@ export const crearAutorizacionExcursionSchema = z
     titulo: tituloSchema,
     // Texto de consentimiento a medida, escrito en el mismo diálogo (un solo paso).
     texto: textoSchema,
-    // Por defecto publica al crear; `true` guarda como borrador para revisar antes.
-    borrador: z.boolean().optional().default(false),
+    // Lo elige quien la crea, sin valor por defecto (2026-12-03, forma 4): antes faltaba el campo y se
+    // PUBLICABA a las familias. `true` la guarda como borrador para revisar antes.
+    borrador: z.boolean({ message: 'autorizaciones.validation.publicar_o_borrador' }),
     evento_id: z.string().uuid('autorizaciones.validation.evento_requerido').nullable().optional(),
     nuevo_evento: z
       .object({

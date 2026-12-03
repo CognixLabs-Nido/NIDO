@@ -55,8 +55,8 @@ interface Props {
   locale: string
   /** Personal activo por aula (id de asignación incluido) para el diálogo de gestión. */
   personalPorAula: Record<string, PersonalAulaItem[]>
-  /** Pool de profes del centro (candidatos a asignar). */
-  candidatos: ProfeCandidato[]
+  /** Pool de profes del centro (candidatos a asignar). `null`: no se pudo leer. */
+  candidatos: ProfeCandidato[] | null
 }
 
 export function TablaAulas({ aulas, labels, locale, personalPorAula, candidatos }: Props) {

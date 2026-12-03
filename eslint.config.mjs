@@ -75,7 +75,9 @@ const eslintConfig = defineConfig([
     },
     // Y (2026-11-26) dentro del try de la frontera, `return await`: sin él, la LecturaFallida se escapa.
     rules: {
-      'nido/lectura-mira-el-error': 'error',
+      // La forma 7 («solo a Sentry y sigue» sin marca) se enciende en el PR 2, con los avisos de plataforma
+      // (decisión de Jose del 2026-12-03); hasta entonces, sus marcas las cuenta marcas-de-sentry.test.ts.
+      'nido/lectura-mira-el-error': ['error', { soloASentry: false }],
       'nido/parada-tras-escritura': 'error',
       'nido/return-await-en-frontera': 'error',
     },

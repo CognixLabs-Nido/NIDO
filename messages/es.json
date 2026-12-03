@@ -123,7 +123,9 @@
         "centro_ya_tiene_admin": "El centro ya tiene admin: esta invitación ya no se puede aceptar.",
         "vinculo_failed": "No hemos podido vincular tu cuenta con la ficha de la familia. Inténtalo de nuevo o habla con la dirección del centro.",
         "cuenta_a_medias": "Tu cuenta se quedó a medias al darte de alta. No hace falta que lo vuelvas a intentar: avisa a Dirección del centro, que puede arreglarlo desde su lista de personal.",
-        "cuenta_bloqueada": "Esta cuenta no puede terminar el alta. Habla con el centro."
+        "cuenta_bloqueada": "Esta cuenta no puede terminar el alta. Habla con el centro.",
+        "consentimiento_no_registrado": "No se ha podido registrar la aceptación de los términos y la privacidad, así que el alta no se ha creado. Vuelve a intentarlo.",
+        "falta_acuse": "Antes de aceptar la invitación tienes que aceptar los términos y la política de privacidad. Entra en NIDO y te los pediremos."
       },
       "idioma_correo": {
         "label": "Idioma del correo",
@@ -205,6 +207,16 @@
       "title": "No se ha podido leer",
       "description": "No se ha podido comprobar a qué puedes entrar. Vuelve a cargar la página en un momento.",
       "back_to_home": "Volver al inicio"
+    },
+    "aceptar_terminos": {
+      "title": "Antes de seguir",
+      "description": "Para usar NIDO necesitamos que leas y aceptes los términos y la política de privacidad. Solo te lo pedimos una vez, o cuando cambien.",
+      "submit": "Aceptar y seguir",
+      "errors": {
+        "no_registrado": "No se ha podido registrar tu aceptación. Vuelve a intentarlo.",
+        "a_medias": "Solo se ha registrado una parte de tu aceptación. Vuelve a intentarlo: te pediremos lo que falta.",
+        "no_leido": "No hemos podido comprobar qué te falta por aceptar. Recarga la página para volver a intentarlo."
+      }
     }
   },
   "legal": {
@@ -807,7 +819,8 @@
         "retirado": "Persona retirada",
         "tipo_cambiado": "Tipo actualizado",
         "sustituida": "Coordinadora actualizada",
-        "movido": "Persona movida"
+        "movido": "Persona movida",
+        "error_candidatos": "No hemos podido cargar la lista de personal del centro. Vuelve a intentarlo."
       }
     },
     "ninos": {
@@ -1036,7 +1049,8 @@
         },
         "no_leido_lista": "No se ha podido leer qué altas llevan más de 30 días sin terminar: esa marca no sale en esta lista. Vuelve a cargar la página.",
         "no_leido": "No se ha podido leer el estado de esta alta sin terminar. Vuelve a cargar la página."
-      }
+      },
+      "medica_no_leida": "No hemos podido leer la ficha médica. No quiere decir que esté vacía: vuelve a intentarlo."
     },
     "audit": {
       "title": "Audit log",
@@ -2411,7 +2425,8 @@
       "devolucion_antes_del_envio": "La devolución no puede ser anterior al envío al banco",
       "gastos_invalidos": "Indica los gastos (0 si no hay)",
       "fecha_cobro_devolucion": "La fecha de cobro no puede ser futura ni anterior a la devolución",
-      "demasiados_recibos": "Como mucho, 1000 recibos a la vez."
+      "demasiados_recibos": "Como mucho, 1000 recibos a la vez.",
+      "salida_requerida": "Elige qué pasa con este recibo."
     },
     "errors": {
       "invalid": "Datos no válidos.",
@@ -2491,7 +2506,8 @@
       },
       "diferencia_aparte": "Va a un recibo aparte del mismo mes, que se cobra como cualquier otro.",
       "diferencia_sin_mandato": "Va a un recibo aparte del mismo mes. La familia no tiene mandato SEPA activo, así que no se puede pasar al banco.",
-      "sobrante_pendiente": "El cheque supera el recibo en {importe}. El recibo queda cobrado y el sobrante, pendiente: después eliges si se descuenta del recibo del mes siguiente o se devuelve por transferencia."
+      "sobrante_pendiente": "El cheque supera el recibo en {importe}. El recibo queda cobrado y el sobrante, pendiente: después eliges si se descuenta del recibo del mes siguiente o se devuelve por transferencia.",
+      "forma_placeholder": "Elige…"
     },
     "forma_cobro": {
       "efectivo": "Efectivo",
@@ -2539,7 +2555,8 @@
       "siguiente_ayuda": "Se añade una línea de {importe} al recibo de {mes} de la familia, que está en borrador. Si se quita esa línea, la devolución vuelve a quedar sin resolver.",
       "siguiente_ayuda_crear": "La familia no tiene recibo de {mes}: se crea, en borrador, con una línea de {importe}. Si se quita esa línea, la devolución vuelve a quedar sin resolver.",
       "recibo_siguiente_cerrado": "El recibo de {mes} de la familia ya está validado: no se puede llevar ahí. Elige otra salida o, si aún estás a tiempo, devuelve ese recibo a borrador.",
-      "mes_siguiente_cerrado": "El mes de {mes} ya está cerrado y la familia no tiene recibo en él: no se puede llevar al siguiente recibo. Elige otra salida."
+      "mes_siguiente_cerrado": "El mes de {mes} ya está cerrado y la familia no tiene recibo en él: no se puede llevar al siguiente recibo. Elige otra salida.",
+      "salida_placeholder": "Elige…"
     },
     "arrastrada_a": "Llevada al recibo de {mes} · {importe}",
     "sobrante_pendiente": "sobrante de {importe}, pendiente",
@@ -2810,7 +2827,8 @@
       "hora_inicio": "Inicio",
       "hora_fin": "Fin",
       "calidad": "Calidad",
-      "consistencia": "Consistencia"
+      "consistencia": "Consistencia",
+      "elige": "Elige…"
     },
     "estado_general_opciones": {
       "bien": "Bien",
@@ -3086,7 +3104,9 @@
       "resumen": "Del {desde} al {hasta} ({dias} días).",
       "confirmacion": "Vas a marcar {dias} días como {tipo}.",
       "aplicar": "Aplicar",
-      "cancelar": "Cancelar"
+      "cancelar": "Cancelar",
+      "tipo_placeholder": "Elige…",
+      "elige_tipo": "Elige qué tipo de día ponen estos {dias} días."
     },
     "validation": {
       "fecha_invalida": "Fecha inválida.",
@@ -3868,7 +3888,9 @@
       "med_fechas_incoherentes": "La fecha de fin no puede ser anterior a la de inicio.",
       "med_campos_requeridos": "Rellena medicamento, dosis y pauta.",
       "adm_notas_largas": "Las notas no pueden superar 500 caracteres.",
-      "excursion_evento_requerido": "Elige una excursión existente o crea una nueva."
+      "excursion_evento_requerido": "Elige una excursión existente o crea una nueva.",
+      "modalidad_requerida": "Elige si es la lista de siempre o solo para hoy.",
+      "publicar_o_borrador": "Elige si la publicas a las familias o la guardas como borrador."
     },
     "errors": {
       "no_autorizado": "No tienes permiso para esta acción.",
@@ -3964,7 +3986,8 @@
       "modalidad_puntual": "Puntual (solo hoy)",
       "rgpd_terceros": "Aportas datos de terceros (nombre y documento de quien recoge). El centro los trata para verificar la recogida; informa a esas personas de que sus datos se comparten con el centro.",
       "sin_vigencia_revocado": "La familia ha revocado esta autorización. Ahora mismo nadie está autorizado a recoger por ella.",
-      "sin_vigencia_rechazado": "La familia ha rechazado esta autorización. Nadie está autorizado a recoger por ella."
+      "sin_vigencia_rechazado": "La familia ha rechazado esta autorización. Nadie está autorizado a recoger por ella.",
+      "modalidad_placeholder": "Elige…"
     },
     "medicacion": {
       "crear": "Autorizar medicación",
@@ -4025,7 +4048,10 @@
       "nuevo_aula": "Aula que va",
       "texto": "Texto de consentimiento",
       "texto_placeholder": "Texto que firmarán las familias (autorizo la salida…)",
-      "guardar_borrador": "Guardar como borrador (revisar antes de publicar)"
+      "al_crear": "¿Qué hago al crearla?",
+      "al_crear_publicar": "Publicarla a las familias",
+      "al_crear_borrador": "Guardarla como borrador",
+      "al_crear_placeholder": "Elige…"
     },
     "tipos_area": {
       "titulo": "Tipos de autorización",
@@ -5225,7 +5251,8 @@
       "alta_creada_sin_correo": "El alta está creada, pero el correo de invitación no ha salido: la familia no lo ha recibido. No vuelvas a dar el alta; avisa al responsable de NIDO para reenviarlo.",
       "sigue_en_cola": "El alta está hecha, pero el prospecto sigue en la lista de espera. No vuelvas a darle el alta (se crearía otro niño); avisa al responsable de NIDO.",
       "tutor_olvido": "No se puede completar el alta con esta cuenta: hay en curso una petición de borrado de sus datos en este centro (derecho al olvido).",
-      "orden_desfasado": "La lista ha cambiado mientras la ordenabas (alguien añadió o descartó un prospecto). Se ha recargado: vuelve a ordenarla."
+      "orden_desfasado": "La lista ha cambiado mientras la ordenabas (alguien añadió o descartó un prospecto). Se ha recargado: vuelve a ordenarla.",
+      "alta_creada_sin_correo_en_cola": "El alta está creada, pero el correo a la familia no ha salido y el prospecto sigue en la lista de espera. No vuelvas a darla: reenvía la invitación desde la ficha del niño."
     }
   },
   "recibos": {

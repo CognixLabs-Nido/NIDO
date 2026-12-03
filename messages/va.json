@@ -123,7 +123,9 @@
         "centro_ya_tiene_admin": "El centre ja té admin: esta invitació ja no es pot acceptar.",
         "vinculo_failed": "No hem pogut vincular el teu compte amb la fitxa de la família. Torna-ho a provar o parla amb la direcció del centre.",
         "cuenta_a_medias": "El teu compte es va quedar a mitges en donar-te d'alta. No cal que ho tornes a intentar: avisa la Direcció del centre, que pot arreglar-ho des de la seua llista de personal.",
-        "cuenta_bloqueada": "Aquest compte no pot acabar l'alta. Parla amb el centre."
+        "cuenta_bloqueada": "Aquest compte no pot acabar l'alta. Parla amb el centre.",
+        "consentimiento_no_registrado": "No s'ha pogut registrar l'acceptació dels termes i la privacitat, així que l'alta no s'ha creat. Torna-ho a provar.",
+        "falta_acuse": "Abans d'acceptar la invitació has d'acceptar els termes i la política de privacitat. Entra a NIDO i te'ls demanarem."
       },
       "idioma_correo": {
         "label": "Idioma del correu",
@@ -205,6 +207,16 @@
       "title": "No s'ha pogut llegir",
       "description": "No s'ha pogut comprovar a què pots entrar. Torna a carregar la pàgina d'ací a un moment.",
       "back_to_home": "Tornar a l'inici"
+    },
+    "aceptar_terminos": {
+      "title": "Abans de continuar",
+      "description": "Per a usar NIDO necessitem que llegisques i acceptes els termes i la política de privacitat. Només t'ho demanem una vegada, o quan canvien.",
+      "submit": "Acceptar i continuar",
+      "errors": {
+        "no_registrado": "No s'ha pogut registrar la teua acceptació. Torna-ho a provar.",
+        "a_medias": "Només s'ha registrat una part de la teua acceptació. Torna-ho a provar: et demanarem el que falta.",
+        "no_leido": "No hem pogut comprovar què et falta per acceptar. Recarrega la pàgina per a tornar-ho a provar."
+      }
     }
   },
   "legal": {
@@ -807,7 +819,8 @@
         "retirado": "Persona llevada",
         "tipo_cambiado": "Tipus actualitzat",
         "sustituida": "Coordinadora actualitzada",
-        "movido": "Persona moguda"
+        "movido": "Persona moguda",
+        "error_candidatos": "No hem pogut carregar la llista de personal del centre. Torna-ho a provar."
       }
     },
     "ninos": {
@@ -1036,7 +1049,8 @@
         },
         "no_leido_lista": "No s'ha pogut llegir quines altes porten més de 30 dies sense acabar: aquesta marca no ix en aquesta llista. Torna a carregar la pàgina.",
         "no_leido": "No s'ha pogut llegir l'estat d'aquesta alta sense acabar. Torna a carregar la pàgina."
-      }
+      },
+      "medica_no_leida": "No hem pogut llegir la fitxa mèdica. No vol dir que estiga buida: torna-ho a provar."
     },
     "audit": {
       "title": "Audit log",
@@ -2411,7 +2425,8 @@
       "devolucion_antes_del_envio": "La devolució no pot ser anterior a l'enviament al banc",
       "gastos_invalidos": "Indica les despeses (0 si no n'hi ha)",
       "fecha_cobro_devolucion": "La data de cobrament no pot ser futura ni anterior a la devolució",
-      "demasiados_recibos": "Com a molt, 1000 rebuts alhora."
+      "demasiados_recibos": "Com a molt, 1000 rebuts alhora.",
+      "salida_requerida": "Tria què passa amb aquest rebut."
     },
     "errors": {
       "invalid": "Dades no vàlides.",
@@ -2491,7 +2506,8 @@
       },
       "diferencia_aparte": "Va a un rebut a banda del mateix mes, que es cobra com qualsevol altre.",
       "diferencia_sin_mandato": "Va a un rebut a banda del mateix mes. La família no té mandat SEPA actiu, així que no es pot passar al banc.",
-      "sobrante_pendiente": "El xec supera el rebut en {importe}. El rebut queda cobrat i el sobrant, pendent: després tries si es descompta del rebut del mes següent o es torna per transferència."
+      "sobrante_pendiente": "El xec supera el rebut en {importe}. El rebut queda cobrat i el sobrant, pendent: després tries si es descompta del rebut del mes següent o es torna per transferència.",
+      "forma_placeholder": "Tria…"
     },
     "forma_cobro": {
       "efectivo": "Efectiu",
@@ -2539,7 +2555,8 @@
       "siguiente_ayuda": "S’afig una línia de {importe} al rebut de {mes} de la família, que està en esborrany. Si es lleva eixa línia, la devolució torna a quedar sense resoldre.",
       "siguiente_ayuda_crear": "La família no té rebut de {mes}: es crea, en esborrany, amb una línia de {importe}. Si es lleva eixa línia, la devolució torna a quedar sense resoldre.",
       "recibo_siguiente_cerrado": "El rebut de {mes} de la família ja està validat: no es pot portar allí. Tria una altra eixida o, si encara estàs a temps, torna eixe rebut a esborrany.",
-      "mes_siguiente_cerrado": "El mes de {mes} ja està tancat i la família no hi té rebut: no es pot portar al rebut següent. Tria una altra eixida."
+      "mes_siguiente_cerrado": "El mes de {mes} ja està tancat i la família no hi té rebut: no es pot portar al rebut següent. Tria una altra eixida.",
+      "salida_placeholder": "Tria…"
     },
     "arrastrada_a": "Portada al rebut de {mes} · {importe}",
     "sobrante_pendiente": "sobrant de {importe}, pendent",
@@ -2810,7 +2827,8 @@
       "hora_inicio": "Inici",
       "hora_fin": "Final",
       "calidad": "Qualitat",
-      "consistencia": "Consistència"
+      "consistencia": "Consistència",
+      "elige": "Tria…"
     },
     "estado_general_opciones": {
       "bien": "Bé",
@@ -3086,7 +3104,9 @@
       "resumen": "Del {desde} al {hasta} ({dias} dies).",
       "confirmacion": "Marcaràs {dias} dies com a {tipo}.",
       "aplicar": "Aplicar",
-      "cancelar": "Cancel·lar"
+      "cancelar": "Cancel·lar",
+      "tipo_placeholder": "Tria…",
+      "elige_tipo": "Tria quin tipus de dia posen aquests {dias} dies."
     },
     "validation": {
       "fecha_invalida": "Data no vàlida.",
@@ -3868,7 +3888,9 @@
       "med_fechas_incoherentes": "La data de fi no pot ser anterior a la d'inici.",
       "med_campos_requeridos": "Ompli medicament, dosi i pauta.",
       "adm_notas_largas": "Les notes no poden superar els 500 caràcters.",
-      "excursion_evento_requerido": "Tria una excursió existent o crea’n una de nova."
+      "excursion_evento_requerido": "Tria una excursió existent o crea’n una de nova.",
+      "modalidad_requerida": "Tria si és la llista de sempre o només per a hui.",
+      "publicar_o_borrador": "Tria si la publiques a les famílies o la guardes com a esborrany."
     },
     "errors": {
       "no_autorizado": "No tens permís per a esta acció.",
@@ -3964,7 +3986,8 @@
       "modalidad_puntual": "Puntual (només hui)",
       "rgpd_terceros": "Aportes dades de tercers (nom i document de qui arreplega). El centre les tracta per a verificar l'arreplegada; informa eixes persones que les seues dades es compartixen amb el centre.",
       "sin_vigencia_revocado": "La família ha revocat aquesta autorització. Ara mateix ningú està autoritzat a recollir per ella.",
-      "sin_vigencia_rechazado": "La família ha rebutjat aquesta autorització. Ningú està autoritzat a recollir per ella."
+      "sin_vigencia_rechazado": "La família ha rebutjat aquesta autorització. Ningú està autoritzat a recollir per ella.",
+      "modalidad_placeholder": "Tria…"
     },
     "medicacion": {
       "crear": "Autoritzar medicació",
@@ -4025,7 +4048,10 @@
       "nuevo_aula": "Aula que va",
       "texto": "Text de consentiment",
       "texto_placeholder": "Text que firmaran les famílies (autoritze l’eixida…)",
-      "guardar_borrador": "Guardar com a esborrany (revisar abans de publicar)"
+      "al_crear": "Què faig en crear-la?",
+      "al_crear_publicar": "Publicar-la a les famílies",
+      "al_crear_borrador": "Guardar-la com a esborrany",
+      "al_crear_placeholder": "Tria…"
     },
     "tipos_area": {
       "titulo": "Tipus d'autorització",
@@ -5225,7 +5251,8 @@
       "alta_creada_sin_correo": "L'alta està creada, però el correu d'invitació no ha eixit: la família no l'ha rebut. No tornes a donar l'alta; avisa el responsable de NIDO perquè el reenvie.",
       "sigue_en_cola": "L'alta està feta, però el prospecte continua en la llista d'espera. No li tornes a donar l'alta (es crearia un altre xiquet); avisa el responsable de NIDO.",
       "tutor_olvido": "No es pot completar l'alta amb aquest compte: hi ha en curs una petició d'esborrat de les seues dades en aquest centre (dret a l'oblit).",
-      "orden_desfasado": "La llista ha canviat mentre l'ordenaves (algú ha afegit o descartat un prospecte). S'ha recarregat: torna a ordenar-la."
+      "orden_desfasado": "La llista ha canviat mentre l'ordenaves (algú ha afegit o descartat un prospecte). S'ha recarregat: torna a ordenar-la.",
+      "alta_creada_sin_correo_en_cola": "L'alta està creada, però el correu a la família no ha eixit i el prospecte continua en la llista d'espera. No la tornes a donar: reenvia la invitació des de la fitxa del xiquet."
     }
   },
   "recibos": {

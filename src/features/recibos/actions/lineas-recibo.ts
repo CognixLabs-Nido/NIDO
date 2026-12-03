@@ -359,22 +359,26 @@ async function lineaDeBorrador(
 }
 
 /**
- * Recalcula `recibos.total_centimos` como la suma de las líneas vivas del recibo. Devuelve `false` si NO
- * lo recalculó, y entonces quien llama lo dice (`AVISO_TOTAL`).
+ * Recalcula `recibos.total_centimos` como la suma de las líneas vivas del recibo. Devuelve `'sin_recalcular'`
+ * si NO lo recalculó, y entonces quien llama lo dice (`AVISO_TOTAL`). Con nombre y no un `false`: un booleano
+ * desnudo no se distingue de «no hay» (regla `nido/lectura-mira-el-error`, forma 5, 2026-12-03).
  *
  * Censo C (lineas-recibo 333 y 338; adelantado a B1 por Jose el 2026-11-26): con la relectura de las líneas
  * caída, `(lineas ?? [])` sumaba 0 y un recibo con líneas se quedaba en 0 €, con la acción contestando ok.
  * Ahora, sin las líneas leídas no se escribe ningún total. No para: la línea YA está guardada, y decir «no
  * se guardó» haría que se volviera a añadir (lo de después de una escritura: `lecturaFallidaTrasEscritura`).
  */
-async function recalcularTotal(supabase: Supabase, reciboId: string): Promise<boolean> {
+async function recalcularTotal(
+  supabase: Supabase,
+  reciboId: string
+): Promise<'recalculado' | 'sin_recalcular'> {
   const { data: lineas, error: errorLectura } = await supabase
     .from('lineas_recibo')
     .select('importe_centimos')
     .eq('recibo_id', reciboId)
   if (errorLectura || !lineas) {
     lecturaFallidaTrasEscritura('recalcularTotal: las líneas del recibo', errorLectura)
-    return false
+    return 'sin_recalcular'
   }
   const total = lineas.reduce((acc, l) => acc + l.importe_centimos, 0)
   const { error } = await supabase
@@ -383,13 +387,13 @@ async function recalcularTotal(supabase: Supabase, reciboId: string): Promise<bo
     .eq('id', reciboId)
   if (error) {
     logger.error('recalcularTotal: el total no se escribió', { code: error.code ?? null })
-    return false
+    return 'sin_recalcular'
   }
-  return true
+  return 'recalculado'
 }
 
 /** La línea se guardó y el total del recibo no se pudo recalcular: el que se ve no está al día. */
 const AVISO_TOTAL = 'recibos_panel.avisos.total_sin_recalcular' as const
 type TrasLinea = { aviso: typeof AVISO_TOTAL } | undefined
-const trasLinea = (recalculado: boolean): TrasLinea =>
-  recalculado ? undefined : { aviso: AVISO_TOTAL }
+const trasLinea = (r: 'recalculado' | 'sin_recalcular'): TrasLinea =>
+  r === 'recalculado' ? undefined : { aviso: AVISO_TOTAL }

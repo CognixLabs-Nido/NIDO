@@ -34,14 +34,14 @@ interface Props {
   descripcion: string
   /** Fecha del envío al banco: la devolución no puede ser anterior. */
   fechaEnvio: string | null
-  /** Hoy en Madrid (YYYY-MM-DD): la fecha por defecto y el máximo. */
+  /** Hoy en Madrid (YYYY-MM-DD): el máximo de la fecha (ya no la propone: 2026-12-03). */
   hoy: string
   trigger: ReactElement
 }
 
 /**
- * «Marcar devuelto» (PR-2): la fecha que dice el banco (por defecto hoy) y los gastos que cobra,
- * 0 si no hay. Los gastos se cobran después junto al recibo, en la salida que se elija.
+ * «Marcar devuelto» (PR-2): la fecha que dice el banco y los gastos que cobra (0 si no hay, escrito por
+ * Dirección: desde el 2026-12-03 los dos salen en blanco). Los gastos se cobran después junto al recibo, en la salida que se elija.
  */
 export function MarcarDevueltoDialog({ reciboId, descripcion, fechaEnvio, hoy, trigger }: Props) {
   const t = useTranslations('remesas')
@@ -50,7 +50,13 @@ export function MarcarDevueltoDialog({ reciboId, descripcion, fechaEnvio, hoy, t
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
-  const valoresIniciales: MarcarReciboDevueltoInput = { reciboId, fecha: hoy, gastos_euros: 0 }
+  // En blanco (decisión de Jose del 2026-11-25, forma 4): la fecha que dice el banco y sus gastos los escribe
+  // Dirección. Con 0 € por defecto, una devolución con gastos se guardaba sin ellos y la familia no los pagaba.
+  const valoresIniciales: MarcarReciboDevueltoInput = {
+    reciboId,
+    fecha: '',
+    gastos_euros: Number.NaN,
+  }
   const form = useForm<MarcarReciboDevueltoInput>({
     resolver: zodResolver(marcarReciboDevueltoSchema),
     defaultValues: valoresIniciales,
@@ -92,7 +98,13 @@ export function MarcarDevueltoDialog({ reciboId, descripcion, fechaEnvio, hoy, t
                 <FormItem>
                   <FormLabel>{t('devuelto_dialog.fecha')}</FormLabel>
                   <FormControl>
-                    <Input type="date" min={fechaEnvio ?? undefined} max={hoy} {...field} />
+                    <Input
+                      type="date"
+                      min={fechaEnvio ?? undefined}
+                      max={hoy}
+                      data-testid="devuelto-fecha"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -111,6 +123,7 @@ export function MarcarDevueltoDialog({ reciboId, descripcion, fechaEnvio, hoy, t
                       min={0}
                       step={0.01}
                       inputMode="decimal"
+                      data-testid="devuelto-gastos"
                       value={Number.isNaN(field.value) ? '' : field.value}
                       onChange={(e) =>
                         field.onChange(e.target.value === '' ? Number.NaN : Number(e.target.value))

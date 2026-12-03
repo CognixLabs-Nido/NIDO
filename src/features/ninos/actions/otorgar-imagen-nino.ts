@@ -83,6 +83,8 @@ export async function otorgarImagenNino(
     .eq('id', ninoId)
     .maybeSingle()
   // El consentimiento ya está dado: no se para, y no se dice «falta el otro tutor» sin saberlo.
+  // basta-sentry: el consentimiento ya está dado; solo falta saber si ya se ve, y el mensaje lo omite sin
+  // inventarlo.
   if (errNino) lecturaFallidaTrasEscritura('otorgarImagenNino: ¿ya se ve?', errNino)
 
   revalidatePath('/[locale]/family/nino/[id]', 'page')

@@ -45,9 +45,10 @@ export function LoginForm({ locale }: LoginFormProps) {
         return
       }
       // `returnTo` llega en la URL: solo se sigue si es una ruta interna (si no, redirección abierta).
-      // Sin él, el superusuario va al panel de plataforma y el resto al reparto por rol.
+      // Sin él, el superusuario va al panel de plataforma y el resto al reparto por rol (también si no se
+      // pudo saber, `null`: el reparto lo vuelve a preguntar).
       const returnTo = rutaInterna(locale, searchParams.get('returnTo'))
-      const porDefecto = result.data.esSuperusuario ? 'plataforma' : 'select-role'
+      const porDefecto = result.data.esSuperusuario === true ? 'plataforma' : 'select-role'
       router.push(returnTo ?? `/${locale}/${porDefecto}`)
       router.refresh()
     })

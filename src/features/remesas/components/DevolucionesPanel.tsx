@@ -13,7 +13,6 @@ import {
   cobrableAMano,
   devolucionPorResolver,
   etiquetaMes,
-  formaPorDefecto,
   importeDevolucion,
   mesSiguiente,
   type ReciboGestion,
@@ -191,7 +190,6 @@ export function DevolucionesPanel({ recibos }: Props) {
                       reciboId={r.id}
                       descripcion={descripcion}
                       totalCentimos={r.totalCentimos}
-                      formaPorDefecto={formaPorDefecto(r)}
                       permiteSepa={r.familiaConMandato}
                       hoy={hoy}
                       trigger={

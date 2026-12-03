@@ -68,8 +68,10 @@ export async function purgarVencidos(): Promise<ActionResult<ResultadoPurga>> {
 /**
  * Purga un sujeto y avisa a la familia de que sus datos se han borrado (spec, «Avisos»). El correo
  * se redacta ANTES, mientras aún se conoce la dirección (la purga anonimiza la cuenta), y sale
- * DESPUÉS, solo si la purga terminó: si falla y se reintenta mañana, no se repite. Exportada para
- * su test, con la purga inyectable.
+ * DESPUÉS, solo si la purga terminó: si falla y se reintenta mañana, no se repite. Si no se pudo redactar
+ * (no se sabe a quién avisar), NO se purga en esta pasada: después de purgar ya no habría dirección, y la
+ * familia no sabría nunca que se borró. Nada se ha escrito todavía, así que parar es reintentar en la
+ * siguiente pasada (2026-12-03). Exportada para su test, con la purga inyectable.
  */
 export async function purgarYAvisar(
   service: Service,
@@ -77,6 +79,10 @@ export async function purgarYAvisar(
   purgar: (service: Service, p: Pendiente) => Promise<void> = purgarUno
 ): Promise<void> {
   const correos = await prepararAvisoFamilia(service, p.solicitud_id, 'borrada')
+  if (correos === null)
+    throw new Error(
+      'el aviso de «borrada» no se pudo redactar: no se purga hasta la próxima pasada'
+    )
   await purgar(service, p)
   await enviarAvisos(correos)
 }

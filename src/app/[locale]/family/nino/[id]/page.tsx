@@ -152,14 +152,17 @@ export default async function FamilyNinoPage({ params, searchParams }: PageProps
       ? await leerUltimaFirmaFicha(supabase, id)
       : null
   const copiaFirmada = ultimaFirma?.ok ? ultimaFirma.data : null
-  const { data: matriculasNino } = esTutorLegal
+  // Sin leer la matrícula no se sabe si está en `lista`, y sin eso no se avisa de que cambiar un dato firmado
+  // deja la ficha sin valor (2026-12-03, censo C: la lectura iba dentro de un ternario y el lint no la veía).
+  const { data: matriculasNino, error: errMatriculas } = esTutorLegal
     ? await supabase
         .from('matriculas')
         .select('estado')
         .eq('nino_id', id)
         .is('fecha_baja', null)
         .is('deleted_at', null)
-    : { data: null }
+    : { data: null, error: null }
+  if (errMatriculas) throw new LecturaFallida('ficha del niño: matrícula', errMatriculas)
   const enLista = estadoMatriculaVigente(matriculasNino ?? []) === 'lista'
   const avisoFirma = enLista && estadoFirma?.vigente === true
   const refirmaPedida =

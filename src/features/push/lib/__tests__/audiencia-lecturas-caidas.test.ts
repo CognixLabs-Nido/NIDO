@@ -26,7 +26,9 @@ vi.mock('@/lib/supabase/admin', () => ({
                     ? [{ aula_id: 'a-1' }]
                     : tabla === 'profes_aulas'
                       ? [{ profe_id: 'p-1' }]
-                      : [{ id: 'u-1', idioma_preferido: 'va' }],
+                      : tabla === 'vinculos_familiares'
+                        ? [{ usuario_id: 't-1', permisos: { puede_recibir_mensajes: true } }]
+                        : [{ id: 'u-1', idioma_preferido: 'va' }],
                 error: null,
               }
         ).then(res)
@@ -35,7 +37,8 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }))
 
-const { profesDelAulaDelNino, idiomasDeUsuarios } = await import('../audiencia')
+const { profesDelAulaDelNino, idiomasDeUsuarios, destinatariosDeNino } =
+  await import('../audiencia')
 const enSentry = () => logError.mock.calls.map((c) => String(c[0]))
 
 beforeEach(() => {
@@ -52,10 +55,22 @@ describe('profesDelAulaDelNino', () => {
   it.each([
     ['matriculas', 'aula del niño'],
     ['profes_aulas', 'profes del aula'],
-  ])('con %s caída: nadie (best-effort), y va a Sentry', async (tabla, donde) => {
+  ])('con %s caída: null (no «ninguna profe»), y va a Sentry', async (tabla, donde) => {
     estado.falla = tabla
-    expect(await profesDelAulaDelNino('n-1')).toEqual([])
+    expect(await profesDelAulaDelNino('n-1')).toBeNull()
     expect(enSentry()).toContainEqual(expect.stringContaining(donde))
+  })
+})
+
+describe('destinatariosDeNino', () => {
+  it('premisa: con todo leído, la profe y la tutora con el permiso', async () => {
+    expect((await destinatariosDeNino('n-1', 'x')).sort()).toEqual(['p-1', 't-1'])
+  })
+
+  it('sin poder leer las profes, la tutora recibe el aviso igual (2026-12-03)', async () => {
+    estado.falla = 'profes_aulas'
+    expect(await destinatariosDeNino('n-1', 'x')).toEqual(['t-1'])
+    expect(enSentry()).toContainEqual(expect.stringContaining('profes del aula'))
   })
 })
 

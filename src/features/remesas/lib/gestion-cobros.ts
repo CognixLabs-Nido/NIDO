@@ -158,17 +158,6 @@ export function importeDevolucion(
   return r.totalCentimos + (r.devolucionGastosCentimos ?? 0)
 }
 
-/**
- * La forma que propone «Marcar cobrado»: la del método del recibo cuando se cobra a mano
- * (transferencia o cheque); si no, efectivo.
- */
-export function formaPorDefecto(
-  r: Pick<ReciboGestion, 'metodo'>
-): 'efectivo' | 'transferencia' | 'cheque_guarderia' {
-  if (r.metodo === 'transferencia' || r.metodo === 'cheque_guarderia') return r.metodo
-  return 'efectivo'
-}
-
 const ORDEN: Record<EstadoRecibo, number> = {
   pendiente_procesar: 0,
   devuelto: 1,

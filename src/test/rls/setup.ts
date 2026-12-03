@@ -4,6 +4,8 @@ import { expect } from 'vitest'
 
 import type { Database } from '@/types/db'
 
+import { CONSENT_OBLIGATORIOS, CONSENT_VERSIONS } from '@/shared/lib/consent-versions'
+
 import { comprobarBdLocal } from '../guarda-bd-local'
 
 import { cursoDeTest } from './curso-de-test'
@@ -105,6 +107,22 @@ export async function createTestUser(opts?: { nombre?: string }): Promise<TestUs
     },
     { shouldRetry: isRetryableAuthError }
   )
+}
+
+/**
+ * Los acuses de la cuenta (términos y privacidad, versión vigente), como los deja aceptar una invitación. Un
+ * `createTestUser` no los tiene, igual que una cuenta hecha a mano: desde el 2026-12-03 (la puerta del acuse) quien
+ * acepta una invitación con una cuenta que ya existe los necesita.
+ */
+export async function darAcuseDeLaCuenta(usuarioId: string): Promise<void> {
+  for (const tipo of CONSENT_OBLIGATORIOS) {
+    const { error } = await serviceClient.rpc('registrar_consentimiento', {
+      p_usuario_id: usuarioId,
+      p_tipo: tipo,
+      p_version: CONSENT_VERSIONS[tipo],
+    })
+    if (error) throw new Error(`darAcuseDeLaCuenta ${tipo}: ${error.message}`)
+  }
 }
 
 export async function clientFor(user: TestUser): Promise<SupabaseClient<Database>> {

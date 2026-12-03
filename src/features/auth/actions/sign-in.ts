@@ -1,6 +1,7 @@
 'use server'
 
 import { escrituraSecundariaFallida } from '@/shared/lib/tras-escritura'
+import { oNoLeido } from '@/shared/lib/en-seccion'
 import { createHash } from 'crypto'
 import { headers } from 'next/headers'
 
@@ -57,7 +58,7 @@ async function recordAttempt(ipHash: string, emailHash: string, success: boolean
 
 export async function signIn(
   input: SignInInput
-): Promise<ActionResult<{ userId: string; esSuperusuario: boolean }>> {
+): Promise<ActionResult<{ userId: string; esSuperusuario: boolean | null }>> {
   const parsed = signInSchema.safeParse(input)
   if (!parsed.success) return fail('auth.validation.invalid')
 
@@ -85,6 +86,10 @@ export async function signIn(
   }
 
   // El superusuario entra al panel de plataforma (Fase 5), no al selector de centro: desde el panel
-  // elige centro, y esa entrada se audita. Un fallo de la consulta cuenta como «no».
-  return ok({ userId: data.user.id, esSuperusuario: await esSuperusuario(supabase) })
+  // elige centro, y esa entrada se audita. La sesión ya está abierta: si no se puede saber (la consulta caída y
+  // ninguna fila propia: `esSuperusuario` lanza) no se dice
+  // «no has entrado» (sería falso), se devuelve `null` y la pantalla va al reparto por rol, que vuelve a
+  // preguntarlo y, si sigue caída, enseña «no se ha podido leer». Solo decide a qué página se va.
+  const esSuper = await oNoLeido(esSuperusuario(supabase), 'signIn: esSuperusuario tras entrar')
+  return ok({ userId: data.user.id, esSuperusuario: esSuper })
 }

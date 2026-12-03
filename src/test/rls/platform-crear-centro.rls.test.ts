@@ -9,6 +9,7 @@ import {
   clientFor,
   createTestCentro,
   createTestUser,
+  darAcuseDeLaCuenta,
   deleteTestCentro,
   deleteTestUser,
   serviceClient,
@@ -342,6 +343,7 @@ describe('platform_crear_centro y platform_invitar_admin', () => {
     if (!conAdmin.success) return
     centros.push(conAdmin.data.centroId)
     const acepta = await usuario('Admin Acepta')
+    await darAcuseDeLaCuenta(acepta.id)
     const { data: invId, error: errInv } = await cSuper.rpc('platform_invitar_admin', {
       p_centro_id: conAdmin.data.centroId,
       p_email: acepta.email,
@@ -363,6 +365,7 @@ describe('platform_crear_centro y platform_invitar_admin', () => {
     if (!tarde.success) return
     centros.push(tarde.data.centroId)
     const llegaTarde = await usuario('Admin Llega Tarde')
+    await darAcuseDeLaCuenta(llegaTarde.id)
     const otraAdmin = await usuario('Admin Que Se Adelanta')
     const { data: invTarde } = await cSuper.rpc('platform_invitar_admin', {
       p_centro_id: tarde.data.centroId,

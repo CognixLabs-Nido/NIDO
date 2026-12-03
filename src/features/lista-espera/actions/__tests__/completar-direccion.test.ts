@@ -80,6 +80,7 @@ function makeServerFake() {
     }
     b.eq = () => self()
     b.is = () => self()
+    b.limit = () => self()
     b.maybeSingle = () => self()
     b.then = (resolve: (v: unknown) => void) => resolve(result())
     return b
@@ -214,6 +215,26 @@ describe('completarEnDireccion — alta modo Dirección con la RPC de familia', 
     superusuario = true
     const r = await completarEnDireccion(VALID_INPUT, 'es')
     expect(r).toEqual({ success: false, error: 'listaEspera.errors.presencial_solo_direccion' })
+    expect(crearTutorSpy).not.toHaveBeenCalled()
+    expect(rpcSpy).not.toHaveBeenCalledWith('crear_o_anadir_a_familia', expect.anything())
+  })
+
+  // `is_superadmin` caída (2026-12-03): la admin con su rol propio no depende de esa tabla; solo se para a quien no
+  // tiene ninguna fila propia, que solo podría ser el superusuario.
+  it('is_superadmin caída, la admin con su rol: completa (no depende de la tabla de superusuarios)', async () => {
+    caida = 'rpc:is_superadmin'
+    const r = await completarEnDireccion(VALID_INPUT, 'es')
+    expect(rpcSpy, 'premisa: se le preguntó a is_superadmin').toHaveBeenCalledWith('is_superadmin')
+    expect(r.success).toBe(true)
+    expect(rpcSpy).toHaveBeenCalledWith('crear_o_anadir_a_familia', expect.anything())
+  })
+
+  it('is_superadmin caída, sin ninguna fila propia: no completa, y dice que no se pudo leer', async () => {
+    caida = 'rpc:is_superadmin'
+    rolesFixture = []
+    const r = await completarEnDireccion(VALID_INPUT, 'es')
+    expect(rpcSpy, 'premisa: se le preguntó a is_superadmin').toHaveBeenCalledWith('is_superadmin')
+    expect(r).toEqual({ success: false, error: 'common.lectura_fallida' })
     expect(crearTutorSpy).not.toHaveBeenCalled()
     expect(rpcSpy).not.toHaveBeenCalledWith('crear_o_anadir_a_familia', expect.anything())
   })
@@ -444,6 +465,24 @@ describe('completarEnDireccion — cuenta que ya existe fuera de este centro (PR
 
     expect(r).toEqual({ success: false, error: 'listaEspera.errors.alta_creada_sin_correo' })
     expect(estadoUpdateSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('el correo no sale Y el prospecto no sale de la cola → se dicen las dos cosas (2026-12-03)', async () => {
+    cuentaEmail = { id: 'de-otro-centro', email: 'tutor@nido.test' }
+    rolesCuenta = [{ usuario_id: 'de-otro-centro' }]
+    perfilAqui = null
+    estadoUpdateError = CAIDA
+    sendInvitationSpy = vi.fn<SendInvitationFn>(() =>
+      Promise.resolve({ success: false, error: 'auth.invitation.errors.email_no_enviado' })
+    )
+
+    const r = await completarEnDireccion(VALID_INPUT, 'es')
+
+    expect(estadoUpdateSpy, 'premisa: se intentó sacarlo de la cola').toHaveBeenCalledTimes(1)
+    expect(r).toEqual({
+      success: false,
+      error: 'listaEspera.errors.alta_creada_sin_correo_en_cola',
+    })
   })
 
   it('alta a medias que nunca operó (stub) → sigue el flujo de cuenta nueva (crearTutorDirecto)', async () => {

@@ -274,8 +274,8 @@ describe('cerrar_curso: nadie se cierra sin destino', () => {
     expect([...fallos.llamadas].sort()).toEqual([...LO_QUE_LEE, 'rpc:cerrar_curso'].sort())
   })
 
-  // `is_superadmin` caída cuenta como «no es superusuario» (`esSuperusuario`): solo puede quitar, nunca dar. A la
-  // admin no le hace falta, y su cierre sigue; va aparte, en D5b.
+  // `is_superadmin` caída: la admin cierra por su rol propio, sin depender de la tabla de superusuarios (decisión de
+  // Jose del 2026-12-03); va aparte, en D5b.
   for (const que of [...LO_QUE_LEE.filter((q) => q !== 'rpc:is_superadmin'), 'rpc:cerrar_curso']) {
     it(`D5 · ${que} falla: no se cierra y nada cambia`, async () => {
       const e = await escenario(true)
@@ -296,7 +296,7 @@ describe('cerrar_curso: nadie se cierra sin destino', () => {
     })
   }
 
-  it('D5b · is_superadmin falla: la admin cierra por su rol, y la base sigue comprobando', async () => {
+  it('D5b · is_superadmin falla: la admin cierra por su rol propio, y la base sigue comprobando', async () => {
     const e = await escenario(true)
     fallos.fallaRpc = 'is_superadmin'
     const r = await confirmarRollover({ curso_destino_id: e.destinoId })

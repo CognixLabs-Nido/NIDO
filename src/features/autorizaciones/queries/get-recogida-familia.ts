@@ -81,20 +81,23 @@ export async function getRecogidaContextoFamilia(
   const prefillPorNino: Record<string, PersonaAutorizada[]> = {}
   if (habituales && habituales.length > 0) {
     const instIds = habituales.map((h) => h.id)
-    // `datos` sale por `contenido_firmas` (`20270115120000`). Sin él no se rellena nada: el
-    // formulario sale vacío, nunca con una lista que no es la vigente.
+    // `datos` sale por `contenido_firmas` (`20270115120000`). Sin él NO se pinta el formulario vacío
+    // (2026-12-03, forma 6 de la regla): vacío es «no tienes a nadie autorizado», y la familia firmaría otra
+    // lista sin las personas que ya tenía. Lanza, como las demás lecturas de aquí.
     const { data: firmasTabla, error: firmasErr } = await supabase
       .from('firmas_autorizacion')
       .select('id, autorizacion_id, firmante_id, decision, firmado_at')
       .in('autorizacion_id', instIds)
     if (firmasErr) throw new LecturaFallida('getRecogidaContextoFamilia: firmas', firmasErr)
-    const firmas = (await conDatosDeFirmas(supabase, firmasTabla ?? [])) ?? []
+    const firmas = await conDatosDeFirmas(supabase, firmasTabla ?? [])
+    if (firmas === null)
+      throw new LecturaFallida('getRecogidaContextoFamilia: contenido de las firmas', null)
 
     // La lista VIGENTE de cada habitual, no la última `firmado` del histórico: una
     // lista revocada no se vuelve a ofrecer rellena, o la familia firmaría otra vez,
     // sin darse cuenta, a una persona que había quitado.
     const firmasPorInst = new Map<string, typeof firmas>()
-    for (const f of firmas ?? []) {
+    for (const f of firmas) {
       const arr = firmasPorInst.get(f.autorizacion_id) ?? []
       arr.push(f)
       firmasPorInst.set(f.autorizacion_id, arr)

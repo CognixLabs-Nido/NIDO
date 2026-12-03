@@ -4,6 +4,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 
 import { routing } from './i18n/routing'
 import { esRutaDePlataforma, requiredRolesFor } from './proxy-roles'
+import { acusesQueFaltan, RUTA_DEL_ACUSE } from '@/features/auth/lib/acuse-de-la-cuenta'
 import { CABECERA_RUTA_PEDIDA } from '@/features/centros/contexto/ruta-pedida'
 import {
   esSuperusuario,
@@ -116,9 +117,39 @@ export default async function proxy(request: NextRequest): Promise<NextResponse>
     return redirectConservandoCookies(url, response)
   }
 
-  // El panel de plataforma: solo el superusuario. Un fallo de la consulta cuenta como «no».
+  // El acuse de la cuenta (decisión de Jose del 2026-12-03, opción B): a quien le falten los términos o la privacidad
+  // en su versión vigente se le piden al entrar, antes que nada, también al superusuario. Es la salida de quien no
+  // los tiene (una cuenta hecha a mano, la invitación aceptada con una cuenta que ya existía) y el re-consentimiento
+  // el día que suba una versión. Con la lectura caída, «no se ha podido leer», como los roles de abajo: ni se le
+  // pide lo que quizá ya aceptó ni se le deja pasar sin acuse. La propia página del acuse no se gatea.
+  if (rest !== RUTA_DEL_ACUSE) {
+    let faltan: Awaited<ReturnType<typeof acusesQueFaltan>>
+    try {
+      faltan = await acusesQueFaltan(supabase, user.id)
+    } catch (e) {
+      if (!esLecturaFallida(e)) throw e
+      return noSePudoLeer(request, response, locale)
+    }
+    if (faltan.length > 0) {
+      const url = request.nextUrl.clone()
+      url.pathname = `/${locale}${RUTA_DEL_ACUSE}`
+      url.search = ''
+      url.searchParams.set('returnTo', pathname + request.nextUrl.search)
+      return redirectConservandoCookies(url, response)
+    }
+  }
+
+  // El panel de plataforma: solo el superusuario. Con la consulta caída, la página de «no se ha podido
+  // leer», como con los roles (abajo): ni «no tienes acceso», que sería falso para el superusuario.
   if (esRutaDePlataforma(rest)) {
-    if (!(await esSuperusuario(supabase))) {
+    let esSuper: boolean
+    try {
+      esSuper = await esSuperusuario(supabase)
+    } catch (e) {
+      if (!esLecturaFallida(e)) throw e
+      return noSePudoLeer(request, response, locale)
+    }
+    if (!esSuper) {
       const url = request.nextUrl.clone()
       url.pathname = `/${locale}/forbidden`
       url.search = ''
@@ -137,12 +168,7 @@ export default async function proxy(request: NextRequest): Promise<NextResponse>
       userRoles = await rolesEnCualquierCentro(supabase, user.id)
     } catch (e) {
       if (!esLecturaFallida(e)) throw e
-      const url = request.nextUrl.clone()
-      url.pathname = `/${locale}/no-se-pudo-leer`
-      url.search = ''
-      const rewrite = NextResponse.rewrite(url)
-      for (const cookie of response.cookies.getAll()) rewrite.cookies.set(cookie)
-      return rewrite
+      return noSePudoLeer(request, response, locale)
     }
     const hasAny = required.some((r) =>
       userRoles.includes(r as Database['public']['Enums']['user_role'])
@@ -156,6 +182,16 @@ export default async function proxy(request: NextRequest): Promise<NextResponse>
   }
 
   return response
+}
+
+/** La página pública de «no se ha podido leer», por rewrite: la dirección no cambia y recargar es reintentar. */
+function noSePudoLeer(request: NextRequest, response: NextResponse, locale: string): NextResponse {
+  const url = request.nextUrl.clone()
+  url.pathname = `/${locale}/no-se-pudo-leer`
+  url.search = ''
+  const rewrite = NextResponse.rewrite(url)
+  for (const cookie of response.cookies.getAll()) rewrite.cookies.set(cookie)
+  return rewrite
 }
 
 // Más estrecho que el matcher oficial (que solo quita los estáticos), a propósito:

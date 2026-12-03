@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Database } from '@/types/db'
 
@@ -11,6 +11,12 @@ import {
   acceptPendingInvitationCore,
   rejectPendingInvitation,
 } from '../accept-invitation'
+
+const CON_ACUSE = {
+  data: { consentimiento_terminos_version: 'v1.0', consentimiento_privacidad_version: 'v1.0' },
+  error: null,
+}
+const acuse = vi.hoisted(() => ({ resp: null as unknown }))
 
 // `rejectPendingInvitation` lee la sesión y escribe con el servicio (censo C, más abajo).
 const rechazo = vi.hoisted(() => ({
@@ -86,7 +92,8 @@ function makeFake(responses: Resp[], rpcs: Rpcs = {}) {
   function builder(table: string) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const b: any = {}
-    b.select = () => b
+    let columnas = ''
+    b.select = (c?: string) => ((columnas = c ?? ''), b)
     b.eq = () => b
     b.is = () => b
     b.in = () => b
@@ -109,6 +116,9 @@ function makeFake(responses: Resp[], rpcs: Rpcs = {}) {
       // F11-H: la lookup de `aulas` (centro_id para resolver el curso activo en
       // crearVinculoProfeAula) no consume la cola posicional de respuestas.
       if (table === 'aulas') return resolve({ data: { centro_id: CENTRO }, error: null })
+      // El acuse de la cuenta (2026-12-03): tampoco consume la cola; por defecto, lo tiene.
+      if (table === 'usuarios' && columnas.includes('consentimiento_terminos_version'))
+        return resolve(acuse.resp as Resp)
       return resolve(next())
     }
     return b
@@ -143,6 +153,46 @@ const profeInvitation = {
 }
 
 const sessionUser = { id: USER, email: 'profe@example.com' }
+
+beforeEach(() => {
+  acuse.resp = CON_ACUSE
+})
+
+/**
+ * Decisión de Jose del 2026-12-03 (opción B): el núcleo B8 ya no supone el acuse («ya los dio al registrarse»). Una
+ * cuenta hecha a mano, sin términos ni privacidad, no recibe el rol; la salida es la puerta del acuse al entrar.
+ */
+describe('acceptPendingInvitationCore — el acuse de la cuenta', () => {
+  it('le falta: no da el rol ni escribe nada, y lo dice', async () => {
+    acuse.resp = {
+      data: { consentimiento_terminos_version: null, consentimiento_privacidad_version: null },
+      error: null,
+    }
+    const { fake, calls } = makeFake([{ data: profeInvitation, error: null }])
+    const r = await acceptPendingInvitationCore({ serviceClient: fake, user: sessionUser }, INV)
+    expect(r).toEqual({ success: false, error: 'auth.invitation.errors.falta_acuse' })
+    expect(escrituras(calls)).toEqual([])
+  })
+
+  it('le falta solo uno (la privacidad, de una versión vieja): tampoco', async () => {
+    acuse.resp = {
+      data: { consentimiento_terminos_version: 'v1.0', consentimiento_privacidad_version: 'v0.9' },
+      error: null,
+    }
+    const { fake, calls } = makeFake([{ data: profeInvitation, error: null }])
+    const r = await acceptPendingInvitationCore({ serviceClient: fake, user: sessionUser }, INV)
+    expect(r).toEqual({ success: false, error: 'auth.invitation.errors.falta_acuse' })
+    expect(escrituras(calls)).toEqual([])
+  })
+
+  it('no se puede leer: lo dice, y no da el rol (ni «le falta» ni «lo tiene»)', async () => {
+    acuse.resp = { data: null, error: { code: '57014', message: 'caída' } }
+    const { fake, calls } = makeFake([{ data: profeInvitation, error: null }])
+    const r = await acceptPendingInvitationCore({ serviceClient: fake, user: sessionUser }, INV)
+    expect(r).toEqual({ success: false, error: 'common.lectura_fallida' })
+    expect(escrituras(calls)).toEqual([])
+  })
+})
 
 describe('acceptPendingInvitationCore — B8-profe', () => {
   it('tutor existente acepta como profe: inserta rol profe + profes_aulas con el tipo de la invitación', async () => {

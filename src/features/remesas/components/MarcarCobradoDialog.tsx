@@ -1,7 +1,7 @@
 'use client'
 
 import { type ReactElement, useMemo, useState, useTransition } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { useForm, useWatch, type DefaultValues } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useLocale, useTranslations } from 'next-intl'
 
@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { centimosAEuros, eurosACentimos, formatEuros } from '@/shared/lib/format-money'
+import { eurosACentimos, formatEuros } from '@/shared/lib/format-money'
 
 import { cobrarConCheque } from '../actions/cobrar-con-cheque'
 import { marcarCobradoManual } from '../actions/marcar-cobrado-manual'
@@ -49,16 +49,17 @@ interface Props {
   /** Total del recibo: el importe del cheque se compara con él. */
   totalCentimos: number
   /** La forma que se propone (la del método del recibo, si se cobra a mano). */
-  formaPorDefecto: (typeof FORMAS_COBRO_MANUAL)[number]
   /** ¿Puede ir la diferencia de un cheque al banco? Solo con mandato SEPA activo. */
   permiteSepa: boolean
-  /** Hoy en Madrid (YYYY-MM-DD): la fecha por defecto y el máximo. */
+  /** Hoy en Madrid (YYYY-MM-DD): el máximo de la fecha (ya no la propone: 2026-12-03). */
   hoy: string
   trigger: ReactElement
 }
 
 /**
- * «Marcar cobrado»: forma, fecha (por defecto hoy) y nota opcional (PR-1a). Con cheque guardería /
+ * «Marcar cobrado»: forma, fecha y nota opcional (PR-1a). Forma, fecha y el importe del cheque salen en blanco
+ * (decisión de Jose del 2026-11-25, forma 4; antes, la forma del método de la familia o «efectivo», hoy y el
+ * total: un cobro con una forma y un importe que nadie dijo). Con cheque guardería /
  * ticket restaurant pide además el importe del cheque y, si no cubre el recibo, cómo se cobra lo
  * que queda, que va a un recibo aparte (PR-1b). Si lo supera, avisa de que el sobrante queda
  * pendiente (PR-1c). El error se enseña dentro del diálogo, junto al formulario que lo causó.
@@ -67,7 +68,6 @@ export function MarcarCobradoDialog({
   reciboId,
   descripcion,
   totalCentimos,
-  formaPorDefecto,
   permiteSepa,
   hoy,
   trigger,
@@ -79,12 +79,12 @@ export function MarcarCobradoDialog({
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
-  const valoresIniciales: CobroDialogInput = {
+  const valoresIniciales: DefaultValues<CobroDialogInput> = {
     reciboId,
-    forma: formaPorDefecto,
-    fecha: hoy,
+    forma: undefined,
+    fecha: '',
     nota: '',
-    importe_euros: centimosAEuros(totalCentimos),
+    importe_euros: undefined,
     metodoDiferencia: undefined,
   }
   const schema = useMemo(() => crearCobroDialogSchema(totalCentimos), [totalCentimos])
@@ -155,10 +155,14 @@ export function MarcarCobradoDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t('cobro_dialog.forma')}</FormLabel>
-                  <Select items={formaItems} value={field.value} onValueChange={field.onChange}>
+                  <Select
+                    items={formaItems}
+                    value={field.value ?? null}
+                    onValueChange={field.onChange}
+                  >
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
+                      <SelectTrigger data-testid="cobro-forma">
+                        <SelectValue placeholder={t('cobro_dialog.forma_placeholder')} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -256,7 +260,7 @@ export function MarcarCobradoDialog({
                 <FormItem>
                   <FormLabel>{t('cobro_dialog.fecha')}</FormLabel>
                   <FormControl>
-                    <Input type="date" max={hoy} {...field} />
+                    <Input type="date" max={hoy} data-testid="cobro-fecha" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

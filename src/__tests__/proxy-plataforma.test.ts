@@ -6,8 +6,9 @@ import { esRutaDePlataforma, requiredRolesFor } from '../proxy-roles'
 
 /**
  * `/plataforma` (Fase 5): el panel del superusuario. No va por roles (el superusuario no tiene fila
- * en ningún centro): el proxy pregunta `is_superadmin`, y cualquier otra cosa va a `/forbidden`,
- * también un fallo de la consulta. Mismo arnés que `proxy-sesion.test.ts`.
+ * en ningún centro): el proxy pregunta `is_superadmin`, y cualquier otra cosa va a `/forbidden`.
+ * Con la consulta caída (2026-12-03): quien tiene un rol propio no es superusuario (`/forbidden`); quien no
+ * tiene ninguno solo podría serlo, y ve «no se ha podido leer». Mismo arnés que `proxy-sesion.test.ts`.
  */
 
 const estado = vi.hoisted(() => ({
@@ -29,10 +30,22 @@ vi.mock('@supabase/ssr', () => ({
     },
     from: () => ({
       select: () => ({
-        eq: () => ({ is: async () => ({ data: estado.roles, error: null }) }),
+        eq: () => ({
+          is: () => {
+            const r = { data: estado.roles, error: null }
+            // `.limit(1)`: las filas propias de esSuperusuario con is_superadmin caída.
+            return Object.assign(Promise.resolve(r), { limit: async () => r })
+          },
+        }),
       }),
     }),
   }),
+}))
+
+// La puerta del acuse (2026-12-03) tiene su test (`proxy-acuse.test.ts`); aquí la cuenta lo tiene.
+vi.mock('@/features/auth/lib/acuse-de-la-cuenta', () => ({
+  RUTA_DEL_ACUSE: '/aceptar-terminos',
+  acusesQueFaltan: async () => [],
 }))
 
 vi.mock('next-intl/middleware', async () => {
@@ -84,10 +97,20 @@ describe('proxy — /plataforma solo para el superusuario', () => {
     expect(res.headers.get('location')).toContain('/va/forbidden')
   })
 
-  it('si is_superadmin falla, cuenta como «no»', async () => {
+  it('si is_superadmin falla y tiene un rol propio: no es superusuario, a /forbidden', async () => {
+    estado.superusuario = 'error'
+    estado.roles = [{ rol: 'admin' }]
+    const res = await proxy(peticion('/es/plataforma'))
+    expect(estado.rpcs, 'premisa: se le preguntó a is_superadmin').toEqual(['is_superadmin'])
+    expect(res.headers.get('location')).toContain('/es/forbidden')
+  })
+
+  it('si is_superadmin falla y no tiene ningún rol propio: /no-se-pudo-leer, ni /forbidden ni pasar', async () => {
     estado.superusuario = 'error'
     const res = await proxy(peticion('/es/plataforma'))
-    expect(res.headers.get('location')).toContain('/es/forbidden')
+    expect(estado.rpcs, 'premisa: se le preguntó a is_superadmin').toEqual(['is_superadmin'])
+    expect(res.headers.get('location')).toBeNull()
+    expect(res.headers.get('x-middleware-rewrite')).toBe('http://localhost:3000/es/no-se-pudo-leer')
   })
 
   it('sin sesión, a /login', async () => {

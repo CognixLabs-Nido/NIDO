@@ -3,7 +3,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { createClient } from '@/lib/supabase/server'
-import { logger } from '@/shared/lib/logger'
+import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import type { Database } from '@/types/db'
 
 import type { RecordatorioListItem } from '../types'
@@ -126,9 +126,7 @@ async function fetchLista(
   }
 
   const { data, error } = await query
-  if (error) {
-    logger.warn(`getRecordatorios(${modo})`, error.message)
-    return []
-  }
+  // 2026-12-03 (forma 5): «no tienes recordatorios» no es «no se pudo leer»; la página lo pinta con su error.tsx.
+  if (error) throw new LecturaFallida(`getRecordatorios(${modo})`, error)
   return ((data ?? []) as unknown as ListRow[]).map((r) => mapRow(r, userId))
 }
