@@ -42,9 +42,13 @@ lecturas con la sesión de la admin):
    documentos y de la ficha. Ni recibos, ni líneas, ni mandato, ni familia. Medido con motivo registrado: ningún
    apartado nombra a la tutora, al titular ni a la familia.
 
-Hecho (2026-12-02): `20270220120000` (aplicada y registrada por Jose el 2026-12-02; verificada en solo lectura:
+## Hecho
+
+`20270220120000` (aplicada y registrada por Jose el 2026-12-02; verificada en solo lectura:
 registrada, md5 de las tres funciones, triggers, sin privilegios para las sesiones). La etiqueta se copia a
 `privado.etiquetas_familia_bloqueadas`, pasa a '[borrado]' y se redacta en `audit_log`; `ver_datos_bloqueados` la
 devuelve con motivo (apartado `etiqueta_familia`, con la familia) por el niño y por el tutor purgados. Ensayo en
 producción acabado en RAISE, LF y CRLF iguales. Tests: `etiqueta-familia-purgada.rls.test.ts` y
 `export-por-centro.rls.test.ts`.
+
+Cerrada por el #566 (797949f6, mergeado el 2026-12-02).

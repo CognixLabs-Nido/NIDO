@@ -24,4 +24,17 @@ Tres cosas que quiero medidas, porque son las que dejarían el arreglo en nada:
 
 Adelante. Cuando tengas el ensayo y el md5, me lo pasas.»
 
-Hecho: vacío hasta entonces.
+## Hecho
+
+Cerrada por el #567 (2607ef66, mergeado el 2026-12-02), con las migraciones `20270221120000` y `20270222120000`:
+
+- **El PDF.** Ninguna sesión tiene SELECT en el bucket. La ruta `/mandato-sepa/[id]` sirve los bytes con service role
+  y responde 403 si el mandato está cerrado.
+- **Las URLs ya emitidas.** Se cerraron moviendo los tres PDF de producción
+  (`2026-12-02-la-ventana-de-las-urls-firmadas-se-mide-y-se-cierra.md`).
+- **El export.** En un mandato cerrado sale sin los siete campos y sin `documento_path`.
+- **La consulta del alta.** Sacada a `getMandatoDelAlta`, con su control positivo idéntico a la lectura de antes.
+- **`get_mandatos_remesa`.** Un admin que la llame directamente recibe 42501.
+- **Los controles positivos por lector.** En `mandato-titular-bajo-llave.rls.test.ts`.
+
+Verificado en producción el 2026-12-03, en solo lectura: `authenticated` no lee ninguno de los siete campos de `mandatos_sepa`, no puede ejecutar `get_mandatos_remesa`, y el bucket `mandato-sepa` no tiene ninguna política SELECT.

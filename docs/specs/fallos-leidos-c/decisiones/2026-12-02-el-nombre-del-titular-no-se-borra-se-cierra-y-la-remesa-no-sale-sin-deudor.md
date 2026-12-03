@@ -23,4 +23,12 @@ falta. Control negativo: con el nombre vacío no se produce fichero.
 
 Sigue con eso: ensayo en producción, md5 y los controles de siempre.»
 
-Hecho: vacío hasta entonces.
+## Hecho
+
+Cerrada por el #567 (2607ef66, mergeado el 2026-12-02), con la migración `20270221120000`:
+
+- El nombre del titular no se borra: en un mandato cerrado, las sesiones ya no lo leen, y la remesa lo sigue usando
+  desde el servidor.
+- `titular_documento` y `nombre_tecleado` van bajo llave con los otros cinco campos.
+- El generador: si algún mandato cobrable no tiene el nombre del titular, la remesa no se genera y la respuesta dice
+  qué mandatos faltan. Antes salía un fichero con `<Nm></Nm>` vacío. El control negativo está en el PR.

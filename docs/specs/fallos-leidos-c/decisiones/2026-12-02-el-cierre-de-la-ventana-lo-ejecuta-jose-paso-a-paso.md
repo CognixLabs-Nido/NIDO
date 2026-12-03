@@ -13,4 +13,8 @@ Tres ficheros: que sean tres pasos que él pueda pegar y comprobar, no un script
 toque su Storage. Y dime de antemano qué tiene que salir en cada paso para saber que fue
 bien.»
 
-Hecho: los tres pasos los ejecutó Jose el 2026-12-02, cada uno con lo que tenía que salir dicho de antemano y ensayado antes en la base efímera (el paso 2, además, en producción con RAISE). Los comandos salen de `src/test/rls/pasos-pdf-mandato.mjs` en la rama de ensayo, que no se mergea.
+## Hecho
+
+los tres pasos los ejecutó Jose el 2026-12-02, cada uno con lo que tenía que salir dicho de antemano y ensayado antes en la base efímera (el paso 2, además, en producción con RAISE). Los comandos salen de `src/test/rls/pasos-pdf-mandato.mjs` en la rama de ensayo, que no se mergea.
+
+Cerrada por el #567 (2607ef66, mergeado el 2026-12-02), con la migración `20270222120000`.

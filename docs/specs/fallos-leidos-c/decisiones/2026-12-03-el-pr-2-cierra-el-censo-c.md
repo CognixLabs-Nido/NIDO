@@ -20,3 +20,14 @@ una.
 
 Con esto se cierra el censo C entero, así que cuando lo tengas listo dime también qué queda
 fuera de él: lo del abogado y lo que haya quedado apuntado por el camino.»
+
+## Hecho
+
+Toda la lista, en el #572 (1cfc2ae5, mergeado el 2026-12-03), con la migración `20270226120000`, aplicada y
+verificada en solo lectura (los 9 cuerpos con el md5 del fichero).
+
+Lo que quedó fuera, como se pedía:
+
+- Lo apuntado por el camino: en el #573 (6e7349d9, mergeado el 2026-12-03), con la migración `20270227120000`,
+  aplicada y verificada (`2026-12-03-lo-apuntado-fuera-del-censo-va-en-un-pr-corto.md`).
+- Lo del abogado: pendiente, y lo lleva Jose (`2026-12-03-lo-del-abogado-es-lo-unico-pendiente-y-lo-lleva-jose.md`).

@@ -26,4 +26,20 @@ El arreglo del generador, adelante ya.»
 
 Los siete campos: titular, titular_documento, titular_direccion, nombre_tecleado, firma_imagen, ip_address, user_agent.
 
-Hecho: vacío hasta entonces.
+## Hecho
+
+Cerrada por el #567 (2607ef66, mergeado el 2026-12-02), con la migración `20270221120000`:
+
+1. **La (c).** `privado.mandato_cerrado`: el firmante está olvidado en el centro, o la familia se queda sin nadie.
+2. **Los siete campos**, bajo llave en un mandato cerrado.
+3. **La remesa**, como estaba: el fichero sigue llevando el nombre, y no pide motivo.
+4. **Los controles positivos.** En `mandato-titular-bajo-llave.rls.test.ts`, cada uno sobre una familia abierta, con
+   salida idéntica a la lectura de service:
+   - `getMandatoDelAlta`, `familiaTieneMandatoActivo`, `getAltaDocumentacion`, `getAvanceAltas` y
+     `getMandatosPorRefirmar`;
+   - la cola, `recolectarUsuario`, y los bytes del PDF para el tutor y para el admin.
+
+   Los lectores que reciben el titular ya leído los cubren sus propios tests: las librerías del PDF y del export,
+   `mandato-v3-servidor` y los recibos. Es la cuenta que da el cuerpo del #567.
+
+Verificado en producción el 2026-12-03, en solo lectura: `authenticated` no lee ninguno de los siete campos de `mandatos_sepa`, no puede ejecutar `get_mandatos_remesa`, y el bucket `mandato-sepa` no tiene ninguna política SELECT.

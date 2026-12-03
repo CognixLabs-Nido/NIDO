@@ -25,3 +25,9 @@ Fecha: 2026-12-01. Decisión del usuario, literal (el punto 3: D4 no defiende el
 Sustituida el 2026-12-02 por `2026-12-02-d11-d4-es-el-test-permanente-de-ninguna-tabla-entera.md`: la medición que
 esta decisión dejaba abierta («si los números de MI1g y MQ1g dicen otra cosa») dijo que D4 sí lo caza, sin coste
 extra.
+
+## Hecho
+
+Sustituida (arriba): lo que decía no se hace. Lo que la sustituye se hizo en el #562 (f7c07664, mergeado el
+2026-12-02, migración `20270219120000`), y su detalle está en el `## Hecho` de
+`2026-12-02-d11-d4-es-el-test-permanente-de-ninguna-tabla-entera.md`.

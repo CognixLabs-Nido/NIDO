@@ -11,4 +11,8 @@ escribirlo.
 
 Lo demás, bien planteado. Espero la sonda.»
 
-Hecho: los comandos leen `$SUPABASE_SERVICE_ROLE_KEY` del entorno (`direnv exec`), por la cabecera `apikey` y con `printf` en `<(…)`. El paso 0 de Jose (un GET del bucket, 200) midió que esa cabecera basta; el ensayo del CI usó una clave `sb_secret_` como la suya.
+## Hecho
+
+los comandos leen `$SUPABASE_SERVICE_ROLE_KEY` del entorno (`direnv exec`), por la cabecera `apikey` y con `printf` en `<(…)`. El paso 0 de Jose (un GET del bucket, 200) midió que esa cabecera basta; el ensayo del CI usó una clave `sb_secret_` como la suya.
+
+Cerrada por el #567 (2607ef66, mergeado el 2026-12-02), con la migración `20270222120000`.

@@ -39,3 +39,17 @@ Y la orden del responsable, literal:
    estimar alcance hasta tenerlas.
 
 ## Hecho
+
+1. El niño movido: #563 (c6e581e7, mergeado el 2026-11-30), migraciones `20270214120000` y `20270215120000`.
+2. El cobro cruzado: #565 (d994dcfd, mergeado el 2026-12-01), migración `20270218120000`. `generar_recibos_mes` entró
+   en el repo desde su definición viva, con guarda de md5, y el parte de servicio solo cuenta los días del centro que
+   factura.
+3. Las dos listas:
+   - Las 29 lecturas «entre-centros»: contadas, 11 cruzaban de verdad. El guard quedó en 19 en el #564 (b944ba20,
+     mergeado el 2026-12-01; migraciones `20270216120000` y `20270217120000`): 29 − 11 + la de los consentimientos de
+     cuenta.
+   - Las funciones que solo están en producción: el recuento de entonces no quedó escrito en ningún sitio que haya
+     encontrado. Medido el 2026-12-03, en producción y en solo lectura: hay 530 funciones en `public` y `privado`,
+     sin contar las de extensiones, y 0 sin una migración del repo que la cree. Las 47 `privado.*_centro_coherente`
+     las genera `20270108120000` desde el catálogo, y las 47 son la función de un trigger `zz_centro_coherente`. Otras
+     22 auxiliares pasaron de `public` a `privado` con `SET SCHEMA` en `20261028120000`.

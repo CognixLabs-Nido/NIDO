@@ -36,9 +36,11 @@ En la base efímera del CI (run 46883850274), con la versión de Storage del CI 
   Como la versión de Storage no es la de producción, el procedimiento comprueba lo mismo en producción: una URL de la ruta vieja firmada antes del paso 3 tiene que dar 400 después.
   Para cualquier otro bucket con SELECT de sesión vale lo mismo: la ventana dura lo que quiera quien firma, y se cierra quitando la SELECT y moviendo (copiar y borrar) cada objeto que haya que cerrar.
 
-## Lo que se hizo
+## Hecho
 
 Cerrada el 2026-12-02. Jose copió los tres PDF a una ruta nueva en su misma carpeta (API de Storage), aplicó `20270222120000` (la fila pasa a nombrar la ruta nueva, por `privado.cambiar_ruta_pdf_mandato`) y borró los viejos. En el paso 3, en producción, una URL de cada ruta vieja firmada justo antes de borrar dio 200 antes y 400 después. Verificado en solo lectura: 3 objetos en el bucket, 0 sin mandato, los 3 mandatos con su ruta nueva y su objeto, 3 cambios en `audit_log` sin el titular. La rotación del secreto JWT no hizo falta.
+
+Cerrada por el #567 (2607ef66, mergeado el 2026-12-02), con la migración `20270222120000`.
 
 ## Lo que se sabía antes de medir
 

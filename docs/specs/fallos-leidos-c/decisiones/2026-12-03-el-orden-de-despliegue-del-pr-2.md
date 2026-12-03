@@ -22,3 +22,9 @@ Al repasarlo para el PR salió una tercera, que no estaba en la cuenta que le di
 `/plataforma` lee `avisos_plataforma`, que aún no existe, y dice «no se pudo leer los avisos» (no «no hay»); y un
 aviso que salte en el intervalo (`avisarPlataforma`) no llega a la tabla: queda solo en Sentry, como hasta hoy. Las
 tres, a la vista; ninguna guarda nada mal. El orden no cambia.
+
+## Hecho
+
+El orden quedó escrito en el cuerpo del #572. El #572 está mergeado (1cfc2ae5, 2026-12-03) y `20270226120000`
+aplicada: consta en producción, verificado en solo lectura el 2026-12-03. El registro de migraciones no guarda la
+hora, así que el intervalo entre el despliegue y la migración no se puede comprobar desde la base.

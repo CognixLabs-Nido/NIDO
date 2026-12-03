@@ -21,3 +21,9 @@ versiones en `v1.0` y, si se suben, se pone rojo diciendo que nadie pide el re-c
 
 Visto de paso al medir, sin abrirlo: los 3 de la caché NULL no tienen NINGUNA fila de términos ni de privacidad. Son
 el superusuario (2026-05-13, sin rol vivo), una profe (2026-05-15, antes de #88) y una admin de centro (2026-10-19).
+
+## Hecho
+
+Medido (arriba). El guard `src/test/guards/version-de-consentimientos.test.ts` entró en el #571 (2dfc628c, mergeado
+el 2026-12-03). Lo visto de paso no se abrió, como se pidió. Un rol vivo sin acuse lo trata
+`2026-12-03-la-puerta-del-acuse-al-entrar.md`: esa cuenta no se toca, y la puerta le pide el acuse al entrar.

@@ -21,4 +21,8 @@ prisa: mientras los tres ficheros no se muevan, lo que está publicado describe 
 que sigue abierta para quien ya tuviera una URL firmada. Así que el procedimiento de los
 tres PDFs pasa a ser lo primero, por delante de cerrar el #567.»
 
-Hecho: `20270222120000`. `privado.mandato_sepa_firma_inmutable` reescrita desde su definición viva (guarda de md5 normalizado) acepta el cambio de `documento_path`, y nada más, con el marcador `app.cambiar_ruta_pdf_mandato` = el id y sin humano; `privado.cambiar_ruta_pdf_mandato` es la única que lo pone, cerrada a sesiones y a `service_role`. Ningún trigger se apaga. El ensayo se pusheó en `ensayo/pdf-tres-pasos` y se borró después.
+## Hecho
+
+`20270222120000`. `privado.mandato_sepa_firma_inmutable` reescrita desde su definición viva (guarda de md5 normalizado) acepta el cambio de `documento_path`, y nada más, con el marcador `app.cambiar_ruta_pdf_mandato` = el id y sin humano; `privado.cambiar_ruta_pdf_mandato` es la única que lo pone, cerrada a sesiones y a `service_role`. Ningún trigger se apaga. El ensayo se pusheó en `ensayo/pdf-tres-pasos` y se borró después.
+
+Cerrada por el #567 (2607ef66, mergeado el 2026-12-02).

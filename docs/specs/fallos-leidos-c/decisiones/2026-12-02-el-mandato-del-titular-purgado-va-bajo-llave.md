@@ -16,4 +16,16 @@ En ese PR:
 3. Qué pantallas y qué parte de las remesas dejan de leerlos.
 4. Si la remesa puede seguir generándose sin ellos.
 
-Hecho: vacío hasta entonces.
+## Hecho
+
+Cerrada por el #567 (2607ef66, mergeado el 2026-12-02), con la migración `20270221120000`. Los cuatro puntos:
+
+1. Medido: la remesa necesita el nombre del titular. Así que no se borra: se cierra
+   (`2026-12-02-el-nombre-del-titular-no-se-borra-se-cierra-y-la-remesa-no-sale-sin-deudor.md`).
+2. En un mandato cerrado (`privado.mandato_cerrado`), los siete campos del titular van bajo llave. Se abren con
+   motivo por `abrir_mandato_bloqueado`, y `ver_datos_bloqueados` muestra el apartado `titular_mandato`.
+3. Las pantallas leen el titular por `titular_mandatos(ids)`, que no devuelve los cerrados. La ruta del PDF responde
+   403, y el export sale sin los siete campos.
+4. La remesa se sigue generando con el nombre: `get_mandatos_remesa` solo la ejecuta `service_role`.
+
+Verificado en producción el 2026-12-03, en solo lectura: `authenticated` no lee ninguno de los siete campos de `mandatos_sepa`, no puede ejecutar `get_mandatos_remesa`, y el bucket `mandato-sepa` no tiene ninguna política SELECT.
