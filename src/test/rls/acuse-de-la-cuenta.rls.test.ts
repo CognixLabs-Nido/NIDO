@@ -147,8 +147,8 @@ describe('la puerta del acuse', () => {
       .from('consentimientos')
       .select('tipo, version, metodo_firma')
       .eq('usuario_id', cuenta.id)
-      .order('tipo')
-    expect(filas).toEqual([
+    // Orden alfabético aquí: `.order('tipo')` ordena por el del enum.
+    expect([...(filas ?? [])].sort((a, b) => a.tipo.localeCompare(b.tipo))).toEqual([
       { tipo: 'privacidad', version: 'v1.0', metodo_firma: 'digital' },
       { tipo: 'terminos', version: 'v1.0', metodo_firma: 'digital' },
     ])

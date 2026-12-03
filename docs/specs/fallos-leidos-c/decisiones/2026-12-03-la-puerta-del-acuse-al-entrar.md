@@ -7,6 +7,7 @@ arreglarlo desde la app—, y eso es lo mismo que rechacé con la cuenta a media
 puerta cerrada sin llave. La C deja el camino abierto mientras.
 
 La B cierra tres cosas con una sola pieza, y es solo código:
+
 - el camino de acceptPendingInvitationCore, que hoy supone un acuse que puede no existir;
 - la salida, porque quien le falte el acuse lo acepta al entrar;
 - y el agujero del re-consentimiento, que es la misma pantalla el día que suba una versión. Ya

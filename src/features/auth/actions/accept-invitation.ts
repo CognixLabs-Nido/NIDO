@@ -16,7 +16,7 @@ import { parentescoEnum, permisosDefault } from '@/features/vinculos/schemas/vin
 import { createClient } from '@/lib/supabase/server'
 import { CONSENT_OBLIGATORIOS, CONSENT_VERSIONS } from '@/shared/lib/consent-versions'
 import { escrituraSecundariaFallida } from '@/shared/lib/tras-escritura'
-import { esLecturaFallida } from '@/shared/lib/lectura-fallida'
+import { oNoLeido } from '@/shared/lib/en-seccion'
 import { logger } from '@/shared/lib/logger'
 import type { Database } from '@/types/db'
 
@@ -623,13 +623,8 @@ export async function acceptPendingInvitationCore(
   // El acuse de la cuenta, ANTES de tocar nada (decisión de Jose del 2026-12-03, opción B). Antes se suponía
   // («ya los dio al registrarse»), y una cuenta hecha a mano, sin acuse, recibía aquí un rol de personal. Si le
   // falta, no se le da el rol y se le dice; la salida es la puerta del acuse al entrar (`/aceptar-terminos`).
-  let faltan: Awaited<ReturnType<typeof acusesQueFaltan>>
-  try {
-    faltan = await acusesQueFaltan(service, user.id)
-  } catch (e) {
-    if (!esLecturaFallida(e)) throw e
-    return fail('common.lectura_fallida')
-  }
+  const faltan = await oNoLeido(acusesQueFaltan(service, user.id), 'acceptPending: el acuse')
+  if (faltan === null) return fail('common.lectura_fallida')
   if (faltan.length > 0) return fail('auth.invitation.errors.falta_acuse')
 
   // Valida parentesco para rol familiar ANTES de tocar nada.
