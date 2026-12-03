@@ -67,7 +67,7 @@ vi.mock('@/shared/lib/adjuntos/storage', () => ({
   firmarRutasBucket: async () => new Map(),
 }))
 
-const { getNinosPorCentro, getMatriculasPorNino, getHistoricoMatriculas } =
+const { getNinosPorCentro, getMatriculasPorNino, getHistoricoMatriculas, getInfoMedica } =
   await import('../get-ninos')
 const { getRecorridoNinoFamilia } = await import('../get-recorrido-familia')
 const { getAltaDocumentacion } = await import('../get-alta-documentacion')
@@ -199,5 +199,24 @@ describe('el resumen del alta para Dirección', () => {
   ])('con %s caída: no dice «sin», lanza en «%s»', async (caida, donde) => {
     estado.falla = caida
     await lanzaEn(getAltaDocumentacion('n-1'), donde)
+  })
+})
+
+// 2026-12-03 (censo C, a mano): la ficha médica sin leer salía como «sin ficha médica» (null), y unas
+// alergias graves quedaban escondidas como si no hubiera datos.
+describe('la ficha médica', () => {
+  it('premisa: con la ficha leída, salen las alergias', async () => {
+    estado.rpcs.get_info_medica_emergencia = [{ alergias_graves: 'frutos secos' }]
+    expect(await getInfoMedica('n-1', 'ficha')).toMatchObject({ alergias_graves: 'frutos secos' })
+  })
+
+  it('sin datos médicos: null («sin ficha médica»)', async () => {
+    estado.rpcs.get_info_medica_emergencia = []
+    expect(await getInfoMedica('n-1', 'ficha')).toBeNull()
+  })
+
+  it('sin poder leerla: lo dice (noLeida), no «sin ficha médica»', async () => {
+    estado.falla = 'get_info_medica_emergencia'
+    expect(await getInfoMedica('n-1', 'ficha')).toEqual({ noLeida: true })
   })
 })

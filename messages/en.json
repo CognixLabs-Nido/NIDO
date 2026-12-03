@@ -1037,7 +1037,8 @@
         },
         "no_leido_lista": "We could not read which enrolments have been unfinished for more than 30 days: that mark is missing from this list. Reload the page.",
         "no_leido": "We could not read the status of this unfinished enrolment. Reload the page."
-      }
+      },
+      "medica_no_leida": "We couldn't read the medical record. It doesn't mean it's empty: please try again."
     },
     "audit": {
       "title": "Audit log",

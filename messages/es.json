@@ -1037,7 +1037,8 @@
         },
         "no_leido_lista": "No se ha podido leer qué altas llevan más de 30 días sin terminar: esa marca no sale en esta lista. Vuelve a cargar la página.",
         "no_leido": "No se ha podido leer el estado de esta alta sin terminar. Vuelve a cargar la página."
-      }
+      },
+      "medica_no_leida": "No hemos podido leer la ficha médica. No quiere decir que esté vacía: vuelve a intentarlo."
     },
     "audit": {
       "title": "Audit log",

@@ -1037,7 +1037,8 @@
         },
         "no_leido_lista": "No s'ha pogut llegir quines altes porten més de 30 dies sense acabar: aquesta marca no ix en aquesta llista. Torna a carregar la pàgina.",
         "no_leido": "No s'ha pogut llegir l'estat d'aquesta alta sense acabar. Torna a carregar la pàgina."
-      }
+      },
+      "medica_no_leida": "No hem pogut llegir la fitxa mèdica. No vol dir que estiga buida: torna-ho a provar."
     },
     "audit": {
       "title": "Audit log",
