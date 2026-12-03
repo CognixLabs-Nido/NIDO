@@ -6,7 +6,9 @@ import { clienteConFallos, type SesionConFallos } from './lectura-fallida'
 import {
   anonClient,
   asignarRol,
+  createTestAula,
   createTestCentro,
+  createTestCurso,
   createTestUser,
   deleteTestCentro,
   deleteTestUser,
@@ -68,9 +70,10 @@ const errores = vi.spyOn(logger, 'error')
 const PASS = 'Rollback-Cuenta-2026!'
 let centro: TestCentro
 let directora: TestUser
+let aulaId: string
 const cuentasCreadas: string[] = []
 
-async function invitar(): Promise<{ id: string; email: string; token: string }> {
+async function invitar(aula?: string): Promise<{ id: string; email: string; token: string }> {
   const email = `rollback-${randomUUID()}@nido.test`
   const { data, error } = await serviceClient
     .from('invitaciones')
@@ -80,6 +83,7 @@ async function invitar(): Promise<{ id: string; email: string; token: string }> 
       centro_id: centro.id,
       invitado_por: directora.id,
       nombre_completo: 'Profe Rollback',
+      ...(aula ? { aula_id: aula, tipo_personal_aula: 'profesora' as const } : {}),
       expires_at: new Date(Date.now() + 86_400_000).toISOString(),
     })
     .select('id, token')
@@ -132,6 +136,8 @@ beforeAll(async () => {
   centro = await createTestCentro('Centro Rollback Cuenta')
   directora = await createTestUser({ nombre: 'Directora Rollback' })
   await asignarRol(directora.id, centro.id, 'admin')
+  const curso = await createTestCurso(centro.id)
+  aulaId = (await createTestAula(centro.id, curso.id)).id
 }, 90_000)
 
 afterAll(async () => {
@@ -197,7 +203,9 @@ describe('el rollback de la cuenta nueva: una cuenta que se deshace no queda con
     )
   })
 
-  it('si fallan los dos (deleteUser y el borrado de roles): conserva el rol pero NO entra, y Sentry lo sabe', async () => {
+  it('si falla el consentimiento, el rol aún no existe: aunque fallen deleteUser y el borrado de roles, no queda ninguno', async () => {
+    // Desde 20270226120000 la cuenta nueva registra el acuse ANTES del rol (la base no da un rol sin él): un fallo del
+    // consentimiento llega antes de que haya rol que conservar. El caso de «conserva el rol» es el de abajo.
     const inv = await invitar()
     fallos.fallaRpc = 'registrar_consentimiento'
     fallos.fallaEscrituraTabla = 'roles_usuario'
@@ -208,16 +216,39 @@ describe('el rollback de la cuenta nueva: una cuenta que se deshace no queda con
     fallos.fallaRpc = null
     fallos.fallaEscrituraTabla = null
     authFalla.deleteUser = false
+    expect(fallos.fallidas, 'premisa: el consentimiento falló').toBeGreaterThan(0)
+    expect(r).toEqual({ success: false, error: 'auth.invitation.errors.create_failed' })
+    const queda = await loQueQueda(inv)
+    expect(queda.cuentaAuth, 'premisa: deleteUser falló (la cuenta sigue)').toBe(true)
+    expect(queda).toEqual({ cuentaAuth: true, rolesVivos: 0, entra: false, aceptada: false })
+    expect(errores).toHaveBeenCalledWith(
+      'cuenta nueva sin deshacer (accept: consentimiento)',
+      expect.objectContaining({ borrada: false, bloqueada: true })
+    )
+  })
+
+  it('si fallan los dos (deleteUser y el borrado de roles) tras dar el rol: conserva el rol pero NO entra, y Sentry lo sabe', async () => {
+    // El rol ya dado y un paso posterior que falla: el vínculo profe↔aula, por la lectura del curso activo.
+    const inv = await invitar(aulaId)
+    fallos.fallaRpc = 'curso_activo_de_centro'
+    fallos.fallaEscrituraTabla = 'roles_usuario'
+    authFalla.deleteUser = true
+    fallos.fallidas = 0
+    errores.mockClear()
+    const r = await aceptar(inv.token)
+    fallos.fallaRpc = null
+    fallos.fallaEscrituraTabla = null
+    authFalla.deleteUser = false
     expect(
       fallos.fallidas,
-      'premisa: el consentimiento y el borrado de los roles fallaron'
+      'premisa: la lectura del curso y el borrado de los roles fallaron'
     ).toBeGreaterThanOrEqual(2)
-    expect(r).toEqual({ success: false, error: 'auth.invitation.errors.create_failed' })
+    expect(r).toEqual({ success: false, error: 'common.lectura_fallida' })
     const queda = await loQueQueda(inv)
     expect(queda.cuentaAuth, 'premisa: deleteUser falló (la cuenta sigue)').toBe(true)
     expect(queda).toEqual({ cuentaAuth: true, rolesVivos: 1, entra: false, aceptada: false })
     expect(errores).toHaveBeenCalledWith(
-      'cuenta nueva sin deshacer (accept: consentimiento)',
+      'cuenta nueva sin deshacer (accept: vínculo profe↔aula)',
       expect.objectContaining({ borrada: false, roles_retirados: false, bloqueada: true })
     )
   })

@@ -385,7 +385,9 @@ describe('lo que lee una persona purgada con un token emitido antes de la purga'
     await asignarRol(P.id, centro.id, 'tutor_legal')
     const n = await createTestNino(centro.id, 'Nino De La Purgada')
     await crearVinculo(n.id, P.id, 'tutor_legal_principal', { puede_recibir_mensajes: true })
-    Q = await createTestUser({ nombre: 'Cuenta Sin Nada' })
+    // Sin nada, tampoco el acuse (la cuenta de test lo trae por defecto desde 20270226120000): con él, Q leería sus 2
+    // consentimientos y el censo vería una diferencia que no es de P.
+    Q = await createTestUser({ nombre: 'Cuenta Sin Nada', acuse: false })
     usuarios.push(Q.id)
     ;[cP, cQ] = await Promise.all([clientFor(P), clientFor(Q)])
     const r = await abrirConversacionAdminFamiliaCore(cA, A.id, P.id, centro.id)

@@ -78,6 +78,7 @@ describe('ningún rol vivo sin el acuse de la cuenta', () => {
       centro_id: centro.id,
       rol: 'autorizado',
       deleted_at: new Date().toISOString(),
+      deleted_reason: 'revocacion_familia',
     })
     expect(error).toBeNull()
   })
@@ -85,7 +86,7 @@ describe('ningún rol vivo sin el acuse de la cuenta', () => {
   it('y reactivarlo sin acuse, no', async () => {
     const { error } = await serviceClient
       .from('roles_usuario')
-      .update({ deleted_at: null })
+      .update({ deleted_at: null, deleted_reason: null })
       .eq('usuario_id', sinAcuse.id)
       .eq('rol', 'autorizado')
     expect(error?.code).toBe('23514')
@@ -134,7 +135,7 @@ describe('ningún rol vivo sin el acuse de la cuenta', () => {
 
     const baja = await serviceClient
       .from('roles_usuario')
-      .update({ deleted_at: new Date().toISOString() })
+      .update({ deleted_at: new Date().toISOString(), deleted_reason: 'revocacion_familia' })
       .eq('usuario_id', legado.id)
       .select('id')
     expect(baja.error).toBeNull()
@@ -143,14 +144,14 @@ describe('ningún rol vivo sin el acuse de la cuenta', () => {
     // Y volver a darlo ya no: es dar un rol.
     const vuelve = await serviceClient
       .from('roles_usuario')
-      .update({ deleted_at: null })
+      .update({ deleted_at: null, deleted_reason: null })
       .eq('usuario_id', legado.id)
     expect(vuelve.error?.hint).toBe('sin_acuse')
     // Con su acuse otra vez, sí.
     await darAcuseDeLaCuenta(legado.id)
     const ahora = await serviceClient
       .from('roles_usuario')
-      .update({ deleted_at: null })
+      .update({ deleted_at: null, deleted_reason: null })
       .eq('usuario_id', legado.id)
     expect(ahora.error).toBeNull()
   })

@@ -95,7 +95,7 @@ describe('el superusuario, sin roles propios', () => {
 
     const { error: errBaja } = await serviceClient
       .from('roles_usuario')
-      .update({ deleted_at: new Date().toISOString() })
+      .update({ deleted_at: new Date().toISOString(), deleted_reason: 'revocacion_familia' })
       .eq('usuario_id', conRol.id)
     expect(errBaja).toBeNull()
     const deBaja = await serviceClient.from('platform_admins').insert({ usuario_id: conRol.id })
@@ -105,7 +105,7 @@ describe('el superusuario, sin roles propios', () => {
     // Ya superusuario, su rol retirado no vuelve a la vida.
     const reactiva = await serviceClient
       .from('roles_usuario')
-      .update({ deleted_at: null })
+      .update({ deleted_at: null, deleted_reason: null })
       .eq('usuario_id', conRol.id)
     expect(reactiva.error?.code).toBe('23514')
     expect(reactiva.error?.hint).toBe('superusuario_con_rol')

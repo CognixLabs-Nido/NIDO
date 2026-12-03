@@ -11,7 +11,7 @@ BEGIN;
 INSERT INTO public.centros(nombre, direccion, telefono, email_contacto)
   VALUES ('Centinela plan', 'x', '600000000', 'centinela@nido.test') RETURNING id AS c \gset
 INSERT INTO public.familias(centro_id, etiqueta) VALUES (:'c', 'C') RETURNING id AS f \gset
-INSERT INTO public.ninos(centro_id, nombre, familia_id) VALUES (:'c', 'Centinela', :'f') RETURNING id AS n \gset
+INSERT INTO public.ninos(centro_id, nombre, familia_id, requiere_ambos_firmantes) VALUES (:'c', 'Centinela', :'f', false) RETURNING id AS n \gset
 INSERT INTO public.agendas_diarias(nino_id, fecha, observaciones_generales)
   VALUES (:'n', DATE '2026-01-12', 'obs') RETURNING id AS a \gset
 INSERT INTO public.comidas(agenda_id, momento, cantidad) VALUES (:'a', 'comida', 'todo');

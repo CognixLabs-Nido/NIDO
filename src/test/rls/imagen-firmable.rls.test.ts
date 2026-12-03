@@ -356,7 +356,6 @@ describe('RLS imagen firmable — F11-A3', () => {
 
     const c = await clientFor(tutorR)
     await c.from('firmas_autorizacion').insert({
-      metodo_firma: 'digital',
       ...firmaPayload(tutorR, inst!.id, ninoR.id, 'v1'),
       datos: { personas: [{ nombre: 'Ana', dni: '12345678Z' }] } as FirmaInsert['datos'],
     })

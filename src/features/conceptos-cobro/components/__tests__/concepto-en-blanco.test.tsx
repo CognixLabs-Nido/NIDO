@@ -46,7 +46,7 @@ beforeEach(() => {
 
 describe('el concepto nuevo, en blanco', () => {
   it('los cinco salen sin elegir, con «elige»', () => {
-    abrir(null)
+    abrir(undefined)
     for (const id of [...CAMPOS, 'concepto-aplicacion']) {
       expect(sel(id).value, id).toBe('')
       expect(sel(id).selectedOptions[0]?.textContent, id).toBe('placeholder_elige')
@@ -54,7 +54,7 @@ describe('el concepto nuevo, en blanco', () => {
   })
 
   it('con solo el nombre, no se crea', async () => {
-    abrir(null)
+    abrir(undefined)
     fireEvent.change(screen.getByLabelText('fields.nombre'), { target: { value: 'Comedor' } })
     fireEvent.click(screen.getByText('save_new'))
     await waitFor(() =>
