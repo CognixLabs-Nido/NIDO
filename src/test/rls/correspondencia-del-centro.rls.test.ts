@@ -8,6 +8,7 @@ import type { Database } from '@/types/db'
 import { comoPostgres } from './documentos-centro-fixture'
 import {
   anonClient,
+  asignarProfeAula,
   asignarRol,
   clientFor,
   createTestAula,
@@ -18,6 +19,7 @@ import {
   crearVinculo,
   deleteTestCentro,
   deleteTestUser,
+  matricular,
   serviceClient,
   type TestAula,
   type TestCentro,
@@ -465,5 +467,89 @@ describe('lo que lee una persona purgada con un token emitido antes de la purga'
       roles_usuario: ['2', '0'],
       vinculos_familiares: ['1', '0'],
     })
+  })
+})
+
+describe('quien ve el hilo pero ya no puede escribir en él, tampoco anula su último mensaje', () => {
+  // La cláusula `puede_postear_en_conversacion` de `mensajes_update_autor` (20270225120000). A la exdirectora ya la
+  // para la lectura (no ve la fila); aquí decide sola: Dirección lee un hilo profe–familia (es_admin) y no escribe en
+  // él (least-privilege). Y, directora y profe del aula, escribe como profe y deja de serlo. (Mutación M4 del #570:
+  // sin este caso, quitar la cláusula no ponía nada en rojo.)
+  let Y: TestUser
+  let cY: Cliente
+  let hiloPF = ''
+  let asignacion = ''
+
+  beforeAll(async () => {
+    Y = await createTestUser({ nombre: 'Directora Y Profe' })
+    usuarios.push(Y.id)
+    await asignarRol(Y.id, centro.id, 'directora')
+    await asignarRol(Y.id, centro.id, 'profe')
+    asignacion = await asignarProfeAula(Y.id, aula.id)
+    const { data: ac } = await serviceClient
+      .from('aulas_curso')
+      .select('curso_academico_id')
+      .eq('aula_id', aula.id)
+      .limit(1)
+      .single()
+    const n = await createTestNino(centro.id, 'Nino Del Aula De Y')
+    await matricular(n.id, aula.id, ac!.curso_academico_id)
+    const { data: conv, error } = await serviceClient
+      .from('conversaciones')
+      .insert({ nino_id: n.id, centro_id: centro.id })
+      .select('id')
+      .single()
+    if (error || !conv) throw new Error(`hilo profe–familia: ${error?.message}`)
+    hiloPF = conv.id
+    cY = await clientFor(Y)
+  }, 120_000)
+
+  it('mientras es profe anula el suyo; después lo sigue viendo, y no anula el otro', async () => {
+    const escribeY = async (contenido: string) => {
+      const { data, error } = await cY
+        .from('mensajes')
+        .insert({ conversacion_id: hiloPF, autor_id: Y.id, contenido })
+        .select('id')
+        .single()
+      if (error || !data) throw new Error(`premisa: Y escribe como profe: ${error?.message}`)
+      return data.id
+    }
+    const anula = (id: string) =>
+      cY
+        .from('mensajes')
+        .update({ erroneo: true, contenido: '[anulado]' })
+        .eq('id', id)
+        .select('id')
+
+    // Control: siendo profe del aula, Y anula su mensaje (el camino existe y esta sesión lo recorre).
+    const primero = await escribeY('Primero, como profe')
+    const control = await anula(primero)
+    expect(control.error).toBeNull()
+    expect(control.data, 'control: como profe, anula el suyo').toEqual([{ id: primero }])
+    const segundo = await escribeY('Segundo, como profe')
+
+    // Y deja de ser profe del aula; sigue siendo directora.
+    const { error: finErr } = await serviceClient
+      .from('profes_aulas')
+      .update({ fecha_fin: new Date().toISOString().slice(0, 10) })
+      .eq('id', asignacion)
+    expect(finErr, 'premisa: se cierra la asignación').toBeNull()
+    expect(await mensajesQueVe(cY, hiloPF), 'premisa: como Dirección lo sigue viendo').toContain(
+      'Segundo, como profe'
+    )
+    const { data: puede } = await cY.rpc('puede_postear_en_conversacion', {
+      p_conversacion_id: hiloPF,
+    })
+    expect(puede, 'premisa: ya no puede escribir en el hilo').toBe(false)
+
+    const tarde = await anula(segundo)
+    expect(tarde.error).toBeNull()
+    expect(tarde.data).toEqual([])
+    const { data: enBase } = await serviceClient
+      .from('mensajes')
+      .select('erroneo')
+      .eq('id', segundo)
+      .single()
+    expect(enBase?.erroneo).toBe(false)
   })
 })
