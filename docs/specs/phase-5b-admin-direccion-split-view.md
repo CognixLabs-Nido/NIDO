@@ -110,7 +110,7 @@ Si el `usuario_id` no está en la lista (admin perdió permiso, vínculo borrado
 Nada cambia. La query usa:
 
 - `vinculos_familiares` (F2, RLS admin-del-centro vía `es_admin(centro_de_nino)`).
-- `conversaciones` con `tipo='admin_familia' AND admin_id=auth.uid()` (F5.6-A, RLS por par).
+- `conversaciones` con `tipo='admin_familia' AND admin_id=auth.uid()` (F5.6-A, RLS por par). _(Sustituido el 2026-12-03 por `20270225120000`: el hilo es del centro, uno por familia y centro; ver «La correspondencia con Dirección es del centro» en `docs/architecture/rls-policies.md`.)_
 - `mensajes` filtrados por `conversacion_id IN (...)` (F5, RLS `puede_participar_conversacion`).
 - `lectura_conversacion` con `usuario_id=auth.uid()` (F5).
 

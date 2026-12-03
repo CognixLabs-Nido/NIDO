@@ -21,13 +21,14 @@ import {
  * RLS Fase 5.6-A — conversaciones admin ↔ familia.
  *
  * Cubre la sección 6 de docs/specs/phase-5-6-admin-family-messaging.md:
- * aislamiento por par (admin, tutor) y por centro, prohibición de creación
+ * el hilo es del centro (20270225120000: lo ve y lo reabre la Dirección viva, uno por familia y
+ * centro; antes, aislamiento por par (admin, tutor)) y aislamiento por centro, prohibición de creación
  * por la familia, caducidad por `expires_at`, reapertura por el admin,
  * trigger AFTER INSERT que renueva el timer (incluida la rama SECURITY
  * DEFINER cuando el tutor inserta), y regresión profe_familia post-nullable.
  */
 
-describe('RLS admin↔familia — aislamiento per-par, caducidad, reapertura', () => {
+describe('RLS admin↔familia — el hilo es del centro, caducidad, reapertura', () => {
   let centroA: { id: string }
   let centroB: { id: string }
   let cursoA: { id: string }
@@ -199,18 +200,26 @@ describe('RLS admin↔familia — aislamiento per-par, caducidad, reapertura', (
     expect(data?.tipo_conversacion).toBe('admin_familia')
   })
 
-  it('UNIQUE parcial: segundo INSERT con mismo (admin, tutor) falla', async () => {
-    const adminAClient = await clientFor(adminA)
+  it('UNIQUE parcial: un hilo por familia y centro, lo abra quien lo abra (20270225120000)', async () => {
     const future = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString()
-    const { error } = await adminAClient.from('conversaciones').insert({
+    // La misma persona de Dirección, otra vez.
+    const { error } = await (await clientFor(adminA)).from('conversaciones').insert({
       centro_id: centroA.id,
       tipo_conversacion: 'admin_familia',
       admin_id: adminA.id,
       tutor_id: tutorA.id,
       expires_at: future,
     })
-    expect(error).toBeTruthy()
     expect(error?.code).toBe('23505') // unique_violation
+    // Otra persona de Dirección del centro con la misma familia: también, el hilo es del centro.
+    const { error: errA2 } = await (await clientFor(adminA2)).from('conversaciones').insert({
+      centro_id: centroA.id,
+      tipo_conversacion: 'admin_familia',
+      admin_id: adminA2.id,
+      tutor_id: tutorA.id,
+      expires_at: future,
+    })
+    expect(errA2?.code).toBe('23505')
   })
 
   it('admin de OTRO centro NO puede crear conversación con tutor del centro A', async () => {
@@ -256,7 +265,7 @@ describe('RLS admin↔familia — aislamiento per-par, caducidad, reapertura', (
   })
 
   // -------------------------------------------------------------------
-  // SELECT admin_familia — visibilidad per-par
+  // SELECT admin_familia — el hilo es del centro (20270225120000)
   // -------------------------------------------------------------------
 
   it('admin (par) y tutor (par) PUEDEN leer su conversación admin_familia', async () => {
@@ -282,15 +291,19 @@ describe('RLS admin↔familia — aislamiento per-par, caducidad, reapertura', (
     expect(dataTutor?.length).toBe(1)
   })
 
-  it('OTRO admin del mismo centro NO ve la conversación (privacidad per-par)', async () => {
+  it('la otra persona de Dirección del centro SÍ ve el hilo que abrió la admin (es del centro)', async () => {
+    // Sustituye «OTRO admin del mismo centro NO ve la conversación (privacidad per-par)»: decisión
+    // de Jose del 2026-12-02, los hilos Dirección↔familia son del centro.
     const adminA2Client = await clientFor(adminA2)
+    const { data: esDir } = await adminA2Client.rpc('es_admin', { p_centro_id: centroA.id })
+    expect(esDir, 'premisa: A2 es Dirección viva del centro A').toBe(true)
     const { data, error } = await adminA2Client
       .from('conversaciones')
-      .select('id')
+      .select('id, admin_id')
       .eq('tipo_conversacion', 'admin_familia')
       .eq('tutor_id', tutorA.id)
     expect(error).toBeNull()
-    expect(data?.length).toBe(0)
+    expect(data).toEqual([{ id: expect.any(String), admin_id: adminA.id }])
   })
 
   it('profe del centro NO ve la conversación admin_familia', async () => {
@@ -464,7 +477,7 @@ describe('RLS admin↔familia — aislamiento per-par, caducidad, reapertura', (
     expect(errIns).toBeNull()
   })
 
-  it('OTRO admin (mismo centro) NO puede UPDATE expires_at del hilo ajeno', async () => {
+  it('la otra persona de Dirección del centro SÍ reabre el hilo que abrió la admin (es del centro)', async () => {
     const adminA2Client = await clientFor(adminA2)
     const { data: convs } = await serviceClient
       .from('conversaciones')
@@ -480,10 +493,10 @@ describe('RLS admin↔familia — aislamiento per-par, caducidad, reapertura', (
       .update({ expires_at: future })
       .eq('id', convId)
       .select('id')
-    // RLS UPDATE: USING devuelve FALSE para adminA2 → UPDATE no afecta filas, sin error
-    // pero `data` queda vacío. Patrón coherente con RLS de Postgres.
+    // Sustituye «OTRO admin (mismo centro) NO puede UPDATE expires_at del hilo ajeno» (20270225120000).
+    // Este aserto ya ESCRIBE: deja el hilo abierto 10 días; lo que viene detrás no depende de la fecha.
     expect(error).toBeNull()
-    expect(data?.length ?? 0).toBe(0)
+    expect(data?.length).toBe(1)
   })
 
   it('tutor NO puede UPDATE expires_at (solo el admin reabre)', async () => {

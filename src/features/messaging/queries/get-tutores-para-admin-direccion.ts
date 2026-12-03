@@ -13,12 +13,12 @@ import { LecturaFallida } from '@/shared/lib/lectura-fallida'
  * F5B-Items1+2 — Lista de tutores del centro para el split-view del admin
  * en `/messages` tab Dirección. Paralela en propósito a
  * `getNinosMensajeriaParaUsuario` (lista niños para profe/tutor), pero
- * orientada al modelo per-par admin↔familia (1 hilo por `(admin, tutor)`,
- * independiente del niño).
+ * orientada al hilo Dirección↔familia: uno por familia y centro, independiente del niño y de
+ * quién lo abrió (20270225120000; antes, 1 por `(admin, tutor)`).
  *
  * Devuelve todos los tutores con vínculo activo en el centro, deduplicados
  * por `usuario_id`, con sus hijos del centro y el hilo
- * `(admin=auth.uid(), tutor=usuario_id)` si ya existe. Si no existe, el
+ * del centro con ese tutor si ya existe, lo abriera quien lo abriera. Si no existe, el
  * panel renderiza un composer "iniciar" que llama secuencialmente
  * `abrirConversacionAdminFamilia` + `enviarMensaje`.
  *
@@ -117,16 +117,15 @@ export async function getTutoresParaAdminDireccionCore(
 
   if (tutoresMap.size === 0) return []
 
-  // ─── Ronda 2: hilos del admin actual con esos tutores ─────────────────
-  // RLS: `conversaciones_select` ya filtra por `admin_id = auth.uid()`
-  // para `admin_familia`. El `.eq('admin_id', userId)` extra es defensa.
-  // Multicentro (Fase 2): un hilo por centro; el de este centro, no el de otro con el mismo tutor.
+  // ─── Ronda 2: el hilo del centro con cada uno de esos tutores ─────────
+  // El hilo es del centro (20270225120000): lo ve toda la Dirección viva, lo abriera quien lo
+  // abriera, y hay uno por familia y centro (índice único `(tutor_id, centro_id)`).
+  // Multicentro (Fase 2): el de este centro, no el de otro con el mismo tutor.
   const tutorIds = Array.from(tutoresMap.keys())
   const { data: convs, error: cErr } = await supabase
     .from('conversaciones')
     .select('id, tutor_id, expires_at, last_message_at')
     .eq('tipo_conversacion', 'admin_familia')
-    .eq('admin_id', userId)
     .eq('centro_id', centroId)
     .in('tutor_id', tutorIds)
 

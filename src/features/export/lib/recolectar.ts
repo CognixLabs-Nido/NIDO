@@ -503,10 +503,13 @@ export async function recolectarUsuario(
   )
   // La persona entera (sin centro: ella o el superusuario; a la Dirección sin centro la base ya le dio
   // 22023) lee sus hilos con Dirección con el servicio, tras autorizar `export_datos_sujeto` y dentro del
-  // alcance, como las ausencias y los mandatos: un hilo `admin_familia` solo lo ven con sesión quien lo
-  // abrió y la familia, y el export del superusuario no los traía (decisión 2026-12-01-el-export-de-la-
-  // persona-entera-lee-sus-hilos-con-direccion-en-el-servidor.md). El export de Dirección, con centro, lee
-  // como siempre con la sesión; las policies no cambian.
+  // alcance, como las ausencias y los mandatos (decisión 2026-12-01-el-export-de-la-persona-entera-lee-
+  // sus-hilos-con-direccion-en-el-servidor.md). Desde 20270225120000 el hilo es del centro: con sesión lo
+  // ven la Dirección viva (también el superusuario) y la familia MIENTRAS sea tutora en el centro. La
+  // familia que ya no tiene un niño vivo allí no lo ve en pantalla, y su export se lo sigue entregando por
+  // aquí (art. 15; decisión 2026-12-03-la-familia-sin-nino-vivo-pierde-el-hilo-y-su-export-lo-trae.md). El
+  // export de Dirección, con centro, lee con la sesión: sigue a la pantalla, también el hilo que abrió
+  // otra persona de Dirección (decisión 2026-12-02-el-export-de-direccion-sigue-a-la-pantalla.md).
   const hilosConDireccion =
     opts.centroId === null
       ? leido<Conversacion>(

@@ -891,12 +891,13 @@ describe('el artículo 15 se entrega entero', () => {
     // Y el consentimiento del niño de C, donde ya no tiene rol: le llega al superusuario por su rama.
     expect(delSuper.consentimientos).toContain('MarcaQ-consentimiento')
     // Sus hilos con Dirección, de los dos centros, a los dos (leídos en el servidor: decisión del
-    // 2026-12-01); y la pantalla no cambia: con su sesión el superusuario sigue sin verlos.
+    // 2026-12-01). Desde 20270225120000 el superusuario los ve también en pantalla: los hilos son del
+    // centro y él es Dirección de todos (decisión de Jose del 2026-12-03, «el superusuario sí los ve»).
     for (const s of [delSuper, suyo])
       expect(s.conversaciones).toEqual(
         ['MarcaA-direccion', 'MarcaA-mensaje', 'MarcaB-direccion', 'MarcaB-mensaje'].sort()
       )
-    expect((await hoy(S)).conversaciones).toEqual(['MarcaA-mensaje', 'MarcaB-mensaje'])
+    expect((await hoy(S)).conversaciones).toEqual(delSuper.conversaciones)
     expect(delSuper).toEqual(suyo)
   })
 })
@@ -1041,7 +1042,7 @@ describe('la admin de un solo centro', () => {
     await asignarRol(W.id, centros.A, 'admin')
   }, 60_000)
 
-  it('control positivo: la admin de un solo centro recibe lo mismo que hoy (lo de otro centro ya no lo ve)', async () => {
+  it('la admin nueva de un solo centro: el export sigue a la pantalla, también el hilo que abrió la anterior', async () => {
     const data = await exporta(W, centros.A)
     const antes = await hoy(W)
     // Premisa: hoy, con su sesión, W ve lo de A, el de cuenta y nada de B (la RLS; el consentimiento
@@ -1052,9 +1053,11 @@ describe('la admin de un solo centro', () => {
       'MarcaC-cuenta',
       'MarcaR-consentimiento',
     ])
-    // El export de Dirección no cambia quién ve mensajes: el hilo de P con X (que lo abrió) no le llega
-    // a W, ni en pantalla ni en el export.
-    expect(antes.conversaciones).toEqual(['MarcaA-mensaje'])
+    // El hilo de P con Dirección de A lo abrió X, que ya no es la admin de A. Es del centro
+    // (20270225120000, decisión de Jose del 2026-12-02): W lo ve en pantalla, y el export de Dirección
+    // sigue a la pantalla (decisión del 2026-12-02, opción a). Sustituye «el hilo de P con X (que lo
+    // abrió) no le llega a W, ni en pantalla ni en el export» (control del #564). Lo de B, no.
+    expect(antes.conversaciones).toEqual(['MarcaA-direccion', 'MarcaA-mensaje'])
     expect(porSeccion(data)).toEqual(antes)
   })
 

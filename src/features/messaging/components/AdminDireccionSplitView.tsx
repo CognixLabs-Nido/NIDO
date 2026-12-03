@@ -35,7 +35,7 @@ interface Props {
 /**
  * F5B-Items1+2 — Split-view tipo WhatsApp para el tab "Dirección" del
  * admin en `/messages`. Paralelo a `ConversacionesSplitView` (profe/tutor
- * niño-céntrico) pero adaptado al modelo per-par admin↔familia:
+ * niño-céntrico) pero adaptado al hilo Dirección↔familia, uno por familia y centro (20270225120000):
  *
  *  - Izquierda (1/3 desktop): lista de TODOS los tutores del centro
  *    (vínculo activo sobre algún niño). Dedup por usuario_id. Buscador
