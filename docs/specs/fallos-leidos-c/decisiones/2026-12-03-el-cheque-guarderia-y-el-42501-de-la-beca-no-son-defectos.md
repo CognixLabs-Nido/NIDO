@@ -11,3 +11,8 @@ Decisión del responsable, literal (2026-12-03):
   contesta antes (`no_existe`). Son dos cerrojos; una mutación que quitara el segundo sobrevive, y eso es lo esperado.
 
 Ninguno se toca.
+
+## Hecho
+
+Nada que hacer, por decisión: no son defectos. Quedó escrito en el #573 (6e7349d9, mergeado el 2026-12-03), y ni el
+cheque guardería ni el 42501 se tocaron.

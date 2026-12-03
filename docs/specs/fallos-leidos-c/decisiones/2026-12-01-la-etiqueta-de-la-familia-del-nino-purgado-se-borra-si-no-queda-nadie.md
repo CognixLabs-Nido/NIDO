@@ -40,3 +40,8 @@ Eso después del PR del cobro cruzado, que es dinero y lleva esperando.»
    en `20270220120000` (aplicada y registrada por Jose el 2026-12-02; verificada en solo lectura). La aserción sobre los
    dos niños purgados, en `export-por-centro.rls.test.ts`; la nota del vínculo purgado, en `rls-policies.md` («El niño
    purgado y su familia»).
+
+## Hecho
+
+Cerrada por el #566 (797949f6, mergeado el 2026-12-02), migración `20270220120000`. El detalle está en el punto 3 de
+«Orden», arriba.

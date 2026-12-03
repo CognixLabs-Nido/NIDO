@@ -31,3 +31,8 @@ normalizado del cuerpo vivo y de salida por el del nuevo: el parte de servicio d
 que factura, y el niño con matrícula activa en algún momento del mes entra en la tanda con el mes completo.
 
 ## Hecho
+
+El #565 (d994dcfd, mergeado el 2026-12-01), con la migración `20270218120000_fix_cobro_por_centro_y_mes_completo.sql`,
+aplicada (consta en producción, verificado en solo lectura el 2026-12-03). `generar_recibos_mes` se reescribió entera
+desde su definición viva, con guarda de md5 de entrada y de salida. La reescritura posterior (`20270227120000`, #573)
+partió también de su definición viva.

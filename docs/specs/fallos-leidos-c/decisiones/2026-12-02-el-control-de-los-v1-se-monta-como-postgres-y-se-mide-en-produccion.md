@@ -20,7 +20,9 @@ ponga rojo si la premisa no se montó.
 Y bien que el clasificador te parara con la clave: ese no es tu carril. El paso 0 lo corre
 Jose.»
 
-Hecho:
+## Hecho
 
 - (a) a58ef547: familia D con un v1 activo creado como postgres (`insertarMandatoV1Existente`), con el motivo de la excepción en la cabecera del test; el primer aserto exige que la lista sea la de D. Que se ponga rojo sin la fila lo mide la mutación M9.
 - (b) 2026-12-02, producción, solo lectura (`~/nido-logs/19/mandato/v1-prod/`): como la admin del centro, el lector da 2 filas con el mismo md5 que la consulta de siempre como postgres; la misma sesión recibe 42501 al pedir `titular`.
+
+Cerrada por el #567 (2607ef66, mergeado el 2026-12-02).
