@@ -437,7 +437,21 @@ describe('lo que lee una persona purgada con un token emitido antes de la purga'
       .split('\n')
       .filter(Boolean)
       .map((l) => l.split('|') as [string, string])
-    expect(legibles.length, 'premisa: el censo recorre las tablas de public').toBeGreaterThan(80)
+    // Premisa: el censo pasa por las tablas de lo que se mide (el hilo, sus mensajes, el niño y las filas propias que
+    // la purga deja dadas de baja). Un umbral sobre el total saldría del mismo catálogo que se recorre.
+    expect(
+      legibles.map(([t]) => t),
+      'premisa: el censo recorre las tablas de lo que se mide'
+    ).toEqual(
+      expect.arrayContaining([
+        'conversaciones',
+        'mensajes',
+        'ninos',
+        'profes_aulas',
+        'roles_usuario',
+        'vinculos_familiares',
+      ])
+    )
     const distintas: Record<string, [string, string]> = {}
     for (const [tabla, columna] of legibles) {
       let [p, q] = await Promise.all([cuenta(cP, tabla, columna), cuenta(cQ, tabla, columna)])
