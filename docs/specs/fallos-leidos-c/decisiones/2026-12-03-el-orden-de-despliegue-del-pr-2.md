@@ -1,10 +1,8 @@
-# El orden de despliegue del PR 2: la app primero, la migración justo después (2026-12-03)
+# 2026-12-03 · El orden de despliegue del PR 2: la app primero, la migración justo después
 
 Decisión del responsable, literal (2026-12-03):
 
-> 2 · Orden de despliegue: la app primero y la migración justo después, como recomiendas. Es
-> decir, Jose mergea, espera el despliegue, y entonces aplica. Así en el intervalo solo fallan
-> dos cosas y las dos avisando, en vez de cinco. Escríbelo en el PR para que quede el orden.
+«2 · Orden de despliegue: la app primero y la migración justo después, como recomiendas. Es decir, Jose mergea, espera el despliegue, y entonces aplica. Así en el intervalo solo fallan dos cosas y las dos avisando, en vez de cinco. Escríbelo en el PR para que quede el orden.»
 
 ## El orden
 
