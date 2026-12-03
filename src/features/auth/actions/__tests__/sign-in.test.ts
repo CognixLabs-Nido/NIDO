@@ -60,12 +60,29 @@ describe('signIn — ¿es superusuario?', () => {
     })
   })
 
-  it('no superusuario (o la consulta falló, que cuenta como «no»): no lo dice', async () => {
+  it('no superusuario: no lo dice', async () => {
     esSuperMock.mockResolvedValue(false)
     expect(await signIn(ENTRADA)).toEqual({
       success: true,
       data: { userId: 'u1', esSuperusuario: false },
     })
+  })
+
+  it('la consulta falla tras entrar: entra (la sesión ya está abierta) y no dice ni sí ni no', async () => {
+    // Desde 2026-12-03 `esSuperusuario` lanza LecturaFallida; la clase real, no un Error cualquiera.
+    const { LecturaFallida } = await import('@/shared/lib/lectura-fallida')
+    esSuperMock.mockRejectedValue(
+      new LecturaFallida('esSuperusuario', { code: '57014', message: 'x' })
+    )
+    expect(await signIn(ENTRADA)).toEqual({
+      success: true,
+      data: { userId: 'u1', esSuperusuario: null },
+    })
+  })
+
+  it('otro error que no es de lectura sigue subiendo', async () => {
+    esSuperMock.mockRejectedValue(new Error('otra cosa'))
+    await expect(signIn(ENTRADA)).rejects.toThrow('otra cosa')
   })
 
   it('credenciales malas: no pregunta', async () => {

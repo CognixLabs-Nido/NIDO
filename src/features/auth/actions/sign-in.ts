@@ -1,6 +1,8 @@
 'use server'
 
 import { escrituraSecundariaFallida } from '@/shared/lib/tras-escritura'
+import { esLecturaFallida } from '@/shared/lib/lectura-fallida'
+import { logger } from '@/shared/lib/logger'
 import { createHash } from 'crypto'
 import { headers } from 'next/headers'
 
@@ -57,7 +59,7 @@ async function recordAttempt(ipHash: string, emailHash: string, success: boolean
 
 export async function signIn(
   input: SignInInput
-): Promise<ActionResult<{ userId: string; esSuperusuario: boolean }>> {
+): Promise<ActionResult<{ userId: string; esSuperusuario: boolean | null }>> {
   const parsed = signInSchema.safeParse(input)
   if (!parsed.success) return fail('auth.validation.invalid')
 
@@ -85,6 +87,16 @@ export async function signIn(
   }
 
   // El superusuario entra al panel de plataforma (Fase 5), no al selector de centro: desde el panel
-  // elige centro, y esa entrada se audita. Un fallo de la consulta cuenta como «no».
-  return ok({ userId: data.user.id, esSuperusuario: await esSuperusuario(supabase) })
+  // elige centro, y esa entrada se audita. La sesión ya está abierta: con la consulta caída no se dice
+  // «no has entrado» (sería falso), se devuelve `null` y la pantalla va al reparto por rol, que vuelve a
+  // preguntarlo y, si sigue caída, enseña «no se ha podido leer». Solo decide a qué página se va.
+  let esSuper: boolean | null
+  try {
+    esSuper = await esSuperusuario(supabase)
+  } catch (e) {
+    if (!esLecturaFallida(e)) throw e
+    logger.error('signIn: is_superadmin falló tras entrar', { code: e.codigo })
+    esSuper = null
+  }
+  return ok({ userId: data.user.id, esSuperusuario: esSuper })
 }

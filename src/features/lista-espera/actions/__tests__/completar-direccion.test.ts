@@ -218,6 +218,15 @@ describe('completarEnDireccion — alta modo Dirección con la RPC de familia', 
     expect(rpcSpy).not.toHaveBeenCalledWith('crear_o_anadir_a_familia', expect.anything())
   })
 
+  it('is_superadmin caída: no completa en Dirección (antes contaba como «no es superusuario» y seguía)', async () => {
+    caida = 'rpc:is_superadmin'
+    const r = await completarEnDireccion(VALID_INPUT, 'es')
+    expect(rpcSpy, 'premisa: se le preguntó a is_superadmin').toHaveBeenCalledWith('is_superadmin')
+    expect(r).toEqual({ success: false, error: 'common.lectura_fallida' })
+    expect(crearTutorSpy).not.toHaveBeenCalled()
+    expect(rpcSpy).not.toHaveBeenCalledWith('crear_o_anadir_a_familia', expect.anything())
+  })
+
   it("éxito 'familia_creada' → cuenta creada, RPC con usuario_id real, estado actualizado, ok", async () => {
     const r = await completarEnDireccion(VALID_INPUT, 'es')
 

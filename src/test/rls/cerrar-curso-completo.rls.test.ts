@@ -274,9 +274,9 @@ describe('cerrar_curso: nadie se cierra sin destino', () => {
     expect([...fallos.llamadas].sort()).toEqual([...LO_QUE_LEE, 'rpc:cerrar_curso'].sort())
   })
 
-  // `is_superadmin` caída cuenta como «no es superusuario» (`esSuperusuario`): solo puede quitar, nunca dar. A la
-  // admin no le hace falta, y su cierre sigue; va aparte, en D5b.
-  for (const que of [...LO_QUE_LEE.filter((q) => q !== 'rpc:is_superadmin'), 'rpc:cerrar_curso']) {
+  // `is_superadmin` caída también para (2026-12-03): `esSuperusuario` lanza, porque un «no» de reserva abría los
+  // bloqueos presenciales al superusuario. Antes iba aparte (D5b: «la admin cierra por su rol»).
+  for (const que of [...LO_QUE_LEE, 'rpc:cerrar_curso']) {
     it(`D5 · ${que} falla: no se cierra y nada cambia`, async () => {
       const e = await escenario(true)
       const [tipo, nombre] = que.split(':') as ['from' | 'rpc', string]
@@ -295,17 +295,6 @@ describe('cerrar_curso: nadie se cierra sin destino', () => {
       intacto(await foto(e))
     })
   }
-
-  it('D5b · is_superadmin falla: la admin cierra por su rol, y la base sigue comprobando', async () => {
-    const e = await escenario(true)
-    fallos.fallaRpc = 'is_superadmin'
-    const r = await confirmarRollover({ curso_destino_id: e.destinoId })
-    const entro = fallos.fallidas
-    sinFallos()
-    expect(entro, 'premisa: is_superadmin falló de verdad').toBe(1)
-    expect(r).toEqual({ success: true, data: undefined })
-    expect((await foto(e)).saliente).toBe('cerrado')
-  })
 
   it('D6 · control positivo: con todos resueltos, el curso pasa', async () => {
     const e = await escenario(true)

@@ -116,9 +116,17 @@ export default async function proxy(request: NextRequest): Promise<NextResponse>
     return redirectConservandoCookies(url, response)
   }
 
-  // El panel de plataforma: solo el superusuario. Un fallo de la consulta cuenta como «no».
+  // El panel de plataforma: solo el superusuario. Con la consulta caída, la página de «no se ha podido
+  // leer», como con los roles (abajo): ni «no tienes acceso», que sería falso para el superusuario.
   if (esRutaDePlataforma(rest)) {
-    if (!(await esSuperusuario(supabase))) {
+    let esSuper: boolean
+    try {
+      esSuper = await esSuperusuario(supabase)
+    } catch (e) {
+      if (!esLecturaFallida(e)) throw e
+      return noSePudoLeer(request, response, locale)
+    }
+    if (!esSuper) {
       const url = request.nextUrl.clone()
       url.pathname = `/${locale}/forbidden`
       url.search = ''
@@ -137,12 +145,7 @@ export default async function proxy(request: NextRequest): Promise<NextResponse>
       userRoles = await rolesEnCualquierCentro(supabase, user.id)
     } catch (e) {
       if (!esLecturaFallida(e)) throw e
-      const url = request.nextUrl.clone()
-      url.pathname = `/${locale}/no-se-pudo-leer`
-      url.search = ''
-      const rewrite = NextResponse.rewrite(url)
-      for (const cookie of response.cookies.getAll()) rewrite.cookies.set(cookie)
-      return rewrite
+      return noSePudoLeer(request, response, locale)
     }
     const hasAny = required.some((r) =>
       userRoles.includes(r as Database['public']['Enums']['user_role'])
@@ -156,6 +159,16 @@ export default async function proxy(request: NextRequest): Promise<NextResponse>
   }
 
   return response
+}
+
+/** La página pública de «no se ha podido leer», por rewrite: la dirección no cambia y recargar es reintentar. */
+function noSePudoLeer(request: NextRequest, response: NextResponse, locale: string): NextResponse {
+  const url = request.nextUrl.clone()
+  url.pathname = `/${locale}/no-se-pudo-leer`
+  url.search = ''
+  const rewrite = NextResponse.rewrite(url)
+  for (const cookie of response.cookies.getAll()) rewrite.cookies.set(cookie)
+  return rewrite
 }
 
 // Más estrecho que el matcher oficial (que solo quita los estáticos), a propósito:
