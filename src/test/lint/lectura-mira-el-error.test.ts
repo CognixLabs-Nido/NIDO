@@ -53,11 +53,19 @@ tester.run('lectura-mira-el-error', regla, {
     // 6 · fuera de un componente, `if (!x) return null` propaga el null (#551).
     `async function f() { const x = await helper(); if (!x) return null; return x.y }`,
     // 7 · solo a Sentry y sigue, con la marca encima.
-    `async function f(s) { const { error } = await s.from('a').insert({}); // basta-sentry: el intento ya ocurrió y nadie puede rehacerlo
+    {
+      code: `async function f(s) { const { error } = await s.from('a').insert({}); // basta-sentry: el intento ya ocurrió y nadie puede rehacerlo
  if (error) escrituraSecundariaFallida('f', error); return ok() }`,
-    `async function f(s) { const { error } = await s.from('a').insert({});
+      options: [{ soloASentry: true }],
+    },
+    {
+      code: `async function f(s) { const { error } = await s.from('a').insert({});
  // aviso: la acción devuelve sigueEnCola y la pantalla de Dirección lo pinta
  if (error) escrituraSecundariaFallida('f', error); return ok() }`,
+      options: [{ soloASentry: true }],
+    },
+    // Con la forma 7 apagada (la configuración del repo hasta el PR 2), el sitio sin marca no se marca.
+    `async function f(s) { const { error } = await s.from('a').insert({}); if (error) escrituraSecundariaFallida('f', error); return ok() }`,
   ],
   invalid: [
     {
@@ -131,12 +139,14 @@ tester.run('lectura-mira-el-error', regla, {
     // --- 7: solo a Sentry y sigue, sin marca (o con una marca sin motivo) ---
     {
       code: `async function f(s) { const { error } = await s.from('a').insert({}); if (error) escrituraSecundariaFallida('f', error); return ok() }`,
+      options: [{ soloASentry: true }],
       errors: [{ messageId: 'sinMarca' }],
     },
     {
       code: `async function f(s) { const { error } = await s.from('a').insert({});
  // basta-sentry: sí
  if (error) escrituraSecundariaFallida('f', error); return ok() }`,
+      options: [{ soloASentry: true }],
       errors: [{ messageId: 'sinMarca' }],
     },
   ],

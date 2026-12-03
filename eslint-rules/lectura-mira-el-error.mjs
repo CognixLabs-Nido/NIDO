@@ -261,7 +261,15 @@ export default {
   meta: {
     type: 'problem',
     docs: { description: 'Una llamada a Supabase tiene que mirar su `error` (censo C).' },
-    schema: [],
+    // `soloASentry` (la forma 7): apagada hasta el PR 2 (decisión de Jose del 2026-12-03, «una regla que marca en
+    // rojo cuatro sitios que no se pueden arreglar todavía acaba desactivada»).
+    schema: [
+      {
+        type: 'object',
+        properties: { soloASentry: { type: 'boolean' } },
+        additionalProperties: false,
+      },
+    ],
     messages: {
       sinError:
         'Lectura/escritura de Supabase sin mirar `error`: un fallo se leería como «no hay» o como «hecho». Mira el error (LecturaFallida o fail).',
@@ -278,6 +286,7 @@ export default {
   },
   create(context) {
     const sc = context.sourceCode
+    const soloASentry = context.options[0]?.soloASentry === true
     const hallados = []
 
     const ifsVistos = new Set()
@@ -287,7 +296,7 @@ export default {
       ifsVistos.add(ifNode)
       const forma = formaDelIf(ifNode)
       if (forma === 'convierte') hallados.push({ node: ifNode, messageId: 'convierte' })
-      else if (forma === 'sigue' && !marcado(sc, ifNode))
+      else if (soloASentry && forma === 'sigue' && !marcado(sc, ifNode))
         hallados.push({ node: ifNode, messageId: 'sinMarca' })
     }
 
