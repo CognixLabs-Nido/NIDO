@@ -807,7 +807,8 @@
         "retirado": "Person removed",
         "tipo_cambiado": "Type updated",
         "sustituida": "Coordinator updated",
-        "movido": "Person moved"
+        "movido": "Person moved",
+        "error_candidatos": "We couldn't load the centre's staff list. Please try again."
       }
     },
     "ninos": {
@@ -2810,7 +2811,8 @@
       "hora_inicio": "Start",
       "hora_fin": "End",
       "calidad": "Quality",
-      "consistencia": "Consistency"
+      "consistencia": "Consistency",
+      "elige": "Choose…"
     },
     "estado_general_opciones": {
       "bien": "Good",

@@ -44,7 +44,9 @@ export async function destinatariosDeNino(
   ])
   if (vinculosRes.error) throw new LecturaFallida('destinatariosDeNino', vinculosRes.error)
 
-  const destinatarios = new Set<string>(profes)
+  // aviso: sin poder leer las profes (null, ya en Sentry) el aviso sale igual a la familia; el mensaje está en la
+  // conversación del niño, y la profe lo ve en su bandeja con su contador de no leídos.
+  const destinatarios = new Set<string>(profes === null ? [] : profes)
 
   // Tutores con flag `puede_recibir_mensajes`. Filtramos en JS porque
   // `permisos` es JSONB y el filtro `->` de PostgREST con `eq` no siempre
@@ -64,10 +66,11 @@ export async function destinatariosDeNino(
  * Las profes del aula del niño: las que tienen una asignación viva (`profes_aulas`, sin
  * `fecha_fin`) en el aula de su matrícula activa. Con el cliente de servicio: quien avisa
  * (normalmente un tutor) no lee `profes_aulas`. La usan los mensajes y el aviso de una recogida
- * firmada. Un fallo de lectura sale como lista vacía: el push es best-effort (degradación deliberada; el
- * mensaje ya está guardado). Desde el censo C (2026-11-26) el fallo va a Sentry, no a la nada.
+ * firmada. Un fallo de lectura va a Sentry (censo C, 2026-11-26) y devuelve `null`, no «ninguna profe»
+ * (2026-12-03, forma 5 de la regla): quien llama decide, y avisa a los demás igual (el push es best-effort;
+ * lo que lo dispara ya está guardado).
  */
-export async function profesDelAulaDelNino(ninoId: string): Promise<string[]> {
+export async function profesDelAulaDelNino(ninoId: string): Promise<string[] | null> {
   const supabase = createServiceRoleClient()
   // `profes_aulas` depende de los `aula_id` que devuelve `matriculas`, así que va después.
   const matriculasRes = await aplicarMatriculaActiva(
@@ -75,7 +78,7 @@ export async function profesDelAulaDelNino(ninoId: string): Promise<string[]> {
   )
   if (matriculasRes.error) {
     lecturaFallidaTrasEscritura('push: aula del niño', matriculasRes.error)
-    return []
+    return null
   }
   const aulaIds = (matriculasRes.data ?? []).map((m) => m.aula_id)
   if (aulaIds.length === 0) return []
@@ -87,7 +90,7 @@ export async function profesDelAulaDelNino(ninoId: string): Promise<string[]> {
     .is('deleted_at', null)
   if (errProfes) {
     lecturaFallidaTrasEscritura('push: profes del aula', errProfes)
-    return []
+    return null
   }
   return [...new Set((profes ?? []).map((p) => p.profe_id))]
 }

@@ -56,7 +56,11 @@ export async function desconfirmarRecibo(
     return fail('recibos_panel.errors.no_regular')
   }
 
-  const acceso = accesoModificar(recibo.estado, await estaEnRemesa(supabase, recibo.id))
+  const enRemesa = await estaEnRemesa(supabase, recibo.id)
+  // Sin certeza NO se abre el candado (es la salvaguarda de que el dinero ya salió), y se dice por qué de
+  // verdad: «no se pudo leer», no «está en una remesa» (2026-12-03; el motivo falso mandaba a buscarla).
+  if (enRemesa === null) return fail('common.lectura_fallida')
+  const acceso = accesoModificar(recibo.estado, enRemesa)
   if (!acceso.permitido) return fail(CLAVE_BLOQUEO[acceso.motivo])
 
   const { data, error } = await supabase.rpc('desconfirmar_recibo', {
@@ -85,7 +89,7 @@ export async function desconfirmarRecibo(
 async function estaEnRemesa(
   supabase: Awaited<ReturnType<typeof createClient>>,
   reciboId: string
-): Promise<boolean> {
+): Promise<boolean | null> {
   const { data, error } = await supabase
     .from('recibos_remesa')
     .select('id, remesa:remesas!inner(deleted_at)')
@@ -94,9 +98,8 @@ async function estaEnRemesa(
     .limit(1)
 
   if (error) {
-    // Sin certeza NO se abre el candado: es la salvaguarda de que el dinero ya salió.
     logger.warn('desconfirmarRecibo: lectura de remesas', error.message)
-    return true
+    return null
   }
   return (data ?? []).length > 0
 }

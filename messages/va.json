@@ -807,7 +807,8 @@
         "retirado": "Persona llevada",
         "tipo_cambiado": "Tipus actualitzat",
         "sustituida": "Coordinadora actualitzada",
-        "movido": "Persona moguda"
+        "movido": "Persona moguda",
+        "error_candidatos": "No hem pogut carregar la llista de personal del centre. Torna-ho a provar."
       }
     },
     "ninos": {
@@ -2810,7 +2811,8 @@
       "hora_inicio": "Inici",
       "hora_fin": "Final",
       "calidad": "Qualitat",
-      "consistencia": "Consistència"
+      "consistencia": "Consistència",
+      "elige": "Tria…"
     },
     "estado_general_opciones": {
       "bien": "Bé",

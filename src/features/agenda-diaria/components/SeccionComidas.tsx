@@ -41,9 +41,11 @@ export function SeccionComidas({ ninoId, fecha, comidas, diaCerrado }: Props) {
   const t = useTranslations('agenda')
   const tErrors = useTranslations()
   const [añadiendo, setAñadiendo] = useState(false)
-  const [momento, setMomento] = useState<MomentoComida>('comida')
+  // En blanco (decisión de Jose del 2026-11-25, forma 4: «ningún campo del que dependa algo viene
+  // preseleccionado»): «comió todo» lo elige la profe, no el formulario.
+  const [momento, setMomento] = useState<MomentoComida | null>(null)
   const [hora, setHora] = useState('')
-  const [cantidad, setCantidad] = useState<CantidadComida>('todo')
+  const [cantidad, setCantidad] = useState<CantidadComida | null>(null)
   const [descripcion, setDescripcion] = useState('')
   const [observaciones, setObservaciones] = useState('')
   const [pending, startTransition] = useTransition()
@@ -55,15 +57,16 @@ export function SeccionComidas({ ninoId, fecha, comidas, diaCerrado }: Props) {
   }))
 
   function reset() {
-    setMomento('comida')
+    setMomento(null)
     setHora('')
-    setCantidad('todo')
+    setCantidad(null)
     setDescripcion('')
     setObservaciones('')
     setAñadiendo(false)
   }
 
   function guardar() {
+    if (momento === null || cantidad === null) return
     const input: ComidaInput = {
       momento,
       hora: hora === '' ? null : hora,
@@ -112,8 +115,8 @@ export function SeccionComidas({ ninoId, fecha, comidas, diaCerrado }: Props) {
                 value={momento}
                 onValueChange={(v) => setMomento(v as MomentoComida)}
               >
-                <SelectTrigger>
-                  <SelectValue />
+                <SelectTrigger data-testid="comida-momento">
+                  <SelectValue placeholder={t('campos.elige')} />
                 </SelectTrigger>
                 <SelectContent>
                   {momentoItems.map((i) => (
@@ -141,8 +144,8 @@ export function SeccionComidas({ ninoId, fecha, comidas, diaCerrado }: Props) {
               value={cantidad}
               onValueChange={(v) => setCantidad(v as CantidadComida)}
             >
-              <SelectTrigger>
-                <SelectValue />
+              <SelectTrigger data-testid="comida-cantidad">
+                <SelectValue placeholder={t('campos.elige')} />
               </SelectTrigger>
               <SelectContent>
                 {cantidadItems.map((i) => (
@@ -174,7 +177,13 @@ export function SeccionComidas({ ninoId, fecha, comidas, diaCerrado }: Props) {
             <Button type="button" variant="outline" size="sm" onClick={reset}>
               {t('anular.cancelar')}
             </Button>
-            <Button type="button" size="sm" onClick={guardar} disabled={pending}>
+            <Button
+              type="button"
+              size="sm"
+              onClick={guardar}
+              disabled={pending || momento === null || cantidad === null}
+              data-testid="guardar-comida"
+            >
               {pending ? t('guardando') : t('guardar')}
             </Button>
           </div>

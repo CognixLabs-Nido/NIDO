@@ -36,7 +36,8 @@ interface Props {
   /** Personal activo del aula (con id de asignación). */
   personal: PersonalAulaItem[]
   /** Pool de profes del centro (D8). El diálogo excluye a los ya activos. */
-  candidatos: ProfeCandidato[]
+  /** `null`: la lista de personal no se pudo leer (no «nadie disponible»). */
+  candidatos: ProfeCandidato[] | null
   /** Resto de aulas del curso, para "Mover a…". */
   aulasDestino: { id: string; nombre: string }[]
 }
@@ -65,7 +66,7 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
   // Candidatos no asignados ya activamente a esta aula (D8).
   const candidatosDisponibles = useMemo(() => {
     const enAula = new Set(personal.map((p) => p.profe_id))
-    return candidatos.filter((c) => !enAula.has(c.id))
+    return (candidatos === null ? [] : candidatos).filter((c) => !enAula.has(c.id))
   }, [candidatos, personal])
 
   const otrasAulas = useMemo(
@@ -324,7 +325,11 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
           <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
             {t('anadir_persona')}
           </h3>
-          {candidatosDisponibles.length === 0 ? (
+          {candidatos === null ? (
+            <p className="text-muted-foreground text-sm" data-testid="error-candidatos">
+              {t('error_candidatos')}
+            </p>
+          ) : candidatosDisponibles.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t('sin_candidatos')}</p>
           ) : (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end">

@@ -807,7 +807,8 @@
         "retirado": "Persona retirada",
         "tipo_cambiado": "Tipo actualizado",
         "sustituida": "Coordinadora actualizada",
-        "movido": "Persona movida"
+        "movido": "Persona movida",
+        "error_candidatos": "No hemos podido cargar la lista de personal del centro. Vuelve a intentarlo."
       }
     },
     "ninos": {
@@ -2810,7 +2811,8 @@
       "hora_inicio": "Inicio",
       "hora_fin": "Fin",
       "calidad": "Calidad",
-      "consistencia": "Consistencia"
+      "consistencia": "Consistencia",
+      "elige": "Elige…"
     },
     "estado_general_opciones": {
       "bien": "Bien",
