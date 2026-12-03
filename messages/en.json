@@ -3871,7 +3871,8 @@
       "med_fechas_incoherentes": "End date cannot be before start date.",
       "med_campos_requeridos": "Fill in medication, dose and schedule.",
       "adm_notas_largas": "Notes can't exceed 500 characters.",
-      "excursion_evento_requerido": "Choose an existing field trip or create a new one."
+      "excursion_evento_requerido": "Choose an existing field trip or create a new one.",
+      "modalidad_requerida": "Choose whether it is the usual list or just for today."
     },
     "errors": {
       "no_autorizado": "You don't have permission for this action.",
@@ -3967,7 +3968,8 @@
       "modalidad_puntual": "One-off (today only)",
       "rgpd_terceros": "You are providing third-party data (name and ID of whoever picks up). The center processes it to verify pick-up; inform those people that their data is shared with the center.",
       "sin_vigencia_revocado": "The family has revoked this authorisation. Right now no one is authorised to pick up through it.",
-      "sin_vigencia_rechazado": "The family has rejected this authorisation. No one is authorised to pick up through it."
+      "sin_vigencia_rechazado": "The family has rejected this authorisation. No one is authorised to pick up through it.",
+      "modalidad_placeholder": "Choose…"
     },
     "medicacion": {
       "crear": "Authorise medication",

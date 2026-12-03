@@ -3871,7 +3871,8 @@
       "med_fechas_incoherentes": "La data de fi no pot ser anterior a la d'inici.",
       "med_campos_requeridos": "Ompli medicament, dosi i pauta.",
       "adm_notas_largas": "Les notes no poden superar els 500 caràcters.",
-      "excursion_evento_requerido": "Tria una excursió existent o crea’n una de nova."
+      "excursion_evento_requerido": "Tria una excursió existent o crea’n una de nova.",
+      "modalidad_requerida": "Tria si és la llista de sempre o només per a hui."
     },
     "errors": {
       "no_autorizado": "No tens permís per a esta acció.",
@@ -3967,7 +3968,8 @@
       "modalidad_puntual": "Puntual (només hui)",
       "rgpd_terceros": "Aportes dades de tercers (nom i document de qui arreplega). El centre les tracta per a verificar l'arreplegada; informa eixes persones que les seues dades es compartixen amb el centre.",
       "sin_vigencia_revocado": "La família ha revocat aquesta autorització. Ara mateix ningú està autoritzat a recollir per ella.",
-      "sin_vigencia_rechazado": "La família ha rebutjat aquesta autorització. Ningú està autoritzat a recollir per ella."
+      "sin_vigencia_rechazado": "La família ha rebutjat aquesta autorització. Ningú està autoritzat a recollir per ella.",
+      "modalidad_placeholder": "Tria…"
     },
     "medicacion": {
       "crear": "Autoritzar medicació",

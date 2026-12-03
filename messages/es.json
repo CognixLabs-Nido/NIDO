@@ -3871,7 +3871,8 @@
       "med_fechas_incoherentes": "La fecha de fin no puede ser anterior a la de inicio.",
       "med_campos_requeridos": "Rellena medicamento, dosis y pauta.",
       "adm_notas_largas": "Las notas no pueden superar 500 caracteres.",
-      "excursion_evento_requerido": "Elige una excursión existente o crea una nueva."
+      "excursion_evento_requerido": "Elige una excursión existente o crea una nueva.",
+      "modalidad_requerida": "Elige si es la lista de siempre o solo para hoy."
     },
     "errors": {
       "no_autorizado": "No tienes permiso para esta acción.",
@@ -3967,7 +3968,8 @@
       "modalidad_puntual": "Puntual (solo hoy)",
       "rgpd_terceros": "Aportas datos de terceros (nombre y documento de quien recoge). El centro los trata para verificar la recogida; informa a esas personas de que sus datos se comparten con el centro.",
       "sin_vigencia_revocado": "La familia ha revocado esta autorización. Ahora mismo nadie está autorizado a recoger por ella.",
-      "sin_vigencia_rechazado": "La familia ha rechazado esta autorización. Nadie está autorizado a recoger por ella."
+      "sin_vigencia_rechazado": "La familia ha rechazado esta autorización. Nadie está autorizado a recoger por ella.",
+      "modalidad_placeholder": "Elige…"
     },
     "medicacion": {
       "crear": "Autorizar medicación",

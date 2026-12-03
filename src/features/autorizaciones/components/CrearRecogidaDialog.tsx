@@ -61,7 +61,9 @@ export function CrearRecogidaDialog({
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [ninoId, setNinoId] = useState('')
-  const [modalidad, setModalidad] = useState<ModalidadRecogida>('habitual')
+  // En blanco (decisión de Jose del 2026-11-25, forma 4): «habitual» es quién puede llevarse al niño TODOS los
+  // días, no solo hoy. Lo elige la familia, no el formulario.
+  const [modalidad, setModalidad] = useState<ModalidadRecogida | null>(null)
   const [personas, setPersonas] = useState<PersonaAutorizadaEdit[]>([
     { nombre: '', dni: '', parentesco: '' },
   ])
@@ -94,7 +96,7 @@ export function CrearRecogidaDialog({
 
   function reset() {
     setNinoId('')
-    setModalidad('habitual')
+    setModalidad(null)
     setPersonas([{ nombre: '', dni: '', parentesco: '' }])
     setConfirmo(false)
     setFirma(null)
@@ -103,6 +105,10 @@ export function CrearRecogidaDialog({
   function onSubmit() {
     if (!ninoId) {
       toast.error(t('validation.nino_requerido'))
+      return
+    }
+    if (modalidad === null) {
+      toast.error(t('validation.modalidad_requerida'))
       return
     }
     if (personasValidas.length === 0) {
@@ -176,10 +182,10 @@ export function CrearRecogidaDialog({
               <Select
                 items={modalidadItems}
                 value={modalidad}
-                onValueChange={(v) => setModalidad((v ?? 'habitual') as ModalidadRecogida)}
+                onValueChange={(v) => setModalidad(v ? (v as ModalidadRecogida) : null)}
               >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
+                <SelectTrigger className="w-full" data-testid="recogida-modalidad">
+                  <SelectValue placeholder={t('recogida.modalidad_placeholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   {modalidadItems.map((item) => (
