@@ -37,7 +37,9 @@ describe('el árbol real cumple', () => {
     // cuenta, que no son de ningún centro.
     // 18 desde 20270223120000 (2026-12-02): las invitaciones de la persona purgada (todas en su último centro)
     // ya no las tacha `purgarUno`, las tacha y cierra `purgar_sujeto_db` en su transacción.
-    expect(recuento.marcadas).toBe(18)
+    // 19 desde el 2026-12-03 (PR 1 del censo de lo que queda): las filas propias de `esSuperusuario` con
+    // `is_superadmin` caída, de cualquier centro: un rol vivo propio, sea del centro que sea, dice que no lo es.
+    expect(recuento.marcadas).toBe(19)
     expect(marcas.every((m) => m.motivo.length >= 10)).toBe(true)
   })
 
