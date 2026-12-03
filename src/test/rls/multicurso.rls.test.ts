@@ -207,6 +207,7 @@ describe('F11-H-4 · modelo multi-curso (aulas_curso, matriculas, lista_espera)'
     it('FK compuesta: matricular en (aula, curso) sin aulas_curso falla (23503)', async () => {
       const cursoHuerfano = await createTestCurso(centroA.id, 'planificado') // sin aulas_curso del aula
       const { error } = await serviceClient.from('matriculas').insert({
+        estado: 'activa',
         nino_id: ninoActivo.id,
         aula_id: aula.id,
         curso_academico_id: cursoHuerfano.id,
@@ -217,6 +218,7 @@ describe('F11-H-4 · modelo multi-curso (aulas_curso, matriculas, lista_espera)'
 
     it('UNIQUE(nino, curso) activo: segunda matrícula activa del mismo niño/curso falla (23505)', async () => {
       const { error } = await serviceClient.from('matriculas').insert({
+        estado: 'activa',
         nino_id: ninoActivo.id,
         aula_id: aula.id,
         curso_academico_id: cursoActivo.id,

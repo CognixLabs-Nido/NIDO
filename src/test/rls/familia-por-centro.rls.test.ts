@@ -190,6 +190,7 @@ describe('Multicentro · Fase 2 — un adulto con familia en dos centros', () =>
     if (nAErr || !nA) throw new Error(`niño A: ${nAErr?.message}`)
     ninoA = nA.id
     await serviceClient.from('matriculas').insert({
+      estado: 'activa',
       nino_id: ninoA,
       aula_id: aulaA.id,
       curso_academico_id: cursoA.id,

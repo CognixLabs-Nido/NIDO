@@ -115,9 +115,13 @@ describe('cierra las cuatro de gravedad media (segunda de dos)', () => {
     if (ev.error || !ev.data) throw new Error(`evento: ${ev.error?.message}`)
     evento = ev.data.id
 
-    const a = await serviceClient
-      .from('acuses_alta')
-      .insert({ nino_id: nino.id, centro_id: centro.id, tipo: 'imagen', firmante_id: legal.id })
+    const a = await serviceClient.from('acuses_alta').insert({
+      metodo: 'checkbox',
+      nino_id: nino.id,
+      centro_id: centro.id,
+      tipo: 'imagen',
+      firmante_id: legal.id,
+    })
     if (a.error) throw new Error(`acuse: ${a.error.message}`)
   })
 

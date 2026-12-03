@@ -116,6 +116,7 @@ describe('El alta sin terminar: la confirma Dirección', () => {
     ;({ nino: leo, familia: famLeo } = await alta('Leo', emailMal))
     await invitar(leo, emailMal, new Date(Date.now() + 7 * 86_400_000).toISOString())
     const stub = await serviceClient.auth.admin.createUser({
+      user_metadata: { idioma_preferido: 'es' },
       email: emailMal,
       email_confirm: false,
     })
@@ -167,6 +168,7 @@ describe('El alta sin terminar: la confirma Dirección', () => {
     expect(
       (
         await serviceClient.from('lineas_recibo').insert({
+          origen: 'automatico',
           centro_id: centro.id,
           recibo_id: rm!.id,
           nino_id: mar,
@@ -291,6 +293,7 @@ describe('El alta sin terminar: la confirma Dirección', () => {
       (
         await serviceClient.from('lineas_recibo').insert([
           {
+            origen: 'automatico',
             centro_id: centro.id,
             recibo_id: reciboOna,
             nino_id: nil,
@@ -300,6 +303,7 @@ describe('El alta sin terminar: la confirma Dirección', () => {
             importe_centimos: 5000,
           },
           {
+            origen: 'automatico',
             centro_id: centro.id,
             recibo_id: reciboOna,
             nino_id: ona,

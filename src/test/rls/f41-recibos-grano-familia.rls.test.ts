@@ -136,6 +136,7 @@ describe('F-4-1 — recibos a grano familia', () => {
     const reciboId = r!.id
 
     const linHijo = await cAdmin.from('lineas_recibo').insert({
+      origen: 'automatico',
       centro_id: centro.id,
       recibo_id: reciboId,
       nino_id: ninoA1,
@@ -147,6 +148,7 @@ describe('F-4-1 — recibos a grano familia', () => {
     expect(linHijo.error).toBeNull()
 
     const linFamiliar = await cAdmin.from('lineas_recibo').insert({
+      origen: 'automatico',
       centro_id: centro.id,
       recibo_id: reciboId,
       // nino_id NULL → línea familiar (descuento hermanos / saldo)

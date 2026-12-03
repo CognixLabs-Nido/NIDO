@@ -216,7 +216,13 @@ describe('Audit log — Grupo 1 (8 tablas)', () => {
   it('acuses_alta: INSERT con centro_id', async () => {
     const { data, error } = await serviceClient
       .from('acuses_alta')
-      .insert({ nino_id: nino.id, centro_id: centro.id, tipo: 'normas', firmante_id: tutor.id })
+      .insert({
+        metodo: 'checkbox',
+        nino_id: nino.id,
+        centro_id: centro.id,
+        tipo: 'normas',
+        firmante_id: tutor.id,
+      })
       .select('id')
       .single()
     expect(error).toBeNull()

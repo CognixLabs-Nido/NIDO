@@ -253,6 +253,7 @@ describe('PR-5 — beca aplicada al validar', () => {
     expect((await cAdmin.rpc('confirmar_recibo', { p_recibo_id: ra })).error).toBeNull()
 
     const linea = await serviceClient.from('lineas_recibo').insert({
+      origen: 'automatico',
       recibo_id: rb,
       centro_id: centro.id,
       descripcion: 'Beca duplicada',

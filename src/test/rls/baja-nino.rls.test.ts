@@ -92,6 +92,7 @@ describe('F-3-D — baja_nino (RPC)', () => {
     const { data: mat } = await serviceClient
       .from('matriculas')
       .insert({
+        estado: 'activa',
         nino_id: ninoId,
         aula_id: e.aulaId,
         curso_academico_id: e.cursoId,

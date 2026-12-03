@@ -104,7 +104,7 @@ async function crearCuentaDeTest(opts?: { nombre?: string }): Promise<TestUser> 
         email,
         password,
         email_confirm: true,
-        user_metadata: { nombre_completo: opts?.nombre ?? 'Test Pruebas' },
+        user_metadata: { idioma_preferido: 'es', nombre_completo: opts?.nombre ?? 'Test Pruebas' },
       })
       if (error || !data.user) {
         // Preserva status/code del error de Supabase para que shouldRetry los vea
@@ -600,7 +600,13 @@ export async function matricular(
   if (inc.error) throw new Error(`matricular (incorporar): ${inc.error.message}`)
   const { data, error } = await serviceClient
     .from('matriculas')
-    .insert({ nino_id, aula_id, curso_academico_id, fecha_alta: cursoDeTest().inicio })
+    .insert({
+      estado: 'activa',
+      nino_id,
+      aula_id,
+      curso_academico_id,
+      fecha_alta: cursoDeTest().inicio,
+    })
     .select('id')
     .single()
   if (error || !data) throw new Error(`matricular falló: ${error?.message}`)

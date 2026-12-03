@@ -107,6 +107,7 @@ describe('F-3-C-2 — cerrar_curso (RPC)', () => {
       .single()
     const ninoId = nino!.id
     await serviceClient.from('matriculas').insert({
+      estado: 'activa',
       nino_id: ninoId,
       aula_id: e.aulaSaliente.id,
       curso_academico_id: e.salienteId,
@@ -254,6 +255,7 @@ describe('F-3-C-2 — cerrar_curso (RPC)', () => {
         .select('id')
         .single()
       await serviceClient.from('matriculas').insert({
+        estado: 'activa',
         nino_id: data!.id,
         aula_id: e.aulaSaliente.id,
         curso_academico_id: e.salienteId,

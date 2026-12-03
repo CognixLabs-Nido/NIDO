@@ -149,7 +149,7 @@ describe('Retención sin copia en audit_log', () => {
     const { data: creado, error: cErr } = await serviceClient.auth.admin.createUser({
       email,
       email_confirm: false,
-      user_metadata: { nombre_completo: 'Stub Sin Copia' },
+      user_metadata: { idioma_preferido: 'es', nombre_completo: 'Stub Sin Copia' },
     })
     expect(cErr).toBeNull()
     const stub = creado.user!.id

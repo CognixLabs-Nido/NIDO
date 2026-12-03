@@ -130,6 +130,7 @@ describe('PR-13 — cargo puntual a varios niños', () => {
       .single()
     if (error || !data) throw new Error(`recibo: ${error?.message}`)
     const linea = await serviceClient.from('lineas_recibo').insert({
+      origen: 'automatico',
       centro_id: centroA.id,
       recibo_id: data.id,
       descripcion: 'Escolaridad PR13',

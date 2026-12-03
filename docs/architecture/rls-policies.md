@@ -888,6 +888,38 @@ Migración `20270226120000_fix_lo_que_queda_censo_c`; decisiones
   `superusuario-sin-roles`, `acuse-al-dar-un-rol`, `forma-d-funciones` y `metodo-pago-familia` (`.rls.test.ts`), y en
   unit `forma-d-en-zod`, `marcas-de-sentry`, `barridos-con-fallos` y los de los formularios en blanco.
 
+### Lo apuntado fuera del censo C (2026-12-03, PR 3)
+
+Migración `20270227120000_fix_lo_apuntado_fuera_del_censo`; decisión
+`docs/specs/fallos-leidos-c/decisiones/2026-12-03-lo-apuntado-fuera-del-censo-va-en-un-pr-corto.md`.
+
+- **`lineas_recibo.origen` sin DEFAULT** (la forma (d), y de dinero): `crear_recibo_esporadico` guardaba
+  `'automatico'` en las líneas que teclea Dirección, y `resolver_devolucion` en las dos del re-giro. El motor no toca
+  esos recibos, pero la pantalla solo deja tocar las líneas `manual`. Ahora el motor (`generar_recibos_mes`) escribe
+  `'automatico'` en sus 11 líneas y todo lo demás es `'manual'`, como ya lo eran el arrastre, el sobrante y el cargo
+  puntual (`COMMENT` de la columna). En producción no había ninguna línea mal marcada (la guarda previa lo exige).
+- **`matriculas.estado` sin DEFAULT**: nacía `'activa'`, la que se cobra, sin que nadie lo dijera. Quien la escribe dice
+  el estado (`cambiar-aula` desde este PR; las funciones y `proponer-matriculas` ya lo hacían).
+- **`usuarios.idioma_preferido` sin DEFAULT, y `handle_new_user` sin `'es'` de reserva**: una cuenta sin idioma en los
+  metadatos no nace (23502, HINT `sin_idioma`), tampoco desde el panel de Supabase. Los tres caminos que crean cuentas
+  lo mandan: la invitación (el idioma a la vista, con el castellano propuesto), aceptarla (lo elige la persona) y el
+  tutor que da de alta Dirección.
+- **`acuses_alta.metodo` sin DEFAULT**: no tiene escritor; si vuelve a tenerlo, lo manda.
+- **El aviso `cuenta_auth_sin_borrar`**: si al borrar una cuenta de Auth fallan el borrado y la anonimización,
+  `cuentas_auth_huerfanas` ya no la encuentra; `borrarCuentasDeAuth` lo deja en el panel de plataforma.
+- **El guard `forma-d-en-la-columna`** ya no tiene las categorías «dudosa» ni «sin escritor»: los cuatro que quedaban
+  en ellas se quitaron.
+- **No son defectos** (decisión del 2026-12-03, `…-el-cheque-guarderia-y-el-42501-de-la-beca-no-son-defectos.md`): el
+  cheque guardería en la ficha de la familia, y el 42501 de `resolver_desborde_beca` que una sesión no alcanza (son dos
+  cerrojos).
+- **Orden de despliegue:** la app primero y la migración justo después. Con la migración antes, la app vieja no puede
+  cambiar a un niño de aula (no manda el estado).
+- Medido en producción el 2026-12-03 (ensayo terminado en RAISE, con datos sintéticos; LF y CRLF iguales; aplicada dos
+  veces, salta la guarda previa). El re-giro lo mide la CI (`historial-recibos-familia`): exige un mandato SEPA activo.
+- Tests: `lo-apuntado-fuera-del-censo.rls.test.ts`, `forma-d-en-la-columna.rls.test.ts`,
+  `f43-motor-recibos-familia.rls.test.ts`, `historial-recibos-familia.rls.test.ts`, `correos-auth-idioma.rls.test.ts` y,
+  en unit, `cuenta-auth-sin-borrar.test.ts` y `marcas-de-sentry.test.ts`.
+
 ### El barrido de huérfanos de los 8 buckets de adjuntos (censo C, #549)
 
 Migración `20270211120000_feat_barrido_adjuntos_huerfanos`; spec `docs/specs/fallos-leidos-c.md`, «el barrido

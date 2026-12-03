@@ -5474,6 +5474,10 @@
         "retencion_con_fallos": {
           "titulo": "The retention run had failures",
           "que_hacer": "Check Sentry and retencion_pasadas for the sweeps in the detail. Tomorrow's run retries; whatever fails again, by hand."
+        },
+        "cuenta_auth_sin_borrar": {
+          "titulo": "A deleted account is still in Auth and nothing looks for it any more",
+          "que_hacer": "Both the deletion and the anonymisation failed, so the orphan-account sweep cannot find it. Delete it by hand in Auth (the key is its id)."
         }
       },
       "errores": {

@@ -258,6 +258,7 @@ describe('Retención: lo fiscal al vencer', () => {
     borrador = await recibo(familia, { mes: 6, estado: 'borrador', total_centimos: 5000 })
     recibosF1.push(borrador)
     const lb = await serviceClient.from('lineas_recibo').insert({
+      origen: 'automatico',
       centro_id: centro.id,
       recibo_id: borrador,
       nino_id: inigo,
