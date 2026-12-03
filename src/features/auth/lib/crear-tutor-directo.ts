@@ -105,6 +105,8 @@ export async function crearTutorDirecto(
       .from('usuarios')
       .update({ idioma_preferido: params.idiomaPreferido })
       .eq('id', usuarioId)
+    // basta-sentry: cosmético; la cuenta funciona y solo los push y correos le llegan en el idioma de la
+    // invitación anterior.
     if (idiomaErr) escrituraSecundariaFallida('crearTutorDirecto idioma_preferido', idiomaErr)
   } else {
     // Cuenta nueva con credenciales de la Dirección. `email_confirm:true` la deja usable ya;

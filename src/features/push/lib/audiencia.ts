@@ -226,6 +226,7 @@ export async function idiomasDeUsuarios(usuarioIds: string[]): Promise<Map<strin
     .select('id, idioma_preferido')
     .in('id', usuarioIds)
   // Degradación deliberada: sin leerlos, cada uno recibe el idioma por defecto. A Sentry (censo C).
+  // basta-sentry: cosmético; el push o el correo salen igual, en el idioma por defecto.
   if (error) lecturaFallidaTrasEscritura('push: idiomas de los destinatarios', error)
   for (const u of data ?? [])
     idiomas.set(u.id, esIdioma(u.idioma_preferido) ? u.idioma_preferido : IDIOMA_POR_DEFECTO)

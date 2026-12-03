@@ -68,6 +68,14 @@ tester.run('lectura-mira-el-error', regla, {
  if (error) escrituraSecundariaFallida('f', error); return ok() }`,
       options: [{ soloASentry: true }],
     },
+    // La marca puede ocupar varias líneas: cuenta el bloque de comentarios contiguo encima del `if`.
+    {
+      code: `async function f(s) { const { error } = await s.from('a').insert({});
+ // basta-sentry: cosmético; el correo sale igual, sin el nombre del centro, y lleva al perfil
+ // donde está el detalle.
+ if (error) escrituraSecundariaFallida('f', error); return ok() }`,
+      options: [{ soloASentry: true }],
+    },
     // Con la forma 7 apagada (la configuración del repo hasta el PR 2), el sitio sin marca no se marca.
     `async function f(s) { const { error } = await s.from('a').insert({}); if (error) escrituraSecundariaFallida('f', error); return ok() }`,
   ],

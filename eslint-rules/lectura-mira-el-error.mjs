@@ -287,9 +287,16 @@ function formaDelIf(ifNode) {
 }
 
 function marcado(sc, ifNode) {
+  // El bloque de comentarios contiguo justo encima del `if` (una marca larga ocupa varias líneas `//`).
   const antes = sc.getCommentsBefore(ifNode)
-  const ultimo = antes[antes.length - 1]
-  return !!ultimo && ultimo.loc.end.line >= ifNode.loc.start.line - 1 && MARCA.test(ultimo.value)
+  let linea = ifNode.loc.start.line
+  for (let k = antes.length - 1; k >= 0; k--) {
+    const c = antes[k]
+    if (c.loc.end.line < linea - 1) break
+    if (MARCA.test(c.value)) return true
+    linea = c.loc.start.line
+  }
+  return false
 }
 
 /** @type {import('eslint').Rule.RuleModule} */

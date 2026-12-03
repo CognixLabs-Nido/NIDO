@@ -66,6 +66,8 @@ export async function activarMatricula(
   // El alta YA está validada (censo C, 2026-11-25): una lectura fallida aquí no la cuenta como
   // fallida —la directora la volvería a validar—. Se dice, visible, que la invitación al segundo
   // tutor no ha salido (decisión de Jose: «Guardado; no se ha podido enviar el aviso o el correo»).
+  // aviso: la directora ve el toast «Guardado; no se ha podido enviar el aviso o el correo» (aviso
+  // guardado_sin_aviso), y el segundo tutor sigue en espera en /admin/altas.
   if (errorLectura)
     lecturaFallidaTrasEscritura('activarMatricula: la matrícula validada', errorLectura)
   // Decisión D-a: al validar el alta, invitar al tutor 2 con el email del wizard

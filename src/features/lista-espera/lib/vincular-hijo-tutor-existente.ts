@@ -154,6 +154,8 @@ export async function vincularHijoATutorExistente(
       .maybeSingle()
     // El alta ya está hecha (censo C, 2026-11-25): sin el idioma del tutor, el push sale en el de la
     // página, como antes. Lanzar aquí lo recogía el catch y el push no salía.
+    // basta-sentry: cosmético; el alta está hecha y el push sale igual, en el idioma de la página de
+    // Dirección.
     if (errorLectura2) lecturaFallidaTrasEscritura('vincularHijo: idioma del push', errorLectura2)
     const idioma = perfilUsuario?.idioma_preferido ?? params.locale
     const tPush = await getTranslations({

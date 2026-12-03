@@ -512,6 +512,8 @@ export async function acceptInvitationCore(
     .from('invitaciones')
     .update({ accepted_at: new Date().toISOString() })
     .eq('id', invitation.id)
+  // aviso: la invitación sigue saliendo como pendiente en /admin/personal o /admin/direccion (Dirección la
+  // revoca) y en /profile/invitations de la persona (la rechaza); la cuenta ya funciona.
   if (acceptedErr) {
     // La cuenta ya está creada y usable; solo el sello de aceptación falló (la invitación
     // quedaría reutilizable). No se revierte, pero NO se traga en silencio: a Sentry.
@@ -716,6 +718,8 @@ export async function acceptPendingInvitationCore(
     .from('invitaciones')
     .update({ accepted_at: new Date().toISOString() })
     .eq('id', invitation.id)
+  // aviso: la invitación sigue en /profile/invitations de quien acaba de aceptarla (puede rechazarla) y como
+  // pendiente en /admin/personal o /admin/direccion; el rol y los vínculos ya están.
   if (acceptedErr) {
     // El vínculo ya está hecho: lo mismo que arriba.
     escrituraSecundariaFallida('acceptPending: marcar invitación accepted_at', acceptedErr)

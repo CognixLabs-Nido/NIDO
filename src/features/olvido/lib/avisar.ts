@@ -78,10 +78,13 @@ export async function prepararAvisoFamilia(
       .select('centro_id')
       .eq('id', solicitudId)
       .maybeSingle()
+    // basta-sentry: cosmético; el correo a la familia sale igual, sin el nombre del centro, y lleva a su
+    // perfil con el detalle.
     if (errSolicitud) lecturaFallidaTrasEscritura('olvido: solicitud del aviso', errSolicitud)
     const { data: centro, error: errCentro } = solicitud
       ? await service.from('centros').select('nombre').eq('id', solicitud.centro_id).maybeSingle()
       : { data: null, error: null }
+    // basta-sentry: cosmético; el correo a la familia sale igual, sin el nombre del centro.
     if (errCentro) lecturaFallidaTrasEscritura('olvido: centro del aviso', errCentro)
     const idiomas = await idiomasDeUsuarios(ids)
 

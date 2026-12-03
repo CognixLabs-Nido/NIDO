@@ -35,6 +35,8 @@ export async function prepararIdiomaInvitacion(
   const { data: cuenta, error: buscarErr } = await service
     .rpc('buscar_auth_user_por_email', { p_email: email })
     .maybeSingle()
+  // basta-sentry: cosmético; la invitación sale igual, como mucho en el idioma de la invitación anterior, y
+  // al aceptar se guarda el que elige la persona.
   if (buscarErr) lecturaFallidaTrasEscritura('idioma de la invitación: buscar la cuenta', buscarErr)
   if (!cuenta) return elegido ?? 'es'
 
@@ -45,6 +47,7 @@ export async function prepararIdiomaInvitacion(
     .maybeSingle()
   // La invitación ya está escrita y este paso «nunca falla la invitación» (censo C, 2026-11-25): sin el
   // idioma leído se sigue como antes (castellano como actual), y el fallo va a Sentry.
+  // basta-sentry: cosmético; el correo sale igual y, como mucho, la página del enlace se abre en castellano.
   if (errorLectura) lecturaFallidaTrasEscritura('idioma de la invitación: la cuenta', errorLectura)
   const actual = (usuario?.idioma_preferido ?? 'es') as IdiomaCorreo
   if (!elegido || elegido === actual) return elegido ?? actual
@@ -58,11 +61,15 @@ export async function prepararIdiomaInvitacion(
   const { error: metaErr } = await llamarGoTrue('updateUserById', () =>
     service.auth.admin.updateUserById(cuenta.id, { user_metadata: { idioma_preferido: elegido } })
   )
+  // basta-sentry: cosmético; el correo de invitación sale en el idioma anterior de la cuenta provisional y al
+  // aceptar se guarda el elegido.
   if (metaErr) escrituraSecundariaFallida('prepararIdiomaInvitacion: metadatos', metaErr)
   const { error: usuarioErr } = await service
     .from('usuarios')
     .update({ idioma_preferido: elegido })
     .eq('id', cuenta.id)
+  // basta-sentry: cosmético y se autocorrige; al aceptar la invitación se escribe en usuarios el idioma que
+  // elige la persona.
   if (usuarioErr) escrituraSecundariaFallida('prepararIdiomaInvitacion: usuarios', usuarioErr)
   return elegido
 }

@@ -48,6 +48,8 @@ export async function enviarCorreoInvitacion(
     .select('nombre')
     .eq('id', datos.centroId)
     .maybeSingle()
+  // basta-sentry: cosmético; el correo de invitación sale igual, sin el nombre del centro (la plantilla dice
+  // «la escuela»).
   if (errorLectura) lecturaFallidaTrasEscritura('correo de invitación: el centro', errorLectura)
 
   // Idioma del correo y de la página del enlace (elegido por la Dirección, el de la cuenta

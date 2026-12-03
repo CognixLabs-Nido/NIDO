@@ -152,6 +152,7 @@ export async function enviarPushANotificarUsuarios(
       .delete()
       .in('id', idsAExpirar)
     // Se quedan; la próxima vez vuelven a salir «gone» y se reintenta. A Sentry (censo C), no a la consola.
+    // basta-sentry: se autocorrige; en el próximo envío vuelven a dar 404/410 y se reintenta el borrado.
     if (delErr) escrituraSecundariaFallida('push: limpiar suscripciones expiradas', delErr)
   }
 
