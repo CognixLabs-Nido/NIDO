@@ -123,7 +123,8 @@
         "centro_ya_tiene_admin": "El centro ya tiene admin: esta invitación ya no se puede aceptar.",
         "vinculo_failed": "No hemos podido vincular tu cuenta con la ficha de la familia. Inténtalo de nuevo o habla con la dirección del centro.",
         "cuenta_a_medias": "Tu cuenta se quedó a medias al darte de alta. No hace falta que lo vuelvas a intentar: avisa a Dirección del centro, que puede arreglarlo desde su lista de personal.",
-        "cuenta_bloqueada": "Esta cuenta no puede terminar el alta. Habla con el centro."
+        "cuenta_bloqueada": "Esta cuenta no puede terminar el alta. Habla con el centro.",
+        "consentimiento_no_registrado": "No se ha podido registrar la aceptación de los términos y la privacidad, así que el alta no se ha creado. Vuelve a intentarlo."
       },
       "idioma_correo": {
         "label": "Idioma del correo",

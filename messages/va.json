@@ -123,7 +123,8 @@
         "centro_ya_tiene_admin": "El centre ja té admin: esta invitació ja no es pot acceptar.",
         "vinculo_failed": "No hem pogut vincular el teu compte amb la fitxa de la família. Torna-ho a provar o parla amb la direcció del centre.",
         "cuenta_a_medias": "El teu compte es va quedar a mitges en donar-te d'alta. No cal que ho tornes a intentar: avisa la Direcció del centre, que pot arreglar-ho des de la seua llista de personal.",
-        "cuenta_bloqueada": "Aquest compte no pot acabar l'alta. Parla amb el centre."
+        "cuenta_bloqueada": "Aquest compte no pot acabar l'alta. Parla amb el centre.",
+        "consentimiento_no_registrado": "No s'ha pogut registrar l'acceptació dels termes i la privacitat, així que l'alta no s'ha creat. Torna-ho a provar."
       },
       "idioma_correo": {
         "label": "Idioma del correu",

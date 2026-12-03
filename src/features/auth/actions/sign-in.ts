@@ -1,8 +1,7 @@
 'use server'
 
 import { escrituraSecundariaFallida } from '@/shared/lib/tras-escritura'
-import { esLecturaFallida } from '@/shared/lib/lectura-fallida'
-import { logger } from '@/shared/lib/logger'
+import { oNoLeido } from '@/shared/lib/en-seccion'
 import { createHash } from 'crypto'
 import { headers } from 'next/headers'
 
@@ -91,13 +90,6 @@ export async function signIn(
   // ninguna fila propia: `esSuperusuario` lanza) no se dice
   // «no has entrado» (sería falso), se devuelve `null` y la pantalla va al reparto por rol, que vuelve a
   // preguntarlo y, si sigue caída, enseña «no se ha podido leer». Solo decide a qué página se va.
-  let esSuper: boolean | null
-  try {
-    esSuper = await esSuperusuario(supabase)
-  } catch (e) {
-    if (!esLecturaFallida(e)) throw e
-    logger.error('signIn: is_superadmin falló tras entrar', { code: e.codigo })
-    esSuper = null
-  }
+  const esSuper = await oNoLeido(esSuperusuario(supabase), 'signIn: esSuperusuario tras entrar')
   return ok({ userId: data.user.id, esSuperusuario: esSuper })
 }

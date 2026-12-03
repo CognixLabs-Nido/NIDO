@@ -12,12 +12,13 @@ import { describe, expect, it } from 'vitest'
  * las de los caminos que no son de la forma 7 pero dejan dicho dónde se ve lo que no salió (los push).
  *
  * La regla con la forma 7 encendida (PR 2, con los avisos de plataforma) exige la marca; esto exige que el número
- * no cambie sin mirarlo. Recuento del 2026-12-03: 10 `aviso:` y 14 `basta-sentry:`.
+ * no cambie sin mirarlo. Recuento del 2026-12-03: 10 `aviso:` y 15 `basta-sentry:` (el 15.º, el PDF del mandato, decidido ese día).
  */
 const RAIZ = path.resolve(__dirname, '../../..')
 const MARCA = /^\s*\/\/ (aviso|basta-sentry):\s*\S/gm
 
 const ESPERADAS: Record<string, { aviso: number; bastaSentry: number }> = {
+  'src/features/alta/lib/mandato-v3-servidor.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/auth/actions/accept-invitation.ts': { aviso: 2, bastaSentry: 0 },
   'src/features/auth/lib/correo-invitacion.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/auth/lib/crear-tutor-directo.ts': { aviso: 0, bastaSentry: 1 },
@@ -64,11 +65,11 @@ describe('las marcas aviso: / basta-sentry:', () => {
     expect(vistas).toEqual(ESPERADAS)
   })
 
-  it('el total: 10 aviso: y 14 basta-sentry:', () => {
+  it('el total: 10 aviso: y 15 basta-sentry:', () => {
     const total = Object.values(ESPERADAS).reduce(
       (a, v) => ({ aviso: a.aviso + v.aviso, bastaSentry: a.bastaSentry + v.bastaSentry }),
       { aviso: 0, bastaSentry: 0 }
     )
-    expect(total).toEqual({ aviso: 10, bastaSentry: 14 })
+    expect(total).toEqual({ aviso: 10, bastaSentry: 15 })
   })
 })

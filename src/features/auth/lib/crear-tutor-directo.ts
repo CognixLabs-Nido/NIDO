@@ -40,8 +40,11 @@ export interface CrearTutorDirectoParams {
  * dejar estado a medias.
  *
  * Consentimientos (términos/privacidad) — la familia firmó en PAPEL: se registran a nombre
- * del tutor con `metodo_firma='presencial'` (best-effort; si falla se loguea y NO se aborta:
- * el tutor podrá re-consentir al entrar). NO crea niño/matrícula/rol/vínculo: eso es la RPC.
+ * del tutor con `metodo_firma='presencial'`. Si uno no entra, se para ANTES de la RPC (decisión del
+ * 2026-12-03): sin términos ni privacidad registrados no hay base para tratar los datos de la familia,
+ * y el alta por invitación ya para igual. Lo que queda es una cuenta sin roles, el mismo estado que deja
+ * un fallo de la RPC, y el reintento de la Dirección la reutiliza (`stub`) y vuelve a registrarlos.
+ * NO crea niño/matrícula/rol/vínculo: eso es la RPC.
  */
 export async function crearTutorDirecto(
   service: ServiceClient,
@@ -142,8 +145,8 @@ export async function crearTutorDirecto(
     usuarioId = created.user.id
   }
 
-  // 2. Acuses obligatorios (términos + privacidad) A NOMBRE DEL TUTOR, marcados PRESENCIAL.
-  //    Best-effort: si alguno falla, se loguea pero NO se revierte (el tutor re-consiente al entrar).
+  // 2. Acuses obligatorios (términos + privacidad) A NOMBRE DEL TUTOR, marcados PRESENCIAL. Sin ellos
+  //    no hay alta: se para aquí, antes de la RPC, y la Dirección lo reintenta (ver la cabecera).
   for (const tipo of CONSENT_OBLIGATORIOS) {
     const { error: consentErr } = await service.rpc('registrar_consentimiento', {
       p_usuario_id: usuarioId,
@@ -151,8 +154,10 @@ export async function crearTutorDirecto(
       p_version: CONSENT_VERSIONS[tipo],
       p_metodo: 'presencial',
     })
-    if (consentErr)
-      escrituraSecundariaFallida('crearTutorDirecto consentimiento presencial', consentErr)
+    if (consentErr) {
+      logger.error('crearTutorDirecto consentimiento presencial', { tipo, code: consentErr.code })
+      return fail('auth.invitation.errors.consentimiento_no_registrado')
+    }
   }
 
   return ok({ usuarioId })

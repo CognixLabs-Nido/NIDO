@@ -123,7 +123,8 @@
         "centro_ya_tiene_admin": "The centre already has an admin: this invitation can no longer be accepted.",
         "vinculo_failed": "We couldn't link your account to the family record. Please try again or talk to the centre's management.",
         "cuenta_a_medias": "Your account was left half set up when you signed up. There is no need to try again: let the centre management know, they can fix it from their staff list.",
-        "cuenta_bloqueada": "This account cannot finish signing up. Please talk to the centre."
+        "cuenta_bloqueada": "This account cannot finish signing up. Please talk to the centre.",
+        "consentimiento_no_registrado": "We couldn't record the acceptance of the terms and privacy policy, so the enrolment wasn't created. Please try again."
       },
       "idioma_correo": {
         "label": "Email language",
