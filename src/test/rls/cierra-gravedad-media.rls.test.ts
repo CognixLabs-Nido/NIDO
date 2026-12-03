@@ -117,7 +117,13 @@ describe('cierra las cuatro de gravedad media (segunda de dos)', () => {
 
     const a = await serviceClient
       .from('acuses_alta')
-      .insert({ nino_id: nino.id, centro_id: centro.id, tipo: 'imagen', firmante_id: legal.id })
+      .insert({
+        metodo: 'checkbox',
+        nino_id: nino.id,
+        centro_id: centro.id,
+        tipo: 'imagen',
+        firmante_id: legal.id,
+      })
     if (a.error) throw new Error(`acuse: ${a.error.message}`)
   })
 

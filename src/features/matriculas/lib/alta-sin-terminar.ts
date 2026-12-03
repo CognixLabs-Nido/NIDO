@@ -163,6 +163,12 @@ export async function borrarCuentasDeAuth(service: Service, ids: string[]): Prom
     const { error: errAnon } = await service.auth.admin.updateUserById(id, {
       email: `borrado+${id}@borrado.invalid`,
     })
-    if (errAnon) logger.error('alta sin terminar: tampoco se anonimizó', id, errAnon.message)
+    // Sin el email de la purga, `cuentas_auth_huerfanas` ya no la encuentra y nadie la vuelve a intentar: una cuenta
+    // perdida que solo sabría Sentry (decisión del 2026-12-03).
+    // aviso: el panel de plataforma (`cuenta_auth_sin_borrar`, clave = la cuenta): borrarla a mano en Auth.
+    if (errAnon) {
+      logger.error('alta sin terminar: tampoco se anonimizó', id, errAnon.message)
+      await avisarPlataforma('cuenta_auth_sin_borrar', id, 'borrar y anonimizar')
+    }
   }
 }

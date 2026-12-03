@@ -300,6 +300,7 @@ describe('F12-B — RLS cuotas/recibos/remesas (catálogo · asignación · part
       const linea = await cAdminA
         .from('lineas_recibo')
         .insert({
+          origen: 'automatico',
           centro_id: centroA.id,
           recibo_id: reciboId,
           concepto_id: conceptoId,

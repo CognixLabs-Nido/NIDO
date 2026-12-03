@@ -55,6 +55,8 @@ export async function cambiarAula(input: CambioAulaInput): Promise<ActionResult<
   const { data: nueva, error: abrirErr } = await supabase
     .from('matriculas')
     .insert({
+      // La matrícula nueva sigue al niño en otra aula: 'activa' a la vista (sin DEFAULT desde 20270227120000).
+      estado: 'activa',
       nino_id: actual.nino_id,
       aula_id: parsed.data.nueva_aula_id,
       curso_academico_id: actual.curso_academico_id,

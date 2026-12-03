@@ -270,7 +270,7 @@ describe('el cambio legítimo: sin matrícula viva', () => {
 
     const m = await cB
       .from('matriculas')
-      .insert({ nino_id: k2, aula_id: aSB, curso_academico_id: SB })
+      .insert({ estado: 'activa', nino_id: k2, aula_id: aSB, curso_academico_id: SB })
     expect(m.error).toBeNull()
     await proponer(cB, B)
     expect(await cuotasVivas(k2)).toEqual([cuotaB])
@@ -408,7 +408,7 @@ UPDATE public.ninos SET centro_id = '${B}', familia_id = '${fB}' WHERE id = '${k
 
     const m = await cB
       .from('matriculas')
-      .insert({ nino_id: k3, aula_id: aSB, curso_academico_id: SB })
+      .insert({ estado: 'activa', nino_id: k3, aula_id: aSB, curso_academico_id: SB })
     expect(m.error).toBeNull()
     await proponer(cB, B)
     expect(await factura(k3)).toEqual([cuotaB])

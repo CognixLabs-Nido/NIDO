@@ -368,6 +368,7 @@ describe('PR 1 — entre centros no se vincula a nadie sin que acepte', () => {
   it('control: la RPC acepta la cuenta recién creada de «Completar en Dirección»', async () => {
     const email = `nueva-${randomUUID().slice(0, 8)}@nido.test`
     const { data: creada } = await serviceClient.auth.admin.createUser({
+      user_metadata: { idioma_preferido: 'es' },
       email,
       password: `Pw-${randomUUID()}`,
       email_confirm: true,

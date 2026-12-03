@@ -54,7 +54,13 @@ describe('acuses_alta: nadie con sesión escribe la casilla (4b-2)', () => {
     // Un acuse de antes del 4b-2, del histórico: lo escribe el servidor.
     const { error } = await serviceClient
       .from('acuses_alta')
-      .insert({ nino_id: nino.id, centro_id: centroA.id, tipo: 'imagen', firmante_id: tutor.id })
+      .insert({
+        metodo: 'checkbox',
+        nino_id: nino.id,
+        centro_id: centroA.id,
+        tipo: 'imagen',
+        firmante_id: tutor.id,
+      })
     if (error) throw new Error(`acuse histórico: ${error.message}`)
   })
 
@@ -78,7 +84,13 @@ describe('acuses_alta: nadie con sesión escribe la casilla (4b-2)', () => {
   const normas = async (u: TestUser) => {
     const { data, error } = await (await clientFor(u))
       .from('acuses_alta')
-      .insert({ nino_id: nino.id, centro_id: centroA.id, tipo: 'normas', firmante_id: u.id })
+      .insert({
+        metodo: 'checkbox',
+        nino_id: nino.id,
+        centro_id: centroA.id,
+        tipo: 'normas',
+        firmante_id: u.id,
+      })
       .select('id')
       .maybeSingle()
     return { data, code: error?.code ?? null }
@@ -110,7 +122,13 @@ describe('acuses_alta: nadie con sesión escribe la casilla (4b-2)', () => {
     // privilegio (42501 de la RLS), y lo vigila la guarda posterior de la migración.
     const { error } = await (await clientFor(tutor))
       .from('acuses_alta')
-      .insert({ nino_id: nino.id, centro_id: centroA.id, tipo: 'normas', firmante_id: tutor.id })
+      .insert({
+        metodo: 'checkbox',
+        nino_id: nino.id,
+        centro_id: centroA.id,
+        tipo: 'normas',
+        firmante_id: tutor.id,
+      })
     expect(error?.code).toBe('42501')
     expect(error?.message).toContain('permission denied for table acuses_alta')
   })

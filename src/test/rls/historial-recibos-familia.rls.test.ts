@@ -380,6 +380,23 @@ describe('F-6 — histórico de recibos de la familia', () => {
     ])
   })
 
+  it('las dos líneas del re-giro (recibo y gastos) son manual: las decidió Dirección, no el motor (20270227120000)', async () => {
+    const { data: regiro } = await serviceClient
+      .from('recibos')
+      .select('id')
+      .eq('devuelto_de_recibo_id', r.devBanco)
+      .single()
+    const { data: lineas } = await serviceClient
+      .from('lineas_recibo')
+      .select('descripcion, origen')
+      .eq('recibo_id', regiro!.id)
+      .order('descripcion')
+    expect(lineas).toEqual([
+      { descripcion: 'Gastos de devolución', origen: 'manual' },
+      { descripcion: 'Re-giro de recibo devuelto', origen: 'manual' },
+    ])
+  })
+
   it('el detalle abre un recibo de la familia con su desglose; el de otra familia, no', async () => {
     sesion.actual = cDirectora
     const mayo = await regularDe(5)

@@ -83,7 +83,7 @@ export type Database = {
           centro_id: string
           firmante_id?: string | null
           id?: string
-          metodo?: string
+          metodo: string
           nino_id: string
           tipo: string
         }
@@ -3302,7 +3302,7 @@ export type Database = {
           importe_centimos: number
           nino_id?: string | null
           nino_nombre?: string | null
-          origen?: string
+          origen: string
           precio_unitario_centimos: number
           recibo_id: string
           sobrante_de_desborde_id?: string | null
@@ -3616,7 +3616,7 @@ export type Database = {
           created_at?: string
           curso_academico_id: string
           deleted_at?: string | null
-          estado?: Database["public"]["Enums"]["matricula_estado"]
+          estado: Database["public"]["Enums"]["matricula_estado"]
           fecha_alta?: string
           fecha_baja?: string | null
           id?: string
@@ -5453,7 +5453,7 @@ export type Database = {
           deleted_at?: string | null
           foto_url?: string | null
           id: string
-          idioma_preferido?: string
+          idioma_preferido: string
           nombre_completo: string
           updated_at?: string
         }

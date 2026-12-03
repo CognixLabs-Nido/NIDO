@@ -39,6 +39,7 @@ async function metadatosIdioma(userId: string): Promise<unknown> {
 describe('idioma_preferido → metadatos de Auth (trigger)', () => {
   it('service role cambia usuarios.idioma_preferido → los metadatos lo siguen', async () => {
     const { data, error } = await serviceClient.auth.admin.createUser({
+      user_metadata: { idioma_preferido: 'es' },
       email: emailNuevo('idioma-svc'),
       password: `Pw-${randomUUID()}`,
       email_confirm: true,
@@ -229,13 +230,22 @@ describe.skipIf(!BUZON)('plantillas de Auth por idioma (GoTrue real, buzón loca
     })
 
     it('cuenta sin idioma en los metadatos → castellano', async () => {
+      // Desde 20270227120000 ninguna cuenta NACE sin idioma (handle_new_user ya no pone 'es' de reserva). Lo que se
+      // mide es la plantilla: con los metadatos sin idioma, castellano. Nace en inglés, para que el castellano no
+      // pueda venir de la cuenta, y se le quita de los metadatos.
       const email = emailNuevo('rec-sin')
       const { data } = await serviceClient.auth.admin.createUser({
         email,
         password: `Pw-${randomUUID()}`,
         email_confirm: true,
+        user_metadata: { idioma_preferido: 'en' },
       })
       usuarios.push(data.user!.id)
+      const { error: sinIdioma } = await serviceClient.auth.admin.updateUserById(data.user!.id, {
+        user_metadata: { idioma_preferido: null },
+      })
+      expect(sinIdioma, 'premisa: se le quita el idioma de los metadatos').toBeNull()
+      expect(await metadatosIdioma(data.user!.id), 'premisa: sin idioma').toBeNull()
       await anonClient().auth.resetPasswordForEmail(email, {
         redirectTo: `${APP}/es/reset-password`,
       })

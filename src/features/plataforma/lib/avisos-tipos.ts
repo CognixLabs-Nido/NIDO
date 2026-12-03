@@ -9,5 +9,7 @@ export const TIPOS_AVISO_PLATAFORMA = [
   'avatar_de_cuenta_borrada',
   'export_sin_registrar',
   'retencion_con_fallos',
+  // `20270227120000`: la cuenta de Auth que no se borró ni se anonimizó (borrarCuentasDeAuth).
+  'cuenta_auth_sin_borrar',
 ] as const
 export type TipoAvisoPlataforma = (typeof TIPOS_AVISO_PLATAFORMA)[number]

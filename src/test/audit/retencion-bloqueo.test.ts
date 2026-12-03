@@ -242,6 +242,7 @@ describe('Retención: el bloqueo de lo que se conserva', () => {
       .from('lineas_recibo')
       .insert([
         {
+          origen: 'automatico',
           centro_id: centro.id,
           recibo_id: recibo,
           nino_id: inigo,
@@ -251,6 +252,7 @@ describe('Retención: el bloqueo de lo que se conserva', () => {
           importe_centimos: 5000,
         },
         {
+          origen: 'automatico',
           centro_id: centro.id,
           recibo_id: recibo,
           nino_id: bea,

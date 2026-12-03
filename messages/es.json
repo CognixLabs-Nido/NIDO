@@ -5474,6 +5474,10 @@
         "retencion_con_fallos": {
           "titulo": "La pasada de retención tuvo fallos",
           "que_hacer": "Mira en Sentry y en retencion_pasadas los barridos del detalle. La pasada de mañana vuelve a intentarlo; lo que no salga, a mano."
+        },
+        "cuenta_auth_sin_borrar": {
+          "titulo": "Una cuenta borrada sigue en Auth y ya no la busca nadie",
+          "que_hacer": "Al borrarla fallaron el borrado y la anonimización, así que el barrido de cuentas huérfanas no la encuentra. Bórrala a mano en Auth (la clave es su id)."
         }
       },
       "errores": {

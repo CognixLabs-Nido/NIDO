@@ -252,15 +252,18 @@ describe('PR-5 — beca aplicada al validar', () => {
     const rb = await recibo(b.familia, 6)
     expect((await cAdmin.rpc('confirmar_recibo', { p_recibo_id: ra })).error).toBeNull()
 
-    const linea = await serviceClient.from('lineas_recibo').insert({
-      recibo_id: rb,
-      centro_id: centro.id,
-      descripcion: 'Beca duplicada',
-      cantidad: 1,
-      precio_unitario_centimos: -3000,
-      importe_centimos: -3000,
-      beca_tramo_id: t,
-    })
+    const linea = await serviceClient
+      .from('lineas_recibo')
+      .insert({
+        origen: 'automatico',
+        recibo_id: rb,
+        centro_id: centro.id,
+        descripcion: 'Beca duplicada',
+        cantidad: 1,
+        precio_unitario_centimos: -3000,
+        importe_centimos: -3000,
+        beca_tramo_id: t,
+      })
     expect(linea.error).toBeNull()
     // La línea entra como la pone el motor: con el total del recibo al día (20270208120000).
     await totalALasLineas(serviceClient, rb)

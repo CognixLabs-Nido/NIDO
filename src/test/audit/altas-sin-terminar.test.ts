@@ -116,6 +116,7 @@ describe('El alta sin terminar: la confirma Dirección', () => {
     ;({ nino: leo, familia: famLeo } = await alta('Leo', emailMal))
     await invitar(leo, emailMal, new Date(Date.now() + 7 * 86_400_000).toISOString())
     const stub = await serviceClient.auth.admin.createUser({
+      user_metadata: { idioma_preferido: 'es' },
       email: emailMal,
       email_confirm: false,
     })
@@ -166,15 +167,18 @@ describe('El alta sin terminar: la confirma Dirección', () => {
       .single()
     expect(
       (
-        await serviceClient.from('lineas_recibo').insert({
-          centro_id: centro.id,
-          recibo_id: rm!.id,
-          nino_id: mar,
-          descripcion: 'Excursión Mar',
-          cantidad: 1,
-          precio_unitario_centimos: 3000,
-          importe_centimos: 3000,
-        })
+        await serviceClient
+          .from('lineas_recibo')
+          .insert({
+            origen: 'automatico',
+            centro_id: centro.id,
+            recibo_id: rm!.id,
+            nino_id: mar,
+            descripcion: 'Excursión Mar',
+            cantidad: 1,
+            precio_unitario_centimos: 3000,
+            importe_centimos: 3000,
+          })
       ).error
     ).toBeNull()
     // Lo que la tutora escribe con su sesión la nombra en audit_log. Su idioma: desde `20270201120000`
@@ -291,6 +295,7 @@ describe('El alta sin terminar: la confirma Dirección', () => {
       (
         await serviceClient.from('lineas_recibo').insert([
           {
+            origen: 'automatico',
             centro_id: centro.id,
             recibo_id: reciboOna,
             nino_id: nil,
@@ -300,6 +305,7 @@ describe('El alta sin terminar: la confirma Dirección', () => {
             importe_centimos: 5000,
           },
           {
+            origen: 'automatico',
             centro_id: centro.id,
             recibo_id: reciboOna,
             nino_id: ona,

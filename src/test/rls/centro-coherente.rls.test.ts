@@ -286,6 +286,7 @@ describe('zz_centro_coherente: el comportamiento, con dos centros', () => {
 
   it('matriculas (a mano, FK compuesta): el niño de A no entra en el aula-curso de B; en el suyo, sí', async () => {
     const fila = (aula: string, curso: string) => ({
+      estado: 'activa' as const,
       nino_id: ninoA.id,
       aula_id: aula,
       curso_academico_id: curso,

@@ -5474,6 +5474,10 @@
         "retencion_con_fallos": {
           "titulo": "La passada de retenció va tindre fallades",
           "que_hacer": "Mira a Sentry i a retencion_pasadas els escombratges del detall. La passada de demà ho torna a intentar; el que no isca, a mà."
+        },
+        "cuenta_auth_sin_borrar": {
+          "titulo": "Un compte esborrat continua a Auth i ja no el busca ningú",
+          "que_hacer": "En esborrar-lo van fallar l'esborrament i l'anonimització, així que l'escombratge de comptes òrfens no el troba. Esborra'l a mà a Auth (la clau és el seu id)."
         }
       },
       "errores": {

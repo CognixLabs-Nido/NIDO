@@ -93,12 +93,15 @@ describe('F-2b-4-1 — crear_o_anadir_a_familia reactiva familia archivada', () 
       .select('id')
       .single()
     const ninoId = nino!.id
-    await serviceClient.from('matriculas').insert({
-      nino_id: ninoId,
-      aula_id: e.aulaId,
-      curso_academico_id: e.cursoId,
-      fecha_alta: '2025-09-01',
-    })
+    await serviceClient
+      .from('matriculas')
+      .insert({
+        estado: 'activa',
+        nino_id: ninoId,
+        aula_id: e.aulaId,
+        curso_academico_id: e.cursoId,
+        fecha_alta: '2025-09-01',
+      })
     await crearVinculo(ninoId, tutor.id, 'tutor_legal_principal')
     return { tutor, familiaId, ninoId }
   }

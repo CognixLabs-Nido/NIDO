@@ -231,7 +231,14 @@ describe('ninos_activos_del_curso', () => {
       if (error || !data) throw new Error(`volumen, niños: ${error?.message}`)
       const m = await serviceClient
         .from('matriculas')
-        .insert(data.map((d) => ({ nino_id: d.id, aula_id: vaula, curso_academico_id: vcurso })))
+        .insert(
+          data.map((d) => ({
+            estado: 'activa',
+            nino_id: d.id,
+            aula_id: vaula,
+            curso_academico_id: vcurso,
+          }))
+        )
       if (m.error) throw new Error(`volumen, matrículas: ${m.error.message}`)
     }
     // POR QUÉ ESTE ANALYZE, y por qué no es «por si acaso» (decisiones del 2026-12-01,

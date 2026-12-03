@@ -111,6 +111,7 @@ beforeAll(async () => {
   stubId = await withRetry(
     async () => {
       const { data, error } = await serviceClient.auth.admin.createUser({
+        user_metadata: { idioma_preferido: 'es' },
         email: stubEmail,
         email_confirm: false,
       })

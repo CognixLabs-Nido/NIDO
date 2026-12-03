@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest'
  * Con el PR 2 (avisos de plataforma, la forma 7 encendida): 16 `aviso:` (los seis que van al panel de plataforma:
  * el intento de entrada, el avatar al listar y al borrar, los dos exports y la pasada de retención) y 16
  * `basta-sentry:` (el 16.º, el propio aviso de plataforma cuando no entra: es el último recurso).
+ * Con `20270227120000`: 17 `aviso:` (el 17.º, la cuenta de Auth que no se borró ni se anonimizó).
  */
 const RAIZ = path.resolve(__dirname, '../../..')
 const MARCA = /^\s*\/\/ (aviso|basta-sentry):\s*\S/gm
@@ -34,7 +35,7 @@ const ESPERADAS: Record<string, { aviso: number; bastaSentry: number }> = {
   'src/features/cambios-pendientes/actions/decidir.ts': { aviso: 1, bastaSentry: 1 },
   'src/features/lista-espera/lib/vincular-hijo-tutor-existente.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/matriculas/actions/activar-matricula.ts': { aviso: 1, bastaSentry: 0 },
-  'src/features/matriculas/lib/alta-sin-terminar.ts': { aviso: 2, bastaSentry: 0 },
+  'src/features/matriculas/lib/alta-sin-terminar.ts': { aviso: 3, bastaSentry: 0 },
   'src/features/ninos/actions/otorgar-imagen-nino.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/olvido/actions/peticiones.ts': { aviso: 1, bastaSentry: 0 },
   'src/features/olvido/lib/avisar.ts': { aviso: 2, bastaSentry: 2 },
@@ -74,12 +75,12 @@ describe('las marcas aviso: / basta-sentry:', () => {
     expect(vistas).toEqual(ESPERADAS)
   })
 
-  it('el total: 16 aviso: y 16 basta-sentry:', () => {
+  it('el total: 17 aviso: y 16 basta-sentry:', () => {
     const total = Object.values(ESPERADAS).reduce(
       (a, v) => ({ aviso: a.aviso + v.aviso, bastaSentry: a.bastaSentry + v.bastaSentry }),
       { aviso: 0, bastaSentry: 0 }
     )
-    expect(total).toEqual({ aviso: 16, bastaSentry: 16 })
+    expect(total).toEqual({ aviso: 17, bastaSentry: 16 })
   })
 
   it('la forma 7 está ENCENDIDA en la configuración del lint (PR 2): apagarla no deja pasar un sitio sin marca', () => {

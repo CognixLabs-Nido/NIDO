@@ -11,28 +11,17 @@ import { comoPostgres } from './documentos-centro-fixture'
  *  · VACIO: un contenedor vacío o un cero de contador;
  *  · MARCA_DE_SISTEMA: una marca que pone el sistema, no una elección de nadie;
  *  · SIEMPRE_SE_MANDA: todos sus escritores la mandan (se nombran), así que el DEFAULT no decide nada;
- *  · SIN_ESCRITOR: nadie inserta en la tabla hoy;
- *  · DUDOSA: medida, y con la duda escrita; la decide el responsable (informe del PR 2, 2026-12-03).
+ *  (Hasta `20270227120000` había dos más, SIN_ESCRITOR y DUDOSA: los cuatro que quedaban en ellas se quitaron, por
+ *  decisión del responsable del 2026-12-03, y las categorías con ellos. Un DEFAULT nuevo es de la forma (d) o tiene
+ *  uno de los motivos de arriba: no hay «dudosa».)
  *
  * Un DEFAULT nuevo, uno que cambia de valor o uno que desaparece pone esto rojo: quien lo toca escribe aquí su motivo,
  * o lo quita. Los técnicos (ids, `now()`, `created_at`/`updated_at`, secuencias) no entran: mismo filtro que la
- * medida de producción del 2026-12-03 (79 filas, 65 tras la migración). Mide la base efímera (`comoPostgres`).
+ * medida de producción del 2026-12-03 (79 filas, 65 tras `20270226120000` y 61 tras `20270227120000`). Mide la base efímera (`comoPostgres`).
  */
-type Categoria =
-  | 'ESTADO_INICIAL'
-  | 'VACIO'
-  | 'MARCA_DE_SISTEMA'
-  | 'SIEMPRE_SE_MANDA'
-  | 'SIN_ESCRITOR'
-  | 'DUDOSA'
+type Categoria = 'ESTADO_INICIAL' | 'VACIO' | 'MARCA_DE_SISTEMA' | 'SIEMPRE_SE_MANDA'
 
 const DECLARADOS: Record<string, { defecto: string; categoria: Categoria; motivo: string }> = {
-  'acuses_alta.metodo': {
-    defecto: "'checkbox'::text",
-    categoria: 'SIN_ESCRITOR',
-    motivo:
-      'Nadie inserta: no hay ninguna función ni ningún .insert, y el INSERT se le quitó a authenticated en 20270109120000:133-134',
-  },
   'anuncios.erroneo': {
     defecto: 'false',
     categoria: 'MARCA_DE_SISTEMA',
@@ -245,12 +234,6 @@ const DECLARADOS: Record<string, { defecto: string; categoria: Categoria; motivo
     motivo:
       'Las 4 funciones lo mandan (ficha_para_firmar, get_info_medica_emergencia, leer_ficha_firmada, ver_datos_bloqueados)',
   },
-  'lineas_recibo.origen': {
-    defecto: "'automatico'::text",
-    categoria: 'DUDOSA',
-    motivo:
-      "generar_recibos_mes, crear_recibo_esporadico (20261223:352) y resolver_devolucion (20261118:149/154) lo omiten; crear_recibo_esporadico guarda 'automatico' en líneas que teclea Dirección",
-  },
   'lista_espera.estado': {
     defecto: "'en_espera'::estado_lista_espera",
     categoria: 'ESTADO_INICIAL',
@@ -273,12 +256,6 @@ const DECLARADOS: Record<string, { defecto: string; categoria: Categoria; motivo
     categoria: 'MARCA_DE_SISTEMA',
     motivo:
       'La calcula privado.version_y_sello_mandato (v_version, 20270203:244/341/402) y se manda',
-  },
-  'matriculas.estado': {
-    defecto: "'activa'::matricula_estado",
-    categoria: 'DUDOSA',
-    motivo:
-      "Solo cambiar-aula.ts:56 lo omite ('activa', que ahí es lo correcto); el default no es el primer estado del ciclo (el alta usa 'pendiente')",
   },
   'matriculas.fecha_alta': {
     defecto: 'CURRENT_DATE',
@@ -374,12 +351,6 @@ const DECLARADOS: Record<string, { defecto: string; categoria: Categoria; motivo
     categoria: 'MARCA_DE_SISTEMA',
     motivo: 'auth.uid(); el upsert de mutaciones-rollover.ts:68 lo omite',
   },
-  'usuarios.idioma_preferido': {
-    defecto: "'es'::text",
-    categoria: 'DUDOSA',
-    motivo:
-      "handle_new_user (20260513114319:105) lo manda siempre, pero con COALESCE(metadata,'es'); idioma-invitacion.ts:41 pone 'es' de reserva a la cuenta provisional hasta que la persona elige",
-  },
   'vinculos_familiares.permisos': {
     defecto: "'{}'::jsonb",
     categoria: 'VACIO',
@@ -388,7 +359,10 @@ const DECLARADOS: Record<string, { defecto: string; categoria: Categoria; motivo
   },
 }
 
-/** Los catorce que quitó `20270226120000`: ninguno vuelve a tener DEFAULT. */
+/**
+ * Los que quitaron `20270226120000` (catorce) y `20270227120000` (cuatro, los dudosos y el sin escritor del PR 2, que
+ * decidió el responsable el 2026-12-03): ninguno vuelve a tener DEFAULT.
+ */
 const QUITADOS = [
   'biberones.tomado_completo',
   'profes_aulas.tipo_personal_aula',
@@ -404,6 +378,10 @@ const QUITADOS = [
   'profes_aulas.fecha_inicio',
   'firmas_autorizacion.metodo_firma',
   'consentimientos.metodo_firma',
+  'lineas_recibo.origen',
+  'matriculas.estado',
+  'usuarios.idioma_preferido',
+  'acuses_alta.metodo',
 ]
 
 const FILTRO = `
@@ -442,7 +420,7 @@ describe('la forma (d) en la columna', () => {
     expect(Object.values(DECLARADOS).every((v) => v.motivo.length >= 20)).toBe(true)
   })
 
-  it('los catorce quitados no vuelven a tener DEFAULT', () => {
+  it('los dieciocho quitados no vuelven a tener DEFAULT', () => {
     const vistos = leer()
     expect(QUITADOS.filter((k) => vistos.has(k))).toEqual([])
     // Y siguen existiendo (si una columna se renombra, este guard no la daría por quitada en silencio).

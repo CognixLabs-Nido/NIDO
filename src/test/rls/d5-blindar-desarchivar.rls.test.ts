@@ -79,12 +79,15 @@ describe('D-5 punto 2 — blindar desarchivar (motivo_borrado)', () => {
       .select('id')
       .single()
     const ninoId = nino!.id
-    await serviceClient.from('matriculas').insert({
-      nino_id: ninoId,
-      aula_id: e.aulaId,
-      curso_academico_id: e.cursoId,
-      fecha_alta: '2025-09-01',
-    })
+    await serviceClient
+      .from('matriculas')
+      .insert({
+        estado: 'activa',
+        nino_id: ninoId,
+        aula_id: e.aulaId,
+        curso_academico_id: e.cursoId,
+        fecha_alta: '2025-09-01',
+      })
     const tutor = await createTestUser({ nombre: 'Tutor D5-2' })
     usuarios.push(tutor.id)
     await asignarRol(tutor.id, e.centroId, 'tutor_legal')
