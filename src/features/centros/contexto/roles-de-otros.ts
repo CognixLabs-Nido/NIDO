@@ -284,8 +284,9 @@ export async function personalDelCentro(
 
 /**
  * Las titulares (fila `admin` viva) de un centro explícito: a quién avisar de una petición de
- * olvido nueva (`20261126120000`). Con el cliente de servicio de quien avisa. Un fallo de lectura
- * sale como lista vacía: el aviso es best-effort y no debe romper la petición.
+ * olvido nueva (`20261126120000`). Con el cliente de servicio de quien avisa. Un fallo de lectura lanza
+ * `LecturaFallida`: «ninguna titular» no es lo mismo que «no se pudo leer» (2026-12-03, forma 5 de la regla).
+ * Quien avisa (`avisarTitular`) no rompe la petición por eso.
  */
 export async function titularesDelCentro(client: Client, centroId: string): Promise<string[]> {
   const { data, error } = await client
@@ -294,6 +295,6 @@ export async function titularesDelCentro(client: Client, centroId: string): Prom
     .eq('centro_id', centroId)
     .eq('rol', 'admin')
     .is('deleted_at', null)
-  if (error) return []
+  if (error) throw new LecturaFallida('titularesDelCentro', error)
   return [...new Set((data ?? []).map((r) => r.usuario_id))]
 }

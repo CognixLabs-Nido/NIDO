@@ -63,8 +63,8 @@ async function avisarNueva(solicitudId: string): Promise<void> {
     .select('centro_id, pedida_por_centro')
     .eq('id', solicitudId)
     .maybeSingle()
-  // Censo C: la petición ya está creada; sin leerla no se sabe a qué titular avisar. No se para, y va a
-  // Sentry en vez de no avisar en silencio.
+  // Censo C: la petición ya está creada; sin leerla no se sabe a qué titular avisar. No se para.
+  // aviso: la titular ve la petición nueva en el aviso de su Inicio (AvisoPeticionesOlvido) y en Olvido.
   if (error) lecturaFallidaTrasEscritura('olvido: aviso a la titular', error)
   if (data && !data.pedida_por_centro) await avisarTitular(service, data.centro_id)
 }
