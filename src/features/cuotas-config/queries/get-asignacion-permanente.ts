@@ -35,12 +35,16 @@ export type ValorPropio = { tipo: 'fijo'; centimos: number } | { tipo: 'porcenta
 /** Valor propio por concepto asignado; solo los que lo tienen. */
 export type ImportesPropios = Record<string, ValorPropio>
 
+/** Cantidad al mes por concepto asignado (todas las asignaciones vivas la tienen; 2026-12-03). */
+export type CantidadesAsignadas = Record<string, number>
+
 export interface AlumnoAsignacion {
   ninoId: string
   nombre: string
   familiaEtiqueta: string
   conceptosAsignados: string[]
   importesPropios: ImportesPropios
+  cantidades: CantidadesAsignadas
 }
 
 export interface FamiliaAsignacion {
@@ -49,6 +53,7 @@ export interface FamiliaAsignacion {
   tutores: string[]
   conceptosAsignados: string[]
   importesPropios: ImportesPropios
+  cantidades: CantidadesAsignadas
 }
 
 export interface AsignacionPermanente {
@@ -111,7 +116,9 @@ export async function getAsignacionPermanente(centroId: string): Promise<Asignac
       .is('deleted_at', null),
     supabase
       .from('asignacion_concepto')
-      .select('nino_id, familia_id, concepto_id, importe_override_centimos, porcentaje_override_bp')
+      .select(
+        'nino_id, familia_id, concepto_id, importe_override_centimos, porcentaje_override_bp, cantidad_default'
+      )
       .eq('centro_id', centroId)
       .is('deleted_at', null),
     supabase
@@ -158,9 +165,13 @@ export async function getAsignacionPermanente(centroId: string): Promise<Asignac
   const conceptosPorFamilia = new Map<string, string[]>()
   const importesPorNino = new Map<string, ImportesPropios>()
   const importesPorFamilia = new Map<string, ImportesPropios>()
+  const cantidadesPorNino = new Map<string, CantidadesAsignadas>()
+  const cantidadesPorFamilia = new Map<string, CantidadesAsignadas>()
   for (const a of asignRes.data ?? []) {
     const destino = a.nino_id ?? a.familia_id
     if (!destino) continue
+    const cantidades = a.nino_id ? cantidadesPorNino : cantidadesPorFamilia
+    cantidades.set(destino, { ...(cantidades.get(destino) ?? {}), [a.concepto_id]: a.cantidad_default })
     const conceptos = a.nino_id ? conceptosPorNino : conceptosPorFamilia
     conceptos.set(destino, [...(conceptos.get(destino) ?? []), a.concepto_id])
     // Nunca van los dos juntos (CHECK `asignacion_concepto_un_valor_propio`).
@@ -183,6 +194,7 @@ export async function getAsignacionPermanente(centroId: string): Promise<Asignac
       familiaEtiqueta: n.familia_id ? (etiquetaPorFamilia.get(n.familia_id) ?? '') : '',
       conceptosAsignados: conceptosPorNino.get(n.id) ?? [],
       importesPropios: importesPorNino.get(n.id) ?? {},
+      cantidades: cantidadesPorNino.get(n.id) ?? {},
     }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es-ES'))
 
@@ -193,6 +205,7 @@ export async function getAsignacionPermanente(centroId: string): Promise<Asignac
       tutores: tutoresPorFamilia.get(id) ?? [],
       conceptosAsignados: conceptosPorFamilia.get(id) ?? [],
       importesPropios: importesPorFamilia.get(id) ?? {},
+      cantidades: cantidadesPorFamilia.get(id) ?? {},
     }))
     .sort((a, b) => a.etiqueta.localeCompare(b.etiqueta, 'es-ES'))
 

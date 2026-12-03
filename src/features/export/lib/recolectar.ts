@@ -863,8 +863,13 @@ export async function recolectarNino(
   const bloqueadaDesde = fichaMedicaBloqueadaDesde(med.error)
   if (bloqueadaDesde) {
     infoMedica = fichaMedicaBloqueadaEnExport(bloqueadaDesde, nino.deleted_reason === 'purga_rgpd')
-  } else if (med.error) {
+  } else if (med.error?.code === '42501') {
+    // «No autorizado» lleva su código desde 20270226120000: se distingue por él, no por el texto.
     infoMedica = { _nota: 'Existe información médica; no accesible con tu rol/permiso actual.' }
+  } else if (med.error) {
+    // Cualquier otro fallo es «no se pudo leer»: el export no sale (art. 15: no se entrega a medias diciendo
+    // que no puedes verla), como las demás lecturas de aquí.
+    throw new Error('export: la ficha médica no se lee')
   } else {
     infoMedica = (med.data ?? [])[0] ?? { _nota: 'Sin información médica registrada.' }
   }

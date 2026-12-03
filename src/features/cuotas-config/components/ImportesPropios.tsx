@@ -9,9 +9,15 @@ import { Input } from '@/components/ui/input'
 import { centimosAEuros, eurosACentimos, formatEuros } from '@/shared/lib/format-money'
 import { formatPorcentaje } from '@/shared/lib/format-percent'
 
+import { fijarCantidadAsignacion } from '../actions/fijar-cantidad-asignacion'
 import { fijarImportePropio } from '../actions/fijar-importe-propio'
-import { admiteImportePropio, admitePorcentajePropio } from '../lib/importe-propio'
+import {
+  admiteCantidadPropia,
+  admiteImportePropio,
+  admitePorcentajePropio,
+} from '../lib/importe-propio'
 import type {
+  CantidadesAsignadas,
   ConceptoCatalogo,
   ImportesPropios,
   ValorPropio,
@@ -25,12 +31,21 @@ interface Props {
   asignados: string[]
   catalogo: ConceptoCatalogo[]
   importes: ImportesPropios
+  /** Cantidad al mes de cada concepto asignado (2026-12-03: Dirección la fija, como el valor). */
+  cantidades: CantidadesAsignadas
 }
 
 // PR-6: el importe propio se fija en la ASIGNACIÓN y se arrastra cada mes hasta que se cambie.
 // Retocar la línea del recibo sigue siendo la corrección de un solo mes. PR-8: en un descuento
 // con base (el descuento por hermano) se elige además el tipo: importe o porcentaje de la base.
-export function ImportesPropios({ centroId, destino, asignados, catalogo, importes }: Props) {
+export function ImportesPropios({
+  centroId,
+  destino,
+  asignados,
+  catalogo,
+  importes,
+  cantidades,
+}: Props) {
   const t = useTranslations('admin.cuotas.importe_propio')
   const conceptos = catalogo.filter((c) => asignados.includes(c.id) && admiteImportePropio(c))
   if (conceptos.length === 0) return null
@@ -47,6 +62,7 @@ export function ImportesPropios({ centroId, destino, asignados, catalogo, import
             destino={destino}
             concepto={c}
             valorPropio={importes[c.id] ?? null}
+            cantidad={cantidades[c.id] ?? null}
           />
         ))}
       </ul>
@@ -59,11 +75,13 @@ function ImportePropioFila({
   destino,
   concepto,
   valorPropio,
+  cantidad,
 }: {
   centroId: string
   destino: Props['destino']
   concepto: ConceptoCatalogo
   valorPropio: ValorPropio | null
+  cantidad: number | null
 }) {
   const t = useTranslations('admin.cuotas.importe_propio')
   const tErrors = useTranslations()
@@ -194,7 +212,85 @@ function ImportePropioFila({
           </Button>
         )}
       </div>
+      {admiteCantidadPropia(concepto) && cantidad != null && (
+        <CantidadPropia
+          centroId={centroId}
+          destino={destino}
+          concepto={concepto}
+          cantidad={cantidad}
+        />
+      )}
     </li>
+  )
+}
+
+/**
+ * La cantidad al mes de un concepto mensual de importe fijo (decisión de Jose del 2026-12-03: «que la
+ * directora pueda modificar cantidad y valor»). Se enseña la guardada, que siempre la hay: la escribe
+ * quien asigna (1, cobrarlo una vez), y aquí se cambia.
+ */
+function CantidadPropia({
+  centroId,
+  destino,
+  concepto,
+  cantidad,
+}: {
+  centroId: string
+  destino: Props['destino']
+  concepto: ConceptoCatalogo
+  cantidad: number
+}) {
+  const t = useTranslations('admin.cuotas.importe_propio')
+  const tErrors = useTranslations()
+  const [pending, startTransition] = useTransition()
+  const [guardada, setGuardada] = useState(cantidad)
+  const [texto, setTexto] = useState(String(cantidad))
+
+  const numero = texto.trim() === '' ? null : Number(texto)
+  const valida = numero != null && Number.isInteger(numero) && numero >= 1 && numero <= 99
+
+  function guardar(n: number) {
+    startTransition(async () => {
+      const r = await fijarCantidadAsignacion({
+        centroId,
+        conceptoId: concepto.id,
+        ninoId: destino.ninoId,
+        familiaId: destino.familiaId,
+        cantidad: n,
+      })
+      if (!r.success) {
+        toast.error(tErrors(r.error))
+        return
+      }
+      setGuardada(n)
+      toast.success(t('cantidad_guardada'))
+    })
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-muted-foreground text-xs">{t('cantidad')}</span>
+      <Input
+        type="number"
+        min={1}
+        max={99}
+        step={1}
+        inputMode="numeric"
+        className="h-8 w-20"
+        aria-label={t('aria_cantidad', { concepto: concepto.nombre })}
+        data-testid={`cantidad-${concepto.id}`}
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+      />
+      <Button
+        type="button"
+        size="sm"
+        disabled={pending || !valida || numero === guardada}
+        onClick={() => numero != null && guardar(numero)}
+      >
+        {t('guardar')}
+      </Button>
+    </div>
   )
 }
 

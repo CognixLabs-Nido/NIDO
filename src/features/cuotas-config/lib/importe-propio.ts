@@ -28,3 +28,13 @@ export function admitePorcentajePropio(c: ConceptoValor): boolean {
 export function admiteImportePropio(c: ConceptoValor): boolean {
   return c.tipo_concepto !== 'esporadico' && (c.tipo_valor === 'fijo' || admitePorcentajePropio(c))
 }
+
+/**
+ * 2026-12-03 (decisión de Jose, «que la directora pueda modificar cantidad y valor»): ¿tiene efecto una
+ * cantidad propia en la asignación? Solo en un concepto MENSUAL de importe fijo: `generar_recibos_mes`
+ * multiplica por `cantidad_default` ahí y en ningún otro sitio (en un diario, como el comedor, la cantidad
+ * son los días del parte; el esporádico no pasa por el motor).
+ */
+export function admiteCantidadPropia(c: Pick<ConceptoValor, 'tipo_valor' | 'tipo_concepto'>): boolean {
+  return c.tipo_concepto === 'mensual' && c.tipo_valor === 'fijo'
+}

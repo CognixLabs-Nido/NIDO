@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { logger } from '@/shared/lib/logger'
 
 import { resolverDesborde } from '../resolver-desborde'
 
@@ -11,8 +10,9 @@ import { resolverDesborde } from '../resolver-desborde'
  *    líneas o los tramos: «no hay becas que repartir», o un reparto que dejaba fuera a quien no se leyó;
  *  - sin leer el cierre, el mes siguiente era «abierto» y se difería a un mes cerrado;
  *  - si los restos previos no se borraban, se insertaban los nuevos encima (dos descuentos);
- *  - si el efecto fallaba y el claim no se revertía, el desborde quedaba resuelto sin aplicar, y la
- *    acción decía solo «no se pudo» (reintentar: «ya se resolvió»).
+ *  - si el efecto fallaba y el claim no se revertía, el desborde quedaba resuelto sin aplicar. Desde
+ *    20270226120000 reclamar y aplicar son UNA transacción (`resolver_desborde_beca`): ese estado ya no existe, y
+ *    aquí se mira qué le llega a la base y cómo se dice lo que contesta.
  * Cada bloque empieza por su premisa. Fixtures ficticios.
  */
 const { estado } = vi.hoisted(() => ({
@@ -21,6 +21,8 @@ const { estado } = vi.hoisted(() => ({
     falla: null as string | null,
     fallaEscritura: {} as Record<string, unknown>,
     escrituras: [] as string[],
+    rpcs: [] as Array<{ nombre: string; args: unknown }>,
+    respuestaRpc: { data: 1, error: null } as { data: unknown; error: unknown },
   },
 }))
 
@@ -31,6 +33,10 @@ vi.mock('@/features/centros/contexto/roles-del-usuario', () => ({
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) },
+    rpc: async (nombre: string, args: unknown) => {
+      estado.rpcs.push({ nombre, args })
+      return estado.respuestaRpc
+    },
     from: (tabla: string) => {
       let op = 'select'
       const responder = (una: boolean) => {
@@ -63,13 +69,14 @@ vi.mock('@/lib/supabase/server', () => ({
 const RECIBO = '22222222-2222-4222-8222-222222222222'
 const ERR = 'admin.cuotas.beca_comedor.desborde.errors'
 const LECTURA_FALLIDA = { success: false, error: 'common.lectura_fallida' }
-const CAIDA = { code: 'XX000', message: 'no' }
 const diferir = () => resolverDesborde({ recibo_id: RECIBO, via: 'diferir', origen: 'beca' })
 
 beforeEach(() => {
   estado.falla = null
   estado.fallaEscritura = {}
   estado.escrituras = []
+  estado.rpcs = []
+  estado.respuestaRpc = { data: 1, error: null }
   estado.filas = {
     // Un desborde de beca pendiente: la beca del niño (50 €) supera la cuota en 10 €.
     beca_comedor_desborde: [
@@ -93,13 +100,19 @@ beforeEach(() => {
 })
 
 describe('diferir el desborde de la beca', () => {
-  it('premisa: con todo leído, reclama, borra los restos previos e inserta el nuevo', async () => {
+  it('premisa: con todo leído, manda el reparto a la base en una sola llamada y no escribe nada por su cuenta', async () => {
     expect(await diferir()).toEqual({ success: true, data: { via: 'diferir', n: 1 } })
-    expect(estado.escrituras).toEqual([
-      'update beca_comedor_desborde',
-      'delete beca_comedor_tramo',
-      'insert beca_comedor_tramo',
+    expect(estado.rpcs).toEqual([
+      {
+        nombre: 'resolver_desborde_beca',
+        args: {
+          p_desborde_id: 'd1',
+          p_via: 'diferir',
+          p_restos: [{ nino_id: 'n1', curso_academico_id: 'curso-1', importe_centimos: 1000 }],
+        },
+      },
     ])
+    expect(estado.escrituras).toEqual([])
   })
 
   it('premisa del cierre: con el mes siguiente cerrado, no difiere', async () => {
@@ -117,28 +130,25 @@ describe('diferir el desborde de la beca', () => {
     estado.falla = tabla
     expect(await diferir()).toEqual(LECTURA_FALLIDA)
     expect(estado.escrituras).toEqual([])
+    expect(estado.rpcs).toEqual([])
   })
 
-  it('si los restos previos no se borran: no inserta los nuevos encima, y revierte el claim', async () => {
-    estado.fallaEscritura['delete beca_comedor_tramo'] = CAIDA
+  it.each([
+    ['ya_resuelto', `${ERR}.ya_resuelto`],
+    ['mes_siguiente_cerrado', `${ERR}.mes_siguiente_cerrado`],
+    ['sin_hijos', `${ERR}.sin_hijos`],
+    ['descuadre', `${ERR}.descuadre`],
+    ['no_existe', `${ERR}.no_existe`],
+  ])('la base contesta %s: se dice ese motivo, y nada quedó a medias', async (hint, clave) => {
+    estado.respuestaRpc = { data: null, error: { code: 'P0001', message: 'x', hint } }
+    expect(await diferir()).toEqual({ success: false, error: clave })
+    expect(estado.escrituras).toEqual([])
+  })
+
+  it('42501 de la base: no autorizado; otro fallo sin HINT: no se pudo guardar', async () => {
+    estado.respuestaRpc = { data: null, error: { code: '42501', message: 'no autorizado' } }
+    expect(await diferir()).toEqual({ success: false, error: `${ERR}.no_autorizado` })
+    estado.respuestaRpc = { data: null, error: { code: 'XX000', message: 'caída' } }
     expect(await diferir()).toEqual({ success: false, error: `${ERR}.save_failed` })
-    expect(estado.escrituras).not.toContain('insert beca_comedor_tramo')
-    expect(estado.escrituras.filter((e) => e === 'update beca_comedor_desborde')).toHaveLength(2)
-  })
-
-  it('premisa de la reversión: si el efecto falla y el claim se revierte, «no se pudo»', async () => {
-    estado.fallaEscritura['insert beca_comedor_tramo'] = CAIDA
-    expect(await diferir()).toEqual({ success: false, error: `${ERR}.save_failed` })
-  })
-
-  it('si el efecto falla y el claim tampoco se revierte: lo dice, y va a Sentry', async () => {
-    const error = vi.spyOn(logger, 'error').mockImplementation(() => {})
-    estado.fallaEscritura['insert beca_comedor_tramo'] = CAIDA
-    estado.fallaEscritura['update beca_comedor_desborde#2'] = CAIDA
-    expect(await diferir()).toEqual({ success: false, error: `${ERR}.resuelto_sin_aplicar` })
-    expect(error.mock.calls.map((c) => String(c[0]))).toContainEqual(
-      expect.stringContaining('quedó resuelto')
-    )
-    error.mockRestore()
   })
 })

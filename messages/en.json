@@ -125,7 +125,8 @@
         "cuenta_a_medias": "Your account was left half set up when you signed up. There is no need to try again: let the centre management know, they can fix it from their staff list.",
         "cuenta_bloqueada": "This account cannot finish signing up. Please talk to the centre.",
         "consentimiento_no_registrado": "We couldn't record the acceptance of the terms and privacy policy, so the enrolment wasn't created. Please try again.",
-        "falta_acuse": "Before accepting the invitation you need to accept the terms and the privacy policy. Sign in to NIDO and we will ask you for them."
+        "falta_acuse": "Before accepting the invitation you need to accept the terms and the privacy policy. Sign in to NIDO and we will ask you for them.",
+        "sin_tipo_personal": "The invitation does not say your role in the classroom. Ask the management to invite you again."
       },
       "idioma_correo": {
         "label": "Email language",
@@ -186,7 +187,8 @@
         "symbol_required": "Must contain at least one symbol."
       },
       "tipo_vinculo_invalido": "Invalid relationship type for this role",
-      "nombre_invalido": "The name must be between 2 and 120 characters."
+      "nombre_invalido": "The name must be between 2 and 120 characters.",
+      "tipo_personal_required": "Choose their role in the classroom"
     },
     "common": {
       "sign_out": "Sign out",
@@ -571,8 +573,7 @@
             "descuadre": "The split doesn’t match the excess; nothing was applied.",
             "save_failed": "Couldn’t resolve.",
             "sin_hijos_cheque": "The family has no active children any more: refund the surplus by transfer.",
-            "recibo_siguiente_cerrado": "The family’s receipt for next month is already validated: it can’t be deducted there. Refund it by transfer, or set that receipt back to draft if there is still time.",
-            "resuelto_sin_aplicar": "It could not be applied, and the overflow has been left marked as resolved when it is not. Contact support before trying again."
+            "recibo_siguiente_cerrado": "The family’s receipt for next month is already validated: it can’t be deducted there. Refund it by transfer, or set that receipt back to draft if there is still time."
           },
           "aviso_validar": "This receipt cannot be confirmed with an unresolved grant excess of {importe}. Check that it is correct: if the grant is wrong, fix it and recalculate the month. If it is right, choose what to do with it.",
           "cheque": {
@@ -743,7 +744,10 @@
         "tipo_porcentaje": "Percentage of {base}",
         "precio_concepto_porcentaje": "Item: {porcentaje} of {base}",
         "aria_porcentaje": "Own percentage for {concepto}",
-        "placeholder_porcentaje": "From the item"
+        "placeholder_porcentaje": "From the item",
+        "cantidad": "Quantity per month",
+        "aria_cantidad": "Quantity per month of {concepto}",
+        "cantidad_guardada": "Quantity saved"
       },
       "destinatarios": {
         "boton_ninos": "Children",
@@ -820,7 +824,8 @@
         "tipo_cambiado": "Type updated",
         "sustituida": "Coordinator updated",
         "movido": "Person moved",
-        "error_candidatos": "We couldn't load the centre's staff list. Please try again."
+        "error_candidatos": "We couldn't load the centre's staff list. Please try again.",
+        "placeholder_tipo": "Choose their role…"
       }
     },
     "ninos": {
@@ -1050,7 +1055,20 @@
         "no_leido_lista": "We could not read which enrolments have been unfinished for more than 30 days: that mark is missing from this list. Reload the page.",
         "no_leido": "We could not read the status of this unfinished enrolment. Reload the page."
       },
-      "medica_no_leida": "We couldn't read the medical record. It doesn't mean it's empty: please try again."
+      "medica_no_leida": "We couldn't read the medical record. It doesn't mean it's empty: please try again.",
+      "firmantes": {
+        "etiqueta": "Who signs their documents",
+        "hint": "With «both guardians», every authorisation for the child needs the signature of both main guardians.",
+        "uno": "One guardian",
+        "ambos": "Both guardians",
+        "guardado": "Saved",
+        "errors": {
+          "invalido": "Invalid value.",
+          "no_autorizado": "You are not allowed to change it.",
+          "no_encontrado": "The child was not found, or has left.",
+          "guardado": "It could not be saved."
+        }
+      }
     },
     "audit": {
       "title": "Audit log",
@@ -1080,7 +1098,8 @@
           "email": "Email",
           "aula": "Classroom",
           "aula_placeholder": "Select a classroom",
-          "tipo_personal": "Role in the classroom"
+          "tipo_personal": "Role in the classroom",
+          "tipo_personal_placeholder": "Select a role"
         }
       },
       "tipo_personal": {
@@ -1481,7 +1500,10 @@
           "borradores_sin_cambiar": "The payment method is saved, but the family's draft receipts still have the previous one. Save it again to update them."
         },
         "mandato_pregunta": "They have an active SEPA mandate but pay by: {metodo}. Collect their receipts by bank direct debit?",
-        "pasar_a_sepa": "Switch to bank direct debit"
+        "pasar_a_sepa": "Switch to bank direct debit",
+        "sin_elegir": "Not chosen",
+        "sin_elegir_aviso": "Nobody has chosen yet how this family pays: its receipts come out without a payment method. Signing the SEPA mandate sets it to direct debit; otherwise, choose it here.",
+        "mandato_pregunta_sin_elegir": "It has an active SEPA mandate and nobody has chosen how it pays. Collect its receipts by bank?"
       },
       "recibos": {
         "titulo": "Receipts",
@@ -2105,7 +2127,10 @@
       "no_asignado": "The concept is no longer assigned.",
       "porcentaje_invalido": "The percentage must be between 0 and 100",
       "porcentaje_no_admitido": "This item does not accept its own percentage: only a discount with a base concept",
-      "concepto_no_asignable": "This item is no longer assigned by hand: it is deleted, inactive or automatic. Reload the page."
+      "concepto_no_asignable": "This item is no longer assigned by hand: it is deleted, inactive or automatic. Reload the page.",
+      "cantidad_invalida": "The quantity must be a whole number from 1 to 99.",
+      "cantidad_no_admitida": "This item is not charged by quantity: only a monthly fixed-amount item has one.",
+      "cantidad_failed": "The quantity could not be saved."
     }
   },
   "recibos_panel": {
@@ -2762,7 +2787,8 @@
       "fecha_formato": "Invalid date format (YYYY-MM-DD)",
       "asignacion_invalida": "Invalid assignment",
       "aula_invalida": "Invalid classroom",
-      "invalid": "Invalid data"
+      "invalid": "Invalid data",
+      "tipo_requerido": "Choose their role in the classroom."
     },
     "errors": {
       "create_failed": "Could not assign the teacher to the classroom.",
@@ -2914,6 +2940,10 @@
       "confirm_descripcion": "The event will be shown crossed out and marked as voided for everyone. Cannot be undone from the app. Continue?",
       "confirm_si": "Yes, mark as wrong",
       "cancelar": "Cancel"
+    },
+    "tomado_completo_opciones": {
+      "si": "Yes, all of it",
+      "no": "No, only some"
     }
   },
   "asistencia": {

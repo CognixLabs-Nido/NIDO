@@ -155,7 +155,7 @@ export default async function FichaFamiliaPage({ params }: PageProps) {
           <CardContent className="pt-1 text-sm">
             {/* key: registrar el primer mandato la pasa a sepa en la BD; al refrescar, se remonta. */}
             <MetodoPagoFicha
-              key={familia.metodo_pago}
+              key={familia.metodo_pago ?? 'sin_elegir'}
               familiaId={familia.id}
               metodo={familia.metodo_pago}
               tieneMandato={mandato != null}

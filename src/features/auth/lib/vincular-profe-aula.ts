@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { hoyMadrid } from '@/features/agenda-diaria/lib/fecha'
 import { logger } from '@/shared/lib/logger'
 import type { Database } from '@/types/db'
 
@@ -14,10 +15,12 @@ type ServiceClient = SupabaseClient<Database>
  * así que jamás debe ser invocable desde el cliente.
  *
  * Inserta en `profes_aulas` por service-role porque el profe recién creado no es
- * admin del centro y la RLS `profes_aulas_admin_all` le daría `42501`. El
- * `fecha_inicio` lo pone el DEFAULT `CURRENT_DATE` de la columna; `tipo_personal_aula`
- * viene de la invitación (default `'profesora'` si una invitación legacy viniera con
- * NULL — análogo al fallback de `tipo_vinculo` en el auto-vínculo familiar).
+ * admin del centro y la RLS `profes_aulas_admin_all` le daría `42501`. `fecha_inicio` es
+ * hoy (Madrid): el vínculo empieza al aceptar, y se escribe aquí (la columna ya no tiene
+ * DEFAULT, 2026-12-03). `tipo_personal_aula` viene de la invitación; si no lo trae, no se
+ * inventa: el vínculo no se crea y se dice (`sin_tipo_personal`). Antes caía en
+ * `'profesora'` sin que nadie lo eligiera (la forma (d), 2026-12-03; medido ese día: ninguna
+ * invitación de profe sin tipo en producción).
  *
  * Red del 23505 (decisión E de onboarding-profe): aunque la coordinadora-única se
  * valida AL INVITAR (F11-C-1), dos invitaciones pendientes como `coordinadora` a la
@@ -56,12 +59,14 @@ export async function crearVinculoProfeAula(
     return { error: 'common.lectura_fallida' }
   }
   if (!cursoActivoId) return { error: 'auth.invitation.errors.sin_curso_activo' }
+  if (!params.tipoPersonalAula) return { error: 'auth.invitation.errors.sin_tipo_personal' }
 
   const { error } = await service.from('profes_aulas').insert({
     profe_id: params.profeId,
     aula_id: params.aulaId,
     curso_academico_id: cursoActivoId,
-    tipo_personal_aula: params.tipoPersonalAula ?? 'profesora',
+    fecha_inicio: hoyMadrid(),
+    tipo_personal_aula: params.tipoPersonalAula,
   })
   if (error) {
     logger.warn('auto-vínculo profe falló', error.message)

@@ -51,6 +51,9 @@ export async function asignarConceptoFamilia(
     familia_id: familiaId,
     concepto_id: conceptoId,
     origen: 'manual',
+    // Asignar es cobrarlo una vez al mes (en un diario no cuenta: son los días del parte). Se escribe aquí,
+    // a la vista; Dirección la cambia en «Importes propios» (2026-12-03; antes la ponía el DEFAULT).
+    cantidad_default: 1,
   })
 
   if (error) {

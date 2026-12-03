@@ -25,6 +25,7 @@ import { desasignarConceptoFamilia } from '../actions/desasignar-concepto-famili
 import type {
   ConceptoAsignablePermanente,
   ConceptoCatalogo,
+  CantidadesAsignadas,
   ImportesPropios as Importes,
 } from '../queries/get-asignacion-permanente'
 import { ImportesPropios } from './ImportesPropios'
@@ -43,6 +44,7 @@ interface Props {
   /** PR-6: catálogo activo y los importes propios de la familia (p. ej. su descuento por hermano). */
   catalogo: ConceptoCatalogo[]
   importesPropios: Importes
+  cantidades: CantidadesAsignadas
 }
 
 export function FamiliaConceptosDialog({
@@ -53,6 +55,7 @@ export function FamiliaConceptosDialog({
   conceptosAsignados,
   catalogo,
   importesPropios,
+  cantidades,
 }: Props) {
   const t = useTranslations('admin.cuotas')
   const tErrors = useTranslations()
@@ -137,6 +140,7 @@ export function FamiliaConceptosDialog({
           asignados={[...asignadosAhora]}
           catalogo={catalogo}
           importes={importesPropios}
+          cantidades={cantidades}
         />
         <div className="flex justify-end pt-2">
           <Button type="button" onClick={() => setOpen(false)}>

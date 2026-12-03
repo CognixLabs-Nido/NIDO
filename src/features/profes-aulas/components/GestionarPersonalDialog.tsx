@@ -57,7 +57,8 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
   const [pending, startTransition] = useTransition()
 
   const [addProfeId, setAddProfeId] = useState<string | null>(null)
-  const [addTipo, setAddTipo] = useState<TipoPersonalAula>('profesora')
+  // Sin elegir hasta que Dirección lo elige: antes salía «profesora» (la forma (d), 2026-12-03).
+  const [addTipo, setAddTipo] = useState<TipoPersonalAula | null>(null)
   const [retirarConfirm, setRetirarConfirm] = useState<string | null>(null)
   const [sustituir, setSustituir] = useState<SustituirState>(null)
 
@@ -89,7 +90,7 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
         setRetirarConfirm(null)
         setSustituir(null)
         setAddProfeId(null)
-        setAddTipo('profesora')
+        setAddTipo(null)
       } else {
         toast.error(tErrors(r.error ?? 'profeAula.errors.cambiar_tipo_fallo'))
       }
@@ -97,7 +98,7 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
   }
 
   function handleAdd() {
-    if (!addProfeId) return
+    if (!addProfeId || !addTipo) return
     if (addTipo === 'coordinadora' && coordinadoraActual) {
       setSustituir({
         mode: 'add',
@@ -150,7 +151,8 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
       )
       return
     }
-    // mode 'add': crear la asignación como profesora y luego promocionarla.
+    // mode 'add': crear la asignación como profesora y luego promocionarla. Ese «profesora» es un paso
+    // técnico, no una elección: Dirección eligió coordinadora y lo es al terminar.
     startTransition(async () => {
       const creada = await asignarProfeAula(aula.id, {
         profe_id: sustituir.profeId,
@@ -169,7 +171,7 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
         toast.success(t('sustituida'))
         setSustituir(null)
         setAddProfeId(null)
-        setAddTipo('profesora')
+        setAddTipo(null)
       } else {
         toast.error(tErrors(promo.error))
       }
@@ -353,11 +355,11 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
               </div>
               <Select
                 items={tipoItems}
-                value={addTipo}
+                value={addTipo ?? undefined}
                 onValueChange={(v) => setAddTipo(v as TipoPersonalAula)}
               >
-                <SelectTrigger aria-label={t('campo_tipo')}>
-                  <SelectValue />
+                <SelectTrigger aria-label={t('campo_tipo')} data-testid="personal-dialog-add-tipo">
+                  <SelectValue placeholder={t('placeholder_tipo')} />
                 </SelectTrigger>
                 <SelectContent>
                   {tipoItems.map((item) => (
@@ -369,7 +371,7 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
               </Select>
               <Button
                 onClick={handleAdd}
-                disabled={pending || !addProfeId}
+                disabled={pending || !addProfeId || !addTipo}
                 data-testid="personal-dialog-add-button"
               >
                 {pending ? t('saving') : t('anadir')}
