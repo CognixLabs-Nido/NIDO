@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { createServiceRoleClient } from '@/lib/supabase/admin'
+import { direccionVivaDelCentro } from '@/features/centros/contexto/roles-de-otros'
 import {
   aplicarMatriculaActiva,
   esMatriculaActiva,
@@ -112,14 +113,7 @@ export async function destinatariosDeAdminFamilia(
 ): Promise<string[]> {
   const supabase = createServiceRoleClient()
   if (autorId === conv.tutor_id) {
-    const { data, error } = await supabase
-      .from('roles_usuario')
-      .select('usuario_id')
-      .eq('centro_id', conv.centro_id)
-      .in('rol', ['admin', 'directora'])
-      .is('deleted_at', null)
-    if (error) throw new LecturaFallida('destinatariosDeAdminFamilia: dirección', error)
-    return [...new Set((data ?? []).map((r) => r.usuario_id))].filter((id) => id !== autorId)
+    return (await direccionVivaDelCentro(supabase, conv.centro_id)).filter((id) => id !== autorId)
   }
   const { data: esTutora, error } = await supabase.rpc('es_tutor_en_centro', {
     p_tutor_id: conv.tutor_id,

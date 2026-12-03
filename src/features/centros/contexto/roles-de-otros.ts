@@ -203,6 +203,23 @@ export async function profesDelCentro(client: Client, centroId: string): Promise
   return (data ?? []).map((r) => r.usuario_id)
 }
 
+/**
+ * La Dirección viva de un centro explícito (filas vivas `admin` y `directora`), sin repetir a nadie:
+ * a quién avisa un mensaje de la familia en su hilo con Dirección (`destinatariosDeAdminFamilia`,
+ * `20270225120000`). Lee con el cliente que le pasan (el servicio: quien escribe es la familia y no ve
+ * los roles de otros). Un fallo de lectura lanza: «nadie» sería no avisar a la Dirección.
+ */
+export async function direccionVivaDelCentro(client: Client, centroId: string): Promise<string[]> {
+  const { data, error } = await client
+    .from('roles_usuario')
+    .select('usuario_id')
+    .eq('centro_id', centroId)
+    .in('rol', ['admin', 'directora'])
+    .is('deleted_at', null)
+  if (error) throw new LecturaFallida('direccionVivaDelCentro', error)
+  return [...new Set((data ?? []).map((r) => r.usuario_id))]
+}
+
 /** Una persona de la Dirección de un centro: la admin o una directora (pantalla de Dirección). */
 export interface MiembroDireccion {
   usuarioId: string
