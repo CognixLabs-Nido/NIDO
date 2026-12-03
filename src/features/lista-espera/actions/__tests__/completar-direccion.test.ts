@@ -467,6 +467,24 @@ describe('completarEnDireccion — cuenta que ya existe fuera de este centro (PR
     expect(estadoUpdateSpy).toHaveBeenCalledTimes(1)
   })
 
+  it('el correo no sale Y el prospecto no sale de la cola → se dicen las dos cosas (2026-12-03)', async () => {
+    cuentaEmail = { id: 'de-otro-centro', email: 'tutor@nido.test' }
+    rolesCuenta = [{ usuario_id: 'de-otro-centro' }]
+    perfilAqui = null
+    estadoUpdateError = CAIDA
+    sendInvitationSpy = vi.fn<SendInvitationFn>(() =>
+      Promise.resolve({ success: false, error: 'auth.invitation.errors.email_no_enviado' })
+    )
+
+    const r = await completarEnDireccion(VALID_INPUT, 'es')
+
+    expect(estadoUpdateSpy, 'premisa: se intentó sacarlo de la cola').toHaveBeenCalledTimes(1)
+    expect(r).toEqual({
+      success: false,
+      error: 'listaEspera.errors.alta_creada_sin_correo_en_cola',
+    })
+  })
+
   it('alta a medias que nunca operó (stub) → sigue el flujo de cuenta nueva (crearTutorDirecto)', async () => {
     cuentaEmail = { id: 'stub', email: 'tutor@nido.test' }
     perfilAqui = null

@@ -5228,7 +5228,8 @@
       "alta_creada_sin_correo": "The enrolment has been created, but the invitation email was not sent: the family has not received it. Do not enrol again; ask the NIDO administrator to resend it.",
       "sigue_en_cola": "The registration is done, but the prospect is still on the waiting list. Do not register it again (another child would be created); let the NIDO administrator know.",
       "tutor_olvido": "The enrolment cannot be completed with this account: there is a request in progress to erase their data at this centre (right to be forgotten).",
-      "orden_desfasado": "The list changed while you were ordering it (someone added or discarded a prospect). It has been reloaded: please order it again."
+      "orden_desfasado": "The list changed while you were ordering it (someone added or discarded a prospect). It has been reloaded: please order it again.",
+      "alta_creada_sin_correo_en_cola": "The registration is created, but the email to the family wasn't sent and the prospect is still on the waiting list. Don't create it again: resend the invitation from the child's record."
     }
   },
   "recibos": {

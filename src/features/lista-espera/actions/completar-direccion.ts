@@ -337,7 +337,12 @@ async function altaInvitandoCuentaExistente(
 
   if (!inv.success) {
     logger.warn('completarEnDireccion: alta creada sin invitación', inv.error)
-    return fail('listaEspera.errors.alta_creada_sin_correo')
+    // Si además sigue en la cola, se dice también (2026-12-03: antes el aviso de `sigueEnCola` se perdía aquí).
+    return fail(
+      sigue
+        ? 'listaEspera.errors.alta_creada_sin_correo_en_cola'
+        : 'listaEspera.errors.alta_creada_sin_correo'
+    )
   }
   return ok({ resultado: 'ok', ninoId, usuarioId: null, ...siSigueEnCola(sigue) })
 }

@@ -5228,7 +5228,8 @@
       "alta_creada_sin_correo": "L'alta està creada, però el correu d'invitació no ha eixit: la família no l'ha rebut. No tornes a donar l'alta; avisa el responsable de NIDO perquè el reenvie.",
       "sigue_en_cola": "L'alta està feta, però el prospecte continua en la llista d'espera. No li tornes a donar l'alta (es crearia un altre xiquet); avisa el responsable de NIDO.",
       "tutor_olvido": "No es pot completar l'alta amb aquest compte: hi ha en curs una petició d'esborrat de les seues dades en aquest centre (dret a l'oblit).",
-      "orden_desfasado": "La llista ha canviat mentre l'ordenaves (algú ha afegit o descartat un prospecte). S'ha recarregat: torna a ordenar-la."
+      "orden_desfasado": "La llista ha canviat mentre l'ordenaves (algú ha afegit o descartat un prospecte). S'ha recarregat: torna a ordenar-la.",
+      "alta_creada_sin_correo_en_cola": "L'alta està creada, però el correu a la família no ha eixit i el prospecte continua en la llista d'espera. No la tornes a donar: reenvia la invitació des de la fitxa del xiquet."
     }
   },
   "recibos": {
