@@ -111,6 +111,7 @@ describe('El segundo tutor: reenviar y cancelar su invitación', () => {
     const { data: n, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         nombre: 'Nora',
         primer_apellido: 'Tutor Dos',

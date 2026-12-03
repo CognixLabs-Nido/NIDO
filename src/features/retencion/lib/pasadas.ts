@@ -96,3 +96,24 @@ export async function registrarPasada(
   }
   return true
 }
+
+/**
+ * Los barridos de una pasada que fallaron, por su clave (decisión de Jose del 2026-12-03: el fallo de la
+ * retención va a los avisos de plataforma). Un barrido falló si en cualquier sitio de su recuento hay:
+ *  · `fallo: true` (el `ActionResult` que falló, `recuentoDe`);
+ *  · un `null`: en cada `Resultado*` de la retención, NULL es «no se pudo leer o listar» (lo dice cada tipo);
+ *  · `fallidos` o `fallidas` mayor que cero (lo que se intentó y no salió: un borrado, una cuenta de Auth…).
+ * Solo claves: ningún texto sale de aquí.
+ */
+export function barridosConFallos(recuentos: RecuentosPasada): string[] {
+  const falla = (v: unknown, clave: string | null): boolean => {
+    if (v === null) return true
+    if (typeof v === 'number') return (clave === 'fallidos' || clave === 'fallidas') && v > 0
+    if (typeof v === 'boolean') return clave === 'fallo' && v
+    if (typeof v === 'object') return Object.entries(v).some(([k, x]) => falla(x, k))
+    return false
+  }
+  return Object.entries(recuentos)
+    .filter(([, v]) => falla(v, null))
+    .map(([k]) => k)
+}

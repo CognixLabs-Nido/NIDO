@@ -141,6 +141,7 @@ async function datosEn(m: 'A' | 'B') {
   }
   ok(
     await serviceClient.from('consentimientos').insert({
+      metodo_firma: 'digital',
       usuario_id: P.id,
       nino_id: n.id,
       tipo: 'datos_medicos',
@@ -263,6 +264,7 @@ async function datosEn(m: 'A' | 'B') {
   ok(inst, 'autorización')
   ok(
     await serviceClient.from('firmas_autorizacion').insert({
+      metodo_firma: 'digital',
       autorizacion_id: inst.data!.id,
       nino_id: n.id,
       firmante_id: P.id,
@@ -396,6 +398,7 @@ async function ninoDeUnCentroSinRol() {
   await asignarRol(P.id, enC.centro, 'tutor_legal')
   ok(
     await serviceClient.from('consentimientos').insert({
+      metodo_firma: 'digital',
       usuario_id: P.id,
       nino_id: enC.nino,
       tipo: 'datos_medicos',
@@ -435,6 +438,7 @@ async function ninoPurgado(m: 'A' | 'B') {
   await crearVinculo(n.id, P.id, 'tutor_legal_principal')
   ok(
     await serviceClient.from('consentimientos').insert({
+      metodo_firma: 'digital',
       usuario_id: P.id,
       nino_id: n.id,
       tipo: 'datos_medicos',
@@ -471,6 +475,7 @@ async function ninoRetirado() {
   const v = await crearVinculo(n.id, P.id, 'tutor_legal_secundario')
   ok(
     await serviceClient.from('consentimientos').insert({
+      metodo_firma: 'digital',
       usuario_id: P.id,
       nino_id: n.id,
       tipo: 'datos_medicos',
@@ -675,6 +680,7 @@ beforeAll(async () => {
   await asignarRol(Z.id, centros.A, 'directora')
   ok(
     await serviceClient.from('consentimientos').insert({
+      metodo_firma: 'digital',
       usuario_id: P.id,
       tipo: 'privacidad',
       version: 'v-MarcaC-cuenta',

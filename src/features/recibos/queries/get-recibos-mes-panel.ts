@@ -188,7 +188,8 @@ export async function getRecibosMesPanel(
   for (const m of metodosRes.data ?? []) metodoPreferencia[m.familia_id] = m.metodo
 
   const metodoFicha: Record<string, MetodoPago> = {}
-  for (const f of familiasRes.data ?? []) metodoFicha[f.id] = f.metodo_pago
+  // Sin elegir (NULL, 2026-12-03) no entra: la fila lo lee como «sin método de ficha».
+  for (const f of familiasRes.data ?? []) if (f.metodo_pago) metodoFicha[f.id] = f.metodo_pago
   const familiasConMandato = [
     ...new Set(
       (mandatosRes.data ?? []).map((m) => m.familia_id).filter((x): x is string => x != null)

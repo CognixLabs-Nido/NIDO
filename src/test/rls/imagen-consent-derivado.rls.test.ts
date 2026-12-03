@@ -52,6 +52,7 @@ describe('IU-0 imagen consent por-niño + flag derivado', () => {
     const { data, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: ninoA.familia_id,
         nombre: 'Hermano B IU0',
@@ -104,9 +105,13 @@ describe('IU-0 imagen consent por-niño + flag derivado', () => {
   })
 
   it('el CHECK rechaza un consentimiento imagen con nino_id NULL', async () => {
-    const { error } = await serviceClient
-      .from('consentimientos')
-      .insert({ usuario_id: tutor.id, tipo: 'imagen', version: 'x', nino_id: null })
+    const { error } = await serviceClient.from('consentimientos').insert({
+      metodo_firma: 'digital',
+      usuario_id: tutor.id,
+      tipo: 'imagen',
+      version: 'x',
+      nino_id: null,
+    })
     expect(error).not.toBeNull()
     expect(error?.code).toBe('23514') // check_violation
   })

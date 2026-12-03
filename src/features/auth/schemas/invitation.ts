@@ -57,7 +57,10 @@ export const invitarProfeSchema = z.object({
   nombreCompleto: z.string().min(2, 'auth.validation.nombre_invalido').max(120),
   email: z.string().email({ message: 'auth.validation.email_invalid' }),
   aulaId: z.string().uuid('auth.validation.aula_id_required'),
-  tipoPersonalAula: z.enum(TIPO_PERSONAL_AULA),
+  // Sin valor de partida: la dirección elige el rol (2026-12-03, la forma (d)).
+  tipoPersonalAula: z.enum(TIPO_PERSONAL_AULA, {
+    message: 'auth.validation.tipo_personal_required',
+  }),
   idioma: idiomaCorreoEnum.optional(),
 })
 

@@ -44,6 +44,7 @@ async function insertarNino(
   const { data, error } = await serviceClient
     .from('ninos')
     .insert({
+      requiere_ambos_firmantes: false,
       centro_id: centroId,
       familia_id: familiaId,
       nombre,
@@ -103,7 +104,7 @@ async function seedTarifa(
 async function asignar(row: Partial<AsignacionInsert> & { concepto_id: string }): Promise<void> {
   const { error } = await serviceClient
     .from('asignacion_concepto')
-    .insert({ origen: 'manual', ...row } as AsignacionInsert)
+    .insert({ cantidad_default: 1, origen: 'manual', ...row } as AsignacionInsert)
   if (error) throw new Error(`asignar: ${error.message}`)
 }
 

@@ -69,6 +69,7 @@ describe('D-5 punto 2 — blindar desarchivar (motivo_borrado)', () => {
     const { data: nino } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: e.centroId,
         familia_id: familiaId,
         nombre: 'Niño D5-2',

@@ -83,6 +83,7 @@ describe('F-2b-4-1 — crear_o_anadir_a_familia reactiva familia archivada', () 
     const { data: nino } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: e.centroId,
         familia_id: familiaId,
         nombre: 'Primer Hijo',

@@ -112,6 +112,7 @@ beforeAll(async () => {
   const { data: nino } = await serviceClient
     .from('ninos')
     .insert({
+      requiere_ambos_firmantes: false,
       centro_id: centroA.id,
       familia_id: familiaA,
       nombre: `Hijo-${randomUUID().slice(0, 8)}`,

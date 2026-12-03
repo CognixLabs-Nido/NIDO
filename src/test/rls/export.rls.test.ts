@@ -110,6 +110,7 @@ describe('RLS export de datos — F11-A5', () => {
 
     // Consentimiento del tutor (para su export).
     await serviceClient.from('consentimientos').insert({
+      metodo_firma: 'digital',
       usuario_id: tutor.id,
       tipo: 'privacidad',
       version: 'v1.0',

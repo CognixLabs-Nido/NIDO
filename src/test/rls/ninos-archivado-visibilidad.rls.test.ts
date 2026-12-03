@@ -53,6 +53,7 @@ describe('F-3-E — visibilidad de niño archivado', () => {
     const { data: nino } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familiaId,
         nombre: 'Niño F3E',

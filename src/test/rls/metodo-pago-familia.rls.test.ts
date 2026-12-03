@@ -23,10 +23,12 @@ import { firmarV3 } from './mandato-v3-de-test'
 /**
  * PR-7 — el método de pago va en la FICHA de la familia (`familias.metodo_pago`).
  *
- *  - Una familia nueva nace en efectivo. El primer mandato que la familia firma EN SU ALTA (sin
- *    ningún hijo con la matrícula activada) la pasa a sepa, salvo que la directora ya haya elegido
- *    a mano. Una familia ya dada de alta que firma (desde /family/recibos), el presencial de
- *    Dirección, el reintento y el cambio de cuenta no cambian el método: la app pregunta.
+ *  - Una familia nueva nace SIN método elegido (NULL, `20270226120000`; antes, en efectivo por el DEFAULT
+ *    de la columna: decisión de Jose del 2026-12-03, «nunca nace con un valor que nadie ha elegido»), y
+ *    su recibo sale sin método. Un mandato firmado domicilia (sepa) a la familia sin método elegido, por
+ *    cualquier camino. El primer mandato que la familia firma EN SU ALTA (sin ningún hijo con la
+ *    matrícula activada) la pasa a sepa, salvo que la directora ya haya elegido a mano. Con un método ya
+ *    elegido, el reintento y el cambio de cuenta no lo cambian: la app pregunta.
  *  - Al generar, el recibo coge el de la ficha, salvo que su mes tenga una excepción
  *    (`metodo_pago_familia`, el selector de la lista de recibos), que vale solo ese mes.
  *  - Solo Dirección cambia la ficha, y el tutor ve el método de su familia en su export (art. 15).
@@ -82,7 +84,7 @@ describe('PR-7 — el método de pago va en la ficha de la familia', () => {
   let cTutorA: Awaited<ReturnType<typeof clientFor>>
   let cTutorC: Awaited<ReturnType<typeof clientFor>>
 
-  async function metodoFicha(id = familia): Promise<string | undefined> {
+  async function metodoFicha(id = familia): Promise<string | null | undefined> {
     const { data } = await serviceClient
       .from('familias')
       .select('metodo_pago')
@@ -139,6 +141,7 @@ describe('PR-7 — el método de pago va en la ficha de la familia', () => {
     const { data: ninoA } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familiaA,
         nombre: 'Nino A PR7',
@@ -162,6 +165,7 @@ describe('PR-7 — el método de pago va en la ficha de la familia', () => {
     const { data: nino, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familia,
         nombre: 'Nino PR7',
@@ -175,6 +179,7 @@ describe('PR-7 — el método de pago va en la ficha de la familia', () => {
     const { data: cuota } = await serviceClient
       .from('conceptos_cobro')
       .insert({
+        aplicacion: 'manual',
         centro_id: centro.id,
         nombre: 'Cuota PR7',
         tipo_concepto: 'mensual',
@@ -185,9 +190,13 @@ describe('PR-7 — el método de pago va en la ficha de la familia', () => {
       })
       .select('id')
       .single()
-    await serviceClient
-      .from('asignacion_concepto')
-      .insert({ centro_id: centro.id, concepto_id: cuota!.id, nino_id: nino.id, origen: 'manual' })
+    await serviceClient.from('asignacion_concepto').insert({
+      cantidad_default: 1,
+      centro_id: centro.id,
+      concepto_id: cuota!.id,
+      nino_id: nino.id,
+      origen: 'manual',
+    })
 
     cAdmin = await clientFor(admin)
     cProfe = await clientFor(profe)
@@ -212,9 +221,9 @@ describe('PR-7 — el método de pago va en la ficha de la familia', () => {
     await deleteTestUser(tutorC.id)
   }, 60_000)
 
-  it('una familia nueva nace en efectivo, y su recibo lo coge (sin mandato, sin elegir nada)', async () => {
-    expect(await metodoFicha()).toBe('efectivo')
-    expect(await generarYMetodo(1)).toBe('efectivo')
+  it('una familia nueva nace sin método elegido, y su recibo sale sin método (sin mandato, sin elegir nada)', async () => {
+    expect(await metodoFicha()).toBeNull()
+    expect(await generarYMetodo(1)).toBeNull()
   })
 
   async function activadas(id: string): Promise<number> {
@@ -226,9 +235,10 @@ describe('PR-7 — el método de pago va en la ficha de la familia', () => {
     return (data ?? []).length
   }
 
-  // 2026-11-20 (`20270201120000`): con la familia ya validada, su mandato pasa por Dirección; aprobado,
-  // tampoco cambia el método (`decidir_mandato_propuesto` no lo toca).
-  it('una familia ya dada de alta: su mandato pasa por Dirección y, aprobado, no cambia de método', async () => {
+  // 2026-11-20 (`20270201120000`): con la familia ya validada, su mandato pasa por Dirección. Desde
+  // 2026-12-03 (decisión de Jose, «si la familia tiene mandato SEPA firmado, queda domiciliada»): sin
+  // método elegido, aprobado, la domicilia, como cualquier otro camino del mandato.
+  it('una familia ya dada de alta sin método elegido: su mandato pasa por Dirección y, aprobado, la domicilia', async () => {
     // Premisa: el niño de esta familia tiene la matrícula activada.
     expect(await activadas(familia)).toBe(1)
     const p = await firmarV3(
@@ -242,13 +252,13 @@ describe('PR-7 — el método de pago va en la ficha de la familia', () => {
       p_aprobar: true,
     })
     expect(error).toBeNull()
-    expect(await metodoFicha()).toBe('efectivo')
-    expect(await generarYMetodo(2)).toBe('efectivo')
+    expect(await metodoFicha()).toBe('sepa')
+    expect(await generarYMetodo(2)).toBe('sepa')
   })
 
   it('el primer mandato que la familia firma en su alta la pasa a sepa', async () => {
     expect(await activadas(familiaA)).toBe(0)
-    expect(await metodoFicha(familiaA)).toBe('efectivo')
+    expect(await metodoFicha(familiaA)).toBeNull()
     const { error } = await firmarV3(
       cTutorA,
       'registrar_mandato_sepa',
@@ -291,15 +301,43 @@ describe('PR-7 — el método de pago va en la ficha de la familia', () => {
     expect(await metodoFicha()).toBe('cheque_guarderia')
   })
 
-  it('el mandato presencial de Dirección no cambia el método: lo pregunta la app', async () => {
-    expect(await metodoFicha(familiaB)).toBe('efectivo')
+  // 2026-12-03: aprobar un mandato domicilia solo a la familia SIN método elegido; lo que eligió la directora se
+  // respeta (la ficha pregunta si se pasa a recibo por banco). Sin esto, el control del caso de arriba no mide nada.
+  it('aprobar un mandato no pisa el método que la directora ya eligió', async () => {
+    // Premisa: la familia tiene el método elegido a mano.
+    expect(await metodoFicha()).toBe('cheque_guarderia')
+    const p = await firmarV3(
+      cTutor,
+      'proponer_mandato_sepa',
+      mandato(familia, IBAN, 'PR7-3', 'digital')
+    )
+    expect(p.error).toBeNull()
+    const { error } = await cAdmin.rpc('decidir_mandato_propuesto', {
+      p_mandato_id: p.data as string,
+      p_aprobar: true,
+    })
+    expect(error).toBeNull()
+    // Premisa del caso: el mandato quedó activo; es el método lo que no cambia.
+    const { data: activo } = await serviceClient
+      .from('mandatos_sepa')
+      .select('estado')
+      .eq('id', p.data as string)
+      .single()
+    expect(activo?.estado).toBe('activo')
+    expect(await metodoFicha()).toBe('cheque_guarderia')
+  })
+
+  // 2026-12-03: antes el presencial no cambiaba el método (la familia nacía en efectivo y la app
+  // preguntaba). Sin método elegido no hay elección que pisar: el presencial también la domicilia.
+  it('el mandato presencial de Dirección domicilia a la familia sin método elegido', async () => {
+    expect(await metodoFicha(familiaB)).toBeNull()
     const { error } = await firmarV3(
       cAdmin,
       'registrar_mandato_sepa',
       mandato(familiaB, IBAN, 'PR7-B')
     )
     expect(error).toBeNull()
-    expect(await metodoFicha(familiaB)).toBe('efectivo')
+    expect(await metodoFicha(familiaB)).toBe('sepa')
   })
 
   it('si la directora ya eligió a mano, la firma del alta no la pisa', async () => {

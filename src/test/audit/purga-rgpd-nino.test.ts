@@ -442,6 +442,7 @@ describe('Purga RGPD del niño — tabla y audit_log', () => {
       .single()
     expect(aErr).toBeNull()
     const { error: fErr } = await serviceClient.from('firmas_autorizacion').insert({
+      metodo_firma: 'digital',
       autorizacion_id: aut!.id,
       nino_id: nino.id,
       firmante_id: tutor.id,

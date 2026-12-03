@@ -131,6 +131,7 @@ describe('Imagen — el flag solo se deriva (IU-1b) y la resolución de etiqueta
       const { data, error } = await serviceClient
         .from('ninos')
         .insert({
+          requiere_ambos_firmantes: false,
           centro_id: centro.id,
           familia_id: familiaId,
           nombre: 'Nino Insert Flag',

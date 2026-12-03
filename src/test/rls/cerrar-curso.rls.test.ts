@@ -95,6 +95,7 @@ describe('F-3-C-2 — cerrar_curso (RPC)', () => {
     const { data: nino } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: e.centroId,
         familia_id: familiaId,
         nombre: 'Niño F3C2',
@@ -242,6 +243,7 @@ describe('F-3-C-2 — cerrar_curso (RPC)', () => {
       const { data } = await serviceClient
         .from('ninos')
         .insert({
+          requiere_ambos_firmantes: false,
           centro_id: e.centroId,
           familia_id: familiaId,
           nombre,

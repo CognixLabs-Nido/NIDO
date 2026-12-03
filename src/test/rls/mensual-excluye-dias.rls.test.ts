@@ -45,6 +45,7 @@ describe('PR-4 — el mensual de un servicio excluye los días', () => {
     const { data, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familia,
         nombre: 'Nino PR4',
@@ -62,6 +63,7 @@ describe('PR-4 — el mensual de un servicio excluye los días', () => {
     const { data, error } = await serviceClient
       .from('conceptos_cobro')
       .insert({
+        aplicacion: 'manual',
         centro_id: centro.id,
         tipo_concepto: 'mensual',
         tipo_valor: 'fijo',
@@ -77,6 +79,7 @@ describe('PR-4 — el mensual de un servicio excluye los días', () => {
 
   async function asignar(ninoId: string, conceptoId: string, vigenciaHasta?: string) {
     const { error } = await serviceClient.from('asignacion_concepto').insert({
+      cantidad_default: 1,
       centro_id: centro.id,
       nino_id: ninoId,
       concepto_id: conceptoId,
@@ -239,6 +242,7 @@ describe('PR-4 — el mensual de un servicio excluye los días', () => {
       tipo_valor: 'fijo',
       signo: 1,
       ambito: 'nino',
+      aplicacion: 'manual',
       importe_centimos: 5000,
       servicio: 'vespertina' as const,
     }

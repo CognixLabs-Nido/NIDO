@@ -77,15 +77,31 @@ describe('crearVinculoProfeAula', () => {
     })
   })
 
-  it('tipo NULL (invitación legacy) → default profesora', async () => {
+  // 2026-12-03 (la forma (d)): sin tipo en la invitación ya no se inventa «profesora»; no se crea el vínculo y
+  // se dice. Antes: `?? 'profesora'`.
+  it('tipo NULL: no inventa el rol, no inserta nada y lo dice (sin_tipo_personal)', async () => {
     const { fake, calls } = makeFake([{ data: null, error: null }])
     const r = await crearVinculoProfeAula(fake, {
       profeId: PROFE,
       aulaId: AULA,
       tipoPersonalAula: null,
     })
+    expect(r.error).toBe('auth.invitation.errors.sin_tipo_personal')
+    expect(calls.filter((c) => c.table === 'profes_aulas')).toEqual([])
+  })
+
+  it('control: con tipo, inserta ese rol y la fecha de hoy (el vínculo empieza al aceptar)', async () => {
+    const { fake, calls } = makeFake([{ data: null, error: null }])
+    const r = await crearVinculoProfeAula(fake, {
+      profeId: PROFE,
+      aulaId: AULA,
+      tipoPersonalAula: 'profesora',
+    })
     expect(r.error).toBeNull()
-    expect(calls[0]?.patch).toMatchObject({ tipo_personal_aula: 'profesora' })
+    expect(calls[0]?.patch).toMatchObject({
+      tipo_personal_aula: 'profesora',
+      fecha_inicio: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    })
   })
 
   it('23505 de coordinadora → mensaje amable (decisión E)', async () => {

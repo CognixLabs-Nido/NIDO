@@ -320,7 +320,7 @@ export type Database = {
           vigencia_hasta: string | null
         }
         Insert: {
-          cantidad_default?: number
+          cantidad_default: number
           centro_id: string
           concepto_id: string
           created_at?: string
@@ -776,6 +776,42 @@ export type Database = {
           },
         ]
       }
+      avisos_plataforma: {
+        Row: {
+          clave: string
+          detalle: string
+          id: string
+          primero_en: string
+          resuelto_en: string | null
+          resuelto_por: string | null
+          tipo: string
+          ultimo_en: string
+          veces: number
+        }
+        Insert: {
+          clave: string
+          detalle: string
+          id?: string
+          primero_en: string
+          resuelto_en?: string | null
+          resuelto_por?: string | null
+          tipo: string
+          ultimo_en: string
+          veces: number
+        }
+        Update: {
+          clave?: string
+          detalle?: string
+          id?: string
+          primero_en?: string
+          resuelto_en?: string | null
+          resuelto_por?: string | null
+          tipo?: string
+          ultimo_en?: string
+          veces?: number
+        }
+        Relationships: []
+      }
       beca_comedor_desborde: {
         Row: {
           anio: number
@@ -1099,7 +1135,7 @@ export type Database = {
           id?: string
           observaciones?: string | null
           tipo: Database["public"]["Enums"]["tipo_biberon"]
-          tomado_completo?: boolean
+          tomado_completo: boolean
           updated_at?: string
         }
         Update: {
@@ -1599,8 +1635,8 @@ export type Database = {
         }
         Insert: {
           activo?: boolean
-          ambito?: string
-          aplicacion?: string
+          ambito: string
+          aplicacion: string
           centro_id: string
           concepto_base_id?: string | null
           created_at?: string
@@ -1610,10 +1646,10 @@ export type Database = {
           nombre: string
           porcentaje_bp?: number | null
           servicio?: Database["public"]["Enums"]["servicio_diario"] | null
-          signo?: number
+          signo: number
           tarifa_por_anio_nacimiento?: boolean
           tipo_concepto: Database["public"]["Enums"]["tipo_concepto"]
-          tipo_valor?: string
+          tipo_valor: string
           updated_at?: string
         }
         Update: {
@@ -1729,7 +1765,7 @@ export type Database = {
           created_at?: string
           id?: string
           ip_address?: unknown
-          metodo_firma?: Database["public"]["Enums"]["firma_metodo"]
+          metodo_firma: Database["public"]["Enums"]["firma_metodo"]
           nino_id?: string | null
           revocado_en?: string | null
           tipo: Database["public"]["Enums"]["consentimiento_tipo"]
@@ -2418,7 +2454,7 @@ export type Database = {
           deleted_reason: Database["public"]["Enums"]["motivo_borrado"] | null
           etiqueta: string
           id: string
-          metodo_pago: Database["public"]["Enums"]["metodo_pago"]
+          metodo_pago: Database["public"]["Enums"]["metodo_pago"] | null
           metodo_pago_manual: boolean
           updated_at: string
         }
@@ -2429,7 +2465,7 @@ export type Database = {
           deleted_reason?: Database["public"]["Enums"]["motivo_borrado"] | null
           etiqueta: string
           id?: string
-          metodo_pago?: Database["public"]["Enums"]["metodo_pago"]
+          metodo_pago?: Database["public"]["Enums"]["metodo_pago"] | null
           metodo_pago_manual?: boolean
           updated_at?: string
         }
@@ -2440,7 +2476,7 @@ export type Database = {
           deleted_reason?: Database["public"]["Enums"]["motivo_borrado"] | null
           etiqueta?: string
           id?: string
-          metodo_pago?: Database["public"]["Enums"]["metodo_pago"]
+          metodo_pago?: Database["public"]["Enums"]["metodo_pago"] | null
           metodo_pago_manual?: boolean
           updated_at?: string
         }
@@ -2485,7 +2521,7 @@ export type Database = {
           firmante_id: string
           id?: string
           ip_address?: unknown
-          metodo_firma?: Database["public"]["Enums"]["firma_metodo"]
+          metodo_firma: Database["public"]["Enums"]["firma_metodo"]
           nino_id: string
           nombre_tecleado: string
           rol_firmante: Database["public"]["Enums"]["tipo_vinculo"]
@@ -3257,7 +3293,7 @@ export type Database = {
         Insert: {
           arrastre_de_recibo_id?: string | null
           beca_tramo_id?: string | null
-          cantidad?: number
+          cantidad: number
           centro_id: string
           concepto_id?: string | null
           created_at?: string
@@ -3907,7 +3943,7 @@ export type Database = {
           hermanos_lugar: number | null
           hermanos_total: number | null
           id: string
-          idioma_principal: string
+          idioma_principal: string | null
           libro_familia_path: string | null
           lugar_nacimiento: string | null
           nacionalidad: string | null
@@ -3948,7 +3984,7 @@ export type Database = {
           hermanos_lugar?: number | null
           hermanos_total?: number | null
           id?: string
-          idioma_principal?: string
+          idioma_principal?: string | null
           libro_familia_path?: string | null
           lugar_nacimiento?: string | null
           nacionalidad?: string | null
@@ -3958,7 +3994,7 @@ export type Database = {
           primer_apellido?: string | null
           puede_aparecer_en_fotos?: boolean
           purgado_en?: string | null
-          requiere_ambos_firmantes?: boolean
+          requiere_ambos_firmantes: boolean
           segundo_apellido?: string | null
           sexo?: Database["public"]["Enums"]["nino_sexo"] | null
           sip?: string | null
@@ -3989,7 +4025,7 @@ export type Database = {
           hermanos_lugar?: number | null
           hermanos_total?: number | null
           id?: string
-          idioma_principal?: string
+          idioma_principal?: string | null
           libro_familia_path?: string | null
           lugar_nacimiento?: string | null
           nacionalidad?: string | null
@@ -4422,10 +4458,10 @@ export type Database = {
           curso_academico_id: string
           deleted_at?: string | null
           fecha_fin?: string | null
-          fecha_inicio?: string
+          fecha_inicio: string
           id?: string
           profe_id: string
-          tipo_personal_aula?: Database["public"]["Enums"]["tipo_personal_aula"]
+          tipo_personal_aula: Database["public"]["Enums"]["tipo_personal_aula"]
         }
         Update: {
           aula_id?: string
@@ -5642,6 +5678,10 @@ export type Database = {
           ruta: string
         }[]
       }
+      avisar_plataforma: {
+        Args: { p_clave: string; p_detalle: string; p_tipo: string }
+        Returns: undefined
+      }
       baja_de_direccion: {
         Args: { p_centro_id: string; p_usuario_id: string }
         Returns: undefined
@@ -6730,6 +6770,11 @@ export type Database = {
         Returns: number
       }
       reproponer_asignaciones: { Args: { p_centro_id: string }; Returns: Json }
+      resolver_aviso_plataforma: { Args: { p_id: string }; Returns: boolean }
+      resolver_desborde_beca: {
+        Args: { p_desborde_id: string; p_restos: Json; p_via: string }
+        Returns: number
+      }
       resolver_devolucion: {
         Args: {
           p_fecha: string

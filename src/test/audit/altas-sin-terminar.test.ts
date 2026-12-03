@@ -206,14 +206,27 @@ describe('El alta sin terminar: la confirma Dirección', () => {
       .from('ninos')
       .insert([
         {
+          requiere_ambos_firmantes: false,
           centro_id: centro.id,
           nombre: 'Nil',
           primer_apellido: 'Tres Altas',
           familia_id: famOna,
           fecha_incorporacion: FECHA_INCORPORACION_DE_TEST, // fase 8a: Nil es el activo
         },
-        { centro_id: centro.id, nombre: 'Ona', primer_apellido: 'Tres Altas', familia_id: famOna },
-        { centro_id: centro.id, nombre: 'Pau', primer_apellido: 'Tres Altas', familia_id: famOna },
+        {
+          requiere_ambos_firmantes: false,
+          centro_id: centro.id,
+          nombre: 'Ona',
+          primer_apellido: 'Tres Altas',
+          familia_id: famOna,
+        },
+        {
+          requiere_ambos_firmantes: false,
+          centro_id: centro.id,
+          nombre: 'Pau',
+          primer_apellido: 'Tres Altas',
+          familia_id: famOna,
+        },
       ])
       .select('id, nombre')
     expect(ninos.error).toBeNull()

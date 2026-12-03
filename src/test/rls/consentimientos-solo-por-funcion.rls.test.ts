@@ -119,9 +119,13 @@ describe('Consentimientos: solo por sus funciones, y de quién es el niño', () 
   it('la tabla: nadie con sesión la escribe, tampoco el tutor legal (42501)', async () => {
     for (const u of [tutorB, profe, tutorA]) {
       const c = await clientFor(u)
-      const { error } = await c
-        .from('consentimientos')
-        .insert({ usuario_id: u.id, tipo: 'imagen', version: 'v1', nino_id: ninoA.id })
+      const { error } = await c.from('consentimientos').insert({
+        metodo_firma: 'digital',
+        usuario_id: u.id,
+        tipo: 'imagen',
+        version: 'v1',
+        nino_id: ninoA.id,
+      })
       expect.soft(error?.code, u.email).toBe('42501')
     }
     expect(await flagDe(ninoA.id)).toBe(false)

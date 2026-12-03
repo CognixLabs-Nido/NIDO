@@ -62,6 +62,7 @@ import { leerPeticionServicios } from '@/features/peticion-servicios/queries/lee
 import { getAltasSinTerminar } from '@/features/matriculas/queries/get-altas-sin-terminar'
 import { getAvanceAltas } from '@/features/matriculas/queries/get-avance-alta'
 import { AbrirConversacionDireccionButton } from '@/features/messaging/components/AbrirConversacionDireccionButton'
+import { FirmantesNinoFicha } from '@/features/ninos/components/FirmantesNinoFicha'
 import { DarDeBajaNinoButton } from '@/features/ninos/components/DarDeBajaNinoButton'
 import { ReincorporarNinoButton } from '@/features/ninos/components/ReincorporarNinoButton'
 import { getAulasCursoActivo } from '@/features/aulas/queries/get-aulas-curso-activo'
@@ -421,6 +422,16 @@ export default async function NinoDetallePage({ params, searchParams }: PageProp
               {/* Decisión del responsable del 2026-11-02: las notas salen en el export art. 15
                   de la familia. Hoy la app no tiene dónde escribirlas; el aviso va donde se ven. */}
               <p className="text-muted-foreground text-xs">{t('fields.notas_admin_aviso')}</p>
+            </CardContent>
+          </Card>
+          {/* Quién firma su documentación (decisión de Jose del 2026-12-03). En archivado, solo lectura. */}
+          <Card>
+            <CardContent className="pt-1 text-sm">
+              <FirmantesNinoFicha
+                ninoId={nino.id}
+                ambos={nino.requiere_ambos_firmantes}
+                soloLectura={archivado}
+              />
             </CardContent>
           </Card>
           {/* F-3-E: la foto es de escritura → oculta en archivado. El consentimiento de

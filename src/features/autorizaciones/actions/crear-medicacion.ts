@@ -165,6 +165,9 @@ export async function crearMedicacion(
       nino_id: d.nino_id,
       firmante_id: user.id,
       rol_firmante: vinculo.tipo_vinculo,
+      // La firma la hace aquí la familia, con su trazo: digital. Se escribe (antes lo ponía el DEFAULT de la
+      // columna; la forma (d), 2026-12-03).
+      metodo_firma: 'digital',
       decision: 'firmado',
       texto_hash,
       texto_version: instancia.texto_version,

@@ -287,7 +287,7 @@ describe('PR-14 — la devolución llevada al siguiente recibo', () => {
       metodo: 'efectivo',
     })
     expect(errExcepcion).toBeNull()
-    // La ficha, con otro método (por defecto ya es `efectivo`).
+    // La ficha, con otro método (desde `20270226120000` nace sin elegir, NULL).
     await serviceClient.from('familias').update({ metodo_pago: 'sepa' }).eq('id', familiaDiciembre)
     // Premisa: la ficha dice otro método, así que lo que se lee es la excepción.
     const { data: ficha } = await serviceClient

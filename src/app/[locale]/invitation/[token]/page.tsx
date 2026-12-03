@@ -165,7 +165,8 @@ function AltaInvitacionFlow({
           fecha_nacimiento: null,
           sexo: null,
           nacionalidad: null,
-          idioma_principal: locale,
+          // Sin contestar: el paso del menor propone el castellano, no el idioma de la pantalla (2026-12-03).
+          idioma_principal: null,
           lugar_nacimiento: null,
           dni: null,
           sip: null,

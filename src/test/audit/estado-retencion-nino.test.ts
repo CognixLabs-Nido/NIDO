@@ -157,6 +157,7 @@ describe('Estado de conservación del niño', () => {
     const { data: h, error: hErr } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: v.familia_id,
         nombre: 'Nino Estado Hermano',

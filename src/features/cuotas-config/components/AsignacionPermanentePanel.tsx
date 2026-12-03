@@ -153,6 +153,7 @@ export function AsignacionPermanentePanel({ centroId, data, aulaPorNino }: Props
                               conceptosAsignados={a.conceptosAsignados}
                               catalogo={data.catalogo}
                               importesPropios={a.importesPropios}
+                              cantidades={a.cantidades}
                             />
                           </div>
                         </TableCell>
@@ -213,6 +214,7 @@ export function AsignacionPermanentePanel({ centroId, data, aulaPorNino }: Props
                             conceptosAsignados={f.conceptosAsignados}
                             catalogo={data.catalogo}
                             importesPropios={f.importesPropios}
+                            cantidades={f.cantidades}
                           />
                         </div>
                       </TableCell>

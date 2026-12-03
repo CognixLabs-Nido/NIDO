@@ -79,6 +79,7 @@ describe('B2-1 — motor beca comedor v2', () => {
     const { data, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro,
         familia_id: familia,
         nombre: 'N',
@@ -111,6 +112,7 @@ describe('B2-1 — motor beca comedor v2', () => {
       .single()
     if (error || !data) throw new Error(`darEscolaridad: ${error?.message}`)
     const asig = await serviceClient.from('asignacion_concepto').insert({
+      cantidad_default: 1,
       centro_id: centro,
       concepto_id: data.id,
       nino_id: nino,

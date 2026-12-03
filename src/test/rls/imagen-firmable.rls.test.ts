@@ -139,6 +139,7 @@ describe('RLS imagen firmable — F11-A3', () => {
       nino_id,
       firmante_id: user.id,
       rol_firmante: 'tutor_legal_principal',
+      metodo_firma: 'digital',
       decision,
       texto_hash: sha256(TEXTO_REAL),
       texto_version: version,

@@ -107,6 +107,7 @@ describe('Los datos del tutor y su puerta (fase 6, paso 2)', () => {
     const { data: m, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familia,
         nombre: 'Mía',

@@ -33,7 +33,8 @@ export interface FamiliaDetalle {
   etiqueta: string | null
   estado: 'activa' | 'inactiva'
   /** PR-7: cómo paga la familia; lo coge cada recibo al generar. */
-  metodo_pago: Database['public']['Enums']['metodo_pago']
+  /** NULL = sin elegir (2026-12-03): lo pone el mandato firmado o Dirección. */
+  metodo_pago: Database['public']['Enums']['metodo_pago'] | null
   tutores: TutorDetalle[]
   hijos: NinoDeFamiliaItem[]
 }

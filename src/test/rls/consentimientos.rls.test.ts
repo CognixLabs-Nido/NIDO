@@ -20,8 +20,9 @@ describe('RLS consentimientos — F11-A (activación)', () => {
   let userB: TestUser
 
   beforeAll(async () => {
-    userA = await createTestUser({ nombre: 'Consent A' })
-    userB = await createTestUser({ nombre: 'Consent B' })
+    // Sin acuse: los tests cuentan sus consentimientos desde cero (y ninguna de las dos tiene rol).
+    userA = await createTestUser({ nombre: 'Consent A', acuse: false })
+    userB = await createTestUser({ nombre: 'Consent B', acuse: false })
   }, 120_000)
 
   afterAll(async () => {
@@ -193,6 +194,7 @@ describe('RLS consentimientos — F11-A (activación)', () => {
   it('c08 — INSERT directo suplantando a otro usuario está bloqueado (sin INSERT para la sesión)', async () => {
     const clientB = await clientFor(userB)
     const { error } = await clientB.from('consentimientos').insert({
+      metodo_firma: 'digital',
       usuario_id: userA.id, // ← no es auth.uid()
       tipo: 'datos_medicos',
       version: 'v1.0',

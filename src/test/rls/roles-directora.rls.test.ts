@@ -231,6 +231,7 @@ describe('hace el día a día', () => {
 
   it('lee las cuotas, que necesita para la facturación', async () => {
     const { error: errIns } = await serviceClient.from('conceptos_cobro').insert({
+      aplicacion: 'manual',
       centro_id: centroA.id,
       nombre: 'Cuota Directora',
       tipo_concepto: 'mensual',
@@ -357,6 +358,7 @@ describe('no hace lo exclusivo de la admin', () => {
 
   it('no crea un concepto de cobro', async () => {
     const concepto = await cDirectora.from('conceptos_cobro').insert({
+      aplicacion: 'manual',
       centro_id: centroA.id,
       nombre: 'Concepto de la directora',
       tipo_concepto: 'mensual',

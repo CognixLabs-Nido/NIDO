@@ -12,6 +12,7 @@ import { signInSchema, type SignInInput } from '../schemas/sign-in'
 
 import { fail, ok, type ActionResult } from './types'
 import { createServiceRoleClient } from '@/lib/supabase/admin'
+import { avisarPlataforma } from '@/features/plataforma/lib/avisos'
 
 const MAX_FAILED_ATTEMPTS = 5
 const WINDOW_MINUTES = 15
@@ -52,8 +53,16 @@ async function recordAttempt(ipHash: string, emailHash: string, success: boolean
   const { error } = await service
     .from('auth_attempts')
     .insert({ ip_hash: ipHash, email_hash: emailHash, success })
-  // El intento ya ocurrió: si no se apunta, el freno cuenta uno menos. No para; a Sentry.
-  if (error) escrituraSecundariaFallida('auth_attempts insert', error)
+  // El intento ya ocurrió: si no se apunta, el freno cuenta uno menos. No para.
+  // aviso: el panel de plataforma (`intento_de_entrada_sin_apuntar`): quien entra no puede hacer nada con él.
+  if (error) {
+    escrituraSecundariaFallida('auth_attempts insert', error)
+    await avisarPlataforma(
+      'intento_de_entrada_sin_apuntar',
+      'auth_attempts',
+      `code=${error.code ?? '—'}`
+    )
+  }
 }
 
 export async function signIn(

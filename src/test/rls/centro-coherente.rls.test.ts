@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { Database } from '@/types/db'
 
+import { cursoDeTest } from './curso-de-test'
+
 import {
   createTestAula,
   createTestCentro,
@@ -312,6 +314,8 @@ describe('zz_centro_coherente: el comportamiento, con dos centros', () => {
       profe_id: user.id,
       aula_id: aulaA.id,
       curso_academico_id: curso,
+      fecha_inicio: cursoDeTest().inicio,
+      tipo_personal_aula: 'profesora' as const,
     })
     const mal = await serviceClient.from('profes_aulas').insert(fila(cursoB.id))
     expect(mal.error?.code).toBe('23514')

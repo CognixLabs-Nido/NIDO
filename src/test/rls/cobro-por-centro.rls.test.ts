@@ -163,6 +163,7 @@ const asigna = (c: SupabaseClient<Database>, centro: string, et: string, concept
   paso(
     `${conceptoNombre} a ${et}`,
     c.from('asignacion_concepto').insert({
+      cantidad_default: 1,
       centro_id: centro,
       concepto_id: id[conceptoNombre]!,
       nino_id: id[et]!,

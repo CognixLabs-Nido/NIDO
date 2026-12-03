@@ -90,6 +90,7 @@ describe('F-2c-1 — mandato SEPA de FAMILIA', () => {
     const { data, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centroA.id,
         familia_id: familiaId,
         nombre,

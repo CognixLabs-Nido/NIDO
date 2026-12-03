@@ -7,7 +7,6 @@ import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -41,24 +40,33 @@ export function SeccionBiberones({ ninoId, fecha, biberones, diaCerrado }: Props
   const tErrors = useTranslations()
   const [añadiendo, setAñadiendo] = useState(false)
   const [hora, setHora] = useState('')
-  const [cantidadMl, setCantidadMl] = useState('120')
-  const [tipo, setTipo] = useState<TipoBiberon>('formula')
-  const [tomadoCompleto, setTomadoCompleto] = useState(true)
+  // En blanco (forma (d), 2026-12-03): la cantidad, el tipo y si se lo tomó entero los dice la profe. Antes
+  // arrancaban en 120 ml de fórmula tomado entero, y la columna ponía `true` si no llegaba nada.
+  const [cantidadMl, setCantidadMl] = useState('')
+  const [tipo, setTipo] = useState<TipoBiberon | null>(null)
+  const [tomadoCompleto, setTomadoCompleto] = useState<boolean | null>(null)
   const [observaciones, setObservaciones] = useState('')
   const [pending, startTransition] = useTransition()
 
   const tipoItems = TIPOS.map((v) => ({ value: v, label: t(`tipo_biberon_opciones.${v}`) }))
+  const tomadoItems = (['si', 'no'] as const).map((v) => ({
+    value: v,
+    label: t(`tomado_completo_opciones.${v}`),
+  }))
 
   function reset() {
     setHora('')
-    setCantidadMl('120')
-    setTipo('formula')
-    setTomadoCompleto(true)
+    setCantidadMl('')
+    setTipo(null)
+    setTomadoCompleto(null)
     setObservaciones('')
     setAñadiendo(false)
   }
 
+  const completo = cantidadMl.trim() !== '' && tipo !== null && tomadoCompleto !== null
+
   function guardar() {
+    if (cantidadMl.trim() === '' || tipo === null || tomadoCompleto === null) return
     const input: BiberonInput = {
       hora,
       cantidad_ml: Number(cantidadMl),
@@ -125,14 +133,15 @@ export function SeccionBiberones({ ninoId, fecha, biberones, diaCerrado }: Props
                 max={500}
                 value={cantidadMl}
                 onChange={(e) => setCantidadMl(e.target.value)}
+                data-testid="biberon-cantidad"
               />
             </div>
           </div>
           <div className="space-y-1">
             <Label className="text-xs">{t('campos.tipo')}</Label>
             <Select items={tipoItems} value={tipo} onValueChange={(v) => setTipo(v as TipoBiberon)}>
-              <SelectTrigger>
-                <SelectValue />
+              <SelectTrigger data-testid="biberon-tipo">
+                <SelectValue placeholder={t('campos.elige')} />
               </SelectTrigger>
               <SelectContent>
                 {tipoItems.map((i) => (
@@ -143,15 +152,26 @@ export function SeccionBiberones({ ninoId, fecha, biberones, diaCerrado }: Props
               </SelectContent>
             </Select>
           </div>
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="tomado_completo"
-              checked={tomadoCompleto}
-              onCheckedChange={(c) => setTomadoCompleto(c === true)}
-            />
-            <Label htmlFor="tomado_completo" className="text-xs font-normal">
-              {t('campos.tomado_completo')}
-            </Label>
+          <div className="space-y-1">
+            <Label className="text-xs">{t('campos.tomado_completo')}</Label>
+            <Select
+              items={tomadoItems}
+              value={tomadoCompleto === null ? null : tomadoCompleto ? 'si' : 'no'}
+              onValueChange={(v) =>
+                setTomadoCompleto(v === 'si' ? true : v === 'no' ? false : null)
+              }
+            >
+              <SelectTrigger data-testid="biberon-tomado-completo">
+                <SelectValue placeholder={t('campos.elige')} />
+              </SelectTrigger>
+              <SelectContent>
+                {tomadoItems.map((i) => (
+                  <SelectItem key={i.value} value={i.value}>
+                    {i.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="space-y-1">
             <Label className="text-xs">{t('campos.observaciones')}</Label>
@@ -166,7 +186,13 @@ export function SeccionBiberones({ ninoId, fecha, biberones, diaCerrado }: Props
             <Button type="button" variant="outline" size="sm" onClick={reset}>
               {t('anular.cancelar')}
             </Button>
-            <Button type="button" size="sm" onClick={guardar} disabled={pending}>
+            <Button
+              type="button"
+              size="sm"
+              onClick={guardar}
+              disabled={pending || !completo}
+              data-testid="biberon-guardar"
+            >
               {pending ? t('guardando') : t('guardar')}
             </Button>
           </div>

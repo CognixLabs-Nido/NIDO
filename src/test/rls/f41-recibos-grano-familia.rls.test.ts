@@ -46,6 +46,7 @@ describe('F-4-1 — recibos a grano familia', () => {
     const { data, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familiaId,
         nombre,

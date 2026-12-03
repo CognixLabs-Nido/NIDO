@@ -40,6 +40,34 @@ export function chocaConLaAdminViva(error: { code?: string; message?: string } |
 }
 
 /**
+ * ¿La base no dio el rol porque la cuenta no tiene su acuse de términos y privacidad? Lo dice el trigger
+ * `roles_usuario_con_acuse` (`20270226120000`, decisión de Jose del 2026-12-03): 23514 con HINT `sin_acuse`.
+ * Cubre a todos los que dan un rol, también el panel de Supabase y las migraciones.
+ */
+export function faltaElAcuse(error: { code?: string; hint?: string | null } | null): boolean {
+  return error?.code === '23514' && error.hint === 'sin_acuse'
+}
+
+/**
+ * ¿La base no dio el rol porque la cuenta es del superusuario? El superusuario no tiene roles propios
+ * (ADR-0061; trigger `roles_usuario_sin_superusuario`, `20270226120000`): 23514 con HINT `superusuario_con_rol`.
+ */
+export function esCuentaDeLaPlataforma(
+  error: { code?: string; hint?: string | null } | null
+): boolean {
+  return error?.code === '23514' && error.hint === 'superusuario_con_rol'
+}
+
+/** El mensaje de un rol que la base no dio por una de sus dos reglas de la cuenta, o `null` si es otra cosa. */
+export function errorDeLaCuenta(
+  error: { code?: string; hint?: string | null } | null
+): 'auth.invitation.errors.sin_acuse' | 'auth.invitation.errors.cuenta_de_plataforma' | null {
+  if (faltaElAcuse(error)) return 'auth.invitation.errors.sin_acuse'
+  if (esCuentaDeLaPlataforma(error)) return 'auth.invitation.errors.cuenta_de_plataforma'
+  return null
+}
+
+/**
  * ¿Puede volver esta persona con este rol? Lo mira ANTES de tocar nada quien acepta una
  * invitación, con la misma tabla de motivos que luego la da (`dar_rol_de_invitacion` sin
  * escribir). `motivo` = por qué no vuelve; `error` = la comprobación falló por otra cosa.

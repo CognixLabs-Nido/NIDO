@@ -65,7 +65,8 @@ export function InvitarProfeDialog({ locale, aulas }: Props) {
       nombreCompleto: '',
       email: '',
       aulaId: '',
-      tipoPersonalAula: 'profesora',
+      // En blanco: el rol lo elige la dirección (antes salía «profesora» elegido; 2026-12-03).
+      tipoPersonalAula: undefined,
       idioma: 'es',
     },
   })
@@ -157,10 +158,14 @@ export function InvitarProfeDialog({ locale, aulas }: Props) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t('fields.tipo_personal')}</FormLabel>
-                  <Select items={tipoItems} onValueChange={field.onChange} value={field.value}>
+                  <Select
+                    items={tipoItems}
+                    onValueChange={field.onChange}
+                    value={field.value || undefined}
+                  >
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
+                      <SelectTrigger data-testid="invitar-profe-tipo">
+                        <SelectValue placeholder={t('fields.tipo_personal_placeholder')} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>

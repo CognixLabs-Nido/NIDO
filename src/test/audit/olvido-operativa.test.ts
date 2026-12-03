@@ -119,7 +119,13 @@ describe('Olvido del niño — su operativa', () => {
       fecha: '2026-10-01',
       observaciones_generales: 'obs',
     })
-    await fila('biberones', { agenda_id: agenda, hora: '10:00', cantidad_ml: 120, tipo: 'formula' })
+    await fila('biberones', {
+      agenda_id: agenda,
+      hora: '10:00',
+      cantidad_ml: 120,
+      tipo: 'formula',
+      tomado_completo: true,
+    })
     await fila('comidas', { agenda_id: agenda, momento: 'comida', cantidad: 'todo' })
     await fila('suenos', { agenda_id: agenda, hora_inicio: '13:00' })
     await fila('deposiciones', { agenda_id: agenda, tipo: 'pipi', cantidad: 'normal' })
@@ -171,6 +177,7 @@ describe('Olvido del niño — su operativa', () => {
       hora: '11:00',
       cantidad_ml: 90,
       tipo: 'agua',
+      tomado_completo: true,
     })
     await borrar('biberones', biberonViejo)
     const agendaVieja = await fila('agendas_diarias', { nino_id: n, fecha: '2026-09-15' })

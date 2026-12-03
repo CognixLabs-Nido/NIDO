@@ -15,8 +15,9 @@ import { sinComentarios } from '../../../scripts/check-centro-activo.mjs'
  * Qué cubre: el CÓDIGO de la app. Cada fichero de `src` que da un rol (`dar_rol_de_invitacion`,
  * `asignarRolDeInvitacion`, `crear_o_anadir_a_familia`) registra o mira el acuse, o está en la lista con su motivo.
  * Un sitio nuevo se pone rojo aquí. Y el proxy pide el acuse a toda cuenta antes que nada (`proxy-acuse.test.ts`).
- * Qué NO cubre: el panel de Supabase y las migraciones, que es por donde entró la admin. Eso solo lo cierra la base
- * (la constraint en `roles_usuario`, PR 2). Este guard mira por FICHERO, no por camino dentro del fichero.
+ * Qué NO cubre: el panel de Supabase y las migraciones, que es por donde entró la admin. Eso lo cierra la base: el
+ * trigger `roles_usuario_con_acuse` (`20270226120000`, PR 2) no da un rol vivo a una cuenta sin el acuse, la escriba
+ * quien la escriba (`acuse-al-dar-un-rol.rls.test.ts`). Este guard mira por FICHERO, no por camino dentro del fichero.
  */
 
 const RAIZ = path.resolve(__dirname, '../../..')
@@ -33,7 +34,7 @@ const SIN_ACUSE: Record<string, string> = {
   'src/features/lista-espera/actions/invitar-al-alta.ts':
     'pasa p_usuario_id NULL: la RPC no da rol aquí; el rol llega al aceptar (la cuenta nueva registra el acuse; la que ya existía lo necesita, acceptPendingInvitationCore)',
   'src/features/lista-espera/lib/vincular-hijo-tutor-existente.ts':
-    'da el rol de tutor a una cuenta que YA existe en otro centro: si no tuviera acuse, el proxy se lo pide antes de dejarla entrar a nada; lo cierra la base en el PR 2',
+    'da el rol de tutor a una cuenta que YA existe en otro centro: si no tuviera acuse, la base no da el rol (`roles_usuario_con_acuse`, HINT `sin_acuse`) y se dice (`errorDeLaCuenta`)',
 }
 
 function ficheros(dir: string): string[] {

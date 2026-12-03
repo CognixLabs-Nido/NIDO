@@ -83,11 +83,14 @@ export function ConceptoFormDialog({
     resolver: zodResolver(conceptoCobroSchema),
     defaultValues: {
       nombre: concepto?.nombre ?? '',
-      signo: concepto?.signo === -1 ? -1 : 1,
-      tipo_valor: (concepto?.tipo_valor as 'fijo' | 'porcentaje') ?? 'fijo',
-      tipo_concepto: concepto?.tipo_concepto ?? 'mensual',
-      ambito: (concepto?.ambito as 'nino' | 'familia') ?? 'nino',
-      aplicacion: (concepto?.aplicacion as 'automatico' | 'manual') ?? 'manual',
+      // Al crear, en blanco: lo elige Dirección (2026-12-03, la forma (d); antes salían «cobro», «fijo»,
+      // «mensual», «por niño» y «manual» elegidos, y la columna los rellenaba si no llegaban). Al editar, lo
+      // guardado.
+      signo: concepto ? (concepto.signo === -1 ? -1 : 1) : undefined,
+      tipo_valor: (concepto?.tipo_valor as 'fijo' | 'porcentaje' | undefined) ?? undefined,
+      tipo_concepto: concepto?.tipo_concepto ?? undefined,
+      ambito: (concepto?.ambito as 'nino' | 'familia' | undefined) ?? undefined,
+      aplicacion: (concepto?.aplicacion as 'automatico' | 'manual' | undefined) ?? undefined,
       importe_euros:
         concepto?.importe_centimos != null ? centimosAEuros(concepto.importe_centimos) : null,
       porcentaje: concepto?.porcentaje_bp != null ? concepto.porcentaje_bp / 100 : null,
@@ -193,12 +196,12 @@ export function ConceptoFormDialog({
                   <FormLabel>{t('fields.signo')}</FormLabel>
                   <Select
                     items={signoItems}
-                    value={String(field.value)}
+                    value={field.value == null ? undefined : String(field.value)}
                     onValueChange={(v) => field.onChange(Number(v))}
                   >
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
+                      <SelectTrigger data-testid="concepto-signo">
+                        <SelectValue placeholder={t('placeholder_elige')} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -220,10 +223,14 @@ export function ConceptoFormDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t('fields.tipo_valor')}</FormLabel>
-                  <Select items={valorItems} value={field.value} onValueChange={field.onChange}>
+                  <Select
+                    items={valorItems}
+                    value={field.value ?? undefined}
+                    onValueChange={field.onChange}
+                  >
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
+                      <SelectTrigger data-testid="concepto-tipo-valor">
+                        <SelectValue placeholder={t('placeholder_elige')} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -294,10 +301,14 @@ export function ConceptoFormDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t('fields.tipo')}</FormLabel>
-                  <Select items={tipoItems} value={field.value} onValueChange={field.onChange}>
+                  <Select
+                    items={tipoItems}
+                    value={field.value ?? undefined}
+                    onValueChange={field.onChange}
+                  >
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
+                      <SelectTrigger data-testid="concepto-tipo-concepto">
+                        <SelectValue placeholder={t('placeholder_elige')} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -355,10 +366,14 @@ export function ConceptoFormDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t('fields.ambito')}</FormLabel>
-                  <Select items={ambitoItems} value={field.value} onValueChange={field.onChange}>
+                  <Select
+                    items={ambitoItems}
+                    value={field.value ?? undefined}
+                    onValueChange={field.onChange}
+                  >
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
+                      <SelectTrigger data-testid="concepto-ambito">
+                        <SelectValue placeholder={t('placeholder_elige')} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -389,12 +404,12 @@ export function ConceptoFormDialog({
                     <FormLabel>{t('fields.aplicacion')}</FormLabel>
                     <Select
                       items={aplicacionItems}
-                      value={field.value}
+                      value={field.value ?? undefined}
                       onValueChange={field.onChange}
                     >
                       <FormControl>
-                        <SelectTrigger>
-                          <SelectValue />
+                        <SelectTrigger data-testid="concepto-aplicacion">
+                          <SelectValue placeholder={t('placeholder_elige')} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -405,11 +420,11 @@ export function ConceptoFormDialog({
                         ))}
                       </SelectContent>
                     </Select>
-                    <p className="text-muted-foreground text-xs">
-                      {t(
-                        `aplicacion_hint.${aplicacion === 'automatico' ? 'automatico' : 'manual'}`
-                      )}
-                    </p>
+                    {aplicacion != null && (
+                      <p className="text-muted-foreground text-xs">
+                        {t(`aplicacion_hint.${aplicacion}`)}
+                      </p>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}

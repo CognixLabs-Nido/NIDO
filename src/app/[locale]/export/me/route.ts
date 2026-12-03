@@ -8,6 +8,7 @@ import { empaquetarExport } from '@/features/export/lib/empaquetar'
 import { recolectarNino, recolectarUsuario } from '@/features/export/lib/recolectar'
 import { registrarExport, type SujetoRegistrado } from '@/features/export/lib/registrar'
 import type { DocumentoExport } from '@/features/export/types'
+import { avisarPlataforma } from '@/features/plataforma/lib/avisos'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -79,7 +80,10 @@ export async function GET(
   try {
     await registrarExport(service, sujetos, user.id)
   } catch (e) {
+    // El export se entrega igual (es un derecho de la persona); lo que falta es su fila en `export_log`.
+    // aviso: el panel de plataforma (`export_sin_registrar`, clave = quien lo pidió): registrarlo a mano.
     logger.error('export: registrarExport falló', e instanceof Error ? e.message : String(e))
+    await avisarPlataforma('export_sin_registrar', `me:${user.id}`, `sujetos=${sujetos.length}`)
   }
 
   const t = await getTranslations({ locale, namespace: 'export' })

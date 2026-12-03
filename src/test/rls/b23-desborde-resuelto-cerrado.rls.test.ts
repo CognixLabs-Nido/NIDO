@@ -77,6 +77,7 @@ describe('B2-3 — un desborde resuelto queda cerrado', () => {
     const { data, error } = await serviceClient
       .from('conceptos_cobro')
       .insert({
+        aplicacion: 'manual',
         centro_id: centro.id,
         nombre: 'B23 Escolaridad',
         tipo_concepto: 'mensual',
@@ -121,6 +122,7 @@ describe('B2-3 — un desborde resuelto queda cerrado', () => {
     const { data: nino, error: errNino } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familiaId,
         nombre,
@@ -132,9 +134,13 @@ describe('B2-3 — un desborde resuelto queda cerrado', () => {
     if (errNino || !nino) throw new Error(`fixture nino: ${errNino?.message}`)
     await matricular(nino.id, aula.id, curso.id)
 
-    const { error: errAsig } = await serviceClient
-      .from('asignacion_concepto')
-      .insert({ centro_id: centro.id, concepto_id: conceptoId, nino_id: nino.id, origen: 'manual' })
+    const { error: errAsig } = await serviceClient.from('asignacion_concepto').insert({
+      cantidad_default: 1,
+      centro_id: centro.id,
+      concepto_id: conceptoId,
+      nino_id: nino.id,
+      origen: 'manual',
+    })
     if (errAsig) throw new Error(`fixture asignacion: ${errAsig.message}`)
 
     const { error: errTramo } = await serviceClient.from('beca_comedor_tramo').insert({

@@ -108,6 +108,7 @@ describe('Olvido por centro — solicitud y purga partidas', () => {
         last_read_at: new Date().toISOString(),
       })
       await serviceClient.from('consentimientos').insert({
+        metodo_firma: 'digital',
         usuario_id: u.id,
         nino_id: nino.id,
         tipo: 'imagen',
