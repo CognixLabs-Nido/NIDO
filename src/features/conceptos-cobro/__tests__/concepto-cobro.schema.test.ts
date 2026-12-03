@@ -121,9 +121,26 @@ describe('conceptoCobroSchema — modelo único (fijo/porcentaje/descuento)', ()
       ).toBe(true)
   })
 
-  it('aplicacion ausente falla (requerida; el default "manual" lo dan form + columna)', () => {
+  // 2026-12-03 (la forma (d)): sin valor de partida, ni en el formulario ni en la columna; la elige Dirección.
+  it('aplicacion ausente falla fuera del diario: la elige Dirección, nadie la pone por ella', () => {
     const sinAplicacion: Record<string, unknown> = { ...base }
     delete sinAplicacion.aplicacion
-    expect(conceptoCobroSchema.safeParse(sinAplicacion).success).toBe(false)
+    const r = conceptoCobroSchema.safeParse(sinAplicacion)
+    expect(r.success).toBe(false)
+    if (!r.success)
+      expect(r.error.issues.map((i) => [i.path.join('.'), i.message])).toContainEqual([
+        'aplicacion',
+        'conceptos_cobro.validation.aplicacion_invalido',
+      ])
+  })
+
+  it('en un diario no se pide: es siempre automático (lo pone buildConceptoRow, a la vista en la pantalla)', () => {
+    const diario: Record<string, unknown> = {
+      ...base,
+      tipo_concepto: 'diario',
+      servicio: 'comedor',
+    }
+    delete diario.aplicacion
+    expect(conceptoCobroSchema.safeParse(diario).success).toBe(true)
   })
 })

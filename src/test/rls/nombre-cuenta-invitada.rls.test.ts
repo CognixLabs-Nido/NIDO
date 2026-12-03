@@ -9,6 +9,7 @@ import { comoPostgres } from './documentos-centro-fixture'
 import {
   anonClient,
   asignarRol,
+  darAcuseDeLaCuenta,
   clientFor,
   createTestAula,
   createTestCentro,
@@ -174,6 +175,8 @@ describe('las cuentas que ya están: se corrige solo la que tiene el nombre en l
       user_metadata: { nombre_completo: NOMBRE_REAL, idioma_preferido: 'es' },
     })
     expect(error, 'premisa: completar como antes').toBeNull()
+    // Aceptar también registraba el acuse de la cuenta; sin él, desde `20270226120000` la base no le da el rol.
+    await darAcuseDeLaCuenta(uid)
     mal = { id: uid, email: emailMal, password: PASS }
 
     // «bien»: una cuenta con su nombre en usuarios.

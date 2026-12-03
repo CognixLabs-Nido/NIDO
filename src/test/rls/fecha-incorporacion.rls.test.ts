@@ -291,6 +291,7 @@ describe('La fecha de incorporación (fase 8a)', () => {
       const { data: pequeno, error } = await serviceClient
         .from('ninos')
         .insert({
+          requiere_ambos_firmantes: false,
           centro_id: centro.id,
           familia_id: mayor.familia_id,
           nombre: 'Hermano Pequeno 8a',

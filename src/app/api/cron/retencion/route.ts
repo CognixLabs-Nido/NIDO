@@ -17,7 +17,13 @@ import { destruirFiscal } from '@/features/retencion/lib/fiscal'
 import { purgarLecturasFichaMedica } from '@/features/retencion/lib/lecturas-ficha-medica'
 import { purgarListaEspera } from '@/features/retencion/lib/lista-espera'
 import { purgarOperativa } from '@/features/retencion/lib/operativa'
-import { recuentoDe, registrarPasada } from '@/features/retencion/lib/pasadas'
+import { avisarPlataforma } from '@/features/plataforma/lib/avisos'
+import {
+  barridosConFallos,
+  recuentoDe,
+  registrarPasada,
+  type RecuentosPasada,
+} from '@/features/retencion/lib/pasadas'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -107,7 +113,7 @@ export async function GET(request: Request): Promise<Response> {
   const fiscal = await destruirFiscal({ dryRun })
   const cuentasOlvidadas = await borrarCuentasOlvidadas({ dryRun })
 
-  const registrada = await registrarPasada(createServiceRoleClient(), dryRun, {
+  const recuentosPasada: RecuentosPasada = {
     olvido: recuentoDe(olvido),
     retencion: recuentoDe(retencion),
     lecturasFichaMedica,
@@ -124,7 +130,20 @@ export async function GET(request: Request): Promise<Response> {
     mandatosHuerfanos,
     fotosBlogHuerfanas,
     adjuntosHuerfanos,
-  })
+  }
+  const registrada = await registrarPasada(createServiceRoleClient(), dryRun, recuentosPasada)
+
+  // aviso: el panel de plataforma (`retencion_con_fallos`): la pasada no se registró o algún barrido falló.
+  // Lo resuelve quien opera (la pasada de mañana lo vuelve a intentar; lo que no, a mano). Una clave: si se
+  // repite, suma.
+  const conFallos = barridosConFallos(recuentosPasada)
+  if (!registrada || conFallos.length > 0) {
+    await avisarPlataforma(
+      'retencion_con_fallos',
+      'pasada',
+      `registrada=${registrada ? 'sí' : 'no'} modo=${dryRun ? 'simulado' : 'purgado'} barridos=${conFallos.join(',') || '—'}`
+    )
+  }
 
   return NextResponse.json(
     {

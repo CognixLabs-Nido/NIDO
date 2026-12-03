@@ -87,7 +87,13 @@ describe('Retención de la operativa', () => {
   async function huerfana(agenda: string): Promise<string> {
     const { data, error } = await serviceClient
       .from('biberones')
-      .insert({ agenda_id: agenda, hora: '11:00', cantidad_ml: 90, tipo: 'agua' })
+      .insert({
+        tomado_completo: true,
+        agenda_id: agenda,
+        hora: '11:00',
+        cantidad_ml: 90,
+        tipo: 'agua',
+      })
       .select('id')
       .single()
     expect(error).toBeNull()

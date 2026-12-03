@@ -29,7 +29,8 @@
 --    domicilia (por cualquier camino) o Dirección lo elige (la familia que nació así en producción, sin mandato, recibos ni matrícula
 --    activada, vuelve a «sin elegir»); asignacion_concepto.cantidad_default (1): la escriben sus cuatro funciones y la
 --    app, y Dirección la cambia; profes_aulas.fecha_inicio (hoy), firmas_autorizacion.metodo_firma y
---    consentimientos.metodo_firma ('digital'): los mandan sus escritores (firma_imagen_sync, aquí). Las siete
+--    consentimientos.metodo_firma ('digital'): los mandan sus escritores (firma_imagen_sync, aquí). Y aprobar un
+--    mandato propuesto (decidir_mandato_propuesto) también domicilia a la familia sin método elegido. Las ocho
 --    funciones, desde su definición VIVA (md5 normalizado en la guarda previa).
 
 -- ============================================================================ guarda previa
@@ -55,6 +56,11 @@ BEGIN
     FROM pg_proc p WHERE p.oid = to_regprocedure('public.registrar_mandato_sepa(uuid,uuid,text,text,text,text,text,text,text,inet,text,timestamp with time zone,firma_metodo,text,text,text,text,text,text,smallint,text)');
   IF v_md5 IS DISTINCT FROM '560fb08e382a4a61e76610d23440ae03' THEN
     RAISE EXCEPTION 'registrar_mandato_sepa no es la leída: %', coalesce(v_md5, 'falta');
+  END IF;
+  SELECT md5(regexp_replace(regexp_replace(replace(p.prosrc, E'\r', ''), '--[^\n]*', '', 'g'), '\s+', ' ', 'g')) INTO v_md5
+    FROM pg_proc p WHERE p.oid = to_regprocedure('public.decidir_mandato_propuesto(uuid,boolean)');
+  IF v_md5 IS DISTINCT FROM 'a92bfa533876e45eb0b2b210e631ea76' THEN
+    RAISE EXCEPTION 'decidir_mandato_propuesto no es la leída: %', coalesce(v_md5, 'falta');
   END IF;
   SELECT md5(regexp_replace(regexp_replace(replace(p.prosrc, E'\r', ''), '--[^\n]*', '', 'g'), '\s+', ' ', 'g')) INTO v_md5
     FROM pg_proc p WHERE p.oid = to_regprocedure('public.proponer_asignaciones(uuid)');
@@ -821,6 +827,42 @@ BEGIN
 END;
 $function$;
 
+-- El mandato que aprueba Dirección domicilia también a la familia sin método elegido.
+CREATE OR REPLACE FUNCTION public.decidir_mandato_propuesto(p_mandato_id uuid, p_aprobar boolean)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  m public.mandatos_sepa%ROWTYPE;
+BEGIN
+  SELECT * INTO m FROM public.mandatos_sepa WHERE id = p_mandato_id FOR UPDATE;
+  IF NOT FOUND OR auth.uid() IS NULL OR p_aprobar IS NULL
+     OR NOT (public.es_admin(m.centro_id) AND NOT public.is_superadmin()) THEN
+    RAISE EXCEPTION 'no autorizado' USING ERRCODE = '42501';
+  END IF;
+  IF m.estado IS DISTINCT FROM 'propuesto' OR m.deleted_at IS NOT NULL THEN
+    RAISE EXCEPTION 'ese mandato no está esperando a Dirección' USING ERRCODE = 'P0001', HINT = 'no_propuesto';
+  END IF;
+  IF p_aprobar THEN
+    UPDATE public.mandatos_sepa SET estado = 'revocado'
+     WHERE familia_id = m.familia_id AND estado = 'activo' AND deleted_at IS NULL;
+    UPDATE public.mandatos_sepa SET estado = 'activo' WHERE id = m.id;
+    -- 2026-12-03 (Jose, «la A: automático»): aprobado el mandato, la familia SIN método elegido queda domiciliada.
+    -- Con un método elegido, se respeta (la ficha pregunta si se pasa a recibo por banco).
+    UPDATE public.familias SET metodo_pago = 'sepa' WHERE id = m.familia_id AND metodo_pago IS NULL;
+  ELSE
+    UPDATE public.mandatos_sepa SET estado = 'rechazado' WHERE id = m.id;
+  END IF;
+  UPDATE public.cambios_pendientes
+     SET estado = CASE WHEN p_aprobar THEN 'aprobado' ELSE 'rechazado' END::public.estado_cambio_pendiente,
+         revisado_por = auth.uid(), decided_at = now()
+   WHERE entidad = 'mandato_sepa' AND registro_id = m.id AND estado = 'pendiente';
+  RETURN m.id;
+END
+$function$;
+
 -- Las asignaciones propuestas, con su cantidad escrita (1: cobrarlo una vez; la cambia Dirección).
 CREATE OR REPLACE FUNCTION public.proponer_asignaciones(p_centro_id uuid)
  RETURNS integer
@@ -1223,12 +1265,14 @@ BEGIN
           AND regexp_replace(p.prosrc, '--[^\n]*', '', 'g') ~ 'requiere_ambos_firmantes\)')
       OR (p.proname = 'registrar_mandato_sepa'
           AND regexp_replace(p.prosrc, '--[^\n]*', '', 'g') ~ 'f\.metodo_pago IS NULL')
+      OR (p.proname = 'decidir_mandato_propuesto'
+          AND regexp_replace(p.prosrc, '--[^\n]*', '', 'g') ~ 'metodo_pago IS NULL')
       OR (p.proname IN ('proponer_asignaciones', 'reproponer_asignaciones', 'fijar_asignaciones_concepto', 'poner_mensual')
           AND (SELECT count(*) FROM regexp_matches(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'), 'cantidad_default\)', 'g')) = 2)
       OR (p.proname = 'firma_imagen_sync'
           AND regexp_replace(p.prosrc, '--[^\n]*', '', 'g') ~ 'NEW\.metodo_firma\)');
-  IF v_n <> 7 THEN
-    RAISE EXCEPTION 'las funciones de la sección 7 no son las del fichero (% de 7)', v_n;
+  IF v_n <> 8 THEN
+    RAISE EXCEPTION 'las funciones de la sección 7 no son las del fichero (% de 8)', v_n;
   END IF;
   SELECT md5(regexp_replace(regexp_replace(replace(p.prosrc, E'\r', ''), '--[^\n]*', '', 'g'), '\s+', ' ', 'g')) INTO v_md5
     FROM pg_proc p WHERE p.oid = to_regprocedure('public.get_info_medica_emergencia(uuid,text)');

@@ -76,7 +76,23 @@ export interface TestUser {
   password: string
 }
 
-export async function createTestUser(opts?: { nombre?: string }): Promise<TestUser> {
+/**
+ * Desde `20270226120000` (PR 2 del censo C) la base no deja dar un rol vivo a una cuenta sin el acuse de la cuenta
+ * (términos y privacidad sin revocar; trigger `roles_usuario_con_acuse`, 23514 HINT `sin_acuse`). Una cuenta de
+ * test lo trae por defecto, como la que acepta una invitación, ANTES de cualquier rol. `acuse: false` la deja sin
+ * él: para los tests cuya premisa es una cuenta sin acuse, o que cuentan las filas de `consentimientos` de la
+ * persona desde cero.
+ */
+export async function createTestUser(opts?: {
+  nombre?: string
+  acuse?: boolean
+}): Promise<TestUser> {
+  const user = await crearCuentaDeTest(opts)
+  if (opts?.acuse !== false) await darAcuseDeLaCuenta(user.id)
+  return user
+}
+
+async function crearCuentaDeTest(opts?: { nombre?: string }): Promise<TestUser> {
   const email = `rls-${randomUUID()}@nido.test`
   const password = 'Rls-Test-Pass-2026!'
   // Reintento ante blips transitorios de auth (rate-limit 429 + "kid <nil>"/ES256
@@ -110,9 +126,9 @@ export async function createTestUser(opts?: { nombre?: string }): Promise<TestUs
 }
 
 /**
- * Los acuses de la cuenta (términos y privacidad, versión vigente), como los deja aceptar una invitación. Un
- * `createTestUser` no los tiene, igual que una cuenta hecha a mano: desde el 2026-12-03 (la puerta del acuse) quien
- * acepta una invitación con una cuenta que ya existe los necesita.
+ * Los acuses de la cuenta (términos y privacidad, versión vigente), como los deja aceptar una invitación.
+ * `createTestUser` los da por defecto (ver arriba); con `acuse: false`, la cuenta queda como una hecha a mano y
+ * esto se los da después.
  */
 export async function darAcuseDeLaCuenta(usuarioId: string): Promise<void> {
   for (const tipo of CONSENT_OBLIGATORIOS) {
@@ -450,6 +466,7 @@ export async function createTestNino(centro_id: string, nombre?: string): Promis
   const { data, error } = await serviceClient
     .from('ninos')
     .insert({
+      requiere_ambos_firmantes: false,
       centro_id,
       familia_id,
       nombre: finalNombre,
@@ -610,7 +627,14 @@ export async function asignarProfeAula(
   }
   const { data, error } = await serviceClient
     .from('profes_aulas')
-    .insert({ profe_id, aula_id, curso_academico_id: curso, fecha_inicio: cursoDeTest().inicio })
+    // `tipo_personal_aula` sin DEFAULT desde `20270226120000`: el rol lo elige Dirección; aquí, profesora.
+    .insert({
+      profe_id,
+      aula_id,
+      curso_academico_id: curso,
+      fecha_inicio: cursoDeTest().inicio,
+      tipo_personal_aula: 'profesora',
+    })
     .select('id')
     .single()
   if (error || !data) throw new Error(`asignarProfeAula falló: ${error?.message}`)

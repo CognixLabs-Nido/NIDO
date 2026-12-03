@@ -22,7 +22,9 @@ const ninoIdSchema = z.string().uuid()
 const reinvitarSchema = z.object({
   ninoId: z.string().uuid(),
   email: z.string().trim().toLowerCase().email('matricula.validation.email_invalido'),
-  idioma: z.enum(['es', 'en', 'va']).default('es'),
+  // Sin idioma, `sendInvitation` conserva el de la cuenta provisional (el que se eligió al invitar), o castellano
+  // si no hay. Antes un `.default('es')` aquí lo convertía siempre en castellano (la forma (d), 2026-12-03).
+  idioma: z.enum(['es', 'en', 'va']).optional(),
 })
 
 type Puerta =

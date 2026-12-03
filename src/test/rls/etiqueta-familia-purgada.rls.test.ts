@@ -160,6 +160,7 @@ beforeAll(async () => {
   const hermano = await serviceClient
     .from('ninos')
     .insert({
+      requiere_ambos_firmantes: false,
       centro_id: centro,
       familia_id: familia.hermano,
       nombre: 'Hermano vivo',

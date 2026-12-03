@@ -106,6 +106,7 @@ async function ninos(c: { centroId: string; salienteId: string; aulaSId: string 
       .from('ninos')
       .insert(
         Array.from({ length: Math.min(400, n - i) }, (_, k) => ({
+          requiere_ambos_firmantes: false,
           centro_id: c.centroId,
           familia_id: familiaId,
           nombre: `Nino ${i + k}`,

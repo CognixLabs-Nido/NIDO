@@ -151,6 +151,7 @@ describe('F-6 — histórico general de recibos', () => {
     const { data: h, error: errH } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familia,
         nombre: 'Hermano Historial General F6',

@@ -57,7 +57,9 @@ export function EditarReciboDialog({ destino, lineas, hijos }: Props) {
 
   // Formulario de nueva línea.
   const [desc, setDesc] = useState('')
-  const [cantidad, setCantidad] = useState('1')
+  // En blanco: la cantidad la teclea Dirección (2026-12-03, la forma (d); antes salía «1» y la columna lo
+  // rellenaba si no llegaba). Vacía no pasa: `Number('')` es 0.
+  const [cantidad, setCantidad] = useState('')
   const [importe, setImporte] = useState('')
   const [ninoId, setNinoId] = useState<string>('')
 
@@ -97,7 +99,7 @@ export function EditarReciboDialog({ destino, lineas, hijos }: Props) {
       feedback(r, 'linea_anadida')
       if (r.success) {
         setDesc('')
-        setCantidad('1')
+        setCantidad('')
         setImporte('')
         setNinoId('')
       }
@@ -171,7 +173,9 @@ export function EditarReciboDialog({ destino, lineas, hijos }: Props) {
               onChange={(e) => setCantidad(e.target.value)}
               inputMode="numeric"
               className="w-20"
+              placeholder={t('fields.cantidad')}
               aria-label={t('fields.cantidad')}
+              data-testid="linea-cantidad"
             />
             <Input
               value={importe}

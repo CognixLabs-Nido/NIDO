@@ -64,6 +64,7 @@ async function ninoEn(familiaId: string): Promise<string> {
   const { data, error } = await serviceClient
     .from('ninos')
     .insert({
+      requiere_ambos_firmantes: false,
       centro_id: centro.id,
       familia_id: familiaId,
       nombre: `NinoDueno-${randomUUID().slice(0, 8)}`,
@@ -108,6 +109,7 @@ function firma(path: string) {
     nino_id: ninoA,
     firmante_id: tutorA.id,
     rol_firmante: 'tutor_legal_principal' as const,
+    metodo_firma: 'digital' as const,
     decision: 'firmado' as const,
     texto_hash: 'a'.repeat(64),
     texto_version: 'v1',

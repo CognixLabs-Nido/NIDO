@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { avisarPlataforma } from '@/features/plataforma/lib/avisos'
 import { recolectarAdjuntosDe } from '@/features/olvido/lib/fuentes-adjuntos'
 import {
   BUCKET_DNI_TUTORES,
@@ -137,13 +138,20 @@ export async function borrarCuentasDeAuth(service: Service, ids: string[]): Prom
       .from(BUCKET_USUARIOS_FOTOS)
       .list(id)
     // Censo C: la cuenta ya no está en la base. Sin el listado, su avatar se quedaba en el bucket sin que
-    // nadie lo supiera; no para a las demás (como el resto de esta función), pero va a Sentry.
-    if (errListar)
+    // nadie lo supiera; no para a las demás (como el resto de esta función).
+    // aviso: el panel de plataforma (`avatar_de_cuenta_borrada`, clave = la cuenta): borrar la carpeta a mano.
+    if (errListar) {
       lecturaFallidaTrasEscritura('alta sin terminar: avatares de la cuenta', errListar)
+      await avisarPlataforma('avatar_de_cuenta_borrada', id, 'listar')
+    }
     const paths = (avatares ?? []).filter((o) => o.id !== null).map((o) => `${id}/${o.name}`)
     if (paths.length > 0) {
       const { error } = await service.storage.from(BUCKET_USUARIOS_FOTOS).remove(paths)
-      if (error) logger.error('alta sin terminar: el avatar no se borró', id, error.message)
+      // aviso: el panel de plataforma (`avatar_de_cuenta_borrada`, clave = la cuenta): borrar la carpeta a mano.
+      if (error) {
+        logger.error('alta sin terminar: el avatar no se borró', id, error.message)
+        await avisarPlataforma('avatar_de_cuenta_borrada', id, 'borrar')
+      }
     }
     const { error } = await service.auth.admin.deleteUser(id)
     if (!error) continue

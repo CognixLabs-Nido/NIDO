@@ -841,6 +841,49 @@ Migración `20270225120000_fix_correspondencia_del_centro`; decisiones
 - Tests: `correspondencia-del-centro.rls.test.ts`, `admin-family-messaging.rls.test.ts`,
   `export-por-centro.rls.test.ts` y, en unit, `destinatarios-admin-familia.test.ts` y `enviar-mensaje-admin-push.test.ts`.
 
+### Lo que queda del censo C (2026-12-03, PR 2)
+
+Migración `20270226120000_fix_lo_que_queda_censo_c`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-12-03-*.md` (las del PR 2, entre ellas `el-pr-2-cierra-el-censo-c`,
+`los-7-de-la-forma-d-entran-en-el-pr-2` y las cuatro de producto de ese día). Con ella se cierra el censo C.
+
+- **La forma (d) en la columna:** catorce DEFAULT que guardaban un valor como si alguien lo hubiera elegido se
+  quitan: `biberones.tomado_completo`, `profes_aulas.tipo_personal_aula` y `fecha_inicio`, `lineas_recibo.cantidad`,
+  cuatro de `conceptos_cobro` (`signo`, `ambito`, `aplicacion`, `tipo_valor`), `ninos.requiere_ambos_firmantes` e
+  `idioma_principal`, `familias.metodo_pago`, `asignacion_concepto.cantidad_default` y `metodo_firma` de
+  `firmas_autorizacion` y `consentimientos`. Quien no manda la columna falla (NOT NULL) en vez de guardar lo que nadie
+  eligió. `ninos.idioma_principal` y `familias.metodo_pago` admiten NULL: «sin contestar» y «sin elegir». Los
+  escritores de la base que no la mandaban se reescriben desde su definición viva (guarda de md5 normalizado):
+  `crear_o_anadir_a_familia` (el niño con `requiere_ambos_firmantes = false`, «a priori es un tutor», a la vista; sin
+  idioma ni método), las cuatro de asignaciones (`cantidad_default = 1`), `firma_imagen_sync` (copia el método de la
+  firma), y `registrar_mandato_sepa` y `decidir_mandato_propuesto` (el mandato firmado o aprobado domicilia a la
+  familia SIN método elegido, por cualquier camino). La familia de producción que nació «efectivo» sin que nadie lo
+  eligiera, sin mandato, recibos ni matrícula activada, vuelve a NULL. Los que quedan, cada uno con su motivo, en
+  `forma-d-en-la-columna.rls.test.ts`; los `.default(` de zod, en `forma-d-en-zod.test.ts`.
+- **`get_info_medica_emergencia`** lanza «No autorizado» con 42501 y «Niño no encontrado» con P0002: el export del
+  art. 15 distingue «no puede verla» (la nota) de «no se pudo leer» (el export no sale) por el código.
+- **`resolver_desborde_beca(desborde, vía, restos)`** (`SECURITY INVOKER`, solo `authenticated`): reclama el desborde y
+  aplica su efecto en una transacción (transferencia, o diferir con los restos repartidos que tienen que sumar el
+  exceso, HINT `descuadre`). Antes la app lo marcaba resuelto y aplicaba después: si el efecto fallaba y la vuelta
+  atrás también, quedaba resuelto sin aplicar y nadie podía reintentarlo.
+- **`avisos_plataforma`**: lo que solo iba a Sentry y solo puede resolver quien opera (el intento de entrada que no se
+  apuntó, el avatar de una cuenta borrada, el export sin registrar, la pasada de retención con fallos). La escribe
+  `avisar_plataforma`, solo el servidor (una sesión, 42501); uno abierto por tipo y clave, que suma `veces`. La lee
+  solo el superusuario (RLS `is_superadmin()`) en `/plataforma`, y la cierra con `resolver_aviso_plataforma`. Con
+  ella se enciende la forma 7 de `nido/lectura-mira-el-error` (`soloASentry`): ningún sitio queda sin `// aviso:` ni
+  `// basta-sentry:` (recuento exacto en `marcas-de-sentry.test.ts`).
+- **El superusuario no tiene roles propios** (ADR-0061): `roles_usuario_sin_superusuario` y
+  `platform_admins_sin_roles` (23514, HINT `superusuario_con_rol`).
+- **Ningún rol vivo sin el acuse de la cuenta**: `roles_usuario_con_acuse` (`SECURITY DEFINER`, para que la lectura de
+  `consentimientos` no pase por la RLS de quien inserta) no deja dar un rol vivo (insertarlo, reactivarlo o cambiarlo
+  de cuenta) a quien no tiene términos y privacidad sin revocar (23514, HINT `sin_acuse`). Cubre el panel de Supabase
+  y las migraciones. Las filas vivas que ya están sin acuse (2 en producción) no se tocan: la puerta del acuse se lo
+  pide al entrar. La app traduce las dos HINT (`errorDeLaCuenta`) y la cuenta nueva registra el acuse antes del rol.
+- Medido en producción el 2026-12-03 (ensayo terminado en RAISE, LF y CRLF iguales).
+- Tests: `forma-d-en-la-columna`, `desborde-beca-atomico`, `ficha-medica-codigos`, `avisos-plataforma`,
+  `superusuario-sin-roles`, `acuse-al-dar-un-rol`, `forma-d-funciones` y `metodo-pago-familia` (`.rls.test.ts`), y en
+  unit `forma-d-en-zod`, `marcas-de-sentry`, `barridos-con-fallos` y los de los formularios en blanco.
+
 ### El barrido de huérfanos de los 8 buckets de adjuntos (censo C, #549)
 
 Migración `20270211120000_feat_barrido_adjuntos_huerfanos`; spec `docs/specs/fallos-leidos-c.md`, «el barrido

@@ -318,6 +318,7 @@ describe('RLS olvido funcional — F11-A4', () => {
       nino_id: nino,
       firmante_id: tutor.id,
       rol_firmante: 'tutor_legal_principal',
+      metodo_firma: 'digital',
       decision: 'firmado',
       texto_hash: sha256('Texto'),
       texto_version: 'v1',
@@ -401,6 +402,7 @@ describe('RLS olvido funcional — F11-A4', () => {
       .eq('id', tutor.id)
 
     await serviceClient.from('consentimientos').insert({
+      metodo_firma: 'digital',
       usuario_id: tutor.id,
       tipo: 'privacidad',
       version: 'v1',

@@ -48,6 +48,7 @@ describe('Los conceptos diarios son automáticos', () => {
     const { data, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familia,
         nombre,
@@ -83,6 +84,8 @@ describe('Los conceptos diarios son automáticos', () => {
     const mensual = await cAdmin
       .from('conceptos_cobro')
       .insert({
+        signo: 1,
+        ambito: 'nino',
         centro_id: centro.id,
         nombre: 'Comedor Mensual Diario Automatico',
         tipo_concepto: 'mensual',
@@ -96,6 +99,7 @@ describe('Los conceptos diarios son automáticos', () => {
     if (mensual.error || !mensual.data) throw new Error(`mensual: ${mensual.error?.message}`)
     comedorMensual = mensual.data.id
     const asig = await serviceClient.from('asignacion_concepto').insert({
+      cantidad_default: 1,
       centro_id: centro.id,
       nino_id: conCuota,
       concepto_id: comedorMensual,
@@ -133,11 +137,17 @@ describe('Los conceptos diarios son automáticos', () => {
       nombre: 'Comedor dia Diario Automatico',
       tipo_concepto: 'diario' as const,
       tipo_valor: 'fijo',
+      signo: 1,
+      ambito: 'nino',
       importe_centimos: 700,
       servicio: 'comedor' as const,
     }
-    // Sin `aplicacion`: el DEFAULT de la columna es 'manual'.
-    const manual = await cAdmin.from('conceptos_cobro').insert(fila).select('id').maybeSingle()
+    // Manual, a la vista: hasta `20270226120000` lo ponía el DEFAULT de la columna, que ya no lo tiene.
+    const manual = await cAdmin
+      .from('conceptos_cobro')
+      .insert({ ...fila, aplicacion: 'manual' })
+      .select('id')
+      .maybeSingle()
     expect(manual.error?.code).toBe('23514')
     expect(manual.error?.message).toContain('conceptos_cobro_diario_automatico')
     const porServicio = await serviceClient

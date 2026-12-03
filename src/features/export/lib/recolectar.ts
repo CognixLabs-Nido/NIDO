@@ -855,24 +855,11 @@ export async function recolectarNino(
   } as typeof identidad & { sip?: string | null; sip_documento_path?: string | null }
 
   // Info médica: descifrado gateado por puede_ver_info_medica (#3).
-  let infoMedica: unknown
   const med = await client.rpc('get_info_medica_emergencia', {
     p_nino_id: ninoId,
     p_origen: 'export',
   })
-  const bloqueadaDesde = fichaMedicaBloqueadaDesde(med.error)
-  if (bloqueadaDesde) {
-    infoMedica = fichaMedicaBloqueadaEnExport(bloqueadaDesde, nino.deleted_reason === 'purga_rgpd')
-  } else if (med.error?.code === '42501') {
-    // «No autorizado» lleva su código desde 20270226120000: se distingue por él, no por el texto.
-    infoMedica = { _nota: 'Existe información médica; no accesible con tu rol/permiso actual.' }
-  } else if (med.error) {
-    // Cualquier otro fallo es «no se pudo leer»: el export no sale (art. 15: no se entrega a medias diciendo
-    // que no puedes verla), como las demás lecturas de aquí.
-    throw new Error('export: la ficha médica no se lee')
-  } else {
-    infoMedica = (med.data ?? [])[0] ?? { _nota: 'Sin información médica registrada.' }
-  }
+  const infoMedica = infoMedicaDelExport(med, nino.deleted_reason === 'purga_rgpd')
 
   const [
     pedagogicos,
@@ -1137,6 +1124,29 @@ export async function recolectarNino(
  * Con el niño purgado (20261210120000) la ficha se vació con la purga y queda bloqueada desde ese
  * día: no hay nada que pedir, y decir que «se conserva» sería falso.
  */
+/**
+ * Lo que entrega el export de la ficha médica según la respuesta de `get_info_medica_emergencia`:
+ *  · bloqueada (55000): que existe y está bloqueada, desde cuándo;
+ *  · «No autorizado» (42501, su código desde `20270226120000`): la nota de que existe y no es accesible;
+ *  · cualquier otro fallo: «no se pudo leer», y el export no sale (lanza): el art. 15 no se entrega a medias
+ *    diciendo que no puedes verla;
+ *  · sin error: la ficha, o la nota de que no hay.
+ */
+export function infoMedicaDelExport(
+  med: {
+    data: unknown[] | null
+    error: { code?: string; message?: string; details?: string } | null
+  },
+  purgado: boolean
+): unknown {
+  const bloqueadaDesde = fichaMedicaBloqueadaDesde(med.error)
+  if (bloqueadaDesde) return fichaMedicaBloqueadaEnExport(bloqueadaDesde, purgado)
+  if (med.error?.code === '42501')
+    return { _nota: 'Existe información médica; no accesible con tu rol/permiso actual.' }
+  if (med.error) throw new Error('export: la ficha médica no se lee')
+  return (med.data ?? [])[0] ?? { _nota: 'Sin información médica registrada.' }
+}
+
 export function fichaMedicaBloqueadaEnExport(
   desde: string,
   purgado = false

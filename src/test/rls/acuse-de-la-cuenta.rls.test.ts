@@ -71,7 +71,8 @@ const aceptarInvitacion = () =>
 
 beforeAll(async () => {
   centro = await createTestCentro('Acuse de la cuenta')
-  cuenta = await createTestUser({ nombre: 'Admin Hecha A Mano' })
+  // Sin acuse: es la premisa (desde `20270226120000` las cuentas de test lo traen por defecto).
+  cuenta = await createTestUser({ nombre: 'Admin Hecha A Mano', acuse: false })
   otra = await createTestUser({ nombre: 'Otra Cuenta Acuse' })
   const { data, error } = await serviceClient
     .from('invitaciones')

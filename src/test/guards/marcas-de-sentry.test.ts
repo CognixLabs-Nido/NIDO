@@ -13,13 +13,20 @@ import { describe, expect, it } from 'vitest'
  *
  * La regla con la forma 7 encendida (PR 2, con los avisos de plataforma) exige la marca; esto exige que el número
  * no cambie sin mirarlo. Recuento del 2026-12-03: 10 `aviso:` y 15 `basta-sentry:` (el 15.º, el PDF del mandato, decidido ese día).
+ * Con el PR 2 (avisos de plataforma, la forma 7 encendida): 16 `aviso:` (los seis que van al panel de plataforma:
+ * el intento de entrada, el avatar al listar y al borrar, los dos exports y la pasada de retención) y 16
+ * `basta-sentry:` (el 16.º, el propio aviso de plataforma cuando no entra: es el último recurso).
  */
 const RAIZ = path.resolve(__dirname, '../../..')
 const MARCA = /^\s*\/\/ (aviso|basta-sentry):\s*\S/gm
 
 const ESPERADAS: Record<string, { aviso: number; bastaSentry: number }> = {
+  'src/app/[locale]/export/[tipo]/[id]/route.ts': { aviso: 1, bastaSentry: 0 },
+  'src/app/[locale]/export/me/route.ts': { aviso: 1, bastaSentry: 0 },
+  'src/app/api/cron/retencion/route.ts': { aviso: 1, bastaSentry: 0 },
   'src/features/alta/lib/mandato-v3-servidor.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/auth/actions/accept-invitation.ts': { aviso: 2, bastaSentry: 0 },
+  'src/features/auth/actions/sign-in.ts': { aviso: 1, bastaSentry: 0 },
   'src/features/auth/lib/correo-invitacion.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/auth/lib/crear-tutor-directo.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/auth/lib/idioma-invitacion.ts': { aviso: 0, bastaSentry: 4 },
@@ -27,10 +34,12 @@ const ESPERADAS: Record<string, { aviso: number; bastaSentry: number }> = {
   'src/features/cambios-pendientes/actions/decidir.ts': { aviso: 1, bastaSentry: 1 },
   'src/features/lista-espera/lib/vincular-hijo-tutor-existente.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/matriculas/actions/activar-matricula.ts': { aviso: 1, bastaSentry: 0 },
+  'src/features/matriculas/lib/alta-sin-terminar.ts': { aviso: 2, bastaSentry: 0 },
   'src/features/ninos/actions/otorgar-imagen-nino.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/olvido/actions/peticiones.ts': { aviso: 1, bastaSentry: 0 },
   'src/features/olvido/lib/avisar.ts': { aviso: 2, bastaSentry: 2 },
   'src/features/plataforma/actions/invitar-admin.ts': { aviso: 1, bastaSentry: 1 },
+  'src/features/plataforma/lib/avisos.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/push/lib/audiencia.ts': { aviso: 1, bastaSentry: 1 },
   'src/features/push/lib/enviar-push.ts': { aviso: 0, bastaSentry: 1 },
 }
@@ -65,11 +74,20 @@ describe('las marcas aviso: / basta-sentry:', () => {
     expect(vistas).toEqual(ESPERADAS)
   })
 
-  it('el total: 10 aviso: y 15 basta-sentry:', () => {
+  it('el total: 16 aviso: y 16 basta-sentry:', () => {
     const total = Object.values(ESPERADAS).reduce(
       (a, v) => ({ aviso: a.aviso + v.aviso, bastaSentry: a.bastaSentry + v.bastaSentry }),
       { aviso: 0, bastaSentry: 0 }
     )
-    expect(total).toEqual({ aviso: 10, bastaSentry: 15 })
+    expect(total).toEqual({ aviso: 16, bastaSentry: 16 })
+  })
+
+  it('la forma 7 está ENCENDIDA en la configuración del lint (PR 2): apagarla no deja pasar un sitio sin marca', () => {
+    const config = readFileSync(path.join(RAIZ, 'eslint.config.mjs'), 'utf8')
+    // Premisa: la regla está en la configuración.
+    expect(config).toContain("'nido/lectura-mira-el-error'")
+    expect(config).toMatch(
+      /'nido\/lectura-mira-el-error':\s*\[\s*'error',\s*\{\s*soloASentry:\s*true\s*\}\s*\]/
+    )
   })
 })

@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 
 import {
   asignarRolDeInvitacion,
+  errorDeLaCuenta,
   chocaConLaAdminViva,
   motivoQueImpideElRol,
   motivoQueNoVuelve,
@@ -430,21 +431,7 @@ export async function acceptInvitationCore(
     }
   }
 
-  const { error: roleErr } = await asignarRolDeInvitacion(service, {
-    usuario_id: userId,
-    centro_id: invitation.centro_id,
-    rol: invitation.rol_objetivo,
-  })
-  if (roleErr) {
-    logger.warn('accept: roles_usuario insert falló (rollback de la cuenta)', roleErr.message)
-    await deshacerCuentaNueva(service, userId, 'accept: rol')
-    return fail(
-      chocaConLaAdminViva(roleErr)
-        ? 'auth.invitation.errors.centro_ya_tiene_admin'
-        : 'auth.invitation.errors.role_failed'
-    )
-  }
-
+  // El acuse ANTES que el rol (2026-12-03): la base no da un rol a una cuenta sin él (`roles_usuario_con_acuse`).
   // Captura de consentimientos: la tabla `consentimientos` es la fuente de verdad
   // (fila append-only por tipo+versión), y la caché de usuarios se refresca en la
   // MISMA transacción dentro del RPC. Términos + privacidad son obligatorios en el
@@ -464,6 +451,21 @@ export async function acceptInvitationCore(
       await deshacerCuentaNueva(service, userId, 'accept: consentimiento')
       return fail('auth.invitation.errors.create_failed')
     }
+  }
+
+  const { error: roleErr } = await asignarRolDeInvitacion(service, {
+    usuario_id: userId,
+    centro_id: invitation.centro_id,
+    rol: invitation.rol_objetivo,
+  })
+  if (roleErr) {
+    logger.warn('accept: roles_usuario insert falló (rollback de la cuenta)', roleErr.message)
+    await deshacerCuentaNueva(service, userId, 'accept: rol')
+    return fail(
+      chocaConLaAdminViva(roleErr)
+        ? 'auth.invitation.errors.centro_ya_tiene_admin'
+        : (errorDeLaCuenta(roleErr) ?? 'auth.invitation.errors.role_failed')
+    )
   }
 
   // Auto-vínculo tutor↔niño (idempotente). Solo roles familiares con niño.
@@ -694,6 +696,8 @@ export async function acceptPendingInvitationCore(
     // arriba; si llega aquí (cambió entre medias), lleva su mensaje.
     logger.warn('acceptPending: dar el rol falló', roleErr.message)
     if (chocaConLaAdminViva(roleErr)) return fail('auth.invitation.errors.centro_ya_tiene_admin')
+    const deLaCuenta = errorDeLaCuenta(roleErr)
+    if (deLaCuenta) return fail(deLaCuenta)
     const motivo = motivoQueNoVuelve(roleErr)
     return fail(motivo ? errorDeMotivo(motivo) : 'auth.invitation.errors.role_failed')
   }

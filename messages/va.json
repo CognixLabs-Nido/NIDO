@@ -126,7 +126,9 @@
         "cuenta_bloqueada": "Aquest compte no pot acabar l'alta. Parla amb el centre.",
         "consentimiento_no_registrado": "No s'ha pogut registrar l'acceptació dels termes i la privacitat, així que l'alta no s'ha creat. Torna-ho a provar.",
         "falta_acuse": "Abans d'acceptar la invitació has d'acceptar els termes i la política de privacitat. Entra a NIDO i te'ls demanarem.",
-        "sin_tipo_personal": "La invitació no diu el teu rol a l'aula. Demana a Direcció que et convide de nou."
+        "sin_tipo_personal": "La invitació no diu el teu rol a l'aula. Demana a Direcció que et convide de nou.",
+        "sin_acuse": "Aqueix compte encara no ha acceptat els termes i la política de privacitat, així que no se li pot donar accés al centre. Ho podrà fer quan entre i els accepte.",
+        "cuenta_de_plataforma": "Aqueix compte és de la plataforma (superusuari) i no pot tindre un rol en un centre."
       },
       "idioma_correo": {
         "label": "Idioma del correu",
@@ -766,7 +768,8 @@
         "cancelar": "Cancel·la",
         "guardado": "Guardat. Assignats: {asignadas}. Llevats: {quitadas}."
       },
-      "tab_gastos_gestion": "Despeses de gestió"
+      "tab_gastos_gestion": "Despeses de gestió",
+      "placeholder_elige": "Tria…"
     },
     "aulas": {
       "title": "Aules",
@@ -5447,6 +5450,38 @@
       "sin_invitacion": "No hi ha cap invitació d'admin per a reenviar.",
       "centro_no_existe": "No trobem eixe centre.",
       "fallo": "No hem pogut completar l'operació. Torna-ho a provar."
+    },
+    "avisos": {
+      "titulo": "Avisos de la plataforma",
+      "vacio": "No hi ha avisos oberts.",
+      "error_carga": "No s'han pogut llegir els avisos. Això no vol dir que no n'hi haja.",
+      "marcar_resuelto": "Resolt",
+      "resuelto": "Avís tancat",
+      "veces": "{n, plural, one {# vegada} other {# vegades}} · l'última, {ultimo}",
+      "tipos": {
+        "intento_de_entrada_sin_apuntar": {
+          "titulo": "Un intent d'entrada no va quedar apuntat",
+          "que_hacer": "El fre d'intents fallits en va comptar un menys. Si es repeteix, mira la taula auth_attempts i els seus permisos."
+        },
+        "avatar_de_cuenta_borrada": {
+          "titulo": "L'avatar d'un compte esborrat pot seguir al bucket",
+          "que_hacer": "Esborra a mà la carpeta d'aqueix compte (la clau) al bucket usuarios-fotos."
+        },
+        "export_sin_registrar": {
+          "titulo": "Un export de dades es va lliurar sense quedar registrat",
+          "que_hacer": "Afig la seua fila a export_log (subjecte, qui el va demanar i centre, a la clau i el detall)."
+        },
+        "retencion_con_fallos": {
+          "titulo": "La passada de retenció va tindre fallades",
+          "que_hacer": "Mira a Sentry i a retencion_pasadas els escombratges del detall. La passada de demà ho torna a intentar; el que no isca, a mà."
+        }
+      },
+      "errores": {
+        "invalido": "Avís no vàlid.",
+        "no_autorizado": "Només el superusuari tanca avisos.",
+        "guardado": "No s'ha pogut tancar l'avís.",
+        "ya_resuelto": "Aqueix avís ja estava tancat."
+      }
     }
   },
   "olvido": {

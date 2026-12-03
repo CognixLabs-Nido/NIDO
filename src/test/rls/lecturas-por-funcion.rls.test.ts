@@ -112,6 +112,7 @@ describe('las lecturas por función (primera de dos)', () => {
     const f = await serviceClient
       .from('firmas_autorizacion')
       .insert({
+        metodo_firma: 'digital',
         autorizacion_id: inst.data.id,
         nino_id: nino.id,
         firmante_id: legal.id,

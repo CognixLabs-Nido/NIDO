@@ -126,7 +126,9 @@
         "cuenta_bloqueada": "Esta cuenta no puede terminar el alta. Habla con el centro.",
         "consentimiento_no_registrado": "No se ha podido registrar la aceptación de los términos y la privacidad, así que el alta no se ha creado. Vuelve a intentarlo.",
         "falta_acuse": "Antes de aceptar la invitación tienes que aceptar los términos y la política de privacidad. Entra en NIDO y te los pediremos.",
-        "sin_tipo_personal": "La invitación no dice tu rol en el aula. Pide a Dirección que te invite de nuevo."
+        "sin_tipo_personal": "La invitación no dice tu rol en el aula. Pide a Dirección que te invite de nuevo.",
+        "sin_acuse": "Esa cuenta todavía no ha aceptado los términos y la política de privacidad, así que no se le puede dar acceso al centro. Lo podrá hacer en cuanto entre y los acepte.",
+        "cuenta_de_plataforma": "Esa cuenta es de la plataforma (superusuario) y no puede tener un rol en un centro."
       },
       "idioma_correo": {
         "label": "Idioma del correo",
@@ -766,7 +768,8 @@
         "cancelar": "Cancelar",
         "guardado": "Guardado. Asignados: {asignadas}. Quitados: {quitadas}."
       },
-      "tab_gastos_gestion": "Gastos de gestión"
+      "tab_gastos_gestion": "Gastos de gestión",
+      "placeholder_elige": "Elige…"
     },
     "aulas": {
       "title": "Aulas",
@@ -5447,6 +5450,38 @@
       "sin_invitacion": "No hay ninguna invitación de admin que reenviar.",
       "centro_no_existe": "No encontramos ese centro.",
       "fallo": "No hemos podido completar la operación. Inténtalo de nuevo."
+    },
+    "avisos": {
+      "titulo": "Avisos de la plataforma",
+      "vacio": "No hay avisos abiertos.",
+      "error_carga": "No se han podido leer los avisos. Esto no quiere decir que no haya.",
+      "marcar_resuelto": "Resuelto",
+      "resuelto": "Aviso cerrado",
+      "veces": "{n, plural, one {# vez} other {# veces}} · la última, {ultimo}",
+      "tipos": {
+        "intento_de_entrada_sin_apuntar": {
+          "titulo": "Un intento de entrada no quedó apuntado",
+          "que_hacer": "El freno de intentos fallidos contó uno menos. Si se repite, mira la tabla auth_attempts y sus permisos."
+        },
+        "avatar_de_cuenta_borrada": {
+          "titulo": "El avatar de una cuenta borrada puede seguir en el bucket",
+          "que_hacer": "Borra a mano la carpeta de esa cuenta (la clave) en el bucket usuarios-fotos."
+        },
+        "export_sin_registrar": {
+          "titulo": "Un export de datos se entregó sin quedar registrado",
+          "que_hacer": "Añade su fila en export_log (sujeto, quién lo pidió y centro, en la clave y el detalle)."
+        },
+        "retencion_con_fallos": {
+          "titulo": "La pasada de retención tuvo fallos",
+          "que_hacer": "Mira en Sentry y en retencion_pasadas los barridos del detalle. La pasada de mañana vuelve a intentarlo; lo que no salga, a mano."
+        }
+      },
+      "errores": {
+        "invalido": "Aviso no válido.",
+        "no_autorizado": "Solo el superusuario cierra avisos.",
+        "guardado": "No se ha podido cerrar el aviso.",
+        "ya_resuelto": "Ese aviso ya estaba cerrado."
+      }
     }
   },
   "olvido": {

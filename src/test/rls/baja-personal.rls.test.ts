@@ -79,6 +79,7 @@ describe('baja temporal y salida del centro del personal', () => {
       aula_id: aula.id,
       curso_academico_id: curso.id,
       fecha_inicio: '2099-01-01',
+      tipo_personal_aula: 'profesora',
     })
     expect(futura.error).toBeNull()
 

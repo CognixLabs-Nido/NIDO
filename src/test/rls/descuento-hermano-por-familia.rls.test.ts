@@ -63,6 +63,7 @@ describe('PR-8 — el descuento por hermano, fijo o porcentaje por familia', () 
     return serviceClient
       .from('conceptos_cobro')
       .insert({
+        aplicacion: 'manual',
         centro_id: centro.id,
         tipo_concepto: 'mensual',
         tipo_valor: 'fijo',
@@ -90,6 +91,7 @@ describe('PR-8 — el descuento por hermano, fijo o porcentaje por familia', () 
       const { data, error } = await serviceClient
         .from('ninos')
         .insert({
+          requiere_ambos_firmantes: false,
           centro_id: centro.id,
           familia_id: familia,
           nombre: `Nino PR8 ${i}`,
@@ -101,6 +103,7 @@ describe('PR-8 — el descuento por hermano, fijo o porcentaje por familia', () 
       if (error || !data) throw new Error(`nino: ${error?.message}`)
       await matricular(data.id, aula.id, curso.id)
       const asig = await serviceClient.from('asignacion_concepto').insert({
+        cantidad_default: 1,
         centro_id: centro.id,
         concepto_id: escolaridad,
         nino_id: data.id,
@@ -114,6 +117,7 @@ describe('PR-8 — el descuento por hermano, fijo o porcentaje por familia', () 
 
   async function asignarDescuento(conceptoId: string, familiaId: string) {
     const { error } = await serviceClient.from('asignacion_concepto').insert({
+      cantidad_default: 1,
       centro_id: centro.id,
       concepto_id: conceptoId,
       familia_id: familiaId,
@@ -185,6 +189,7 @@ describe('PR-8 — el descuento por hermano, fijo o porcentaje por familia', () 
     await crearFamiliaTutor(familias.perez, tutorPerez.id, 'titular')
     // La matinera, a un hermano Pérez: no entra en la base del porcentaje.
     const mat = await serviceClient.from('asignacion_concepto').insert({
+      cantidad_default: 1,
       centro_id: centro.id,
       concepto_id: matinera,
       nino_id: ninoPerez2,

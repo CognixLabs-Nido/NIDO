@@ -53,6 +53,7 @@ async function ninoEn(familiaId: string): Promise<string> {
   const { data, error } = await serviceClient
     .from('ninos')
     .insert({
+      requiere_ambos_firmantes: false,
       centro_id: centro.id,
       familia_id: familiaId,
       nombre: `NinoRutas-${randomUUID().slice(0, 8)}`,

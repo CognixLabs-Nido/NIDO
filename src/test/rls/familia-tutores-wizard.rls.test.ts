@@ -46,6 +46,7 @@ describe('familia_tutores — escrituras del wizard (F-2b-3)', () => {
     const { data: nino, error: ninoErr } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familiaId,
         nombre: 'Nino Wizard F2b3',

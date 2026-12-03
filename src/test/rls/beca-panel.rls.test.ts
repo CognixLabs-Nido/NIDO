@@ -51,6 +51,7 @@ describe('PR-11 — panel de becas', () => {
     const { data, error } = await serviceClient
       .from('conceptos_cobro')
       .insert({
+        aplicacion: 'manual',
         centro_id: centro.id,
         nombre,
         tipo_concepto: 'mensual',
@@ -69,6 +70,7 @@ describe('PR-11 — panel de becas', () => {
     const { data, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familia,
         nombre,
@@ -79,9 +81,13 @@ describe('PR-11 — panel de becas', () => {
       .single()
     if (error || !data) throw new Error(`nino: ${error?.message}`)
     await matricular(data.id, aula.id, curso.id)
-    const asig = await serviceClient
-      .from('asignacion_concepto')
-      .insert({ centro_id: centro.id, nino_id: data.id, concepto_id: cuota, origen: 'manual' })
+    const asig = await serviceClient.from('asignacion_concepto').insert({
+      cantidad_default: 1,
+      centro_id: centro.id,
+      nino_id: data.id,
+      concepto_id: cuota,
+      origen: 'manual',
+    })
     if (asig.error) throw new Error(`asignar: ${asig.error.message}`)
     // Becado, como `toggleElegibilidad` (sesión de Dirección).
     const elig = await cAdmin.from('beca_comedor_elegibilidad').insert({

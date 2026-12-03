@@ -78,6 +78,7 @@ describe('F-3-D — baja_nino (RPC)', () => {
     const { data: nino } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: e.centroId,
         familia_id: familiaId,
         nombre: opts.nombre ?? 'Niño F3D',

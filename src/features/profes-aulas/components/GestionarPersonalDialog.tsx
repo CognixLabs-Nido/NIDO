@@ -341,7 +341,11 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
                   value={addProfeId}
                   onValueChange={(v) => setAddProfeId(v as string)}
                 >
-                  <SelectTrigger className="w-full" aria-label={t('campo_persona')}>
+                  <SelectTrigger
+                    className="w-full"
+                    aria-label={t('campo_persona')}
+                    data-testid="personal-dialog-add-persona"
+                  >
                     <SelectValue placeholder={t('placeholder_persona')} />
                   </SelectTrigger>
                   <SelectContent>

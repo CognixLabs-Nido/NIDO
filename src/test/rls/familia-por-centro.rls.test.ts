@@ -177,6 +177,7 @@ describe('Multicentro · Fase 2 — un adulto con familia en dos centros', () =>
     const { data: nA, error: nAErr } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centroA.id,
         familia_id: familiaA,
         nombre: 'Hijo En A',

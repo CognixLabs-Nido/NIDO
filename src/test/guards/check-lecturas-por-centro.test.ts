@@ -39,7 +39,8 @@ describe('el árbol real cumple', () => {
     // ya no las tacha `purgarUno`, las tacha y cierra `purgar_sujeto_db` en su transacción.
     // 19 desde el 2026-12-03 (PR 1 del censo de lo que queda): las filas propias de `esSuperusuario` con
     // `is_superadmin` caída, de cualquier centro: un rol vivo propio, sea del centro que sea, dice que no lo es.
-    expect(recuento.marcadas).toBe(19)
+    // 20 desde el PR 2 (2026-12-03): los avisos de plataforma, que no son de ningún centro (`getAvisosPlataforma`).
+    expect(recuento.marcadas).toBe(20)
     expect(marcas.every((m) => m.motivo.length >= 10)).toBe(true)
   })
 

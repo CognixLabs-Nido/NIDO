@@ -70,6 +70,7 @@ async function insertarNino(centroId: string, familiaId: string, nombre: string)
   const { data, error } = await serviceClient
     .from('ninos')
     .insert({
+      requiere_ambos_firmantes: false,
       centro_id: centroId,
       familia_id: familiaId,
       nombre,
@@ -106,6 +107,7 @@ describe('R-5 — desconfirmar un recibo', () => {
     const { data, error } = await serviceClient
       .from('conceptos_cobro')
       .insert({
+        aplicacion: 'manual',
         centro_id: centro.id,
         nombre: 'R5 Escolaridad',
         tipo_concepto: 'mensual',
@@ -147,9 +149,13 @@ describe('R-5 — desconfirmar un recibo', () => {
     const familiaId = await createTestFamilia(centro.id)
     const ninoId = await insertarNino(centro.id, familiaId, nombre)
     await matricular(ninoId, aula.id, curso.id)
-    const { error: errAsig } = await serviceClient
-      .from('asignacion_concepto')
-      .insert({ centro_id: centro.id, concepto_id: conceptoId, nino_id: ninoId, origen: 'manual' })
+    const { error: errAsig } = await serviceClient.from('asignacion_concepto').insert({
+      cantidad_default: 1,
+      centro_id: centro.id,
+      concepto_id: conceptoId,
+      nino_id: ninoId,
+      origen: 'manual',
+    })
     if (errAsig) throw new Error(`asignar: ${errAsig.message}`)
 
     const { error } = await cAdmin.rpc('generar_recibos_mes', {

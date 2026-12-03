@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { asignarRolDeInvitacion } from '@/features/centros/contexto/escribir-roles'
+import { asignarRolDeInvitacion, errorDeLaCuenta } from '@/features/centros/contexto/escribir-roles'
 import { centrosDondeEsAdmin } from '@/features/centros/contexto/roles-del-usuario'
 import { createServiceRoleClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
@@ -122,7 +122,7 @@ export async function terminarCuentaAMedias(
     })
     if (errRol) {
       logger.warn('cuenta a medias: dar el rol falló', errRol.code ?? 'sin_codigo')
-      return fail('admin.personal.a_medias.errors.no_terminada')
+      return fail(errorDeLaCuenta(errRol) ?? 'admin.personal.a_medias.errors.no_terminada')
     }
 
     if (invitacion.aula_id) {

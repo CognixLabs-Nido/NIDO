@@ -103,6 +103,7 @@ describe('Aviso a Dirección: domiciliación firmada o cambiada por la familia',
     const { data, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familiaId,
         nombre,

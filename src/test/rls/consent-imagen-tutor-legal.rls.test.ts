@@ -61,6 +61,7 @@ describe('Consentimiento de imagen — solo el tutor legal', () => {
     nino_id: nino.id,
     firmante_id: user.id,
     rol_firmante: rol,
+    metodo_firma: 'digital',
     decision: 'firmado',
     texto_hash: sha256(TEXTO),
     texto_version: 'v1',

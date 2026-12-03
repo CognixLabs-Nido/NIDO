@@ -106,6 +106,7 @@ describe('R-4 — ciclo completo de recibos (integración)', () => {
     const { data, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familiaId,
         nombre,
@@ -320,6 +321,7 @@ describe('R-4 — ciclo completo de recibos (integración)', () => {
 
   it('6 · en contexto: el descuento de hermanos NO se mueve por un cargo manual (decisión A)', async () => {
     await serviceClient.from('asignacion_concepto').insert({
+      cantidad_default: 1,
       centro_id: centro.id,
       concepto_id: hermanosId,
       familia_id: famGarrido,

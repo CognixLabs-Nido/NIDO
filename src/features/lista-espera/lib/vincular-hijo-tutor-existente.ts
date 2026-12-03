@@ -3,7 +3,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getTranslations } from 'next-intl/server'
 
-import { motivoQueNoVuelve } from '@/features/centros/contexto/escribir-roles'
+import { errorDeLaCuenta, motivoQueNoVuelve } from '@/features/centros/contexto/escribir-roles'
 import { resolverParentesco, type Parentesco } from '@/features/familias/lib/resolver-parentesco'
 import { enviarPushANotificarUsuarios } from '@/features/push/lib/enviar-push'
 import { permisosDefault } from '@/features/vinculos/schemas/vinculo'
@@ -129,7 +129,8 @@ export async function vincularHijoATutorExistente(
     // La tabla de motivos de la BD no devuelve el rol a quien tiene en curso el olvido.
     if (motivoQueNoVuelve(rpcError) === 'solicitud_olvido')
       return fail('listaEspera.errors.tutor_olvido')
-    return fail('listaEspera.errors.alta_fallo')
+    // La base no da el rol sin el acuse de la cuenta, ni a la del superusuario (2026-12-03).
+    return fail(errorDeLaCuenta(rpcError) ?? 'listaEspera.errors.alta_fallo')
   }
   const res = rpcData as ResultadoCrearFamilia
   if (res.resultado === 'colision') {

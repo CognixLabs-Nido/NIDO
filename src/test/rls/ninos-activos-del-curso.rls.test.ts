@@ -218,6 +218,7 @@ describe('ninos_activos_del_curso', () => {
         .from('ninos')
         .insert(
           Array.from({ length: 300 }, (_, k) => ({
+            requiere_ambos_firmantes: false,
             centro_id: vc,
             familia_id: fam,
             nombre: `Niño Volumen ${k}`,
