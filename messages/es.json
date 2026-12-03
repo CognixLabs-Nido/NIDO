@@ -124,7 +124,8 @@
         "vinculo_failed": "No hemos podido vincular tu cuenta con la ficha de la familia. Inténtalo de nuevo o habla con la dirección del centro.",
         "cuenta_a_medias": "Tu cuenta se quedó a medias al darte de alta. No hace falta que lo vuelvas a intentar: avisa a Dirección del centro, que puede arreglarlo desde su lista de personal.",
         "cuenta_bloqueada": "Esta cuenta no puede terminar el alta. Habla con el centro.",
-        "consentimiento_no_registrado": "No se ha podido registrar la aceptación de los términos y la privacidad, así que el alta no se ha creado. Vuelve a intentarlo."
+        "consentimiento_no_registrado": "No se ha podido registrar la aceptación de los términos y la privacidad, así que el alta no se ha creado. Vuelve a intentarlo.",
+        "falta_acuse": "Antes de aceptar la invitación tienes que aceptar los términos y la política de privacidad. Entra en NIDO y te los pediremos."
       },
       "idioma_correo": {
         "label": "Idioma del correo",
@@ -206,6 +207,16 @@
       "title": "No se ha podido leer",
       "description": "No se ha podido comprobar a qué puedes entrar. Vuelve a cargar la página en un momento.",
       "back_to_home": "Volver al inicio"
+    },
+    "aceptar_terminos": {
+      "title": "Antes de seguir",
+      "description": "Para usar NIDO necesitamos que leas y aceptes los términos y la política de privacidad. Solo te lo pedimos una vez, o cuando cambien.",
+      "submit": "Aceptar y seguir",
+      "errors": {
+        "no_registrado": "No se ha podido registrar tu aceptación. Vuelve a intentarlo.",
+        "a_medias": "Solo se ha registrado una parte de tu aceptación. Vuelve a intentarlo: te pediremos lo que falta.",
+        "no_leido": "No hemos podido comprobar qué te falta por aceptar. Recarga la página para volver a intentarlo."
+      }
     }
   },
   "legal": {

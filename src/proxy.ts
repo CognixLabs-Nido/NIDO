@@ -4,6 +4,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 
 import { routing } from './i18n/routing'
 import { esRutaDePlataforma, requiredRolesFor } from './proxy-roles'
+import { acusesQueFaltan, RUTA_DEL_ACUSE } from '@/features/auth/lib/acuse-de-la-cuenta'
 import { CABECERA_RUTA_PEDIDA } from '@/features/centros/contexto/ruta-pedida'
 import {
   esSuperusuario,
@@ -114,6 +115,28 @@ export default async function proxy(request: NextRequest): Promise<NextResponse>
     url.pathname = `/${locale}/login`
     url.searchParams.set('returnTo', pathname)
     return redirectConservandoCookies(url, response)
+  }
+
+  // El acuse de la cuenta (decisión de Jose del 2026-12-03, opción B): a quien le falten los términos o la privacidad
+  // en su versión vigente se le piden al entrar, antes que nada, también al superusuario. Es la salida de quien no
+  // los tiene (una cuenta hecha a mano, la invitación aceptada con una cuenta que ya existía) y el re-consentimiento
+  // el día que suba una versión. Con la lectura caída, «no se ha podido leer», como los roles de abajo: ni se le
+  // pide lo que quizá ya aceptó ni se le deja pasar sin acuse. La propia página del acuse no se gatea.
+  if (rest !== RUTA_DEL_ACUSE) {
+    let faltan: Awaited<ReturnType<typeof acusesQueFaltan>>
+    try {
+      faltan = await acusesQueFaltan(supabase, user.id)
+    } catch (e) {
+      if (!esLecturaFallida(e)) throw e
+      return noSePudoLeer(request, response, locale)
+    }
+    if (faltan.length > 0) {
+      const url = request.nextUrl.clone()
+      url.pathname = `/${locale}${RUTA_DEL_ACUSE}`
+      url.search = ''
+      url.searchParams.set('returnTo', pathname + request.nextUrl.search)
+      return redirectConservandoCookies(url, response)
+    }
   }
 
   // El panel de plataforma: solo el superusuario. Con la consulta caída, la página de «no se ha podido

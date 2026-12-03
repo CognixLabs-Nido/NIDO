@@ -124,7 +124,8 @@
         "vinculo_failed": "No hem pogut vincular el teu compte amb la fitxa de la família. Torna-ho a provar o parla amb la direcció del centre.",
         "cuenta_a_medias": "El teu compte es va quedar a mitges en donar-te d'alta. No cal que ho tornes a intentar: avisa la Direcció del centre, que pot arreglar-ho des de la seua llista de personal.",
         "cuenta_bloqueada": "Aquest compte no pot acabar l'alta. Parla amb el centre.",
-        "consentimiento_no_registrado": "No s'ha pogut registrar l'acceptació dels termes i la privacitat, així que l'alta no s'ha creat. Torna-ho a provar."
+        "consentimiento_no_registrado": "No s'ha pogut registrar l'acceptació dels termes i la privacitat, així que l'alta no s'ha creat. Torna-ho a provar.",
+        "falta_acuse": "Abans d'acceptar la invitació has d'acceptar els termes i la política de privacitat. Entra a NIDO i te'ls demanarem."
       },
       "idioma_correo": {
         "label": "Idioma del correu",
@@ -206,6 +207,16 @@
       "title": "No s'ha pogut llegir",
       "description": "No s'ha pogut comprovar a què pots entrar. Torna a carregar la pàgina d'ací a un moment.",
       "back_to_home": "Tornar a l'inici"
+    },
+    "aceptar_terminos": {
+      "title": "Abans de continuar",
+      "description": "Per a usar NIDO necessitem que llegisques i acceptes els termes i la política de privacitat. Només t'ho demanem una vegada, o quan canvien.",
+      "submit": "Acceptar i continuar",
+      "errors": {
+        "no_registrado": "No s'ha pogut registrar la teua acceptació. Torna-ho a provar.",
+        "a_medias": "Només s'ha registrat una part de la teua acceptació. Torna-ho a provar: et demanarem el que falta.",
+        "no_leido": "No hem pogut comprovar què et falta per acceptar. Recarrega la pàgina per a tornar-ho a provar."
+      }
     }
   },
   "legal": {

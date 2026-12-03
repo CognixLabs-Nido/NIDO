@@ -44,20 +44,17 @@ const { CalendarioConEventos } = await import('../CalendarioConEventos')
 
 beforeEach(() => {
   h.aplicar.mockReset().mockResolvedValue({ success: true, data: { dias: 3 } })
-  render(
-    <CalendarioConEventos
-      {...({
-        mesInicial: 12,
-        anioInicial: 2026,
-        overrides: [],
-        eventos: [],
-        locale: 'es',
-        esAdmin: true,
-        esFamilia: false,
-        centroId: 'c-1',
-      } as never)}
-    />
-  )
+  const props = {
+    mesInicial: 12,
+    anioInicial: 2026,
+    overrides: [],
+    eventos: [],
+    locale: 'es',
+    esAdmin: true,
+    esFamilia: false,
+    centroId: 'c-1',
+  } as unknown as Parameters<typeof CalendarioConEventos>[0]
+  render(<CalendarioConEventos {...props} />)
   fireEvent.click(screen.getByText('elegir-rango'))
 })
 

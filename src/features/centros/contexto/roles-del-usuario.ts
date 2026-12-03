@@ -43,6 +43,7 @@ export async function esSuperusuario(supabase: Client): Promise<boolean> {
   const { data: sesion, error: errSesion } = await supabase.auth.getUser()
   const usuarioId = sesion?.user?.id
   if (errSesion || !usuarioId) throw new LecturaFallida('esSuperusuario', error)
+  // entre-centros: cualquier rol vivo propio, en el centro que sea, dice que no es superusuario (no tiene filas).
   const { data: propias, error: errPropias } = await supabase
     .from('roles_usuario')
     .select('id')

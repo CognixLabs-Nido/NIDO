@@ -124,7 +124,8 @@
         "vinculo_failed": "We couldn't link your account to the family record. Please try again or talk to the centre's management.",
         "cuenta_a_medias": "Your account was left half set up when you signed up. There is no need to try again: let the centre management know, they can fix it from their staff list.",
         "cuenta_bloqueada": "This account cannot finish signing up. Please talk to the centre.",
-        "consentimiento_no_registrado": "We couldn't record the acceptance of the terms and privacy policy, so the enrolment wasn't created. Please try again."
+        "consentimiento_no_registrado": "We couldn't record the acceptance of the terms and privacy policy, so the enrolment wasn't created. Please try again.",
+        "falta_acuse": "Before accepting the invitation you need to accept the terms and the privacy policy. Sign in to NIDO and we will ask you for them."
       },
       "idioma_correo": {
         "label": "Email language",
@@ -206,6 +207,16 @@
       "title": "Could not be read",
       "description": "We could not check what you can access. Reload the page in a moment.",
       "back_to_home": "Back to home"
+    },
+    "aceptar_terminos": {
+      "title": "Before you continue",
+      "description": "To use NIDO you need to read and accept the terms and the privacy policy. We only ask once, or when they change.",
+      "submit": "Accept and continue",
+      "errors": {
+        "no_registrado": "We couldn't record your acceptance. Please try again.",
+        "a_medias": "Only part of your acceptance was recorded. Please try again: we will ask for what is missing.",
+        "no_leido": "We couldn't check what you still need to accept. Reload the page to try again."
+      }
     }
   },
   "legal": {

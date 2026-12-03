@@ -23,6 +23,12 @@ vi.mock('@supabase/ssr', () => ({
   }),
 }))
 
+// La puerta del acuse (2026-12-03) tiene su test (`proxy-acuse.test.ts`); aquí la cuenta lo tiene.
+vi.mock('@/features/auth/lib/acuse-de-la-cuenta', () => ({
+  RUTA_DEL_ACUSE: '/aceptar-terminos',
+  acusesQueFaltan: async () => [],
+}))
+
 vi.mock('next-intl/middleware', async () => {
   const { NextResponse } = await import('next/server')
   return {

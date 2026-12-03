@@ -13,6 +13,7 @@ import {
   createTestCurso,
   createTestFamilia,
   createTestUser,
+  darAcuseDeLaCuenta,
   crearFamiliaTutor,
   crearVinculo,
   deleteTestCentro,
@@ -166,6 +167,8 @@ beforeAll(async () => {
   otraDeB = await createTestUser({ nombre: 'Otra B Vinculacion' })
   aceptaB = await createTestUser({ nombre: 'Acepta B Vinculacion' })
   for (const u of [tutorB, otraDeB, aceptaB]) await tutorConFamiliaEn(u, centroB.id)
+  // Aceptan con su cuenta, que ya existe: con su acuse, como quien la abrió aceptando (2026-12-03).
+  for (const u of [tutorB, aceptaB]) await darAcuseDeLaCuenta(u.id)
 }, 120_000)
 
 afterAll(async () => {
