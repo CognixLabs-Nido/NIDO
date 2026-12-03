@@ -23,16 +23,16 @@ La fase agrupa tres entregables:
 
 ### 2.1 Decisiones de producto (cerradas en Checkpoint A)
 
-| Decisión                | Valor                                                                                 |
-| ----------------------- | ------------------------------------------------------------------------------------- |
-| Quién inicia            | Solo admin. La familia no tiene botón "iniciar"; ve la conversación cuando ya existe. |
-| Ámbito                  | 1 conversación por par `(admin_concreto, tutor)`. Independiente del niño.             |
-| Identificación del niño | En el contenido libre del mensaje. Sin metadato ni etiquetado de niño.                |
-| Timer                   | 3 días desde el último mensaje. Se resetea con cada mensaje de cualquier lado.        |
-| Aviso de caducidad      | No hay cron de aviso. La familia lo descubre al intentar responder.                   |
-| Tras caducar            | Read-only visible para ambos.                                                         |
-| Reapertura              | El admin puede reabrir la misma conversación (resucita el hilo, no crea uno nuevo).   |
-| Multi-admin             | 1 hilo por admin concreto. Dos admins distintos = dos hilos con el mismo tutor.       |
+| Decisión                | Valor                                                                                                                                                |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Quién inicia            | Solo admin. La familia no tiene botón "iniciar"; ve la conversación cuando ya existe.                                                                |
+| Ámbito                  | 1 conversación por par `(admin_concreto, tutor)`. Independiente del niño. **Sustituido el 2026-12-03 (`20270225120000`): una por familia y centro.** |
+| Identificación del niño | En el contenido libre del mensaje. Sin metadato ni etiquetado de niño.                                                                               |
+| Timer                   | 3 días desde el último mensaje. Se resetea con cada mensaje de cualquier lado.                                                                       |
+| Aviso de caducidad      | No hay cron de aviso. La familia lo descubre al intentar responder.                                                                                  |
+| Tras caducar            | Read-only visible para ambos.                                                                                                                        |
+| Reapertura              | El admin puede reabrir la misma conversación (resucita el hilo, no crea uno nuevo).                                                                  |
+| Multi-admin             | 1 hilo por admin concreto. Dos admins distintos = dos hilos con el mismo tutor.                                                                      |
 
 ### 2.2 Modelo de datos
 
@@ -62,7 +62,7 @@ CREATE UNIQUE INDEX idx_conv_admin_familia_unique
   WHERE tipo_conversacion = 'admin_familia';
 ```
 
-Esto garantiza una única conversación por par `(admin, tutor)` y soporta el patrón de reapertura vía UPSERT.
+Esto garantiza una única conversación por par `(admin, tutor)` y soporta el patrón de reapertura vía UPSERT. _(Sustituido el 2026-12-03 por `20270225120000`: el hilo es del centro, uno por familia y centro; ver «La correspondencia con Dirección es del centro» en `docs/architecture/rls-policies.md`.)_
 
 ### 2.3 Trigger de reseteo del timer
 
@@ -184,7 +184,7 @@ El hilo de conversación crece indefinidamente hacia abajo, empujando el layout.
 
 ## 5. ADRs necesarios
 
-- **ADR-00XX**: Modelo admin↔familia 1-por-(admin,tutor) con reapertura vía UPSERT. Justificar por qué no 1-por-niño ni 1-por-centro.
+- **ADR-00XX**: Modelo admin↔familia 1-por-(admin,tutor) con reapertura vía UPSERT. Justificar por qué no 1-por-niño ni 1-por-centro. _(Sustituido el 2026-12-03 por `20270225120000`: el hilo es del centro, uno por familia y centro; ver «La correspondencia con Dirección es del centro» en `docs/architecture/rls-policies.md`.)_
 - **ADR-00XX**: Timer reseteable vía trigger AFTER INSERT en vez de cálculo en server action. Justificar (consistencia, evita lógica duplicada).
 - **ADR-00XX**: "Marcar erróneo" con ventana de 5 min aplicada en RLS además de cliente.
 

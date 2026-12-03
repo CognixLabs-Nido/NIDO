@@ -230,7 +230,8 @@ async function enviarMensajeAdminFamilia(
   contenido: string
 ): Promise<ActionResult<{ mensaje_id: string; conversacion_id: string }>> {
   // 1. SELECT defensivo: confirmar tipo + caducidad. Si la RLS oculta la
-  //    fila (el caller no es admin/tutor del par), devolvemos `no_autorizado`.
+  //    fila (el caller no es Dirección viva del centro ni la familia tutora en él, 20270225120000),
+  //    devolvemos `no_autorizado`.
   const { data: conv, error: convErr } = await supabase
     .from('conversaciones')
     .select('id, centro_id, tipo_conversacion, expires_at, admin_id, tutor_id')
@@ -285,16 +286,18 @@ async function enviarMensajeAdminFamilia(
     return fail('messages.errors.envio_fallo')
   }
 
-  // 4. Push notifications (F5.6 — item 5). El par (admin, tutor) es 1-a-1;
-  //    el destinatario es el otro miembro. Push INCONDICIONAL: la RLS ya deja
-  //    participar al tutor sin mirar `puede_recibir_mensajes`, y ese flag es
-  //    per-(niño, tutor) — indefinido en una conv sin niño. Best-effort: si
-  //    el envío falla, el mensaje ya está persistido. `admin_id`/`tutor_id`
-  //    son NOT NULL en admin_familia (CHECK de coherencia); el guard cierra
-  //    el narrow de TS.
+  // 4. Push notifications. El hilo es del centro (20270225120000): si escribe la familia, a toda
+  //    la Dirección viva del centro; si escribe Dirección, a la familia mientras sea tutora en el
+  //    centro (`destinatariosDeAdminFamilia`). Push INCONDICIONAL respecto a
+  //    `puede_recibir_mensajes`, per-(niño, tutor) e indefinido en una conv sin niño. Best-effort:
+  //    si la lectura o el envío fallan, el mensaje ya está persistido. `admin_id`/`tutor_id`
+  //    son NOT NULL en admin_familia (CHECK de coherencia); el guard cierra el narrow de TS.
   if (conv.admin_id && conv.tutor_id) {
     try {
-      const destinatarios = destinatariosDeAdminFamilia(conv.admin_id, conv.tutor_id, userId)
+      const destinatarios = await destinatariosDeAdminFamilia(
+        { centro_id: conv.centro_id, tutor_id: conv.tutor_id },
+        userId
+      )
       if (destinatarios.length > 0) {
         const autor = await getAutorPushInfo(userId)
         // Sin el texto del mensaje, como en profe_familia.

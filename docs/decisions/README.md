@@ -54,7 +54,7 @@ La numeración avanza cronológicamente, pero hay dos huecos explícitos:
 | 0026 | Mensajería UI tipo WhatsApp con split-view por rol                        | accepted                                  |
 | 0027 | Arquitectura de push con server actions + `web-push`                      | accepted                                  |
 | 0028 | Manifest mínimo en F5.5 vs PWA completa en F11                            | accepted                                  |
-| 0029 | Admin↔familia 1-por-(admin, tutor) con reapertura                         | accepted                                  |
+| 0029 | Admin↔familia 1-por-(admin, tutor) con reapertura                         | superseded (2026-12-03, `20270225120000`) |
 | 0030 | Timer reseteable admin↔familia vía trigger AFTER INSERT                   | accepted                                  |
 | 0031 | Marcar erróneo limitado a 5 min, en RLS inline                            | accepted                                  |
 | 0032 | ENUM `tipo_personal_aula` para personal de aula                           | accepted                                  |

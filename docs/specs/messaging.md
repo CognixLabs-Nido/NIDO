@@ -15,7 +15,7 @@ related_specs: [core-entities, daily-agenda, attendance, phase-5-6-admin-family-
 
 > **Extensiones en Fase 5.6 (2026-05-28)** — ver [phase-5-6-admin-family-messaging.md](phase-5-6-admin-family-messaging.md):
 >
-> - **F5.6-A**: añade un segundo tipo de conversación `admin_familia` (1 hilo por (admin, tutor), `expires_at` 3 días, reapertura por admin). Ver ADR-0029 y ADR-0030.
+> - **F5.6-A**: añade un segundo tipo de conversación `admin_familia` (1 hilo por (admin, tutor), `expires_at` 3 días, reapertura por admin). Ver ADR-0029 y ADR-0030. _(Sustituido el 2026-12-03 por `20270225120000`: el hilo es del centro, uno por familia y centro; ver «La correspondencia con Dirección es del centro» en `docs/architecture/rls-policies.md`.)_
 > - **F5.6-B**: "marcar como erróneo" pasa a tener **ventana de 5 minutos** desde `created_at`. Aplica a mensajes (ambos tipos) y anuncios. Sin moderación admin. Ver ADR-0031. **Deroga** la sección B29/B34 de F5 que decía "sin ventana temporal".
 > - **F5.6-C**: scroll WhatsApp en las 3 vistas de conversación. Cambio de UI sin impacto en el modelo.
 

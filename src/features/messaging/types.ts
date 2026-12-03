@@ -86,9 +86,9 @@ export interface ConversacionHeader {
 
 // --- F5.6-A — admin ↔ familia --------------------------------------------
 
-/** Header del hilo admin_familia. Carece de niño/aula; el "otro miembro"
- *  del par se identifica por nombre + id. `expires_at` siempre poblado
- *  (lo enforza el CHECK estructural). */
+/** Header del hilo admin_familia. Carece de niño/aula; la familia (`tutor_id`) y quien lo abrió
+ *  (`admin_id`) se identifican por nombre + id. El hilo es del centro (20270225120000): lo leen la
+ *  Dirección viva y la familia. `expires_at` siempre poblado (lo enforza el CHECK estructural). */
 export interface ConversacionAdminFamiliaHeader {
   id: string
   /** Centro del hilo (multicentro: un hilo por centro). Reabrirlo usa este, no el de la página. */
@@ -125,10 +125,9 @@ export interface TutorDireccionItem {
  *  como para la sección "Dirección" del tutor (0 ó 1 item). */
 export interface AdminFamiliaListItem {
   id: string
-  /** El nombre del *otro* miembro del par, calculado server-side según
-   *  quién consulta. Para el admin → nombre del tutor; para el tutor →
-   *  nombre del admin. La query no expone ambos para mantener simple
-   *  el render. */
+  /** El nombre de la otra parte, calculado server-side según quién consulta. Para Dirección →
+   *  nombre de la familia; para la familia → nombre de quien abrió el hilo. La query no expone
+   *  ambos para mantener simple el render. */
   contraparte_nombre: string
   /** Indica qué papel juega el caller en este hilo. Determina si la UI
    *  puede mostrar "Reabrir conversación" (solo admin). */

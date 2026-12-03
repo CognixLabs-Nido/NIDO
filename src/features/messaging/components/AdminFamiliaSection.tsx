@@ -14,7 +14,7 @@ interface Props {
 /**
  * Sección "Dirección" para el tab Conversaciones del tutor. Encima del
  * split-view niño-céntrico, separada visualmente. Por defecto tendrá
- * 0 ó 1 item (un admin por par); en multi-admin (Ola 2) podría haber N.
+ * 0 ó 1 item: un hilo por familia y centro (20270225120000), sea quien sea de Dirección quien escriba.
  *
  * Si `items.length === 0` el componente NO se renderiza (no añadir ruido
  * visual cuando no hay hilos abiertos).

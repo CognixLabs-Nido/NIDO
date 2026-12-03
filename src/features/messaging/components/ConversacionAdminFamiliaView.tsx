@@ -35,10 +35,10 @@ interface Props {
 
 /**
  * Vista del hilo admin ↔ familia (F5.6-A). Equivalente a `ConversacionView`
- * (profe_familia) pero adaptada al modelo per-par:
+ * (profe_familia) pero adaptada al hilo Dirección↔familia, que es del centro (20270225120000):
  *
- *  - Header: badge "Dirección" + nombre del OTRO miembro del par (admin
- *    ve nombre del tutor; tutor ve nombre del admin). Indicador estático
+ *  - Header: badge "Dirección" + nombre de la otra parte (Dirección ve el de la familia; la familia,
+ *    el de quien abrió el hilo). Indicador estático
  *    "Se cierra el {fecha}" o "Cerrada el {fecha}".
  *  - Composer: deshabilitado si `expires_at <= now()`. La lógica vive en
  *    `MensajeComposer` modo `admin_familia`.

@@ -1083,9 +1083,9 @@ describe('RLS mensajería — aislamiento, ámbitos y flag global', () => {
   // ───────────────────────────────────────────────────────────────────────
   // F5B Items 1+2: getTutoresParaAdminDireccion bajo RLS real.
   //
-  // No introducimos políticas nuevas: la query combina las RLS existentes
-  // de F5.6-A (`conversaciones_select` con `admin_id = auth.uid()` y
-  // `tutor_id = auth.uid()` para admin_familia) con las de F2
+  // No introducimos políticas nuevas: la query combina `conversaciones_select` (desde
+  // 20270225120000, para admin_familia: la Dirección viva del centro y la familia tutora en él;
+  // antes `admin_id = auth.uid()` y `tutor_id = auth.uid()`) con las de F2
   // (`vinculos_familiares.SELECT` para admin del centro del niño).
   // Estos tests garantizan que la composición de policies funciona como
   // espera el `AdminDireccionSplitView`:
