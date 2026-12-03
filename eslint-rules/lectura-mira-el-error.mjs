@@ -201,6 +201,42 @@ function valorQueSignifica(a) {
   return false
 }
 
+/**
+ * ¿La cadena ESCRIBE (insert/update/upsert/delete, o remove/upload/move/copy de Storage)? La forma 5 es de
+ * LECTURAS (las formas (a) y (b) de Jose): una escritura que contesta «no hecho» con su `false` es la forma
+ * buena de la (c) (quitarFichero, sacarDeLaCola, recalcularTotal, registrarPasada; medido el 2026-12-03).
+ * Mira también dentro de un helper que recibe el builder (`aplicarMatriculaActiva(s.from(…))`).
+ */
+const ESCRIBE = /^(insert|update|upsert|delete|remove|upload|move|copy)$/
+function cadenaEscribe(n) {
+  let cur = n
+  while (cur) {
+    if (
+      cur.type === 'AwaitExpression' ||
+      cur.type === 'TSAsExpression' ||
+      cur.type === 'TSNonNullExpression'
+    ) {
+      cur = cur.type === 'AwaitExpression' ? cur.argument : cur.expression
+      continue
+    }
+    if (cur.type === 'CallExpression') {
+      if (cur.callee.type === 'MemberExpression' && !cur.callee.computed) {
+        if (ESCRIBE.test(cur.callee.property.name)) return true
+        cur = cur.callee.object
+        continue
+      }
+      cur = cur.arguments[0]
+      continue
+    }
+    if (cur.type === 'MemberExpression') {
+      cur = cur.object
+      continue
+    }
+    return false
+  }
+  return false
+}
+
 /** ¿La función devuelve JSX en algún `return` propio (un componente)? */
 function devuelveJsx(fn) {
   let si = false
@@ -290,12 +326,12 @@ export default {
     const hallados = []
 
     const ifsVistos = new Set()
-    function revisarIf(n) {
+    function revisarIf(n, escribe) {
       const ifNode = ifDeLaCondicion(n)
       if (!ifNode || ifsVistos.has(ifNode)) return
       ifsVistos.add(ifNode)
       const forma = formaDelIf(ifNode)
-      if (forma === 'convierte') hallados.push({ node: ifNode, messageId: 'convierte' })
+      if (forma === 'convierte' && !escribe) hallados.push({ node: ifNode, messageId: 'convierte' })
       else if (soloASentry && forma === 'sigue' && !marcado(sc, ifNode))
         hallados.push({ node: ifNode, messageId: 'sinMarca' })
     }
@@ -370,7 +406,7 @@ export default {
         e.callee.object.name === 'Promise'
       )
 
-    function revisarIfsDelError(idNodo, declNodo) {
+    function revisarIfsDelError(idNodo, declNodo, escribe) {
       const fn = funcionDe(declNodo) ?? sc.ast
       if (idNodo.type === 'ObjectPattern') {
         const prop = idNodo.properties.find(
@@ -381,7 +417,8 @@ export default {
             p.key.name === 'error'
         )
         if (!prop || prop.value.type !== 'Identifier') return
-        for (const r of referencias(fn, prop.value.name, declNodo.range[1], sc)) revisarIf(r.n)
+        for (const r of referencias(fn, prop.value.name, declNodo.range[1], sc))
+          revisarIf(r.n, escribe)
       } else if (idNodo.type === 'Identifier') {
         for (const r of referencias(fn, idNodo.name, declNodo.range[1], sc))
           if (
@@ -391,11 +428,11 @@ export default {
             !r.padre.computed &&
             r.padre.property.name === 'error'
           )
-            revisarIf(r.padre)
+            revisarIf(r.padre, escribe)
       }
     }
 
-    function revisarPatron(idNodo, declNodo) {
+    function revisarPatron(idNodo, declNodo, escribe) {
       const fn = funcionDe(declNodo) ?? sc.ast
       if (idNodo.type === 'ObjectPattern') {
         const prop = idNodo.properties.find(
@@ -421,7 +458,7 @@ export default {
           hallados.push({ node: prop, messageId: 'soloLog' })
           return
         }
-        for (const r of refs) revisarIf(r.n)
+        for (const r of refs) revisarIf(r.n, escribe)
       } else if (idNodo.type === 'Identifier') {
         const refs = referencias(fn, idNodo.name, declNodo.range[1], sc)
         const leeError = refs.some(
@@ -453,7 +490,7 @@ export default {
             !r.padre.computed &&
             r.padre.property.name === 'error'
           )
-            revisarIf(r.padre)
+            revisarIf(r.padre, escribe)
       }
     }
 
@@ -462,7 +499,7 @@ export default {
         const { expr, awaited } = desenvolver(node.init)
         if (!expr || !awaited) return
         if (esCadenaSupabase(expr)) {
-          revisarPatron(node.id, node)
+          revisarPatron(node.id, node, cadenaEscribe(expr))
           return
         }
         if (esLlamadaDeHelper(expr)) revisarNullDelHelper(node.id, node)
@@ -470,7 +507,7 @@ export default {
         // devuelve el builder (`aplicarMatriculaActiva(s.from(…))`) o una consulta armada en una variable y
         // esperada después (los dos ciegos de 1-4, arriba). Un `{ error }` esperado y convertido en vacío es el
         // defecto aunque la regla no sepa que es Supabase.
-        revisarIfsDelError(node.id, node)
+        revisarIfsDelError(node.id, node, cadenaEscribe(expr))
         // Promise.all([...]) destructurado
         if (
           expr.type === 'CallExpression' &&
@@ -484,7 +521,8 @@ export default {
         ) {
           expr.arguments[0].elements.forEach((el, i) => {
             const pat = node.id.elements[i]
-            if (el && pat && esCadenaSupabase(desenvolver(el).expr)) revisarPatron(pat, node)
+            if (el && pat && esCadenaSupabase(desenvolver(el).expr))
+              revisarPatron(pat, node, cadenaEscribe(desenvolver(el).expr))
             else if (el && pat && esLlamadaDeHelper(desenvolver(el).expr))
               revisarNullDelHelper(pat, node)
           })

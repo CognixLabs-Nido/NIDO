@@ -46,6 +46,10 @@ tester.run('lectura-mira-el-error', regla, {
     `async function f(s) { const { data, error } = await s.from('a').select('id'); if (error) { logger.warn('f'); return null } return data }`,
     // 5 · mira el error y lanza, aunque antes avise a Sentry.
     `async function f(s) { const { data, error } = await s.from('a').select('id'); if (error) { lecturaFallidaTrasEscritura('f', error); throw new LecturaFallida('f', error) } return data }`,
+    // 5 · una ESCRITURA que contesta «no hecho» con su false/true: la forma buena de la (c), no una lectura
+    // leída como «no hay» (quitarFichero, sacarDeLaCola, registrarPasada; medido el 2026-12-03).
+    `async function f(s) { const { error } = await s.from('a').update({ x: 1 }).eq('id', 1); if (error) { escrituraSecundariaFallida('f', error); return true } return false }`,
+    `async function f(s) { const { data, error } = await s.storage.from('b').remove(['x']); if (error) { logger.error('f'); return false } return true }`,
     // 6 · el `null` mirado (pinta «no se pudo leer») y después recorrido: no es convertirlo.
     `async function f() { const x = await helper(); if (x === null) pintarError(); return (x ?? []).map(g) }`,
     // 6 · `?? null` no convierte nada.
