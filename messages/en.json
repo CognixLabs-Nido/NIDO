@@ -3092,7 +3092,9 @@
       "resumen": "From {desde} to {hasta} ({dias} days).",
       "confirmacion": "You will mark {dias} days as {tipo}.",
       "aplicar": "Apply",
-      "cancelar": "Cancel"
+      "cancelar": "Cancel",
+      "tipo_placeholder": "Choose…",
+      "elige_tipo": "Choose what kind of day these {dias} days are."
     },
     "validation": {
       "fecha_invalida": "Invalid date.",

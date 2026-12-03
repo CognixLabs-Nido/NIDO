@@ -92,7 +92,9 @@ export function CalendarioConEventos({
   const [tipoSeleccionadoDia, setTipoSeleccionadoDia] = useState<TipoDiaCentro>('lectivo')
   const [observacionesDia, setObservacionesDia] = useState('')
   const [rangoPendiente, setRangoPendiente] = useState<{ desde: Date; hasta: Date } | null>(null)
-  const [tipoSeleccionadoRango, setTipoSeleccionadoRango] = useState<TipoDiaCentro>('lectivo')
+  // En blanco (forma 4 del censo C, 2026-12-03): el tipo de un rango de días (abre o cierra el centro en el pase)
+  // lo elige Dirección; antes arrancaba en «lectivo». El de un día suelto parte del que ese día ya tiene.
+  const [tipoSeleccionadoRango, setTipoSeleccionadoRango] = useState<TipoDiaCentro | null>(null)
   const [observacionesRango, setObservacionesRango] = useState('')
 
   const overrideMap = useMemo(
@@ -154,7 +156,7 @@ export function CalendarioConEventos({
     const min = desde < hasta ? desde : hasta
     const max = desde < hasta ? hasta : desde
     setRangoPendiente({ desde: min, hasta: max })
-    setTipoSeleccionadoRango('lectivo')
+    setTipoSeleccionadoRango(null)
     setObservacionesRango('')
   }
 
@@ -192,13 +194,14 @@ export function CalendarioConEventos({
   }
 
   function aplicarRango() {
-    if (!rangoPendiente) return
+    if (!rangoPendiente || tipoSeleccionadoRango === null) return
+    const tipo = tipoSeleccionadoRango
     startTransition(async () => {
       const r = await aplicarTipoARango({
         centro_id: centroId,
         desde: ymd(rangoPendiente.desde),
         hasta: ymd(rangoPendiente.hasta),
-        tipo: tipoSeleccionadoRango,
+        tipo,
         observaciones: observacionesRango.trim() === '' ? null : observacionesRango.trim(),
       })
       if (r.success) {
@@ -444,10 +447,12 @@ export function CalendarioConEventos({
                   data-testid="dialog-rango-confirmacion"
                   className="bg-primary-50 border-primary-200 rounded-lg border p-3 text-sm"
                 >
-                  {tCal('dialog_rango.confirmacion', {
-                    dias: diasEnRango,
-                    tipo: tCal(`tipos.${tipoSeleccionadoRango}`),
-                  })}
+                  {tipoSeleccionadoRango === null
+                    ? tCal('dialog_rango.elige_tipo', { dias: diasEnRango })
+                    : tCal('dialog_rango.confirmacion', {
+                        dias: diasEnRango,
+                        tipo: tCal(`tipos.${tipoSeleccionadoRango}`),
+                      })}
                 </div>
                 <div className="space-y-1">
                   <label className="text-foreground text-sm font-medium" htmlFor="tipo-rango">
@@ -458,7 +463,7 @@ export function CalendarioConEventos({
                     onValueChange={(v) => setTipoSeleccionadoRango(v as TipoDiaCentro)}
                   >
                     <SelectTrigger data-testid="select-tipo-rango" id="tipo-rango">
-                      <SelectValue />
+                      <SelectValue placeholder={tCal('dialog_rango.tipo_placeholder')} />
                     </SelectTrigger>
                     <SelectContent>
                       {TIPOS_ORDEN.map((tipo) => (
@@ -493,7 +498,7 @@ export function CalendarioConEventos({
                   <Button
                     type="button"
                     onClick={aplicarRango}
-                    disabled={pending || diasEnRango === 0}
+                    disabled={pending || diasEnRango === 0 || tipoSeleccionadoRango === null}
                     data-testid="btn-aplicar-rango"
                   >
                     {tCal('dialog_rango.aplicar')}

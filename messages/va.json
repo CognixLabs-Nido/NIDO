@@ -3092,7 +3092,9 @@
       "resumen": "Del {desde} al {hasta} ({dias} dies).",
       "confirmacion": "Marcaràs {dias} dies com a {tipo}.",
       "aplicar": "Aplicar",
-      "cancelar": "Cancel·lar"
+      "cancelar": "Cancel·lar",
+      "tipo_placeholder": "Tria…",
+      "elige_tipo": "Tria quin tipus de dia posen aquests {dias} dies."
     },
     "validation": {
       "fecha_invalida": "Data no vàlida.",
