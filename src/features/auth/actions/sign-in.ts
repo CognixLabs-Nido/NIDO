@@ -87,7 +87,8 @@ export async function signIn(
   }
 
   // El superusuario entra al panel de plataforma (Fase 5), no al selector de centro: desde el panel
-  // elige centro, y esa entrada se audita. La sesión ya está abierta: con la consulta caída no se dice
+  // elige centro, y esa entrada se audita. La sesión ya está abierta: si no se puede saber (la consulta caída y
+  // ninguna fila propia: `esSuperusuario` lanza) no se dice
   // «no has entrado» (sería falso), se devuelve `null` y la pantalla va al reparto por rol, que vuelve a
   // preguntarlo y, si sigue caída, enseña «no se ha podido leer». Solo decide a qué página se va.
   let esSuper: boolean | null

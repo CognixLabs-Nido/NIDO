@@ -80,6 +80,7 @@ function makeServerFake() {
     }
     b.eq = () => self()
     b.is = () => self()
+    b.limit = () => self()
     b.maybeSingle = () => self()
     b.then = (resolve: (v: unknown) => void) => resolve(result())
     return b
@@ -218,8 +219,19 @@ describe('completarEnDireccion — alta modo Dirección con la RPC de familia', 
     expect(rpcSpy).not.toHaveBeenCalledWith('crear_o_anadir_a_familia', expect.anything())
   })
 
-  it('is_superadmin caída: no completa en Dirección (antes contaba como «no es superusuario» y seguía)', async () => {
+  // `is_superadmin` caída (2026-12-03): la admin con su rol propio no depende de esa tabla; solo se para a quien no
+  // tiene ninguna fila propia, que solo podría ser el superusuario.
+  it('is_superadmin caída, la admin con su rol: completa (no depende de la tabla de superusuarios)', async () => {
     caida = 'rpc:is_superadmin'
+    const r = await completarEnDireccion(VALID_INPUT, 'es')
+    expect(rpcSpy, 'premisa: se le preguntó a is_superadmin').toHaveBeenCalledWith('is_superadmin')
+    expect(r.success).toBe(true)
+    expect(rpcSpy).toHaveBeenCalledWith('crear_o_anadir_a_familia', expect.anything())
+  })
+
+  it('is_superadmin caída, sin ninguna fila propia: no completa, y dice que no se pudo leer', async () => {
+    caida = 'rpc:is_superadmin'
+    rolesFixture = []
     const r = await completarEnDireccion(VALID_INPUT, 'es')
     expect(rpcSpy, 'premisa: se le preguntó a is_superadmin').toHaveBeenCalledWith('is_superadmin')
     expect(r).toEqual({ success: false, error: 'common.lectura_fallida' })

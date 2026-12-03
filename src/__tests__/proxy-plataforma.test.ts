@@ -7,8 +7,8 @@ import { esRutaDePlataforma, requiredRolesFor } from '../proxy-roles'
 /**
  * `/plataforma` (Fase 5): el panel del superusuario. No va por roles (el superusuario no tiene fila
  * en ningún centro): el proxy pregunta `is_superadmin`, y cualquier otra cosa va a `/forbidden`.
- * Un fallo de la consulta no es «no» (2026-12-03): la página de «no se ha podido leer», como con los
- * roles. Mismo arnés que `proxy-sesion.test.ts`.
+ * Con la consulta caída (2026-12-03): quien tiene un rol propio no es superusuario (`/forbidden`); quien no
+ * tiene ninguno solo podría serlo, y ve «no se ha podido leer». Mismo arnés que `proxy-sesion.test.ts`.
  */
 
 const estado = vi.hoisted(() => ({
@@ -30,7 +30,13 @@ vi.mock('@supabase/ssr', () => ({
     },
     from: () => ({
       select: () => ({
-        eq: () => ({ is: async () => ({ data: estado.roles, error: null }) }),
+        eq: () => ({
+          is: () => {
+            const r = { data: estado.roles, error: null }
+            // `.limit(1)`: las filas propias de esSuperusuario con is_superadmin caída.
+            return Object.assign(Promise.resolve(r), { limit: async () => r })
+          },
+        }),
       }),
     }),
   }),
@@ -85,7 +91,15 @@ describe('proxy — /plataforma solo para el superusuario', () => {
     expect(res.headers.get('location')).toContain('/va/forbidden')
   })
 
-  it('si is_superadmin falla: rewrite a /no-se-pudo-leer, ni /forbidden ni dejar pasar', async () => {
+  it('si is_superadmin falla y tiene un rol propio: no es superusuario, a /forbidden', async () => {
+    estado.superusuario = 'error'
+    estado.roles = [{ rol: 'admin' }]
+    const res = await proxy(peticion('/es/plataforma'))
+    expect(estado.rpcs, 'premisa: se le preguntó a is_superadmin').toEqual(['is_superadmin'])
+    expect(res.headers.get('location')).toContain('/es/forbidden')
+  })
+
+  it('si is_superadmin falla y no tiene ningún rol propio: /no-se-pudo-leer, ni /forbidden ni pasar', async () => {
     estado.superusuario = 'error'
     const res = await proxy(peticion('/es/plataforma'))
     expect(estado.rpcs, 'premisa: se le preguntó a is_superadmin').toEqual(['is_superadmin'])
