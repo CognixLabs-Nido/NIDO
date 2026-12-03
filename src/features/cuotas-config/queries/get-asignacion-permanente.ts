@@ -171,7 +171,10 @@ export async function getAsignacionPermanente(centroId: string): Promise<Asignac
     const destino = a.nino_id ?? a.familia_id
     if (!destino) continue
     const cantidades = a.nino_id ? cantidadesPorNino : cantidadesPorFamilia
-    cantidades.set(destino, { ...(cantidades.get(destino) ?? {}), [a.concepto_id]: a.cantidad_default })
+    cantidades.set(destino, {
+      ...(cantidades.get(destino) ?? {}),
+      [a.concepto_id]: a.cantidad_default,
+    })
     const conceptos = a.nino_id ? conceptosPorNino : conceptosPorFamilia
     conceptos.set(destino, [...(conceptos.get(destino) ?? []), a.concepto_id])
     // Nunca van los dos juntos (CHECK `asignacion_concepto_un_valor_propio`).

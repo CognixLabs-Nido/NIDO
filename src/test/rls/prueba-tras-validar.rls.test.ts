@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { CONSENT_VERSIONS } from '@/shared/lib/consent-versions'
 import type { Database } from '@/types/db'
 
 import { comoPostgres } from './documentos-centro-fixture'
@@ -505,6 +506,7 @@ describe('después de validar, lo que es prueba no cambia sin Dirección', () =>
       comoPostgres(
         `SELECT (deleted_at IS NULL)::text || '|' || coalesce(consentimiento_privacidad_version, '-') || '|' || nombre_completo FROM public.usuarios WHERE id = '${tutora.id}'`
       )
-    ).toBe('true|-|Tutora Prueba')
+      // La versión es la de su acuse (la cuenta de test lo trae desde 20270226120000), no la 'v9.9' que intentó.
+    ).toBe(`true|${CONSENT_VERSIONS.privacidad}|Tutora Prueba`)
   })
 })

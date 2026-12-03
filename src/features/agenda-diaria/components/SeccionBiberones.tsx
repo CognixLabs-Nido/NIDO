@@ -139,11 +139,7 @@ export function SeccionBiberones({ ninoId, fecha, biberones, diaCerrado }: Props
           </div>
           <div className="space-y-1">
             <Label className="text-xs">{t('campos.tipo')}</Label>
-            <Select
-              items={tipoItems}
-              value={tipo}
-              onValueChange={(v) => setTipo(v as TipoBiberon)}
-            >
+            <Select items={tipoItems} value={tipo} onValueChange={(v) => setTipo(v as TipoBiberon)}>
               <SelectTrigger data-testid="biberon-tipo">
                 <SelectValue placeholder={t('campos.elige')} />
               </SelectTrigger>
@@ -161,7 +157,9 @@ export function SeccionBiberones({ ninoId, fecha, biberones, diaCerrado }: Props
             <Select
               items={tomadoItems}
               value={tomadoCompleto === null ? null : tomadoCompleto ? 'si' : 'no'}
-              onValueChange={(v) => setTomadoCompleto(v === 'si' ? true : v === 'no' ? false : null)}
+              onValueChange={(v) =>
+                setTomadoCompleto(v === 'si' ? true : v === 'no' ? false : null)
+              }
             >
               <SelectTrigger data-testid="biberon-tomado-completo">
                 <SelectValue placeholder={t('campos.elige')} />

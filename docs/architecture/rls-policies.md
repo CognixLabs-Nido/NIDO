@@ -879,7 +879,11 @@ Migración `20270226120000_fix_lo_que_queda_censo_c`; decisiones
   de cuenta) a quien no tiene términos y privacidad sin revocar (23514, HINT `sin_acuse`). Cubre el panel de Supabase
   y las migraciones. Las filas vivas que ya están sin acuse (2 en producción) no se tocan: la puerta del acuse se lo
   pide al entrar. La app traduce las dos HINT (`errorDeLaCuenta`) y la cuenta nueva registra el acuse antes del rol.
-- Medido en producción el 2026-12-03 (ensayo terminado en RAISE, LF y CRLF iguales).
+- Medido en producción el 2026-12-03 (ensayo terminado en RAISE, con datos sintéticos: centro, cuentas, familias y
+  niño creados en la transacción; LF y CRLF iguales; aplicada dos veces, salta la guarda previa).
+- **Orden de despliegue** (decisión del 2026-12-03): la app primero y la migración justo después. En el intervalo
+  fallan, a la vista, resolver un desborde de beca, el export de un tutor sin permiso médico y la lista de avisos de
+  `/plataforma`; al revés se romperían cuatro flujos de la app vieja.
 - Tests: `forma-d-en-la-columna`, `desborde-beca-atomico`, `ficha-medica-codigos`, `avisos-plataforma`,
   `superusuario-sin-roles`, `acuse-al-dar-un-rol`, `forma-d-funciones` y `metodo-pago-familia` (`.rls.test.ts`), y en
   unit `forma-d-en-zod`, `marcas-de-sentry`, `barridos-con-fallos` y los de los formularios en blanco.

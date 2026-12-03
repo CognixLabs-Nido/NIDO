@@ -35,6 +35,8 @@ export function admiteImportePropio(c: ConceptoValor): boolean {
  * multiplica por `cantidad_default` ahí y en ningún otro sitio (en un diario, como el comedor, la cantidad
  * son los días del parte; el esporádico no pasa por el motor).
  */
-export function admiteCantidadPropia(c: Pick<ConceptoValor, 'tipo_valor' | 'tipo_concepto'>): boolean {
+export function admiteCantidadPropia(
+  c: Pick<ConceptoValor, 'tipo_valor' | 'tipo_concepto'>
+): boolean {
   return c.tipo_concepto === 'mensual' && c.tipo_valor === 'fijo'
 }

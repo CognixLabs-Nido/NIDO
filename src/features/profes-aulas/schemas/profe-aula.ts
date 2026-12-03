@@ -10,7 +10,9 @@ const fechaRegex = /^\d{4}-\d{2}-\d{2}$/
 export const asignarProfeAulaSchema = z.object({
   profe_id: z.string().uuid('profeAula.validation.profe_invalido'),
   fecha_inicio: z.string().regex(fechaRegex, 'profeAula.validation.fecha_formato'),
-  tipo_personal_aula: z.enum(TIPO_PERSONAL_AULA, { message: 'profeAula.validation.tipo_requerido' }),
+  tipo_personal_aula: z.enum(TIPO_PERSONAL_AULA, {
+    message: 'profeAula.validation.tipo_requerido',
+  }),
 })
 
 export type AsignarProfeAulaInput = z.infer<typeof asignarProfeAulaSchema>
