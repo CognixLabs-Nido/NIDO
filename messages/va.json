@@ -2413,7 +2413,8 @@
       "devolucion_antes_del_envio": "La devolució no pot ser anterior a l'enviament al banc",
       "gastos_invalidos": "Indica les despeses (0 si no n'hi ha)",
       "fecha_cobro_devolucion": "La data de cobrament no pot ser futura ni anterior a la devolució",
-      "demasiados_recibos": "Com a molt, 1000 rebuts alhora."
+      "demasiados_recibos": "Com a molt, 1000 rebuts alhora.",
+      "salida_requerida": "Tria què passa amb aquest rebut."
     },
     "errors": {
       "invalid": "Dades no vàlides.",
@@ -2493,7 +2494,8 @@
       },
       "diferencia_aparte": "Va a un rebut a banda del mateix mes, que es cobra com qualsevol altre.",
       "diferencia_sin_mandato": "Va a un rebut a banda del mateix mes. La família no té mandat SEPA actiu, així que no es pot passar al banc.",
-      "sobrante_pendiente": "El xec supera el rebut en {importe}. El rebut queda cobrat i el sobrant, pendent: després tries si es descompta del rebut del mes següent o es torna per transferència."
+      "sobrante_pendiente": "El xec supera el rebut en {importe}. El rebut queda cobrat i el sobrant, pendent: després tries si es descompta del rebut del mes següent o es torna per transferència.",
+      "forma_placeholder": "Tria…"
     },
     "forma_cobro": {
       "efectivo": "Efectiu",
@@ -2541,7 +2543,8 @@
       "siguiente_ayuda": "S’afig una línia de {importe} al rebut de {mes} de la família, que està en esborrany. Si es lleva eixa línia, la devolució torna a quedar sense resoldre.",
       "siguiente_ayuda_crear": "La família no té rebut de {mes}: es crea, en esborrany, amb una línia de {importe}. Si es lleva eixa línia, la devolució torna a quedar sense resoldre.",
       "recibo_siguiente_cerrado": "El rebut de {mes} de la família ja està validat: no es pot portar allí. Tria una altra eixida o, si encara estàs a temps, torna eixe rebut a esborrany.",
-      "mes_siguiente_cerrado": "El mes de {mes} ja està tancat i la família no hi té rebut: no es pot portar al rebut següent. Tria una altra eixida."
+      "mes_siguiente_cerrado": "El mes de {mes} ja està tancat i la família no hi té rebut: no es pot portar al rebut següent. Tria una altra eixida.",
+      "salida_placeholder": "Tria…"
     },
     "arrastrada_a": "Portada al rebut de {mes} · {importe}",
     "sobrante_pendiente": "sobrant de {importe}, pendent",

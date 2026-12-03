@@ -2413,7 +2413,8 @@
       "devolucion_antes_del_envio": "La devolución no puede ser anterior al envío al banco",
       "gastos_invalidos": "Indica los gastos (0 si no hay)",
       "fecha_cobro_devolucion": "La fecha de cobro no puede ser futura ni anterior a la devolución",
-      "demasiados_recibos": "Como mucho, 1000 recibos a la vez."
+      "demasiados_recibos": "Como mucho, 1000 recibos a la vez.",
+      "salida_requerida": "Elige qué pasa con este recibo."
     },
     "errors": {
       "invalid": "Datos no válidos.",
@@ -2493,7 +2494,8 @@
       },
       "diferencia_aparte": "Va a un recibo aparte del mismo mes, que se cobra como cualquier otro.",
       "diferencia_sin_mandato": "Va a un recibo aparte del mismo mes. La familia no tiene mandato SEPA activo, así que no se puede pasar al banco.",
-      "sobrante_pendiente": "El cheque supera el recibo en {importe}. El recibo queda cobrado y el sobrante, pendiente: después eliges si se descuenta del recibo del mes siguiente o se devuelve por transferencia."
+      "sobrante_pendiente": "El cheque supera el recibo en {importe}. El recibo queda cobrado y el sobrante, pendiente: después eliges si se descuenta del recibo del mes siguiente o se devuelve por transferencia.",
+      "forma_placeholder": "Elige…"
     },
     "forma_cobro": {
       "efectivo": "Efectivo",
@@ -2541,7 +2543,8 @@
       "siguiente_ayuda": "Se añade una línea de {importe} al recibo de {mes} de la familia, que está en borrador. Si se quita esa línea, la devolución vuelve a quedar sin resolver.",
       "siguiente_ayuda_crear": "La familia no tiene recibo de {mes}: se crea, en borrador, con una línea de {importe}. Si se quita esa línea, la devolución vuelve a quedar sin resolver.",
       "recibo_siguiente_cerrado": "El recibo de {mes} de la familia ya está validado: no se puede llevar ahí. Elige otra salida o, si aún estás a tiempo, devuelve ese recibo a borrador.",
-      "mes_siguiente_cerrado": "El mes de {mes} ya está cerrado y la familia no tiene recibo en él: no se puede llevar al siguiente recibo. Elige otra salida."
+      "mes_siguiente_cerrado": "El mes de {mes} ya está cerrado y la familia no tiene recibo en él: no se puede llevar al siguiente recibo. Elige otra salida.",
+      "salida_placeholder": "Elige…"
     },
     "arrastrada_a": "Llevada al recibo de {mes} · {importe}",
     "sobrante_pendiente": "sobrante de {importe}, pendiente",
