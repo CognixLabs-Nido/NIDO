@@ -39,16 +39,15 @@ export async function countNoLeidos(centroId: string): Promise<UnreadCounts> {
   // El admin del centro tiene SELECT por RLS sobre TODAS las conversaciones
   // profe↔familia del centro (supervisión), pero NO participa en ellas: no
   // debe recibir avisos de no-leídos de mensajes privados profe↔tutor. Por
-  // eso, para admin restringimos el conteo a sus propios hilos admin↔familia
-  // (donde sí es interlocutor). Profe/tutor ya solo ven los suyos por RLS, pero de TODOS sus
-  // centros: se acotan al de la página (multicentro). La del admin, igual: su hilo
-  // dirección↔familia es uno por centro (PR B de la Fase 2).
+  // eso, para Dirección restringimos el conteo a los hilos admin↔familia del centro, donde sí es
+  // interlocutora: desde 20270225120000 son del centro, no de quien los abrió. Profe/tutor ya solo
+  // ven los suyos por RLS, pero de TODOS sus centros: se acotan al de la página (multicentro).
   const rol = (await rolesEnCentro(supabase, userId, centroId))?.rol ?? null
 
   let convQuery = supabase.from('conversaciones').select('id').eq('centro_id', centroId)
   if (rol === 'admin') {
-    // Multicentro (Fase 2 · PR B): un hilo dirección↔familia por centro; los de este.
-    convQuery = convQuery.eq('tipo_conversacion', 'admin_familia').eq('admin_id', userId)
+    // Los hilos dirección↔familia de este centro (uno por familia, 20270225120000).
+    convQuery = convQuery.eq('tipo_conversacion', 'admin_familia')
   }
   const { data: convs, error: convErr } = await convQuery.limit(200)
 

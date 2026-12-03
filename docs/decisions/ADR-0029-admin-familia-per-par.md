@@ -2,7 +2,10 @@
 
 ## Estado
 
-`accepted`
+`superseded` — sustituido el 2026-12-03 por `20270225120000` (decisiones de Jose del 2026-12-02 y del 2026-12-03,
+`docs/specs/fallos-leidos-c/decisiones/`): los hilos Dirección↔familia son **del centro**, uno por familia y centro;
+los ve y los escribe la Dirección viva del centro, y `admin_id` queda como quién lo abrió. Ver «La correspondencia con
+Dirección es del centro» en `docs/architecture/rls-policies.md`.
 
 **Fecha:** 2026-05-28
 **Autores:** Jovi Mibimbi + claude-code (Opus 4.7)

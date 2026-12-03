@@ -795,6 +795,52 @@ Migración `20270224120000_fix_nombre_de_la_cuenta_invitada`; decisiones
   metadatos, la fila se queda como está. El cambio queda en `audit_log` con su actor.
 - Test: `nombre-cuenta-invitada.rls.test.ts` y, en unit, `accept-invitation.stub.test.ts`.
 
+### La correspondencia con Dirección es del centro (2026-12-03)
+
+Migración `20270225120000_fix_correspondencia_del_centro`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-12-02-la-persona-dada-de-baja-de-la-direccion-sale-de-sus-hilos.md`,
+`2026-12-02-los-hilos-con-direccion-son-del-centro.md`, `2026-12-02-el-export-de-direccion-sigue-a-la-pantalla.md`,
+`2026-12-02-lo-que-lee-un-token-ya-emitido-de-una-persona-purgada-se-mide-aparte.md` y las siete del 2026-12-03.
+
+- **El estado:** las policies de `admin_familia` miraban solo `admin_id = auth.uid()` y `tutor_id = auth.uid()`, sin
+  rol vivo. Medido en la base efímera (m21): tras `baja_de_direccion`, la directora sin rol seguía leyendo el hilo con
+  la familia, escribía y lo reabría (`conversaciones_update_admin_familia` miraba solo `admin_id`); la Dirección viva
+  del centro no lo veía. Medido (m23, con la purga de entonces): con un token emitido antes de la purga, la persona
+  purgada leía su hilo con Dirección y sus mensajes.
+- **Quién está en el hilo:** la Dirección viva del centro (`es_admin`: admin o directora con rol vivo, y el
+  superusuario, que ya lee así los hilos profe↔familia) y la familia del hilo mientras sea tutora en el centro
+  (`es_tutor_en_centro`: un vínculo vivo con un niño vivo del centro, el criterio que ya pedía abrirlo). Lo mismo
+  para leer el hilo (`conversaciones_select`), leer y escribir mensajes (`puede_participar_conversacion`,
+  `puede_postear_en_conversacion`), reabrirlo (`conversaciones_update_admin_familia`) y anular un mensaje propio en
+  sus 5 minutos (`mensajes_update_autor`, que antes solo miraba al autor). La persona dada de baja de la Dirección, y
+  la purgada con su token todavía vivo, no pasan.
+- **Uno por familia y centro:** índice único `idx_conv_admin_familia_tutor_centro_unique (tutor_id, centro_id)`.
+  `admin_id` es quién lo abrió. Abrir con una familia que ya tiene hilo en el centro lo reabre, lo abriera quien lo
+  abriera (`abrirConversacionAdminFamiliaCore`).
+- **El hilo no cambia de dueño:** con el UPDATE abierto a toda la Dirección, cambiar `tutor_id` se llevaría el hilo,
+  con sus mensajes, a otra familia. `privado.conversaciones_admin_familia_inmutable` (trigger `BEFORE UPDATE`, cerrada
+  a todos) no deja cambiar el tipo, `admin_id`, `tutor_id`, `centro_id` ni `nino_id` de un hilo `admin_familia`
+  (23514, HINT `hilo_inmutable`).
+- **En la app:** la pestaña Dirección, el contador de no leídos y el detalle leen el hilo del centro, no el de quien lo
+  abrió; en el detalle, quien no es la familia del hilo es Dirección. El aviso de un mensaje de la familia va a toda
+  la Dirección viva del centro (filas vivas `admin` y `directora`); el de Dirección, a la familia solo si sigue siendo
+  tutora en el centro, preguntado a la base (`destinatariosDeAdminFamilia`). A la exdirectora no le llega nada.
+- **El export:** el de Dirección lee con la sesión y sigue a la pantalla: trae el hilo que abrió otra persona de
+  Dirección. La familia que ya no tiene un niño vivo en el centro pierde el hilo en pantalla y su `/export/me` se lo
+  sigue entregando (art. 15): lo lee con el servicio por `tutor_id`, dentro de su alcance, que incluye el centro de
+  cualquier hilo suyo.
+- **Lo que lee una persona purgada con un token ya emitido** (el token vale hasta que caduca, hasta 1 hora: medido en
+  m22, ni la Admin API ni `banned_until` lo cortan frente a la API). Medido en `correspondencia-del-centro.rls.test.ts`
+  con la purga de `20270223120000` y un censo de cada tabla y vista de `public` que `authenticated` puede leer, frente
+  a una cuenta sin nada: su hilo con Dirección y sus mensajes, ya no. Lee **sus propias filas dadas de baja: 2 de
+  `roles_usuario` (profe y tutor legal), 1 de `vinculos_familiares` y 1 de `profes_aulas`**, y nada más. Es la persona
+  leyendo lo suyo, ya dado de baja, sin nada de otra persona: **no es un defecto** (decisión
+  `2026-12-03-m23-sus-propias-filas-no-son-nada-ajeno.md`), y no se toca. El censo se pone rojo si aparece otra.
+- Medido en producción el 2026-12-03 (ensayo terminado en RAISE, con datos sintéticos en CEI Ejemplo: la baja con la
+  sesión de la admin real; LF y CRLF iguales; aplicada dos veces, salta la guarda previa).
+- Tests: `correspondencia-del-centro.rls.test.ts`, `admin-family-messaging.rls.test.ts`,
+  `export-por-centro.rls.test.ts` y, en unit, `destinatarios-admin-familia.test.ts` y `enviar-mensaje-admin-push.test.ts`.
+
 ### El barrido de huérfanos de los 8 buckets de adjuntos (censo C, #549)
 
 Migración `20270211120000_feat_barrido_adjuntos_huerfanos`; spec `docs/specs/fallos-leidos-c.md`, «el barrido
@@ -1658,15 +1704,15 @@ Extensión de F5: la dirección del centro (admin) puede iniciar una conversaci�
 - **CHECK estructural** `conversaciones_tipo_coherencia`:
   - `profe_familia`: `nino_id NOT NULL`, `admin_id/tutor_id/expires_at NULL`.
   - `admin_familia`: `admin_id NOT NULL`, `tutor_id NOT NULL`, `expires_at NOT NULL`, `nino_id NULL`.
-- **Índice único parcial** `idx_conv_admin_familia_unique (admin_id, tutor_id) WHERE tipo='admin_familia'` — un solo hilo por par (no por niño). Desde `20261022120000` es `idx_conv_admin_familia_centro_unique (admin_id, tutor_id, centro_id)`: un hilo por centro (ADR-0059).
+- **Índice único parcial** `idx_conv_admin_familia_unique (admin_id, tutor_id) WHERE tipo='admin_familia'` — un solo hilo por par (no por niño). Desde `20261022120000` es `idx_conv_admin_familia_centro_unique (admin_id, tutor_id, centro_id)`: un hilo por centro (ADR-0059). Desde `20270225120000`, `idx_conv_admin_familia_tutor_centro_unique (tutor_id, centro_id)`: un hilo por familia y centro (ver «La correspondencia con Dirección es del centro»).
 - **Helpers SQL nuevos**:
   - `es_tutor_en_centro(tutor_id, centro_id)` → boolean
   - `conversacion_activa(conv_id)` → boolean (TRUE si `tipo='profe_familia'` o `expires_at > now()`)
   - `puede_participar_conversacion(conv_id)` extendido: ahora también devuelve TRUE para `admin_id`/`tutor_id` en hilos `admin_familia`.
 - **Policies reescritas**:
-  - `conversaciones_select`: amplía para incluir `admin_id = auth.uid()` o `tutor_id = auth.uid()` en hilos `admin_familia`.
+  - `conversaciones_select`: amplía para incluir `admin_id = auth.uid()` o `tutor_id = auth.uid()` en hilos `admin_familia`. _(Sustituido el 2026-12-03 por `20270225120000`: el hilo es del centro, uno por familia y centro; ver «La correspondencia con Dirección es del centro» en `docs/architecture/rls-policies.md`.)_
   - `conversaciones_insert`: F5 + permite que un admin del centro inserte filas `admin_familia` con `admin_id = auth.uid()`.
-  - **`conversaciones_update_admin_familia` (nueva)**: solo el `admin_id` puede cambiar `expires_at` (reapertura). El resto sigue DENY UPDATE (default).
+  - **`conversaciones_update_admin_familia` (nueva)**: solo el `admin_id` puede cambiar `expires_at` (reapertura). El resto sigue DENY UPDATE (default). _(Sustituido el 2026-12-03 por `20270225120000`: el hilo es del centro, uno por familia y centro; ver «La correspondencia con Dirección es del centro» en `docs/architecture/rls-policies.md`.)_
   - `mensajes_insert` extendida con `conversacion_activa(conversacion_id)`: ningún rol puede mandar a hilos caducados; el RLS rechaza antes de que el cliente llegue siquiera al action.
 - **Trigger `mensajes_reset_admin_familia_timer_trg`** (AFTER INSERT en `mensajes`, `SECURITY DEFINER`): renueva `expires_at = now() + 3 days` si el hilo es `admin_familia`. Atómico con el INSERT (ver ADR-0030). El tutor puede renovar sin necesitar `UPDATE` propio en `conversaciones`.
 
