@@ -284,6 +284,7 @@ describe('el barrido de huérfanos de los 8 buckets de adjuntos', () => {
     instancia = inst.data.id
     await up(
       cTutora.from('firmas_autorizacion').insert({
+        metodo_firma: 'digital',
         autorizacion_id: instancia,
         nino_id: nino.id,
         firmante_id: tutora.id,

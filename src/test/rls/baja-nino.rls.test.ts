@@ -78,6 +78,7 @@ describe('F-3-D — baja_nino (RPC)', () => {
     const { data: nino } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: e.centroId,
         familia_id: familiaId,
         nombre: opts.nombre ?? 'Niño F3D',
@@ -91,6 +92,7 @@ describe('F-3-D — baja_nino (RPC)', () => {
     const { data: mat } = await serviceClient
       .from('matriculas')
       .insert({
+        estado: 'activa',
         nino_id: ninoId,
         aula_id: e.aulaId,
         curso_academico_id: e.cursoId,

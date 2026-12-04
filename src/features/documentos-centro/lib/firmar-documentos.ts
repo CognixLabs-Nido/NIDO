@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { esSuperusuario } from '@/features/centros/contexto/roles-del-usuario'
 import { BUCKET_DOCUMENTOS_CENTRO } from '@/shared/lib/adjuntos/storage'
 import { logger } from '@/shared/lib/logger'
+import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import type { Database } from '@/types/db'
 
 import { esAdminDeCentroDeNino } from '@/features/alta/lib/authz-tutor'
@@ -61,6 +62,10 @@ export async function leerDocumentosNino(
  * El mandato SEPA decide «en persona» solo con `esAdminDeCentroDeNino`, sin mirar el vínculo; aquí
  * se mira primero el vínculo para que la pantalla (que entra en modo Dirección solo sin vínculo) y
  * el servidor digan lo mismo.
+ *
+ * Una lectura caída lanza `LecturaFallida` (2026-12-03, censo C): antes era `null`, que es «no puede
+ * firmar», y sus seis llamadores contestaban «no autorizado». La de Dirección ya lanzaba
+ * (`esAdminDeCentroDeNino`).
  */
 export async function modoFirmaDocumento(
   sesion: Client,
@@ -74,10 +79,7 @@ export async function modoFirmaDocumento(
     .eq('usuario_id', usuarioId)
     .is('deleted_at', null)
     .maybeSingle()
-  if (error) {
-    logger.warn('documentos del centro: vínculo para firmar', { code: error.code })
-    return null
-  }
+  if (error) throw new LecturaFallida('modoFirmaDocumento: vínculo', error)
   if (vinculo) return 'digital'
   return (await esAdminDeCentroDeNino(sesion, ninoId, usuarioId)) ? 'presencial' : null
 }

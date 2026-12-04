@@ -18,9 +18,9 @@ export const TIPOS_VALOR = ['fijo', 'porcentaje'] as const
 export const AMBITOS = ['nino', 'familia'] as const
 // Cómo se asigna el concepto (F-1): 'automatico' → proponer_asignaciones lo siembra a
 // todos (niño → alumnos activos; familia → familias; descuento → familias con 2+ hijos);
-// 'manual' → no se propone, la directora lo asigna a mano. El default 'manual' lo aportan
-// el formulario (defaultValues) y el DEFAULT de la columna (no un .default() de Zod, que
-// divergiría input/output y rompería el tipado de react-hook-form — patrón del repo).
+// 'manual' → no se propone, la directora lo asigna a mano. Sin valor de partida (2026-12-03, la
+// forma (d)): ni el formulario ni la columna lo ponen; lo elige Dirección. En un diario no se pregunta:
+// es siempre automático (CHECK `conceptos_cobro_diario_automatico`), y la pantalla lo dice.
 export const APLICACIONES = ['automatico', 'manual'] as const
 
 /**
@@ -70,9 +70,12 @@ export const conceptoCobroSchema = z
       message: 'conceptos_cobro.validation.tipo_invalido',
     }),
     ambito: z.enum(AMBITOS, { message: 'conceptos_cobro.validation.ambito_invalido' }),
-    aplicacion: z.enum(APLICACIONES, {
-      message: 'conceptos_cobro.validation.aplicacion_invalido',
-    }),
+    // Opcional solo porque en un diario no se pregunta; fuera del diario la exige el refine (c2).
+    aplicacion: z
+      .enum(APLICACIONES, {
+        message: 'conceptos_cobro.validation.aplicacion_invalido',
+      })
+      .optional(),
     importe_euros: importeEurosField,
     porcentaje: porcentajeField,
     servicio: z.enum(SERVICIOS_DIARIOS).nullable(),
@@ -85,6 +88,14 @@ export const conceptoCobroSchema = z
     tarifa_por_anio_nacimiento: z.boolean(),
   })
   .superRefine((v, ctx) => {
+    // (c2) la aplicación la elige Dirección, salvo en un diario (siempre automático).
+    if (v.tipo_concepto !== 'diario' && v.aplicacion == null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['aplicacion'],
+        message: 'conceptos_cobro.validation.aplicacion_invalido',
+      })
+    }
     // (a) valor: fijo ⇒ importe ; porcentaje ⇒ porcentaje. Exclusivos.
     if (v.tipo_valor === 'fijo' && v.importe_euros == null) {
       ctx.addIssue({

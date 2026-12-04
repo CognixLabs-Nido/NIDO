@@ -77,6 +77,7 @@ describe('PR-13 — cargo puntual a varios niños', () => {
     const { data, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centroA.id,
         familia_id: familiaId,
         nombre,
@@ -97,6 +98,9 @@ describe('PR-13 — cargo puntual a varios niños', () => {
     const { data, error } = await serviceClient
       .from('conceptos_cobro')
       .insert({
+        signo: 1,
+        ambito: 'nino',
+        aplicacion: 'manual',
         centro_id: centroId,
         nombre,
         tipo_concepto: tipo,
@@ -126,6 +130,7 @@ describe('PR-13 — cargo puntual a varios niños', () => {
       .single()
     if (error || !data) throw new Error(`recibo: ${error?.message}`)
     const linea = await serviceClient.from('lineas_recibo').insert({
+      origen: 'automatico',
       centro_id: centroA.id,
       recibo_id: data.id,
       descripcion: 'Escolaridad PR13',

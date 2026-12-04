@@ -132,6 +132,7 @@ describe('la segunda invitación al segundo tutor, con una pendiente (medido ant
     const { data: n, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         nombre: 'Nuria',
         primer_apellido: 'Segunda',

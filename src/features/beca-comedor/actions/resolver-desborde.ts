@@ -17,6 +17,17 @@ const RUTA = '/[locale]/admin/cuotas'
 const ERR = 'admin.cuotas.beca_comedor.desborde.errors'
 
 // PR-1c: el HINT de cada RAISE de `resolver_sobrante_cheque`, a su clave.
+/** Las respuestas de `resolver_desborde_beca` (20270226120000), por su HINT. */
+const POR_HINT_BECA: Record<string, string> = {
+  no_existe: `${ERR}.no_existe`,
+  ya_resuelto: `${ERR}.ya_resuelto`,
+  via_invalida: `${ERR}.invalid`,
+  mes_siguiente_cerrado: `${ERR}.mes_siguiente_cerrado`,
+  sin_hijos: `${ERR}.sin_hijos`,
+  sin_becas: `${ERR}.sin_becas`,
+  descuadre: `${ERR}.descuadre`,
+}
+
 const POR_HINT_CHEQUE: Record<string, string> = {
   no_existe: `${ERR}.no_existe`,
   ya_resuelto: `${ERR}.ya_resuelto`,
@@ -107,10 +118,6 @@ async function resolverDesbordeBeca(
   // ── Preparar el efecto ANTES del claim (para validar sin dejar el desborde a medias) ──
   let restoRows: Database['public']['Tables']['beca_comedor_tramo']['Insert'][] = []
   let sig: { anio: number; mes: number } | null = null
-  // Todos los hijos ACTIVOS de la familia (no solo los del reparto): el DELETE de resto
-  // previos barre por este conjunto para no dejar colgado el resto de un hijo que perdió la
-  // beca entre resolver y re-resolver.
-  let familiaNinoIds: string[] = []
 
   if (via === 'diferir') {
     sig = mesSiguiente(desborde.anio, desborde.mes)
@@ -131,7 +138,6 @@ async function resolverDesbordeBeca(
     if (errNinos) return fail('common.lectura_fallida')
     const ninoIds = [...new Set((ninos ?? []).map((n) => n.id))]
     if (ninoIds.length === 0) return fail(`${ERR}.sin_hijos`)
-    familiaNinoIds = ninoIds
 
     // Beca de cada hijo en el desborde = los tramos que descuenta ESTE recibo: los de sus
     // líneas de beca (PR-5, `lineas_recibo.beca_tramo_id`), que es lo que sumó el motor. No
@@ -198,53 +204,27 @@ async function resolverDesbordeBeca(
     }))
   }
 
-  // ── Claim atómico: pendiente → resuelto (evita doble resolución) ──
-  const { data: authData } = await supabase.auth.getUser()
-  const dbVia = via === 'diferir' ? ('reducir' as const) : ('transferencia' as const)
-  const { data: claimed, error: claimErr } = await supabase
-    .from('beca_comedor_desborde')
-    .update({
-      estado: 'resuelto',
-      via: dbVia,
-      resuelto_por: authData.user?.id ?? null,
-      resuelto_at: new Date().toISOString(),
-    })
-    .eq('id', desborde.id)
-    .eq('estado', 'pendiente')
-    .select('id')
-    .maybeSingle()
-  if (claimErr) {
-    logger.warn('resolverDesborde claim', claimErr.message)
-    if (claimErr.code === '42501') return fail(`${ERR}.no_autorizado`)
-    return fail(`${ERR}.save_failed`)
-  }
-  if (!claimed) return fail(`${ERR}.ya_resuelto`) // USING falso → 0 filas: alguien lo resolvió
-
-  // ── Efecto (idempotente); si falla, revertir el claim a pendiente ──
-  const efecto =
-    via === 'transferencia'
-      ? await aplicarTransferencia(supabase, centroId, desborde)
-      : await aplicarDiferir(supabase, centroId, desborde, sig!, restoRows, familiaNinoIds)
-
-  if (efecto.error) {
-    const { error: errRevertir } = await supabase
-      .from('beca_comedor_desborde')
-      .update({ estado: 'pendiente', via: null, resuelto_por: null, resuelto_at: null })
-      .eq('id', desborde.id)
-    logger.warn('resolverDesborde efecto', efecto.error)
-    // Censo C: si tampoco se revierte, el desborde queda «resuelto» sin aplicar, y reintentar diría «ya
-    // se resolvió». No se puede arreglar desde aquí: se dice, y va a Sentry.
-    if (errRevertir) {
-      logger.error('resolverDesborde: el efecto falló y el desborde quedó resuelto', {
-        code: errRevertir.code ?? null,
-      })
-      return fail(`${ERR}.resuelto_sin_aplicar`)
-    }
-    return fail(efecto.key ?? `${ERR}.save_failed`)
+  // ── Reclamar y aplicar, en UNA transacción (resolver_desborde_beca, 20270226120000) ──
+  // Antes la app lo marcaba resuelto y aplicaba después: si el efecto fallaba y la vuelta atrás también, quedaba
+  // «resuelto» sin aplicar y nadie podía reintentarlo. Ahora o se hacen las dos cosas o ninguna.
+  const { data: n, error } = await supabase.rpc('resolver_desborde_beca', {
+    p_desborde_id: desborde.id,
+    p_via: via,
+    p_restos: restoRows.map((r) => ({
+      nino_id: r.nino_id,
+      curso_academico_id: r.curso_academico_id,
+      importe_centimos: r.importe_centimos,
+    })),
+  })
+  if (error) {
+    logger.warn('resolverDesborde beca', error.message)
+    if (error.code === '42501') return fail(`${ERR}.no_autorizado`)
+    const clave = error.hint ? POR_HINT_BECA[error.hint] : undefined
+    return fail(clave ?? `${ERR}.save_failed`)
   }
 
   revalidatePath(RUTA, 'page')
-  return ok({ via, n: efecto.n })
+  return ok({ via, n: typeof n === 'number' ? n : 0 })
 }
 
 /** PR-1c: el sobrante de un cheque, entero en la BD (`resolver_sobrante_cheque`), en una transacción. */
@@ -265,81 +245,4 @@ async function resolverSobranteCheque(
   }
   revalidatePath(RUTA, 'page')
   return ok({ via, n: 1 })
-}
-
-/**
- * Vía transferencia: fila por familia con importe = exceso. Un INSERT: el claim de arriba ya impide
- * resolver dos veces. Sin origen, la fila es de beca (el DEFAULT), también antes de PR-1c.
- */
-async function aplicarTransferencia(
-  supabase: Supa,
-  centroId: string,
-  desborde: {
-    recibo_id: string
-    familia_id: string
-    anio: number
-    mes: number
-    exceso_centimos: number
-  }
-): Promise<{ error?: string; key?: string; n: number }> {
-  const { error } = await supabase.from('beca_comedor_transferencia').insert({
-    centro_id: centroId,
-    recibo_id: desborde.recibo_id,
-    familia_id: desborde.familia_id,
-    anio: desborde.anio,
-    mes: desborde.mes,
-    importe_centimos: desborde.exceso_centimos,
-    estado: 'pendiente',
-  })
-  if (error) {
-    return {
-      error: error.message,
-      key: error.code === '42501' ? `${ERR}.no_autorizado` : undefined,
-      n: 0,
-    }
-  }
-  return { n: 1 }
-}
-
-/** Vía diferir: borra restos previos de la misma firma (idempotencia) e inserta los nuevos. */
-async function aplicarDiferir(
-  supabase: Supa,
-  centroId: string,
-  desborde: { anio: number; mes: number },
-  sig: { anio: number; mes: number },
-  restoRows: Database['public']['Tables']['beca_comedor_tramo']['Insert'][],
-  familiaNinoIds: string[]
-): Promise<{ error?: string; key?: string; n: number }> {
-  // Restos previos de ESTE desborde (firma corr M → aplic M+1) por si es un reintento o una
-  // re-resolución tras regenerar. Se barre por TODOS los hijos activos de la familia (no solo
-  // los del reparto actual): así el resto de un hijo que perdió la beca entre resoluciones no
-  // queda colgado en M+1.
-  const { error: errBorrar } = await supabase
-    .from('beca_comedor_tramo')
-    .delete()
-    .eq('centro_id', centroId)
-    .eq('origen', 'resto')
-    .eq('anio_correspondiente', desborde.anio)
-    .eq('mes_correspondiente', desborde.mes)
-    .eq('anio_aplicacion', sig.anio)
-    .eq('mes_aplicacion', sig.mes)
-    .in('nino_id', familiaNinoIds)
-  // Censo C: si los restos previos no se borran, insertar los nuevos descontaría dos veces.
-  if (errBorrar) {
-    return {
-      error: errBorrar.message,
-      key: errBorrar.code === '42501' ? `${ERR}.no_autorizado` : undefined,
-      n: 0,
-    }
-  }
-
-  const { error } = await supabase.from('beca_comedor_tramo').insert(restoRows)
-  if (error) {
-    return {
-      error: error.message,
-      key: error.code === '42501' ? `${ERR}.no_autorizado` : undefined,
-      n: 0,
-    }
-  }
-  return { n: restoRows.length }
 }

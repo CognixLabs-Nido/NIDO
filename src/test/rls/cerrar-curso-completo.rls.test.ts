@@ -106,6 +106,7 @@ async function ninos(c: { centroId: string; salienteId: string; aulaSId: string 
       .from('ninos')
       .insert(
         Array.from({ length: Math.min(400, n - i) }, (_, k) => ({
+          requiere_ambos_firmantes: false,
           centro_id: c.centroId,
           familia_id: familiaId,
           nombre: `Nino ${i + k}`,
@@ -119,6 +120,7 @@ async function ninos(c: { centroId: string; salienteId: string; aulaSId: string 
     const lote = data.map((d) => d.id)
     const m = await serviceClient.from('matriculas').insert(
       lote.map((id) => ({
+        estado: 'activa',
         nino_id: id,
         aula_id: c.aulaSId,
         curso_academico_id: c.salienteId,
@@ -172,8 +174,10 @@ async function escenario(resolverC = false): Promise<Escenario> {
   return { ...c, A, B, C }
 }
 
+/** Lo que bloquea el cierre: los niños del centro y, si las hubiera, las matrículas de niños que ya no lo son. */
 async function sinResolverSegunLaBase(destinoId: string) {
-  return [...(await getSinResolverCore(cAdmin, destinoId))].sort()
+  const r = await getSinResolverCore(cAdmin, destinoId)
+  return [...r.ninos, ...r.ajenas.map((a) => `ajena:${a.matricula_id}`)].sort()
 }
 
 /** Estado de los cursos y matrículas de cada niño, leído con el servicio. */
@@ -272,8 +276,8 @@ describe('cerrar_curso: nadie se cierra sin destino', () => {
     expect([...fallos.llamadas].sort()).toEqual([...LO_QUE_LEE, 'rpc:cerrar_curso'].sort())
   })
 
-  // `is_superadmin` caída cuenta como «no es superusuario» (`esSuperusuario`): solo puede quitar, nunca dar. A la
-  // admin no le hace falta, y su cierre sigue; va aparte, en D5b.
+  // `is_superadmin` caída: la admin cierra por su rol propio, sin depender de la tabla de superusuarios (decisión de
+  // Jose del 2026-12-03); va aparte, en D5b.
   for (const que of [...LO_QUE_LEE.filter((q) => q !== 'rpc:is_superadmin'), 'rpc:cerrar_curso']) {
     it(`D5 · ${que} falla: no se cierra y nada cambia`, async () => {
       const e = await escenario(true)
@@ -294,7 +298,7 @@ describe('cerrar_curso: nadie se cierra sin destino', () => {
     })
   }
 
-  it('D5b · is_superadmin falla: la admin cierra por su rol, y la base sigue comprobando', async () => {
+  it('D5b · is_superadmin falla: la admin cierra por su rol propio, y la base sigue comprobando', async () => {
     const e = await escenario(true)
     fallos.fallaRpc = 'is_superadmin'
     const r = await confirmarRollover({ curso_destino_id: e.destinoId })
@@ -327,7 +331,7 @@ describe('una sola definición de «sin destino»', () => {
         estado!.ninosActivos,
         new Map(estado!.pendientes.map((p) => [p.nino_id, p.aula_id])),
         new Set(estado!.finalizados),
-        await getSinResolverCore(cAdmin, e.destinoId)
+        (await getSinResolverCore(cAdmin, e.destinoId)).ninos
       )
       return filas
         .filter((f) => f.accion === 'sin_resolver')

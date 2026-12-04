@@ -73,6 +73,8 @@ async function marcarFallo(
     p_desde: desde,
     p_motivo: motivo,
   })
+  // aviso: Dirección ya ve el error y la fila sigue en /admin/pendientes; a los 2 minutos sale «No consta que
+  // se haya aplicado. Puedes volver a aprobarlo.»
   if (error) escrituraSecundariaFallida('cola: marcar «falló al aplicar»', error)
 }
 
@@ -262,6 +264,8 @@ export async function rechazarCambio(cambioId: string): Promise<ActionResult<{ i
       .eq('id', fila.id)
       .eq('aplicando_desde', desde)
     // Rechazado y cerrado por la base: la reserva que queda en una fila cerrada no la ve nadie.
+    // basta-sentry: el mandato ya está rechazado y la entrada cerrada por la base; la reserva que queda en
+    // una fila cerrada no la lee nadie.
     if (error) escrituraSecundariaFallida('rechazarCambio: quitar la reserva', error)
   } else {
     const { data: marcada, error } = await supabase

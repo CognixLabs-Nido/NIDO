@@ -211,6 +211,7 @@ describe('Retención: lo fiscal al vencer', () => {
     const { data: concepto, error: cErr } = await serviceClient
       .from('conceptos_cobro')
       .insert({
+        signo: 1,
         centro_id: centro.id,
         nombre: 'Material Fiscal',
         tipo_concepto: 'mensual',
@@ -223,6 +224,7 @@ describe('Retención: lo fiscal al vencer', () => {
       .single()
     expect(cErr).toBeNull()
     const asig = await serviceClient.from('asignacion_concepto').insert({
+      cantidad_default: 1,
       centro_id: centro.id,
       concepto_id: concepto!.id,
       nino_id: inigo,
@@ -256,6 +258,7 @@ describe('Retención: lo fiscal al vencer', () => {
     borrador = await recibo(familia, { mes: 6, estado: 'borrador', total_centimos: 5000 })
     recibosF1.push(borrador)
     const lb = await serviceClient.from('lineas_recibo').insert({
+      origen: 'automatico',
       centro_id: centro.id,
       recibo_id: borrador,
       nino_id: inigo,

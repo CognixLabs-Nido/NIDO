@@ -22,7 +22,8 @@ export interface ProfeCandidato {
   nombre_completo: string
 }
 
-export async function getProfesCandidatos(centroId: string): Promise<ProfeCandidato[]> {
+/** `null` si la lectura falla (no «nadie»: 2026-12-03, forma 5); quien la usa lo dice. */
+export async function getProfesCandidatos(centroId: string): Promise<ProfeCandidato[] | null> {
   const supabase = await createClient()
   return getProfesCandidatosCore(supabase, centroId)
 }
@@ -31,12 +32,12 @@ export async function getProfesCandidatos(centroId: string): Promise<ProfeCandid
 export async function getProfesCandidatosCore(
   supabase: SupabaseClient<Database>,
   centroId: string
-): Promise<ProfeCandidato[]> {
+): Promise<ProfeCandidato[] | null> {
   const { data, error } = await profesDelCentroConNombre(supabase, centroId)
 
   if (error) {
     logger.warn('getProfesCandidatos error', error.message)
-    return []
+    return null
   }
 
   // Dedup defensivo por id (aunque roles_usuario es único por

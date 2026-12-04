@@ -33,6 +33,7 @@ async function insertarNino(centroId: string, familiaId: string, nombre: string)
   const { data, error } = await serviceClient
     .from('ninos')
     .insert({
+      requiere_ambos_firmantes: false,
       centro_id: centroId,
       familia_id: familiaId,
       nombre,
@@ -83,7 +84,7 @@ async function mkConcepto(centroId: string, o: MkConcepto): Promise<string> {
 async function asignar(row: Partial<AsignacionInsert> & { concepto_id: string }): Promise<void> {
   const { error } = await serviceClient
     .from('asignacion_concepto')
-    .insert({ origen: 'manual', ...row } as AsignacionInsert)
+    .insert({ cantidad_default: 1, origen: 'manual', ...row } as AsignacionInsert)
   if (error) throw new Error(`asignar: ${error.message}`)
 }
 
@@ -101,7 +102,7 @@ async function reciboRegular(familiaId: string, anio: number, mes: number) {
   if (!recibo) return { recibo: null, lineas: [] as Array<Record<string, unknown>> }
   const { data: lineas } = await serviceClient
     .from('lineas_recibo')
-    .select('nino_id, concepto_id, descripcion, cantidad, importe_centimos')
+    .select('nino_id, concepto_id, descripcion, cantidad, importe_centimos, origen')
     .eq('recibo_id', recibo.id)
   return { recibo, lineas: lineas ?? [] }
 }
@@ -172,6 +173,9 @@ describe('F-4-3 — motor de recibos a grano FAMILIA', () => {
       const porNino = lineas.filter((l) => l.concepto_id === cuota)
       expect(porNino.map((l) => l.nino_id).sort()).toEqual(Object.values(ninos).sort())
       expect(recibo?.total_centimos).toBe(40000)
+      // Las del motor, 'automatico' escrito por el motor (sin DEFAULT desde 20270227120000).
+      expect(lineas.map((l) => l.origen)).toEqual(lineas.map(() => 'automatico'))
+      expect(lineas.length, 'premisa: hay líneas').toBeGreaterThan(0)
     })
 
     it('diario cobra importe × días del parte (cantidad_default ignorado)', async () => {
@@ -672,6 +676,7 @@ describe('F-4-3 — motor de recibos a grano FAMILIA', () => {
       const bloqueado = await cAdmin
         .from('lineas_recibo')
         .insert({
+          origen: 'automatico',
           centro_id: centro.id,
           recibo_id: rConf.recibo!.id,
           descripcion: 'intento',
@@ -718,6 +723,12 @@ describe('F-4-3 — motor de recibos a grano FAMILIA', () => {
       expect(recibo?.es_esporadico).toBe(true)
       expect(recibo?.estado).toBe('pendiente_procesar')
       expect(recibo?.total_centimos).toBe(3000)
+      // La línea la tecleó Dirección: manual (hasta 20270227120000 la guardaba 'automatico' el DEFAULT).
+      const { data: lineas } = await serviceClient
+        .from('lineas_recibo')
+        .select('descripcion, origen')
+        .eq('recibo_id', r.data as string)
+      expect(lineas).toEqual([{ descripcion: 'Babi', origen: 'manual' }])
     })
   })
 })

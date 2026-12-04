@@ -47,9 +47,12 @@ export function SeccionDeposiciones({ ninoId, fecha, deposiciones, diaCerrado }:
   const tErrors = useTranslations()
   const [añadiendo, setAñadiendo] = useState(false)
   const [hora, setHora] = useState('')
-  const [tipo, setTipo] = useState<TipoDeposicion>('caca')
-  const [consistencia, setConsistencia] = useState<ConsistenciaDeposicion | ''>('normal')
-  const [cantidad, setCantidad] = useState<CantidadDeposicion>('normal')
+  // En blanco (decisión de Jose del 2026-11-25, forma 4): una deposición «normal» que nadie miró es justo lo que
+  // esconde una diarrea. La profe elige tipo, cantidad y, si no es solo pipí, la consistencia.
+  const [tipo, setTipo] = useState<TipoDeposicion | null>(null)
+  const [consistencia, setConsistencia] = useState<ConsistenciaDeposicion | ''>('')
+  const [cantidad, setCantidad] = useState<CantidadDeposicion | null>(null)
+  const completa = tipo !== null && cantidad !== null && (tipo === 'pipi' || consistencia !== '')
   const [observaciones, setObservaciones] = useState('')
   const [pending, startTransition] = useTransition()
 
@@ -65,14 +68,15 @@ export function SeccionDeposiciones({ ninoId, fecha, deposiciones, diaCerrado }:
 
   function reset() {
     setHora('')
-    setTipo('caca')
-    setConsistencia('normal')
-    setCantidad('normal')
+    setTipo(null)
+    setConsistencia('')
+    setCantidad(null)
     setObservaciones('')
     setAñadiendo(false)
   }
 
   function guardar() {
+    if (!completa || tipo === null || cantidad === null) return
     const input: DeposicionInput = {
       hora: hora === '' ? null : hora,
       tipo,
@@ -145,8 +149,8 @@ export function SeccionDeposiciones({ ninoId, fecha, deposiciones, diaCerrado }:
                 value={tipo}
                 onValueChange={(v) => setTipo(v as TipoDeposicion)}
               >
-                <SelectTrigger>
-                  <SelectValue />
+                <SelectTrigger data-testid="deposicion-tipo">
+                  <SelectValue placeholder={t('campos.elige')} />
                 </SelectTrigger>
                 <SelectContent>
                   {tipoItems.map((i) => (
@@ -167,8 +171,8 @@ export function SeccionDeposiciones({ ninoId, fecha, deposiciones, diaCerrado }:
                   value={consistencia || undefined}
                   onValueChange={(v) => setConsistencia(v as ConsistenciaDeposicion)}
                 >
-                  <SelectTrigger>
-                    <SelectValue />
+                  <SelectTrigger data-testid="deposicion-consistencia">
+                    <SelectValue placeholder={t('campos.elige')} />
                   </SelectTrigger>
                   <SelectContent>
                     {consistenciaItems.map((i) => (
@@ -187,8 +191,8 @@ export function SeccionDeposiciones({ ninoId, fecha, deposiciones, diaCerrado }:
                 value={cantidad}
                 onValueChange={(v) => setCantidad(v as CantidadDeposicion)}
               >
-                <SelectTrigger>
-                  <SelectValue />
+                <SelectTrigger data-testid="deposicion-cantidad">
+                  <SelectValue placeholder={t('campos.elige')} />
                 </SelectTrigger>
                 <SelectContent>
                   {cantidadItems.map((i) => (
@@ -213,7 +217,13 @@ export function SeccionDeposiciones({ ninoId, fecha, deposiciones, diaCerrado }:
             <Button type="button" variant="outline" size="sm" onClick={reset}>
               {t('anular.cancelar')}
             </Button>
-            <Button type="button" size="sm" onClick={guardar} disabled={pending}>
+            <Button
+              type="button"
+              size="sm"
+              onClick={guardar}
+              disabled={pending || !completa}
+              data-testid="guardar-deposicion"
+            >
               {pending ? t('guardando') : t('guardar')}
             </Button>
           </div>

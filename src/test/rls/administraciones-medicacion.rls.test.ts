@@ -117,6 +117,7 @@ describe('RLS administraciones_medicacion — F8-3b (doble confirmación)', () =
       fecha_fin: fechaFin,
     }
     const { error } = await serviceClient.from('firmas_autorizacion').insert({
+      metodo_firma: 'digital',
       autorizacion_id: autorizacionId,
       nino_id: nino.id,
       firmante_id: tutor.id,

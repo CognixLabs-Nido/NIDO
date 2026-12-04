@@ -18,6 +18,8 @@ const { estado } = vi.hoisted(() => ({
     filas: {} as Record<string, unknown>,
     falla: null as { tabla: string; n: number } | null,
     lecturas: {} as Record<string, number>,
+    /** `contenido_firmas` caída: `conDatosDeFirmas` devuelve null. */
+    contenidoCaido: false,
   },
 }))
 
@@ -51,7 +53,7 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: async () => cliente() })
 vi.mock('@/lib/supabase/admin', () => ({ createServiceRoleClient: () => cliente() }))
 vi.mock('../../lib/contenido-firmas', () => ({
   conDatosDeFirmas: async (_s: unknown, f: unknown[]) =>
-    f.map((x) => ({ ...(x as object), datos: null })),
+    estado.contenidoCaido ? null : f.map((x) => ({ ...(x as object), datos: null })),
 }))
 
 const { getEstadoFirmaPorInstancia } = await import('../estado-firma-instancias')
@@ -259,5 +261,17 @@ describe('el contexto de la familia (medicación y recogida)', () => {
   ])('recogida con %s (lectura %i) caída: lanza', async (tabla, n) => {
     estado.falla = { tabla, n }
     await lanzaLecturaFallida(getRecogidaContextoFamilia(ambito))
+  })
+
+  // 2026-12-03 (forma 6): antes, sin el contenido de las firmas el formulario salía vacío («no tienes a nadie
+  // autorizado»), y la familia firmaba otra lista sin las personas que ya tenía.
+  it('recogida con contenido_firmas caída: lanza, no un formulario vacío', async () => {
+    estado.contenidoCaido = true
+    try {
+      await lanzaLecturaFallida(getRecogidaContextoFamilia(ambito))
+      expect(estado.lecturas.firmas_autorizacion, 'premisa: llegó a leer las firmas').toBe(1)
+    } finally {
+      estado.contenidoCaido = false
+    }
   })
 })

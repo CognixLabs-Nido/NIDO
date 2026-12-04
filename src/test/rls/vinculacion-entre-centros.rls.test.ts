@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { CONSENT_OBLIGATORIOS, CONSENT_VERSIONS } from '@/shared/lib/consent-versions'
 import type { Database } from '@/types/db'
 
 import {
@@ -122,6 +123,7 @@ async function tutorConFamiliaEn(u: TestUser, centroId: string): Promise<void> {
   const { data: nino } = await serviceClient
     .from('ninos')
     .insert({
+      requiere_ambos_firmantes: false,
       centro_id: centroId,
       familia_id: familia,
       nombre: `Hijo-${randomUUID().slice(0, 8)}`,
@@ -166,6 +168,8 @@ beforeAll(async () => {
   otraDeB = await createTestUser({ nombre: 'Otra B Vinculacion' })
   aceptaB = await createTestUser({ nombre: 'Acepta B Vinculacion' })
   for (const u of [tutorB, otraDeB, aceptaB]) await tutorConFamiliaEn(u, centroB.id)
+  // Aceptan con su cuenta, que ya existe: con su acuse, como quien la abrió aceptando (2026-12-03). Lo trae
+  // `createTestUser` (desde `20270226120000`, toda cuenta de test lo trae antes de su primer rol).
 }, 120_000)
 
 afterAll(async () => {
@@ -364,12 +368,24 @@ describe('PR 1 — entre centros no se vincula a nadie sin que acepte', () => {
   it('control: la RPC acepta la cuenta recién creada de «Completar en Dirección»', async () => {
     const email = `nueva-${randomUUID().slice(0, 8)}@nido.test`
     const { data: creada } = await serviceClient.auth.admin.createUser({
+      user_metadata: { idioma_preferido: 'es' },
       email,
       password: `Pw-${randomUUID()}`,
       email_confirm: true,
     })
     const nuevaId = creada.user!.id
     try {
+      // Como `crearTutorDirecto`: el acuse presencial de la cuenta va ANTES del alta, que le da el rol (desde
+      // `20270226120000` la base no da un rol vivo sin él).
+      for (const tipo of CONSENT_OBLIGATORIOS) {
+        const { error: eAcuse } = await serviceClient.rpc('registrar_consentimiento', {
+          p_usuario_id: nuevaId,
+          p_tipo: tipo,
+          p_version: CONSENT_VERSIONS[tipo],
+          p_metodo: 'presencial',
+        })
+        expect(eAcuse).toBeNull()
+      }
       const c = await clientFor(directoraA)
       const { data, error } = await c.rpc('crear_o_anadir_a_familia', rpcAlta(nuevaId, email))
       expect(error).toBeNull()

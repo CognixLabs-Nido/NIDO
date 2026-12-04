@@ -337,7 +337,7 @@ describe('Las firmas de los documentos del centro', () => {
       .eq('nino_id', inigo)
     expect(leida ?? []).toEqual([])
     const bloq = comoPostgres(`SELECT e->>'codigo' || ':' || (e->>'n')
-      FROM jsonb_array_elements(privado.datos_bloqueados('nino', '${inigo}', true)) e
+      FROM jsonb_array_elements(privado.datos_bloqueados('nino', '${inigo}', true, NULL::uuid)) e
       WHERE e->>'codigo' = 'firmas_documentos';`)
     expect(bloq.salida).toBe('firmas_documentos:1')
     const cont = comoPostgres(`SELECT jsonb_array_length(privado.contenido_bloqueado(

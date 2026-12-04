@@ -46,6 +46,7 @@ describe('B2 — beca comedor v2 RLS + constraints', () => {
     const { data, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centroId,
         familia_id: familia,
         nombre: 'N',

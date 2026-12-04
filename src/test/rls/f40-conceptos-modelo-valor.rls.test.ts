@@ -21,6 +21,9 @@ describe('F-4-0 — conceptos_cobro modelo único (CHECK de valor)', () => {
     const base = await serviceClient
       .from('conceptos_cobro')
       .insert({
+        signo: 1,
+        ambito: 'nino',
+        aplicacion: 'manual',
         centro_id: centro.id,
         nombre: 'Cuota base',
         tipo_concepto: 'mensual',
@@ -43,6 +46,8 @@ describe('F-4-0 — conceptos_cobro modelo único (CHECK de valor)', () => {
       const r = await serviceClient
         .from('conceptos_cobro')
         .insert({
+          ambito: 'nino',
+          aplicacion: 'manual',
           centro_id: centro.id,
           nombre: 'Descuento hermano -10%',
           tipo_concepto: 'mensual',
@@ -62,6 +67,9 @@ describe('F-4-0 — conceptos_cobro modelo único (CHECK de valor)', () => {
       const r = await serviceClient
         .from('conceptos_cobro')
         .insert({
+          signo: 1,
+          ambito: 'nino',
+          aplicacion: 'manual',
           centro_id: centro.id,
           nombre: 'Fijo sin importe',
           tipo_concepto: 'mensual',
@@ -77,6 +85,8 @@ describe('F-4-0 — conceptos_cobro modelo único (CHECK de valor)', () => {
       const r = await serviceClient
         .from('conceptos_cobro')
         .insert({
+          ambito: 'nino',
+          aplicacion: 'manual',
           centro_id: centro.id,
           nombre: 'Descuento sin base',
           tipo_concepto: 'mensual',
@@ -94,6 +104,8 @@ describe('F-4-0 — conceptos_cobro modelo único (CHECK de valor)', () => {
       const r = await serviceClient
         .from('conceptos_cobro')
         .insert({
+          ambito: 'nino',
+          aplicacion: 'manual',
           centro_id: centro.id,
           nombre: 'Cobro con base',
           tipo_concepto: 'mensual',
@@ -111,6 +123,8 @@ describe('F-4-0 — conceptos_cobro modelo único (CHECK de valor)', () => {
       const r = await serviceClient
         .from('conceptos_cobro')
         .insert({
+          signo: 1,
+          ambito: 'nino',
           centro_id: centro.id,
           nombre: 'Diario sin servicio',
           tipo_concepto: 'diario',

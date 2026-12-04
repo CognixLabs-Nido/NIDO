@@ -30,7 +30,7 @@ export async function generarRecibosMes(
     mes: number
   },
   centroId: string
-): Promise<ActionResult<{ generados: number }>> {
+): Promise<ActionResult<{ generados: number; noGenerados: number | null }>> {
   const parsed = inputSchema.safeParse(input)
   if (!parsed.success) return fail('recibos_panel.errors.invalid')
 
@@ -60,6 +60,16 @@ export async function generarRecibosMes(
     return fail('recibos_panel.errors.generar_failed')
   }
 
+  // La tanda no se cae entera (decisión del 2026-12-01): lo que no pudo facturar queda en `recibos_no_generados`, y el
+  // aviso lo dice. Si esa lectura falla, `null`: el aviso dice que no se ha podido comprobar, no que todo fue bien.
+  const { count, error: errorNoGenerados } = await supabase
+    .from('recibos_no_generados')
+    .select('id', { count: 'exact', head: true })
+    .eq('centro_id', centroId)
+    .eq('anio', parsed.data.anio)
+    .eq('mes', parsed.data.mes)
+  if (errorNoGenerados) logger.warn('generarRecibosMes no generados', errorNoGenerados.message)
+
   revalidatePath(RUTA, 'page')
-  return ok({ generados: data })
+  return ok({ generados: data, noGenerados: errorNoGenerados ? null : (count ?? 0) })
 }

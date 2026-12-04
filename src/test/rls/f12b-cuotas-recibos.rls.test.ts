@@ -108,6 +108,8 @@ describe('F12-B — RLS cuotas/recibos/remesas (catálogo · asignación · part
       const concepto = await cAdminA
         .from('conceptos_cobro')
         .insert({
+          signo: 1,
+          ambito: 'nino',
           centro_id: centroA.id,
           nombre: 'Comedor',
           tipo_concepto: 'diario',
@@ -125,6 +127,9 @@ describe('F12-B — RLS cuotas/recibos/remesas (catálogo · asignación · part
       const profe = await cProfeA
         .from('conceptos_cobro')
         .insert({
+          signo: 1,
+          ambito: 'nino',
+          aplicacion: 'manual',
           centro_id: centroA.id,
           nombre: 'Profe intento',
           tipo_concepto: 'mensual',
@@ -152,6 +157,7 @@ describe('F12-B — RLS cuotas/recibos/remesas (catálogo · asignación · part
       const asignacion = await cAdminA
         .from('asignacion_concepto')
         .insert({
+          cantidad_default: 1,
           centro_id: centroA.id,
           nino_id: ninoA.id,
           concepto_id: conceptoId,
@@ -294,6 +300,7 @@ describe('F12-B — RLS cuotas/recibos/remesas (catálogo · asignación · part
       const linea = await cAdminA
         .from('lineas_recibo')
         .insert({
+          origen: 'automatico',
           centro_id: centroA.id,
           recibo_id: reciboId,
           concepto_id: conceptoId,

@@ -9,18 +9,16 @@ import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 /**
  * Lista de hilos admin_familia del usuario actual.
  *
- *  - Admin: todas las conversaciones donde `admin_id = auth.uid()`
- *    (bandeja de salida del admin). Vista del tab "Dirección" en
- *    `/messages` para rol admin.
+ *  - Admin (Dirección): los hilos del centro, los abriera quien los abriera (20270225120000). Hoy
+ *    no la llama nadie con este rol: la pestaña "Dirección" lee `getTutoresParaAdminDireccion`.
  *  - Tutor: las conversaciones donde `tutor_id = auth.uid()`. Vista de
  *    la sección "Dirección" del tab Conversaciones en `/messages`
  *    para tutor/autorizado. Habrá 0 o 1 hilo por admin que le haya
  *    escrito.
  *
- * RLS de `conversaciones_select` filtra: el caller solo ve los rows
- * donde es el `admin_id` o el `tutor_id` concreto del par. Por
- * coherencia se aplica también el filtro en cliente para defense in
- * depth.
+ * RLS de `conversaciones_select` filtra: la Dirección viva del centro y la familia del hilo mientras
+ * sea tutora en el centro. Para la familia se filtra además por `tutor_id`: un tutor que es
+ * también Dirección no mezcla sus hilos con los del centro.
  *
  * Multicentro (Fase 2): un hilo por centro. La RLS deja ver los de todos sus centros; se acotan
  * al de la página (`centroId`).
@@ -46,9 +44,7 @@ export async function getAdminFamiliaList(
   const userId = userData.user?.id
   if (!userId) return []
 
-  const filtroCampo = rol === 'admin' ? 'admin_id' : 'tutor_id'
-
-  const { data: convs, error: convErr } = await supabase
+  let consulta = supabase
     .from('conversaciones')
     .select(
       `
@@ -62,8 +58,9 @@ export async function getAdminFamiliaList(
       `
     )
     .eq('tipo_conversacion', 'admin_familia')
-    .eq(filtroCampo, userId)
     .eq('centro_id', centroId)
+  if (rol !== 'admin') consulta = consulta.eq('tutor_id', userId)
+  const { data: convs, error: convErr } = await consulta
     .order('last_message_at', { ascending: false, nullsFirst: false })
     .limit(100)
 
@@ -122,7 +119,7 @@ export async function getAdminFamiliaList(
     .filter((c) => c.expires_at && c.admin_id && c.tutor_id)
     .map((c) => {
       const last = lastByConv.get(c.id) ?? null
-      const rolEnHilo: 'admin' | 'tutor' = c.admin_id === userId ? 'admin' : 'tutor'
+      const rolEnHilo: 'admin' | 'tutor' = c.tutor_id === userId ? 'tutor' : 'admin'
       const contraparte =
         rolEnHilo === 'admin' ? (c.tutor?.nombre_completo ?? '') : (c.admin?.nombre_completo ?? '')
       return {

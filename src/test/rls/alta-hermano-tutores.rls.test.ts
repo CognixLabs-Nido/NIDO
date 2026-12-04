@@ -103,6 +103,7 @@ describe('Alta del 2.º hijo — la RPC vincula a todos los tutores', () => {
     const { data: nino } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centroId,
         familia_id: familiaId,
         nombre: 'Primer Hijo',
@@ -112,6 +113,7 @@ describe('Alta del 2.º hijo — la RPC vincula a todos los tutores', () => {
       .select('id')
       .single()
     await serviceClient.from('matriculas').insert({
+      estado: 'activa',
       nino_id: nino!.id,
       aula_id: aulaId,
       curso_academico_id: cursoId,
@@ -241,6 +243,7 @@ describe('Alta del 2.º hijo — la RPC vincula a todos los tutores', () => {
     const { data: nino } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centroId,
         familia_id: familiaId,
         nombre: 'Primer Hijo',
@@ -250,6 +253,7 @@ describe('Alta del 2.º hijo — la RPC vincula a todos los tutores', () => {
       .select('id')
       .single()
     await serviceClient.from('matriculas').insert({
+      estado: 'activa',
       nino_id: nino!.id,
       aula_id: aulaId,
       curso_academico_id: cursoId,

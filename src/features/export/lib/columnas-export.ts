@@ -374,6 +374,10 @@ export const SECCIONES_EXPORT = {
     importe_centimos: { sale: 'importe_centimos' },
     created_at: { sale: 'creado_en' },
     nino_id: NS_FUERA,
+    nino_nombre: {
+      noSale:
+        'Nombre y apellidos del niño copiados en la línea cuando se fue a otro centro, para que el recibo que este centro le emite después lo diga sin leer su ficha. Es un dato del niño, no del tutor: el niño no entra en este export (como `nino_id`), y su nombre sale en el suyo.',
+    },
     origen: ORIGEN_COBRO,
     beca_tramo_id: NS_FUERA,
     arrastre_de_recibo_id: { sale: 'arrastre_de_recibo_id' },
@@ -704,6 +708,10 @@ export const SECCIONES_EXPORT = {
     importe_centimos: { sale: 'importe_centimos' },
     created_at: { sale: 'creado_en' },
     nino_id: NS_SUJETO,
+    nino_nombre: {
+      noSale:
+        'Es el nombre y apellidos del propio niño, copiado en la línea cuando se fue a otro centro. Su nombre ya sale en la ficha de este mismo export.',
+    },
     origen: ORIGEN_COBRO,
     beca_tramo_id: { sale: 'beca_tramo_id' },
     arrastre_de_recibo_id: NS_FUERA,

@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { CONSENT_VERSIONS } from '@/shared/lib/consent-versions'
 import type { Database } from '@/types/db'
 
 import { comoPostgres } from './documentos-centro-fixture'
@@ -43,6 +44,16 @@ type Cliente = SupabaseClient<Database>
  *
  * Cada `it` parte del estado que deja el anterior.
  */
+// La cola con la sesión de Dirección (`listarCambiosPendientes`), para su control positivo (20270221120000).
+const sesion = vi.hoisted(() => ({ actual: null as SupabaseClient<Database> | null }))
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: async () => {
+    if (!sesion.actual) throw new Error('test: falta la sesión de quien actúa')
+    return sesion.actual
+  },
+}))
+const { listarCambiosPendientes } = await import('@/features/cambios-pendientes/queries/get-cola')
+
 describe('después de validar, lo que es prueba no cambia sin Dirección', () => {
   let centro: TestCentro
   let N: string
@@ -337,6 +348,26 @@ describe('después de validar, lo que es prueba no cambia sin Dirección', () =>
     ).toBe('1332')
   })
 
+  it('8 · control positivo (20270221120000): la cola enseña el titular del propuesto y el del activo, los de la tabla', async () => {
+    // El titular ya no se lee de la tabla con la sesión: la cola lo pide a `titular_mandatos`. Con la tutora viva
+    // (mandatos abiertos), lo que enseña es exactamente lo que guarda la tabla, como antes.
+    const tabla = (id: string) =>
+      comoPostgres(`SELECT titular FROM public.mandatos_sepa WHERE id = '${id}'`)
+    const activo = comoPostgres(
+      `SELECT id FROM public.mandatos_sepa WHERE familia_id = '${F}' AND estado = 'activo'`
+    )
+    sesion.actual = s.D
+    const cola = await listarCambiosPendientes(centro.id)
+    sesion.actual = null
+    const linea = cola.flatMap((c) => c.lineas ?? []).find((l) => l.campo === 'mandato_titular')
+    expect(tabla(propuesto)).not.toBe('')
+    expect(linea).toEqual({
+      campo: 'mandato_titular',
+      antes: tabla(activo),
+      despues: tabla(propuesto),
+    })
+  })
+
   it('8 · una segunda propuesta espera a que se resuelva la primera', async () => {
     const r = await firmarV3(
       s.T,
@@ -475,6 +506,7 @@ describe('después de validar, lo que es prueba no cambia sin Dirección', () =>
       comoPostgres(
         `SELECT (deleted_at IS NULL)::text || '|' || coalesce(consentimiento_privacidad_version, '-') || '|' || nombre_completo FROM public.usuarios WHERE id = '${tutora.id}'`
       )
-    ).toBe('true|-|Tutora Prueba')
+      // La versión es la de su acuse (la cuenta de test lo trae desde 20270226120000), no la 'v9.9' que intentó.
+    ).toBe(`true|${CONSENT_VERSIONS.privacidad}|Tutora Prueba`)
   })
 })

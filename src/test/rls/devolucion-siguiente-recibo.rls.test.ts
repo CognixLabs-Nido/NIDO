@@ -82,6 +82,7 @@ describe('PR-14 — la devolución llevada al siguiente recibo', () => {
   async function borrador(familiaId: string, mes: number): Promise<string> {
     const id = await recibo(familiaId, { mes, total_centimos: 50000 })
     const { error } = await serviceClient.from('lineas_recibo').insert({
+      origen: 'automatico',
       centro_id: centro.id,
       recibo_id: id,
       descripcion: 'Escolaridad PR14',
@@ -287,7 +288,7 @@ describe('PR-14 — la devolución llevada al siguiente recibo', () => {
       metodo: 'efectivo',
     })
     expect(errExcepcion).toBeNull()
-    // La ficha, con otro método (por defecto ya es `efectivo`).
+    // La ficha, con otro método (desde `20270226120000` nace sin elegir, NULL).
     await serviceClient.from('familias').update({ metodo_pago: 'sepa' }).eq('id', familiaDiciembre)
     // Premisa: la ficha dice otro método, así que lo que se lee es la excepción.
     const { data: ficha } = await serviceClient

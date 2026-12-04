@@ -10,7 +10,12 @@ import type { Database } from '@/types/db'
  * y el correo no puede haber salido ya.
  */
 
-const h = vi.hoisted(() => ({ orden: [] as string[], enviados: [] as unknown[] }))
+const h = vi.hoisted(() => ({
+  orden: [] as string[],
+  enviados: [] as unknown[],
+  /** `null`: no se pudo redactar (no se sabe a quién avisar). */
+  sinRedactar: false,
+}))
 
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/supabase/admin', () => ({ createServiceRoleClient: vi.fn() }))
@@ -21,6 +26,7 @@ vi.mock('@/shared/lib/adjuntos/storage', async (original) => ({
 vi.mock('../lib/avisar', () => ({
   prepararAvisoFamilia: vi.fn(async (_s: unknown, id: string, evento: string) => {
     h.orden.push(`preparar:${evento}`)
+    if (h.sinRedactar) return null
     return [{ para: 'tutor@example.test', asunto: 'a', texto: id, html: '' }]
   }),
   enviarAvisos: vi.fn(async (correos: unknown[]) => {
@@ -43,6 +49,7 @@ const pendiente = {
 beforeEach(() => {
   h.orden = []
   h.enviados = []
+  h.sinRedactar = false
 })
 
 describe('purgarYAvisar', () => {
@@ -52,6 +59,17 @@ describe('purgarYAvisar', () => {
     })
     expect(h.orden).toEqual(['preparar:borrada', 'purgar', 'enviar'])
     expect(h.enviados).toHaveLength(1)
+  })
+
+  it('si el aviso no se pudo redactar, no se purga: el error llega al bucle y se reintenta (2026-12-03)', async () => {
+    h.sinRedactar = true
+    const purgar = vi.fn(async () => {
+      h.orden.push('purgar')
+    })
+    await expect(purgarYAvisar(service, pendiente, purgar)).rejects.toThrow(/no se purga/)
+    expect(h.orden).toEqual(['preparar:borrada'])
+    expect(purgar).not.toHaveBeenCalled()
+    expect(h.enviados).toHaveLength(0)
   })
 
   it('si la purga falla, no sale ningún correo y el error llega al bucle', async () => {

@@ -131,8 +131,12 @@ export function PanelMesRecibos({
     startTransition(async () => {
       const r = await generarRecibosMes({ anio, mes }, centroId)
       setGenerarOpen(false)
-      if (r.success) toast.success(t('generado_ok', { n: r.data.generados }))
-      else toast.error(tErrors(r.error))
+      if (!r.success) toast.error(tErrors(r.error))
+      else if (r.data.noGenerados === null)
+        toast.warning(t('generado_sin_comprobar', { n: r.data.generados }))
+      else if (r.data.noGenerados > 0)
+        toast.warning(t('generado_con_fallos', { n: r.data.generados, f: r.data.noGenerados }))
+      else toast.success(t('generado_ok', { n: r.data.generados }))
     })
   }
 
@@ -305,6 +309,27 @@ export function PanelMesRecibos({
           )}
         </div>
       </Card>
+
+      {/* Lo que la tanda no pudo facturar, niño a niño y con el motivo (decisión del 2026-12-01). */}
+      {data.noGenerados.length > 0 && (
+        <Card
+          role="alert"
+          className="space-y-2 border-red-300 bg-red-50/60 p-3 text-sm text-red-800"
+        >
+          <p className="font-medium">{t('no_generados_titulo', { n: data.noGenerados.length })}</p>
+          <ul className="space-y-1">
+            {data.noGenerados.map((ng) => (
+              <li key={ng.id}>
+                {t('no_generados_linea', {
+                  nombre: ng.ninoNombre,
+                  motivo: ng.motivo,
+                  codigo: ng.codigo,
+                })}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {/* V2-4: aviso de recibos con desborde de beca comedor pendiente de resolver. */}
       {data.indicadores.desbordesPendientes > 0 && (

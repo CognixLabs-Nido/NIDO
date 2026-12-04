@@ -53,6 +53,7 @@ async function ninoEn(familiaId: string): Promise<string> {
   const { data, error } = await serviceClient
     .from('ninos')
     .insert({
+      requiere_ambos_firmantes: false,
       centro_id: centro.id,
       familia_id: familiaId,
       nombre: `NinoRutas-${randomUUID().slice(0, 8)}`,
@@ -75,7 +76,7 @@ async function subir(bucket: string, path: string) {
 /** Las URL firmadas que el export de `usuario` le da, por bucket y ruta. */
 async function exportDe(user: TestUser) {
   const c = await clientFor(user)
-  const r = await recolectarUsuario(c, serviceClient, user.id)
+  const r = await recolectarUsuario(c, serviceClient, user.id, { centroId: null })
   return (r?.data.adjuntos ?? []) as AdjuntoExport[]
 }
 

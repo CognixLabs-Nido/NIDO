@@ -180,6 +180,7 @@ describe('Retención: el bloqueo de lo que se conserva', () => {
     const { data: f, error: fErr } = await serviceClient
       .from('firmas_autorizacion')
       .insert({
+        metodo_firma: 'digital',
         autorizacion_id: aut!.id,
         nino_id: inigo,
         firmante_id: madre.id,
@@ -196,7 +197,13 @@ describe('Retención: el bloqueo de lo que se conserva', () => {
     firma = f!.id
     const { data: co, error: coErr } = await serviceClient
       .from('consentimientos')
-      .insert({ usuario_id: madre.id, nino_id: inigo, tipo: 'imagen', version: 'v1' })
+      .insert({
+        metodo_firma: 'digital',
+        usuario_id: madre.id,
+        nino_id: inigo,
+        tipo: 'imagen',
+        version: 'v1',
+      })
       .select('id')
       .single()
     expect(coErr).toBeNull()
@@ -235,6 +242,7 @@ describe('Retención: el bloqueo de lo que se conserva', () => {
       .from('lineas_recibo')
       .insert([
         {
+          origen: 'automatico',
           centro_id: centro.id,
           recibo_id: recibo,
           nino_id: inigo,
@@ -244,6 +252,7 @@ describe('Retención: el bloqueo de lo que se conserva', () => {
           importe_centimos: 5000,
         },
         {
+          origen: 'automatico',
           centro_id: centro.id,
           recibo_id: recibo,
           nino_id: bea,
@@ -468,7 +477,9 @@ describe('Retención: el bloqueo de lo que se conserva', () => {
     })
 
     it('el export de Dirección no lo entrega, y dice qué hay bloqueado', async () => {
-      const rec = await recolectarNino(await clientFor(admin), serviceClient, inigo)
+      const rec = await recolectarNino(await clientFor(admin), serviceClient, inigo, {
+        centroId: centro.id,
+      })
       expect(rec).not.toBeNull()
       const data = rec!.data
       expect(data.firmas).toEqual([])
@@ -507,7 +518,9 @@ describe('Retención: el bloqueo de lo que se conserva', () => {
     })
 
     it('el export de la madre entrega los cobros y dice lo bloqueado y que se consultó', async () => {
-      const rec = await recolectarUsuario(await clientFor(madre), serviceClient, madre.id)
+      const rec = await recolectarUsuario(await clientFor(madre), serviceClient, madre.id, {
+        centroId: null,
+      })
       expect(rec).not.toBeNull()
       const data = rec!.data
       expect(data.firmas_realizadas).toEqual([])

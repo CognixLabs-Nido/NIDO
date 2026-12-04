@@ -421,6 +421,7 @@ describe('invitaciones: los sitios de la BD que pasan por la tabla', () => {
     const { data: nino } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centroId,
         familia_id: familiaId,
         nombre: 'Primer Hijo',

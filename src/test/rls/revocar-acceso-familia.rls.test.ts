@@ -104,6 +104,7 @@ describe('F-3-C-3 — revocar_acceso_familia (RPC)', () => {
     const { data: nino } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centroA.id,
         familia_id: familiaId,
         nombre: 'Niño F3C3',

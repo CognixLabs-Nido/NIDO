@@ -149,6 +149,7 @@ describe('El cierre del alta y los documentos del centro (4b-2)', () => {
     })
     if (ef) throw new Error(`firmar lo de Bea: ${ef.message}`)
     const { error: ea } = await serviceClient.from('acuses_alta').insert({
+      metodo: 'checkbox',
       nino_id: n.dani,
       centro_id: centro.id,
       tipo: 'normas',

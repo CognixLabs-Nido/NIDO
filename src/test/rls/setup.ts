@@ -4,6 +4,8 @@ import { expect } from 'vitest'
 
 import type { Database } from '@/types/db'
 
+import { CONSENT_OBLIGATORIOS, CONSENT_VERSIONS } from '@/shared/lib/consent-versions'
+
 import { comprobarBdLocal } from '../guarda-bd-local'
 
 import { cursoDeTest } from './curso-de-test'
@@ -74,7 +76,23 @@ export interface TestUser {
   password: string
 }
 
-export async function createTestUser(opts?: { nombre?: string }): Promise<TestUser> {
+/**
+ * Desde `20270226120000` (PR 2 del censo C) la base no deja dar un rol vivo a una cuenta sin el acuse de la cuenta
+ * (términos y privacidad sin revocar; trigger `roles_usuario_con_acuse`, 23514 HINT `sin_acuse`). Una cuenta de
+ * test lo trae por defecto, como la que acepta una invitación, ANTES de cualquier rol. `acuse: false` la deja sin
+ * él: para los tests cuya premisa es una cuenta sin acuse, o que cuentan las filas de `consentimientos` de la
+ * persona desde cero.
+ */
+export async function createTestUser(opts?: {
+  nombre?: string
+  acuse?: boolean
+}): Promise<TestUser> {
+  const user = await crearCuentaDeTest(opts)
+  if (opts?.acuse !== false) await darAcuseDeLaCuenta(user.id)
+  return user
+}
+
+async function crearCuentaDeTest(opts?: { nombre?: string }): Promise<TestUser> {
   const email = `rls-${randomUUID()}@nido.test`
   const password = 'Rls-Test-Pass-2026!'
   // Reintento ante blips transitorios de auth (rate-limit 429 + "kid <nil>"/ES256
@@ -86,7 +104,7 @@ export async function createTestUser(opts?: { nombre?: string }): Promise<TestUs
         email,
         password,
         email_confirm: true,
-        user_metadata: { nombre_completo: opts?.nombre ?? 'Test Pruebas' },
+        user_metadata: { idioma_preferido: 'es', nombre_completo: opts?.nombre ?? 'Test Pruebas' },
       })
       if (error || !data.user) {
         // Preserva status/code del error de Supabase para que shouldRetry los vea
@@ -105,6 +123,22 @@ export async function createTestUser(opts?: { nombre?: string }): Promise<TestUs
     },
     { shouldRetry: isRetryableAuthError }
   )
+}
+
+/**
+ * Los acuses de la cuenta (términos y privacidad, versión vigente), como los deja aceptar una invitación.
+ * `createTestUser` los da por defecto (ver arriba); con `acuse: false`, la cuenta queda como una hecha a mano y
+ * esto se los da después.
+ */
+export async function darAcuseDeLaCuenta(usuarioId: string): Promise<void> {
+  for (const tipo of CONSENT_OBLIGATORIOS) {
+    const { error } = await serviceClient.rpc('registrar_consentimiento', {
+      p_usuario_id: usuarioId,
+      p_tipo: tipo,
+      p_version: CONSENT_VERSIONS[tipo],
+    })
+    if (error) throw new Error(`darAcuseDeLaCuenta ${tipo}: ${error.message}`)
+  }
 }
 
 export async function clientFor(user: TestUser): Promise<SupabaseClient<Database>> {
@@ -260,19 +294,49 @@ export async function deleteTestCentro(id: string): Promise<void> {
   // Niños del centro: los dependientes con FK RESTRICT sobre ninos hay que borrarlos
   // ANTES que los propios niños. El resto (vinculos, autorizaciones-instancia, firmas,
   // facturación, citas, eventos, recordatorios…) cae por CASCADE al borrar ninos.
-  const { data: ninos } = await svc.from('ninos').select('id').eq('centro_id', id)
-  const ninoIds = (ninos ?? []).map((n) => n.id)
-  if (ninoIds.length > 0) {
-    await svc.from('administraciones_medicacion').delete().in('nino_id', ninoIds)
-    await svc.from('informes_evolucion').delete().in('nino_id', ninoIds)
-    await svc.from('conversaciones').delete().in('nino_id', ninoIds)
-    await svc.from('asistencias').delete().in('nino_id', ninoIds)
-    await svc.from('ausencias').delete().in('nino_id', ninoIds)
-    await svc.from('agendas_diarias').delete().in('nino_id', ninoIds)
-    await svc.from('info_medica_emergencia').delete().in('nino_id', ninoIds)
-    await svc.from('datos_pedagogicos_nino').delete().in('nino_id', ninoIds)
-    await svc.from('matriculas').delete().in('nino_id', ninoIds)
-    await svc.from('ninos').delete().in('id', ninoIds)
+  // En páginas de 100: con todos los ids en un `.in()` la URL pasaba del límite («URI too long», medido con los 300
+  // niños de un centro de volumen el 2026-12-01) y la lectura de los ids se corta en el límite de filas de la API
+  // (1000). Los dos fallaban en silencio y dejaban el volumen en la BD del shard para los ficheros siguientes.
+  for (let vuelta = 0; ; vuelta++) {
+    const { data: ninos, error: errLee } = await svc
+      .from('ninos')
+      .select('id')
+      .eq('centro_id', id)
+      .limit(100)
+    if (errLee) {
+      console.error(`deleteTestCentro(${id}): leer niños: ${errLee.message}`)
+      break
+    }
+    const ninoIds = (ninos ?? []).map((n) => n.id)
+    if (ninoIds.length === 0) break
+    if (vuelta > 200) {
+      console.error(`deleteTestCentro(${id}): quedan niños tras 200 vueltas`)
+      break
+    }
+    let fallo = false
+    for (const tabla of [
+      'administraciones_medicacion',
+      'informes_evolucion',
+      'conversaciones',
+      'asistencias',
+      'ausencias',
+      'agendas_diarias',
+      'info_medica_emergencia',
+      'datos_pedagogicos_nino',
+      'matriculas',
+    ] as const) {
+      const { error: e } = await svc.from(tabla).delete().in('nino_id', ninoIds)
+      if (e) {
+        console.error(`deleteTestCentro(${id}): borrar ${tabla}: ${e.message}`)
+        fallo = true
+      }
+    }
+    const { error: e } = await svc.from('ninos').delete().in('id', ninoIds)
+    if (e || fallo) {
+      // Como antes: best-effort, lo dice y sigue (el DELETE de centros de abajo lo vuelve a decir).
+      if (e) console.error(`deleteTestCentro(${id}): borrar ninos: ${e.message}`)
+      break
+    }
   }
 
   // Estructura del centro: aulas cascadea aulas_curso + profes_aulas; familias cascadea
@@ -402,6 +466,7 @@ export async function createTestNino(centro_id: string, nombre?: string): Promis
   const { data, error } = await serviceClient
     .from('ninos')
     .insert({
+      requiere_ambos_firmantes: false,
       centro_id,
       familia_id,
       nombre: finalNombre,
@@ -535,7 +600,13 @@ export async function matricular(
   if (inc.error) throw new Error(`matricular (incorporar): ${inc.error.message}`)
   const { data, error } = await serviceClient
     .from('matriculas')
-    .insert({ nino_id, aula_id, curso_academico_id, fecha_alta: cursoDeTest().inicio })
+    .insert({
+      estado: 'activa',
+      nino_id,
+      aula_id,
+      curso_academico_id,
+      fecha_alta: cursoDeTest().inicio,
+    })
     .select('id')
     .single()
   if (error || !data) throw new Error(`matricular falló: ${error?.message}`)
@@ -562,7 +633,14 @@ export async function asignarProfeAula(
   }
   const { data, error } = await serviceClient
     .from('profes_aulas')
-    .insert({ profe_id, aula_id, curso_academico_id: curso, fecha_inicio: cursoDeTest().inicio })
+    // `tipo_personal_aula` sin DEFAULT desde `20270226120000`: el rol lo elige Dirección; aquí, profesora.
+    .insert({
+      profe_id,
+      aula_id,
+      curso_academico_id: curso,
+      fecha_inicio: cursoDeTest().inicio,
+      tipo_personal_aula: 'profesora',
+    })
     .select('id')
     .single()
   if (error || !data) throw new Error(`asignarProfeAula falló: ${error?.message}`)

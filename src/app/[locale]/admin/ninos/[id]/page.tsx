@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { createClient } from '@/lib/supabase/server'
-import { contextoEnCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { contextoEnCentro, getEstadoCentro } from '@/features/centros/contexto/get-contexto-centro'
 import {
   getHistoricoMatriculas,
   getInfoMedica,
@@ -62,6 +62,7 @@ import { leerPeticionServicios } from '@/features/peticion-servicios/queries/lee
 import { getAltasSinTerminar } from '@/features/matriculas/queries/get-altas-sin-terminar'
 import { getAvanceAltas } from '@/features/matriculas/queries/get-avance-alta'
 import { AbrirConversacionDireccionButton } from '@/features/messaging/components/AbrirConversacionDireccionButton'
+import { FirmantesNinoFicha } from '@/features/ninos/components/FirmantesNinoFicha'
 import { DarDeBajaNinoButton } from '@/features/ninos/components/DarDeBajaNinoButton'
 import { ReincorporarNinoButton } from '@/features/ninos/components/ReincorporarNinoButton'
 import { getAulasCursoActivo } from '@/features/aulas/queries/get-aulas-curso-activo'
@@ -104,7 +105,13 @@ export default async function NinoDetallePage({ params, searchParams }: PageProp
   const foto = await firmarFotoNino(nino.foto_url)
   // Los exports RGPD de Dirección son de la admin del centro DEL NIÑO (`export_datos_sujeto`);
   // a una directora la BD le daría un export recortado, como a la profe.
-  const exportaComoDireccion = (await contextoEnCentro(nino.centro_id))?.esResponsable ?? false
+  // Y desde ese centro (2026-11-30, los centros no se cruzan): el export sale del centro de la sesión.
+  const estado = await getEstadoCentro()
+  const enSuCentro = estado.tipo === 'activo' && estado.contexto.centroId === nino.centro_id
+  const exportaComoDireccion =
+    enSuCentro && ((await contextoEnCentro(nino.centro_id))?.esResponsable ?? false)
+  // La persona entera, de todos sus centros (art. 15 que llega por escrito): solo el superusuario.
+  const exportaEntera = estado.tipo === 'activo' && estado.contexto.esSuperusuario
 
   const supabase = await createClient()
   // Lo de gestión (notas de Dirección y los campos del alta) no se lee de la tabla desde
@@ -417,6 +424,16 @@ export default async function NinoDetallePage({ params, searchParams }: PageProp
               <p className="text-muted-foreground text-xs">{t('fields.notas_admin_aviso')}</p>
             </CardContent>
           </Card>
+          {/* Quién firma su documentación (decisión de Jose del 2026-12-03). En archivado, solo lectura. */}
+          <Card>
+            <CardContent className="pt-1 text-sm">
+              <FirmantesNinoFicha
+                ninoId={nino.id}
+                ambos={nino.requiere_ambos_firmantes}
+                soloLectura={archivado}
+              />
+            </CardContent>
+          </Card>
           {/* F-3-E: la foto es de escritura → oculta en archivado. El consentimiento de
               imagen ya NO se gestiona a mano aquí (IU-1): el flag se deriva del consent. */}
           {!archivado && (
@@ -476,7 +493,11 @@ export default async function NinoDetallePage({ params, searchParams }: PageProp
               <p className="text-muted-foreground border-info-300 bg-info-100 text-info-700 border-l-4 px-3 py-2 text-xs">
                 {tMed('aviso_cifrado')}
               </p>
-              {info && 'bloqueadaDesde' in info ? (
+              {info && 'noLeida' in info ? (
+                <p className="text-destructive text-sm" role="alert" data-testid="medica-no-leida">
+                  {t('medica_no_leida')}
+                </p>
+              ) : info && 'bloqueadaDesde' in info ? (
                 <FichaMedicaBloqueada desde={info.bloqueadaDesde} paraDireccion />
               ) : info ? (
                 <>
@@ -634,6 +655,15 @@ export default async function NinoDetallePage({ params, searchParams }: PageProp
                                   href={`/${locale}/export/usuario/${v.usuario_id}`}
                                   label={tExport('exportar_usuario')}
                                   filename="nido-export-usuario.zip"
+                                  variant="ghost"
+                                  size="sm"
+                                />
+                              )}
+                              {exportaEntera && v.usuario_id && (
+                                <ExportButton
+                                  href={`/${locale}/export/usuario/${v.usuario_id}?alcance=persona`}
+                                  label={tExport('exportar_usuario_entero')}
+                                  filename="nido-export-usuario-entero.zip"
                                   variant="ghost"
                                   size="sm"
                                 />

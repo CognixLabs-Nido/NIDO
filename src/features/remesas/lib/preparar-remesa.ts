@@ -72,6 +72,7 @@ export type PrepararRemesaResultado =
   | { ok: false; motivo: 'sin_mandato'; familiasSinMandato: string[] }
   | { ok: false; motivo: 'remesa_vacia' }
   | { ok: false; motivo: 'identificador_largo'; familiasIdentificadorLargo: string[] }
+  | { ok: false; motivo: 'sin_titular'; mandatosSinTitular: string[] }
 
 /** `EndToEndId` del recibo: su id sin guiones (32 caracteres), el mismo en cada descarga. */
 export function endToEndIdDeRecibo(reciboId: string): string {
@@ -128,6 +129,18 @@ export function prepararRemesa(
     )
   if (cobrables.length === 0) {
     return { ok: false, motivo: 'remesa_vacia' }
+  }
+
+  // 3b. Un adeudo sin deudor no sirve, lo acepte el banco o no (decisión del 2026-12-02): con el nombre del
+  //     titular vacío la remesa no se genera, y dice qué mandatos no lo tienen. Por su identificador, que no
+  //     es un dato personal: la etiqueta de la familia puede estar ya borrada.
+  const sinTitular = cobrables.filter((r) => !r.titular?.trim())
+  if (sinTitular.length > 0) {
+    return {
+      ok: false,
+      motivo: 'sin_titular',
+      mandatosSinTitular: [...new Set(sinTitular.map((r) => r.identificador_mandato!.trim()))],
+    }
   }
 
   const input: Pain008Input = {

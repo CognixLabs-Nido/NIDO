@@ -29,7 +29,8 @@ export interface IdentidadInicial {
   fecha_nacimiento: string | null
   sexo: 'F' | 'M' | 'X' | null
   nacionalidad: string | null
-  idioma_principal: string
+  /** NULL = sin contestar: el paso del menor propone el castellano (2026-12-03). */
+  idioma_principal: string | null
   // Fase 5b
   lugar_nacimiento: string | null
   dni: string | null

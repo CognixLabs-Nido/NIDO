@@ -36,7 +36,7 @@ async function crearStub(confirmado: boolean): Promise<{ id: string; email: stri
       const { data, error } = await serviceClient.auth.admin.createUser({
         email,
         email_confirm: confirmado,
-        user_metadata: { nombre_completo: 'Stub A6' },
+        user_metadata: { idioma_preferido: 'es', nombre_completo: 'Stub A6' },
       })
       if (error || !data.user) throw error ?? new Error('crearStub falló: sin usuario')
       return { id: data.user.id }

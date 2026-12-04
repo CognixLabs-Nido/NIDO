@@ -103,16 +103,19 @@ describe('F-2c-2 — iban_ultimos4 (enmascarado del mandato de familia)', () => 
   })
 
   it('el tutor de la familia lee iban_ultimos4/titular/identificador de su mandato activo', async () => {
+    // `20270221120000`: el titular, por `titular_mandatos` (la sesión ya no lee la columna); el mismo valor.
     const { data, error } = await cTutorA
       .from('mandatos_sepa')
-      .select('iban_ultimos4, titular, identificador_mandato')
+      .select('id, iban_ultimos4, identificador_mandato')
       .eq('familia_id', familiaA)
       .eq('estado', 'activo')
       .is('deleted_at', null)
       .maybeSingle()
     expect(error).toBeNull()
     expect(data?.iban_ultimos4).toBe('5766')
-    expect(data?.titular).toBe('Ana Pérez')
+    const titular = await cTutorA.rpc('titular_mandatos', { p_ids: [data!.id] })
+    expect(titular.error).toBeNull()
+    expect(titular.data?.[0]?.titular).toBe('Ana Pérez')
     expect(data?.identificador_mandato).toBe('NIDO-F2C2-1')
   })
 

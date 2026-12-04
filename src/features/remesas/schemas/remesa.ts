@@ -194,7 +194,7 @@ export function salidaConCobro(salida: SalidaDevolucion): boolean {
 export const resolverDevolucionSchema = z
   .object({
     reciboId: z.string().uuid(),
-    salida: z.enum(SALIDAS_DEVOLUCION),
+    salida: z.enum(SALIDAS_DEVOLUCION, { message: 'remesas.validation.salida_requerida' }),
     fecha: fechaCobro.optional(),
     nota: notaCobro,
   })

@@ -259,6 +259,7 @@ describe('El alta exige los datos del niño (5b)', () => {
     const { data: hermano, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: n!.centro_id,
         familia_id: n!.familia_id,
         nombre: 'Hermano De Baja',

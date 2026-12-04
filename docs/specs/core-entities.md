@@ -131,7 +131,7 @@ Además, esta fase materializa el contexto operativo real de ANAIA, la primera (
 **Flujo asignar profe:**
 
 1. `/{locale}/admin/aulas/[id]` muestra detalle: profes asignados (vía `profes_aulas` activos), niños matriculados.
-2. Botón "Asignar profe" → diálogo con select de usuarios con rol `profe` en el centro, fecha_inicio (default hoy), select de `tipo_personal_aula` (`coordinadora` / `profesora` / `tecnico` / `apoyo`, default `profesora`). **F5B-#34**: el checkbox `es_profe_principal` se sustituye por este select.
+2. Botón "Asignar profe" → diálogo con select de usuarios con rol `profe` en el centro, fecha*inicio (default hoy), select de `tipo_personal_aula` (`coordinadora` / `profesora` / `tecnico` / `apoyo`, default `profesora`). **F5B-#34**: el checkbox `es_profe_principal` se sustituye por este select. *(Sustituido el 2026-12-03 por `20270226120000`: sin valor de partida, lo elige Dirección; ver la decisión `2026-12-03-los-7-de-la-forma-d-entran-en-el-pr-2.md`.)\_
 3. Submit → Server Action `asignarProfeAula`:
    - Valida que el usuario tiene rol `profe` activo en el centro.
    - Si `tipo_personal_aula='coordinadora'` y ya hay otra coordinadora activa: error i18n. Constraint BD: índice parcial único `(aula_id) WHERE tipo_personal_aula='coordinadora' AND fecha_fin IS NULL` (F5B-#34).
@@ -149,7 +149,7 @@ Además, esta fase materializa el contexto operativo real de ANAIA, la primera (
 **Flujo:**
 
 1. `/{locale}/admin/ninos/nuevo` es un formulario en 3 pasos (wizard) — todo Client Component con RHF + estado local:
-   - **Paso 1 — Datos personales:** nombre, apellidos, fecha_nacimiento, sexo (opcional), nacionalidad (opcional), idioma_principal (default 'es'), foto (deshabilitada en Fase 2 — solo placeholder).
+   - **Paso 1 — Datos personales:** nombre, apellidos, fecha*nacimiento, sexo (opcional), nacionalidad (opcional), idioma_principal (default 'es' *(sustituido el 2026-12-03 por `20270226120000`: sin DEFAULT; el alta lo pregunta con el castellano propuesto a la vista)\_), foto (deshabilitada en Fase 2 — solo placeholder).
    - **Paso 2 — Datos médicos de emergencia:** alergias_graves (textarea), notas_emergencia (textarea), medicacion_habitual, alergias_leves, medico_familia, telefono_emergencia. Aviso visible: "Estos datos se almacenan cifrados". Todos los campos opcionales — un niño sin datos médicos también es válido.
    - **Paso 3 — Matrícula:** select de aula del curso activo (filtrada por aulas cuya cohorte incluya el año de `fecha_nacimiento`). Si ninguna aula coincide → aviso y se permite elegir cualquier aula del curso con confirmación explícita (caso real: ANAIA puede excepcionar). `fecha_alta` = hoy por defecto.
 2. Submit final → Server Action `crearNinoCompleto` en transacción:
@@ -357,7 +357,7 @@ export const ninoSchema = z.object({
     .refine((d) => new Date(d) <= new Date(), { message: 'nino.validation.fecha_futura' }),
   sexo: z.enum(['F', 'M', 'X']).optional().nullable(),
   nacionalidad: z.string().max(60).optional().nullable(),
-  idioma_principal: z.enum(['es', 'en', 'va']).default('es'),
+  idioma_principal: z.enum(['es', 'en', 'va']).default('es'), -- sustituido el 2026-12-03: sin .default
   notas_admin: z.string().max(1000).optional().nullable(),
 })
 
@@ -420,7 +420,7 @@ export const profeAulaSchema = z.object({
   fecha_inicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   tipo_personal_aula: z
     .enum(['coordinadora', 'profesora', 'tecnico', 'apoyo'])
-    .default('profesora'),
+    .default('profesora'), // sustituido el 2026-12-03 (20270226120000): sin .default
 })
 ```
 
@@ -518,7 +518,7 @@ CREATE TABLE public.ninos (
   sexo public.nino_sexo,
   foto_url text,
   nacionalidad text,
-  idioma_principal text NOT NULL DEFAULT 'es' CHECK (idioma_principal IN ('es','en','va')),
+  idioma_principal text NOT NULL DEFAULT 'es' /* sustituido el 2026-12-03: NULL sin DEFAULT */ CHECK (idioma_principal IN ('es','en','va')),
   notas_admin text,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -584,7 +584,7 @@ CREATE TABLE public.profes_aulas (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   profe_id uuid NOT NULL REFERENCES public.usuarios(id) ON DELETE CASCADE,
   aula_id uuid NOT NULL REFERENCES public.aulas(id) ON DELETE CASCADE,
-  fecha_inicio date NOT NULL DEFAULT CURRENT_DATE,
+  fecha_inicio date NOT NULL DEFAULT CURRENT_DATE, -- sustituido el 2026-12-03: sin DEFAULT (20270226120000)
   fecha_fin date,
   es_profe_principal boolean NOT NULL DEFAULT false, -- DEPRECATED F5B-#34
   created_at timestamptz NOT NULL DEFAULT now(),

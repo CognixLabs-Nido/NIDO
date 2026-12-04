@@ -18,6 +18,7 @@ import { AvisoFichaFirmada } from '@/features/alta/components/AvisoFichaFirmada'
 import { leerEstadoFirmaFicha } from '@/features/alta/lib/ficha-firmada'
 import { AltaCompletadaScreen } from '@/features/alta/components/AltaCompletadaScreen'
 import { AltaTutorWizard } from '@/features/alta/components/AltaTutorWizard'
+import { getMandatoDelAlta } from '@/features/alta/queries/get-mandato-del-alta'
 import { familiaTieneMandatoActivo } from '@/features/alta/queries/get-mandato-familia'
 import { resolverEntradaAlta } from '@/features/alta/lib/entrada-alta'
 import { resolverSalidaAlta } from '@/features/alta/lib/salida-alta'
@@ -404,16 +405,8 @@ export default async function AltaTutorPage({ params, searchParams }: PageProps)
   if (errCentro) throw new Error(`alta: no se pudo leer el centro: ${errCentro.message}`)
 
   // El IBAN va cifrado (G-2bis) y no se pre-rellena: solo titular/identificador/PDF para el preview.
-  const { data: mandatoRow, error: errMandato } = await supabase
-    .from('mandatos_sepa')
-    .select('id, titular, identificador_mandato, documento_path')
-    .eq('nino_id', ninoId)
-    .eq('usuario_id', user.id)
-    .eq('estado', 'activo')
-    .is('deleted_at', null)
-    .maybeSingle()
-  // Sin leerlo, el paso diría que no hay mandato y pediría firmar otro.
-  if (errMandato) throw new LecturaFallida('alta: mandato', errMandato)
+  // Sin leerlo, el paso diría que no hay mandato y pediría firmar otro: lanza.
+  const mandatoRow = await getMandatoDelAlta(supabase, ninoId, user.id)
   const mandatoSepaInicial: MandatoSepaInicial | null = mandatoRow
     ? {
         titular: mandatoRow.titular,

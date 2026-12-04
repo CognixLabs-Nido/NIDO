@@ -98,6 +98,7 @@ describe('F-6 — histórico general de recibos', () => {
 
   async function linea(reciboId: string, ninoId: string) {
     const { error } = await serviceClient.from('lineas_recibo').insert({
+      origen: 'automatico',
       centro_id: centro.id,
       recibo_id: reciboId,
       nino_id: ninoId,
@@ -151,6 +152,7 @@ describe('F-6 — histórico general de recibos', () => {
     const { data: h, error: errH } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familia,
         nombre: 'Hermano Historial General F6',

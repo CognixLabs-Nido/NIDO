@@ -47,7 +47,12 @@ describe('Alta P2b — esqueleto (DB)', () => {
   it('inserta un esqueleto de niño con apellidos/fecha_nacimiento NULL', async () => {
     const { data: nino, error } = await serviceClient
       .from('ninos')
-      .insert({ centro_id: centro.id, familia_id: familiaId, nombre: 'Esqueleto Demo' })
+      .insert({
+        requiere_ambos_firmantes: false,
+        centro_id: centro.id,
+        familia_id: familiaId,
+        nombre: 'Esqueleto Demo',
+      })
       .select('id, nombre, apellidos, fecha_nacimiento')
       .single()
     expect(error).toBeNull()
@@ -62,7 +67,12 @@ describe('Alta P2b — esqueleto (DB)', () => {
   it('matrícula del esqueleto nace pendiente y se activa con UPDATE estado', async () => {
     const { data: nino } = await serviceClient
       .from('ninos')
-      .insert({ centro_id: centro.id, familia_id: familiaId, nombre: 'Esqueleto Activar' })
+      .insert({
+        requiere_ambos_firmantes: false,
+        centro_id: centro.id,
+        familia_id: familiaId,
+        nombre: 'Esqueleto Activar',
+      })
       .select('id')
       .single()
     expect(nino).not.toBeNull()

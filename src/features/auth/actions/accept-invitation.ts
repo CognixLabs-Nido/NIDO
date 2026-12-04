@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 
 import {
   asignarRolDeInvitacion,
+  errorDeLaCuenta,
   chocaConLaAdminViva,
   motivoQueImpideElRol,
   motivoQueNoVuelve,
@@ -16,11 +17,13 @@ import { parentescoEnum, permisosDefault } from '@/features/vinculos/schemas/vin
 import { createClient } from '@/lib/supabase/server'
 import { CONSENT_OBLIGATORIOS, CONSENT_VERSIONS } from '@/shared/lib/consent-versions'
 import { escrituraSecundariaFallida } from '@/shared/lib/tras-escritura'
+import { oNoLeido } from '@/shared/lib/en-seccion'
 import { logger } from '@/shared/lib/logger'
 import type { Database } from '@/types/db'
 
 import { clasificarCuenta } from '../lib/clasificar-cuenta'
 import { estaBloqueada, leerCuentasAMedias } from '../lib/cuenta-a-medias'
+import { acusesQueFaltan } from '../lib/acuse-de-la-cuenta'
 import { cuentaHaOperado } from '../lib/cuenta-ha-operado'
 import { deshacerCuentaNueva } from '../lib/deshacer-cuenta-nueva'
 import { crearVinculoProfeAula } from '../lib/vincular-profe-aula'
@@ -329,14 +332,26 @@ export async function acceptInvitationCore(
       return fail('auth.invitation.errors.create_failed')
     }
     userId = updated.user.id
-    // `usuarios` se creó con el stub (handle_new_user, idioma de la invitación); el idioma que
-    // elige ahora la persona hay que copiarlo también aquí, que es la fuente de verdad (los
-    // correos lo leen de los metadatos, que ya lleva el updateUserById de arriba).
-    const { error: idiomaErr } = await service
+    // `usuarios` se creó con el stub (handle_new_user), y el stub nace sin nombre: `handle_new_user`
+    // le pone lo que va delante de la arroba del email. El nombre y el idioma que elige ahora la persona
+    // van también aquí, que es la fuente de verdad de las pantallas (los correos leen los metadatos, que
+    // ya lleva el updateUserById de arriba). Sin el nombre la cuenta saldría con el trozo del email en
+    // todas las pantallas y no podría firmar con su nombre: si no se escribe, se deshace la cuenta y la
+    // invitación sigue abierta para volver a aceptarla.
+    const { data: conNombre, error: nombreErr } = await service
       .from('usuarios')
-      .update({ idioma_preferido: parsed.data.idiomaPreferido })
+      .update({
+        nombre_completo: parsed.data.nombreCompleto,
+        idioma_preferido: parsed.data.idiomaPreferido,
+      })
       .eq('id', userId)
-    if (idiomaErr) escrituraSecundariaFallida('accept: idioma_preferido en usuarios', idiomaErr)
+      .select('id')
+      .maybeSingle()
+    if (nombreErr || !conNombre) {
+      logger.warn('accept: nombre en usuarios', nombreErr?.message)
+      await deshacerCuentaNueva(service, userId, 'accept: nombre en usuarios')
+      return fail('auth.invitation.errors.create_failed')
+    }
   } else {
     const { data: created, error: createErr } = await service.auth.admin.createUser({
       email: invitation.email,
@@ -416,21 +431,7 @@ export async function acceptInvitationCore(
     }
   }
 
-  const { error: roleErr } = await asignarRolDeInvitacion(service, {
-    usuario_id: userId,
-    centro_id: invitation.centro_id,
-    rol: invitation.rol_objetivo,
-  })
-  if (roleErr) {
-    logger.warn('accept: roles_usuario insert falló (rollback de la cuenta)', roleErr.message)
-    await deshacerCuentaNueva(service, userId, 'accept: rol')
-    return fail(
-      chocaConLaAdminViva(roleErr)
-        ? 'auth.invitation.errors.centro_ya_tiene_admin'
-        : 'auth.invitation.errors.role_failed'
-    )
-  }
-
+  // El acuse ANTES que el rol (2026-12-03): la base no da un rol a una cuenta sin él (`roles_usuario_con_acuse`).
   // Captura de consentimientos: la tabla `consentimientos` es la fuente de verdad
   // (fila append-only por tipo+versión), y la caché de usuarios se refresca en la
   // MISMA transacción dentro del RPC. Términos + privacidad son obligatorios en el
@@ -450,6 +451,21 @@ export async function acceptInvitationCore(
       await deshacerCuentaNueva(service, userId, 'accept: consentimiento')
       return fail('auth.invitation.errors.create_failed')
     }
+  }
+
+  const { error: roleErr } = await asignarRolDeInvitacion(service, {
+    usuario_id: userId,
+    centro_id: invitation.centro_id,
+    rol: invitation.rol_objetivo,
+  })
+  if (roleErr) {
+    logger.warn('accept: roles_usuario insert falló (rollback de la cuenta)', roleErr.message)
+    await deshacerCuentaNueva(service, userId, 'accept: rol')
+    return fail(
+      chocaConLaAdminViva(roleErr)
+        ? 'auth.invitation.errors.centro_ya_tiene_admin'
+        : (errorDeLaCuenta(roleErr) ?? 'auth.invitation.errors.role_failed')
+    )
   }
 
   // Auto-vínculo tutor↔niño (idempotente). Solo roles familiares con niño.
@@ -500,6 +516,8 @@ export async function acceptInvitationCore(
     .from('invitaciones')
     .update({ accepted_at: new Date().toISOString() })
     .eq('id', invitation.id)
+  // aviso: la invitación sigue saliendo como pendiente en /admin/personal o /admin/direccion (Dirección la
+  // revoca) y en /profile/invitations de la persona (la rechaza); la cuenta ya funciona.
   if (acceptedErr) {
     // La cuenta ya está creada y usable; solo el sello de aceptación falló (la invitación
     // quedaría reutilizable). No se revierte, pero NO se traga en silencio: a Sentry.
@@ -551,7 +569,7 @@ function dashboardPorRol(locale: string, rolObjetivo: string): string {
 
 // Acepta una invitación pendiente para un usuario YA autenticado (flujo B8).
 // `vinculo` recoge el parentesco que declara el usuario; obligatorio cuando la
-// invitación es de rol familiar (no necesita consents: ya los dio al registrarse).
+// invitación es de rol familiar. El acuse de la cuenta lo mira el núcleo (no se supone).
 export async function acceptPendingInvitation(
   invitationId: string,
   vinculo?: { parentesco?: string; descripcionParentesco?: string | null }
@@ -603,6 +621,13 @@ export async function acceptPendingInvitationCore(
   if (invitation.accepted_at || invitation.rejected_at)
     return fail('auth.invitation.errors.invalid')
   if (new Date(invitation.expires_at) < new Date()) return fail('auth.invitation.errors.expired')
+
+  // El acuse de la cuenta, ANTES de tocar nada (decisión de Jose del 2026-12-03, opción B). Antes se suponía
+  // («ya los dio al registrarse»), y una cuenta hecha a mano, sin acuse, recibía aquí un rol de personal. Si le
+  // falta, no se le da el rol y se le dice; la salida es la puerta del acuse al entrar (`/aceptar-terminos`).
+  const faltan = await oNoLeido(acusesQueFaltan(service, user.id), 'acceptPending: el acuse')
+  if (faltan === null) return fail('common.lectura_fallida')
+  if (faltan.length > 0) return fail('auth.invitation.errors.falta_acuse')
 
   // Valida parentesco para rol familiar ANTES de tocar nada.
   const creaVinculo = esRolFamilia(invitation.rol_objetivo) && !!invitation.nino_id
@@ -671,6 +696,8 @@ export async function acceptPendingInvitationCore(
     // arriba; si llega aquí (cambió entre medias), lleva su mensaje.
     logger.warn('acceptPending: dar el rol falló', roleErr.message)
     if (chocaConLaAdminViva(roleErr)) return fail('auth.invitation.errors.centro_ya_tiene_admin')
+    const deLaCuenta = errorDeLaCuenta(roleErr)
+    if (deLaCuenta) return fail(deLaCuenta)
     const motivo = motivoQueNoVuelve(roleErr)
     return fail(motivo ? errorDeMotivo(motivo) : 'auth.invitation.errors.role_failed')
   }
@@ -704,6 +731,8 @@ export async function acceptPendingInvitationCore(
     .from('invitaciones')
     .update({ accepted_at: new Date().toISOString() })
     .eq('id', invitation.id)
+  // aviso: la invitación sigue en /profile/invitations de quien acaba de aceptarla (puede rechazarla) y como
+  // pendiente en /admin/personal o /admin/direccion; el rol y los vínculos ya están.
   if (acceptedErr) {
     // El vínculo ya está hecho: lo mismo que arriba.
     escrituraSecundariaFallida('acceptPending: marcar invitación accepted_at', acceptedErr)

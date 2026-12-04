@@ -123,7 +123,12 @@
         "centro_ya_tiene_admin": "El centre ja té admin: esta invitació ja no es pot acceptar.",
         "vinculo_failed": "No hem pogut vincular el teu compte amb la fitxa de la família. Torna-ho a provar o parla amb la direcció del centre.",
         "cuenta_a_medias": "El teu compte es va quedar a mitges en donar-te d'alta. No cal que ho tornes a intentar: avisa la Direcció del centre, que pot arreglar-ho des de la seua llista de personal.",
-        "cuenta_bloqueada": "Aquest compte no pot acabar l'alta. Parla amb el centre."
+        "cuenta_bloqueada": "Aquest compte no pot acabar l'alta. Parla amb el centre.",
+        "consentimiento_no_registrado": "No s'ha pogut registrar l'acceptació dels termes i la privacitat, així que l'alta no s'ha creat. Torna-ho a provar.",
+        "falta_acuse": "Abans d'acceptar la invitació has d'acceptar els termes i la política de privacitat. Entra a NIDO i te'ls demanarem.",
+        "sin_tipo_personal": "La invitació no diu el teu rol a l'aula. Demana a Direcció que et convide de nou.",
+        "sin_acuse": "Aqueix compte encara no ha acceptat els termes i la política de privacitat, així que no se li pot donar accés al centre. Ho podrà fer quan entre i els accepte.",
+        "cuenta_de_plataforma": "Aqueix compte és de la plataforma (superusuari) i no pot tindre un rol en un centre."
       },
       "idioma_correo": {
         "label": "Idioma del correu",
@@ -184,7 +189,8 @@
         "symbol_required": "Ha de contindre almenys un símbol."
       },
       "tipo_vinculo_invalido": "Tipus de vincle no vàlid per a aquest rol",
-      "nombre_invalido": "El nom ha de tindre entre 2 i 120 caràcters."
+      "nombre_invalido": "El nom ha de tindre entre 2 i 120 caràcters.",
+      "tipo_personal_required": "Tria el seu rol a l'aula"
     },
     "common": {
       "sign_out": "Tancar sessió",
@@ -205,6 +211,16 @@
       "title": "No s'ha pogut llegir",
       "description": "No s'ha pogut comprovar a què pots entrar. Torna a carregar la pàgina d'ací a un moment.",
       "back_to_home": "Tornar a l'inici"
+    },
+    "aceptar_terminos": {
+      "title": "Abans de continuar",
+      "description": "Per a usar NIDO necessitem que llegisques i acceptes els termes i la política de privacitat. Només t'ho demanem una vegada, o quan canvien.",
+      "submit": "Acceptar i continuar",
+      "errors": {
+        "no_registrado": "No s'ha pogut registrar la teua acceptació. Torna-ho a provar.",
+        "a_medias": "Només s'ha registrat una part de la teua acceptació. Torna-ho a provar: et demanarem el que falta.",
+        "no_leido": "No hem pogut comprovar què et falta per acceptar. Recarrega la pàgina per a tornar-ho a provar."
+      }
     }
   },
   "legal": {
@@ -243,7 +259,10 @@
       "quitar_fallo": "No s’ha pogut llevar la proposta.",
       "incompletos": "Hi ha xiquets/es sense destí assignat (aula o Finalitza). Resol-los abans de confirmar.",
       "finaliza_fallo": "No s'ha pogut marcar Finalitza. Torna-ho a provar.",
-      "no_autorizado": "Confirmar el pas de curs, que tanca el curs actual, ho fa l'administrador del centre."
+      "no_autorizado": "Confirmar el pas de curs, que tanca el curs actual, ho fa l'administrador del centre.",
+      "baja_ajena_no_autorizado": "Només la Direcció del centre pot donar de baixa eixa matrícula.",
+      "matricula_no_ajena": "Eixa matrícula ja no està oberta o el seu xiquet/a sí que és del centre. Recarrega la pàgina.",
+      "baja_ajena_fallo": "No s'ha pogut donar de baixa la matrícula. Torna-ho a intentar."
     }
   },
   "admin": {
@@ -355,7 +374,13 @@
       "reasignar_aula": "Reassignar a una aula…",
       "faltan_destino": "Falten {n} xiquets/es per assignar destí (aula o Finalitza).",
       "sin_marcar": "Sense marcar",
-      "confirmar_solo_admin": "La confirmació, que tanca el curs actual, la fa l'administrador del centre."
+      "confirmar_solo_admin": "La confirmació, que tanca el curs actual, la fa l'administrador del centre.",
+      "ajenas_titulo": "Matrícules de xiquets/es que ja no són del centre",
+      "ajenas_explicacion": "Bloquegen el tancament del curs. El xiquet/a ja pertany a un altre centre i no pots veure les seues dades, però la seua matrícula en este curs continua oberta. Dona-la de baixa per a poder tancar el curs.",
+      "ajena_fila": "Un xiquet/a que ja no pertany al centre continua matriculat/da en {aula} des del {fecha}.",
+      "ajena_dar_baja": "Donar de baixa esta matrícula",
+      "ajena_baja_hecha": "Matrícula donada de baixa.",
+      "faltan_ajenas": "{n, plural, one {Una matrícula d'un xiquet/a que ja no és del centre bloqueja el tancament.} other {# matrícules de xiquets/es que ja no són del centre bloquegen el tancament.}}"
     },
     "cursos": {
       "title": "Cursos acadèmics",
@@ -550,8 +575,7 @@
             "descuadre": "El repartiment no quadra amb l’excés; no s’ha aplicat.",
             "save_failed": "No s’ha pogut resoldre.",
             "sin_hijos_cheque": "La família ja no té xiquets actius: el sobrant es torna per transferència.",
-            "recibo_siguiente_cerrado": "El rebut del mes següent de la família ja està validat: no es pot descomptar allí. Torna’l per transferència, o torna eixe rebut a esborrany si encara estàs a temps.",
-            "resuelto_sin_aplicar": "No s'ha pogut aplicar, i el desbordament ha quedat marcat com a resolt sense estar-ho. Avisa el suport abans de tornar-ho a intentar."
+            "recibo_siguiente_cerrado": "El rebut del mes següent de la família ja està validat: no es pot descomptar allí. Torna’l per transferència, o torna eixe rebut a esborrany si encara estàs a temps."
           },
           "aviso_validar": "Aquest rebut no es pot confirmar amb un excés de beca de {importe} sense resoldre. Comprova que és correcte: si la beca està mal posada, corregeix-la i recalcula el mes. Si ho és, tria què fer amb ell.",
           "cheque": {
@@ -722,7 +746,10 @@
         "tipo_porcentaje": "Percentatge de {base}",
         "precio_concepto_porcentaje": "Concepte: {porcentaje} de {base}",
         "aria_porcentaje": "Percentatge propi de {concepto}",
-        "placeholder_porcentaje": "Del concepte"
+        "placeholder_porcentaje": "Del concepte",
+        "cantidad": "Quantitat al mes",
+        "aria_cantidad": "Quantitat al mes de {concepto}",
+        "cantidad_guardada": "Quantitat guardada"
       },
       "destinatarios": {
         "boton_ninos": "Xiquets",
@@ -741,7 +768,8 @@
         "cancelar": "Cancel·la",
         "guardado": "Guardat. Assignats: {asignadas}. Llevats: {quitadas}."
       },
-      "tab_gastos_gestion": "Despeses de gestió"
+      "tab_gastos_gestion": "Despeses de gestió",
+      "placeholder_elige": "Tria…"
     },
     "aulas": {
       "title": "Aules",
@@ -798,7 +826,9 @@
         "retirado": "Persona llevada",
         "tipo_cambiado": "Tipus actualitzat",
         "sustituida": "Coordinadora actualitzada",
-        "movido": "Persona moguda"
+        "movido": "Persona moguda",
+        "error_candidatos": "No hem pogut carregar la llista de personal del centre. Torna-ho a provar.",
+        "placeholder_tipo": "Tria el seu rol…"
       }
     },
     "ninos": {
@@ -1027,6 +1057,20 @@
         },
         "no_leido_lista": "No s'ha pogut llegir quines altes porten més de 30 dies sense acabar: aquesta marca no ix en aquesta llista. Torna a carregar la pàgina.",
         "no_leido": "No s'ha pogut llegir l'estat d'aquesta alta sense acabar. Torna a carregar la pàgina."
+      },
+      "medica_no_leida": "No hem pogut llegir la fitxa mèdica. No vol dir que estiga buida: torna-ho a provar.",
+      "firmantes": {
+        "etiqueta": "Qui signa la seua documentació",
+        "hint": "Amb «els dos tutors», cada autorització del xiquet necessita la signatura dels dos tutors principals.",
+        "uno": "Un tutor",
+        "ambos": "Els dos tutors",
+        "guardado": "Guardat",
+        "errors": {
+          "invalido": "Valor no vàlid.",
+          "no_autorizado": "No tens permís per a canviar-ho.",
+          "no_encontrado": "No s'ha trobat el xiquet, o està donat de baixa.",
+          "guardado": "No s'ha pogut guardar."
+        }
       }
     },
     "audit": {
@@ -1057,7 +1101,8 @@
           "email": "Email",
           "aula": "Aula",
           "aula_placeholder": "Selecciona una aula",
-          "tipo_personal": "Rol a l'aula"
+          "tipo_personal": "Rol a l'aula",
+          "tipo_personal_placeholder": "Selecciona un rol"
         }
       },
       "tipo_personal": {
@@ -1458,7 +1503,10 @@
           "borradores_sin_cambiar": "La forma de pagament està guardada, però els rebuts en esborrany de la família continuen amb l'anterior. Torna-la a guardar per a canviar-los."
         },
         "mandato_pregunta": "Té un mandat SEPA actiu, però paga amb: {metodo}. Cobrar els seus rebuts pel banc?",
-        "pasar_a_sepa": "Passar a rebut pel banc"
+        "pasar_a_sepa": "Passar a rebut pel banc",
+        "sin_elegir": "Sense triar",
+        "sin_elegir_aviso": "Ningú ha triat encara com paga aquesta família: els seus rebuts ixen sense forma de pagament. En signar el mandat SEPA queda domiciliada; si no, tria-la ací.",
+        "mandato_pregunta_sin_elegir": "Té un mandat SEPA actiu i ningú ha triat com paga. Cobrar els seus rebuts pel banc?"
       },
       "recibos": {
         "titulo": "Rebuts",
@@ -2082,12 +2130,19 @@
       "no_asignado": "El concepte ja no està assignat.",
       "porcentaje_invalido": "El percentatge ha d’estar entre 0 i 100",
       "porcentaje_no_admitido": "Este concepte no admet percentatge propi: només un descompte amb concepte base",
-      "concepto_no_asignable": "Este concepte ja no s’assigna a mà: està esborrat, desactivat o és automàtic. Recarrega la pàgina."
+      "concepto_no_asignable": "Este concepte ja no s’assigna a mà: està esborrat, desactivat o és automàtic. Recarrega la pàgina.",
+      "cantidad_invalida": "La quantitat ha de ser un nombre enter d'1 a 99.",
+      "cantidad_no_admitida": "Aquest concepte no es cobra per quantitat: només un concepte mensual d'import fix la té.",
+      "cantidad_failed": "No s'ha pogut guardar la quantitat."
     }
   },
   "recibos_panel": {
     "generar": "Generar rebuts",
     "generado_ok": "{n} rebuts generats.",
+    "no_generados_titulo": "No s’ha pogut facturar {n, plural, one {# xiquet} other {# xiquets}} aquest mes. La resta de rebuts sí que s’han generat.",
+    "no_generados_linea": "{nombre}: {motivo} (codi {codigo})",
+    "generado_con_fallos": "{n} rebuts generats. {f, plural, one {# xiquet no s’ha pogut facturar} other {# xiquets no s’han pogut facturar}}: ho tens en l’avís del panell.",
+    "generado_sin_comprobar": "{n} rebuts generats, però no s’ha pogut comprovar si algun xiquet s’ha quedat sense facturar. Recarrega el panell.",
     "confirmado_ok": "Rebut confirmat.",
     "confirmado_cierre": "Rebut confirmat. El mes ha quedat tancat.",
     "lote_ok": "{n} rebuts confirmats.",
@@ -2398,7 +2453,8 @@
       "devolucion_antes_del_envio": "La devolució no pot ser anterior a l'enviament al banc",
       "gastos_invalidos": "Indica les despeses (0 si no n'hi ha)",
       "fecha_cobro_devolucion": "La data de cobrament no pot ser futura ni anterior a la devolució",
-      "demasiados_recibos": "Com a molt, 1000 rebuts alhora."
+      "demasiados_recibos": "Com a molt, 1000 rebuts alhora.",
+      "salida_requerida": "Tria què passa amb aquest rebut."
     },
     "errors": {
       "invalid": "Dades no vàlides.",
@@ -2413,6 +2469,7 @@
       "fichero_no_coincide": "La remesa ha canviat des que es va descarregar el seu fitxer (s’ha esborrat o canviat algun rebut), així que aquell fitxer ja no és aquesta remesa. Per a enviar-la, l’administradora del centre ha de reobrir-la i després cal descarregar el fitxer nou. Si ja vas pujar el fitxer anterior al banc, digues-li-ho a l’administradora.",
       "sin_mandato": "{num} rebut(s) sense mandat SEPA actiu. Corregix-ho abans de generar el fitxer.",
       "identificador_largo": "{num} família(es) tenen un mandat SEPA amb un identificador de més de 35 caràcters, que el banc rebutja. Han de tornar a signar la domiciliació abans de generar el fitxer.",
+      "sin_titular": "{num} mandat(s) SEPA no tenen el nom del titular ({mandatos}). Sense ell l'adeutament no té deutor i el fitxer no es genera.",
       "acreedor_incompleto": "Completa les dades del creditor (CID i IBAN) abans de generar el fitxer.",
       "remesa_vacia": "La remesa no té rebuts domiciliables (import major que 0).",
       "xml_failed": "No s'ha pogut generar el fitxer SEPA.",
@@ -2477,7 +2534,8 @@
       },
       "diferencia_aparte": "Va a un rebut a banda del mateix mes, que es cobra com qualsevol altre.",
       "diferencia_sin_mandato": "Va a un rebut a banda del mateix mes. La família no té mandat SEPA actiu, així que no es pot passar al banc.",
-      "sobrante_pendiente": "El xec supera el rebut en {importe}. El rebut queda cobrat i el sobrant, pendent: després tries si es descompta del rebut del mes següent o es torna per transferència."
+      "sobrante_pendiente": "El xec supera el rebut en {importe}. El rebut queda cobrat i el sobrant, pendent: després tries si es descompta del rebut del mes següent o es torna per transferència.",
+      "forma_placeholder": "Tria…"
     },
     "forma_cobro": {
       "efectivo": "Efectiu",
@@ -2525,7 +2583,8 @@
       "siguiente_ayuda": "S’afig una línia de {importe} al rebut de {mes} de la família, que està en esborrany. Si es lleva eixa línia, la devolució torna a quedar sense resoldre.",
       "siguiente_ayuda_crear": "La família no té rebut de {mes}: es crea, en esborrany, amb una línia de {importe}. Si es lleva eixa línia, la devolució torna a quedar sense resoldre.",
       "recibo_siguiente_cerrado": "El rebut de {mes} de la família ja està validat: no es pot portar allí. Tria una altra eixida o, si encara estàs a temps, torna eixe rebut a esborrany.",
-      "mes_siguiente_cerrado": "El mes de {mes} ja està tancat i la família no hi té rebut: no es pot portar al rebut següent. Tria una altra eixida."
+      "mes_siguiente_cerrado": "El mes de {mes} ja està tancat i la família no hi té rebut: no es pot portar al rebut següent. Tria una altra eixida.",
+      "salida_placeholder": "Tria…"
     },
     "arrastrada_a": "Portada al rebut de {mes} · {importe}",
     "sobrante_pendiente": "sobrant de {importe}, pendent",
@@ -2731,7 +2790,8 @@
       "fecha_formato": "Format de data invàlid (YYYY-MM-DD)",
       "asignacion_invalida": "Assignació invàlida",
       "aula_invalida": "Aula invàlida",
-      "invalid": "Dades invàlides"
+      "invalid": "Dades invàlides",
+      "tipo_requerido": "Tria el seu rol a l'aula."
     },
     "errors": {
       "create_failed": "No s'ha pogut assignar el profe a l'aula.",
@@ -2796,7 +2856,8 @@
       "hora_inicio": "Inici",
       "hora_fin": "Final",
       "calidad": "Qualitat",
-      "consistencia": "Consistència"
+      "consistencia": "Consistència",
+      "elige": "Tria…"
     },
     "estado_general_opciones": {
       "bien": "Bé",
@@ -2882,6 +2943,10 @@
       "confirm_descripcion": "L'esdeveniment es mostrarà ratllat i visible per a tothom com a anul·lat. No es pot desfer des de l'app. Continuar?",
       "confirm_si": "Sí, marcar com a erroni",
       "cancelar": "Cancel·lar"
+    },
+    "tomado_completo_opciones": {
+      "si": "Sí, sencer",
+      "no": "No, només una part"
     }
   },
   "asistencia": {
@@ -3072,7 +3137,9 @@
       "resumen": "Del {desde} al {hasta} ({dias} dies).",
       "confirmacion": "Marcaràs {dias} dies com a {tipo}.",
       "aplicar": "Aplicar",
-      "cancelar": "Cancel·lar"
+      "cancelar": "Cancel·lar",
+      "tipo_placeholder": "Tria…",
+      "elige_tipo": "Tria quin tipus de dia posen aquests {dias} dies."
     },
     "validation": {
       "fecha_invalida": "Data no vàlida.",
@@ -3854,7 +3921,9 @@
       "med_fechas_incoherentes": "La data de fi no pot ser anterior a la d'inici.",
       "med_campos_requeridos": "Ompli medicament, dosi i pauta.",
       "adm_notas_largas": "Les notes no poden superar els 500 caràcters.",
-      "excursion_evento_requerido": "Tria una excursió existent o crea’n una de nova."
+      "excursion_evento_requerido": "Tria una excursió existent o crea’n una de nova.",
+      "modalidad_requerida": "Tria si és la llista de sempre o només per a hui.",
+      "publicar_o_borrador": "Tria si la publiques a les famílies o la guardes com a esborrany."
     },
     "errors": {
       "no_autorizado": "No tens permís per a esta acció.",
@@ -3950,7 +4019,8 @@
       "modalidad_puntual": "Puntual (només hui)",
       "rgpd_terceros": "Aportes dades de tercers (nom i document de qui arreplega). El centre les tracta per a verificar l'arreplegada; informa eixes persones que les seues dades es compartixen amb el centre.",
       "sin_vigencia_revocado": "La família ha revocat aquesta autorització. Ara mateix ningú està autoritzat a recollir per ella.",
-      "sin_vigencia_rechazado": "La família ha rebutjat aquesta autorització. Ningú està autoritzat a recollir per ella."
+      "sin_vigencia_rechazado": "La família ha rebutjat aquesta autorització. Ningú està autoritzat a recollir per ella.",
+      "modalidad_placeholder": "Tria…"
     },
     "medicacion": {
       "crear": "Autoritzar medicació",
@@ -4011,7 +4081,10 @@
       "nuevo_aula": "Aula que va",
       "texto": "Text de consentiment",
       "texto_placeholder": "Text que firmaran les famílies (autoritze l’eixida…)",
-      "guardar_borrador": "Guardar com a esborrany (revisar abans de publicar)"
+      "al_crear": "Què faig en crear-la?",
+      "al_crear_publicar": "Publicar-la a les famílies",
+      "al_crear_borrador": "Guardar-la com a esborrany",
+      "al_crear_placeholder": "Tria…"
     },
     "tipos_area": {
       "titulo": "Tipus d'autorització",
@@ -4826,6 +4899,7 @@
     "descargar_mis_datos": "Descarregar les meues dades",
     "exportar_nino": "Exportar dades del xiquet",
     "exportar_usuario": "Exportar dades",
+    "exportar_usuario_entero": "Exportar-ho tot (tots els seus centres)",
     "generando": "Generant…",
     "exito": "Descàrrega preparada",
     "error": "No s'ha pogut generar l'exportació. Torna-ho a provar.",
@@ -5210,7 +5284,8 @@
       "alta_creada_sin_correo": "L'alta està creada, però el correu d'invitació no ha eixit: la família no l'ha rebut. No tornes a donar l'alta; avisa el responsable de NIDO perquè el reenvie.",
       "sigue_en_cola": "L'alta està feta, però el prospecte continua en la llista d'espera. No li tornes a donar l'alta (es crearia un altre xiquet); avisa el responsable de NIDO.",
       "tutor_olvido": "No es pot completar l'alta amb aquest compte: hi ha en curs una petició d'esborrat de les seues dades en aquest centre (dret a l'oblit).",
-      "orden_desfasado": "La llista ha canviat mentre l'ordenaves (algú ha afegit o descartat un prospecte). S'ha recarregat: torna a ordenar-la."
+      "orden_desfasado": "La llista ha canviat mentre l'ordenaves (algú ha afegit o descartat un prospecte). S'ha recarregat: torna a ordenar-la.",
+      "alta_creada_sin_correo_en_cola": "L'alta està creada, però el correu a la família no ha eixit i el prospecte continua en la llista d'espera. No la tornes a donar: reenvia la invitació des de la fitxa del xiquet."
     }
   },
   "recibos": {
@@ -5375,6 +5450,42 @@
       "sin_invitacion": "No hi ha cap invitació d'admin per a reenviar.",
       "centro_no_existe": "No trobem eixe centre.",
       "fallo": "No hem pogut completar l'operació. Torna-ho a provar."
+    },
+    "avisos": {
+      "titulo": "Avisos de la plataforma",
+      "vacio": "No hi ha avisos oberts.",
+      "error_carga": "No s'han pogut llegir els avisos. Això no vol dir que no n'hi haja.",
+      "marcar_resuelto": "Resolt",
+      "resuelto": "Avís tancat",
+      "veces": "{n, plural, one {# vegada} other {# vegades}} · l'última, {ultimo}",
+      "tipos": {
+        "intento_de_entrada_sin_apuntar": {
+          "titulo": "Un intent d'entrada no va quedar apuntat",
+          "que_hacer": "El fre d'intents fallits en va comptar un menys. Si es repeteix, mira la taula auth_attempts i els seus permisos."
+        },
+        "avatar_de_cuenta_borrada": {
+          "titulo": "L'avatar d'un compte esborrat pot seguir al bucket",
+          "que_hacer": "Esborra a mà la carpeta d'aqueix compte (la clau) al bucket usuarios-fotos."
+        },
+        "export_sin_registrar": {
+          "titulo": "Un export de dades es va lliurar sense quedar registrat",
+          "que_hacer": "Afig la seua fila a export_log (subjecte, qui el va demanar i centre, a la clau i el detall)."
+        },
+        "retencion_con_fallos": {
+          "titulo": "La passada de retenció va tindre fallades",
+          "que_hacer": "Mira a Sentry i a retencion_pasadas els escombratges del detall. La passada de demà ho torna a intentar; el que no isca, a mà."
+        },
+        "cuenta_auth_sin_borrar": {
+          "titulo": "Un compte esborrat continua a Auth i ja no el busca ningú",
+          "que_hacer": "En esborrar-lo van fallar l'esborrament i l'anonimització, així que l'escombratge de comptes òrfens no el troba. Esborra'l a mà a Auth (la clau és el seu id)."
+        }
+      },
+      "errores": {
+        "invalido": "Avís no vàlid.",
+        "no_autorizado": "Només el superusuari tanca avisos.",
+        "guardado": "No s'ha pogut tancar l'avís.",
+        "ya_resuelto": "Aqueix avís ja estava tancat."
+      }
     }
   },
   "olvido": {
@@ -5418,6 +5529,7 @@
     "perfil": {
       "descripcion": "Esborrat de dades. Pots demanar que s'esborren les dades del teu fill o del teu compte. És una petició: la revisa el centre abans d'esborrar res. Les signatures i els rebuts es conserven, perquè la llei obliga a guardar-los.",
       "error_lectura": "No hem pogut carregar les teues peticions d'esborrat.",
+      "error_lectura_opciones": "No hem pogut carregar quines dades pots demanar que s'esborren. Recarrega la pàgina.",
       "cuenta": "El meu compte",
       "pedir": "Demanar l'esborrat",
       "pedir_nino": "Demanar que s'esborren les dades de {nombre}",
@@ -5468,6 +5580,8 @@
       "nota_texto": "La família la veu en el seu perfil mentres la petició estiga pendent.",
       "guardar": "Guardar",
       "se_borra": "S'esborra el {fecha}.",
+      "sin_cumplir": "S'havia d'esborrar el {fecha} i l'esborrat no s'ha completat. Es reintenta cada nit; si demà continua ací, avisa a suport.",
+      "sin_cumplir_marca": "Sense complir",
       "deshacer": "Desfer la confirmació",
       "deshacer_texto": "Les dades tornen a quedar com estaven i la petició torna a pendent. Es pot fins al {fecha}.",
       "rechazada": "Rebutjada el {fecha}: {motivo}",
@@ -5580,6 +5694,8 @@
     "ver": "Veure les dades",
     "descargar": "Descarregar per a lliurar",
     "sin_filas": "Sense dades en aquest apartat.",
+    "descargar_mandato": "Descarregar el document signat",
+    "descargar_mandato_fallo": "No s'ha pogut descarregar el document.",
     "apartados": {
       "ficha_medica": "Fitxa mèdica",
       "firmas": "Signatures d'autoritzacions",
@@ -5589,7 +5705,9 @@
       "firmas_documentos": "Signatures dels documents del centre",
       "firmas_ficha": "Firmes de la fitxa de l'alta",
       "medicacion_administrada": "Medicació administrada",
-      "lecturas_ficha_medica": "Consultes de la fitxa mèdica"
+      "lecturas_ficha_medica": "Consultes de la fitxa mèdica",
+      "etiqueta_familia": "Nom de la família",
+      "titular_mandato": "Domiciliacions bancàries (dades del titular)"
     },
     "html": {
       "titulo": "Dades bloquejades",

@@ -34,6 +34,7 @@ async function insertarNino(centroId: string, familiaId: string, nombre: string)
   const { data, error } = await serviceClient
     .from('ninos')
     .insert({
+      requiere_ambos_firmantes: false,
       centro_id: centroId,
       familia_id: familiaId,
       nombre,
@@ -74,6 +75,8 @@ describe('F-4-2 — asignación permanente (asignacion_concepto + proponer)', ()
       const cNino = await serviceClient
         .from('conceptos_cobro')
         .insert({
+          signo: 1,
+          aplicacion: 'manual',
           centro_id: centroA.id,
           nombre: 'Cuota (niño)',
           tipo_concepto: 'mensual',
@@ -88,6 +91,8 @@ describe('F-4-2 — asignación permanente (asignacion_concepto + proponer)', ()
       const cFam = await serviceClient
         .from('conceptos_cobro')
         .insert({
+          signo: 1,
+          aplicacion: 'manual',
           centro_id: centroA.id,
           nombre: 'Cuota familia',
           tipo_concepto: 'mensual',
@@ -128,6 +133,7 @@ describe('F-4-2 — asignación permanente (asignacion_concepto + proponer)', ()
       // centro_id se OMITE a propósito (cast): el trigger asignacion_concepto_set_centro_id
       // debe derivarlo del niño. La aserción de abajo verifica esa derivación.
       const payload: Omit<AsignacionConceptoInsert, 'centro_id'> = {
+        cantidad_default: 1,
         concepto_id: conceptoNino,
         nino_id: ninoA.id,
         origen: 'manual',
@@ -145,6 +151,7 @@ describe('F-4-2 — asignación permanente (asignacion_concepto + proponer)', ()
     it('acepta asignación por FAMILIA (XOR) y deriva centro_id de la familia', async () => {
       // centro_id OMITIDO a propósito (cast): el trigger debe derivarlo de la familia.
       const payload: Omit<AsignacionConceptoInsert, 'centro_id'> = {
+        cantidad_default: 1,
         concepto_id: conceptoFam,
         familia_id: familiaA,
         origen: 'automatico',
@@ -163,6 +170,7 @@ describe('F-4-2 — asignación permanente (asignacion_concepto + proponer)', ()
       const ins = await serviceClient
         .from('asignacion_concepto')
         .insert({
+          cantidad_default: 1,
           centro_id: centroA.id,
           concepto_id: conceptoNino,
           nino_id: ninoA.id,
@@ -177,6 +185,7 @@ describe('F-4-2 — asignación permanente (asignacion_concepto + proponer)', ()
       const a = await serviceClient
         .from('asignacion_concepto')
         .insert({
+          cantidad_default: 1,
           centro_id: centroA.id,
           concepto_id: conceptoNino,
           nino_id: ninoA.id,
@@ -188,6 +197,7 @@ describe('F-4-2 — asignación permanente (asignacion_concepto + proponer)', ()
       const b = await serviceClient
         .from('asignacion_concepto')
         .insert({
+          cantidad_default: 1,
           centro_id: centroA.id,
           concepto_id: conceptoNino,
           nino_id: ninoA.id,
@@ -202,6 +212,7 @@ describe('F-4-2 — asignación permanente (asignacion_concepto + proponer)', ()
       const ins = await cAdminA
         .from('asignacion_concepto')
         .insert({
+          cantidad_default: 1,
           centro_id: centroA.id,
           concepto_id: conceptoNino,
           nino_id: ninoA.id,
@@ -228,6 +239,7 @@ describe('F-4-2 — asignación permanente (asignacion_concepto + proponer)', ()
       const insB = await cAdminB
         .from('asignacion_concepto')
         .insert({
+          cantidad_default: 1,
           centro_id: centroA.id,
           concepto_id: conceptoNino,
           familia_id: familiaA,
@@ -244,6 +256,7 @@ describe('F-4-2 — asignación permanente (asignacion_concepto + proponer)', ()
       const seed = await serviceClient
         .from('asignacion_concepto')
         .insert({
+          cantidad_default: 1,
           centro_id: centroA.id,
           concepto_id: conceptoNino,
           nino_id: ninoA.id,
@@ -259,6 +272,7 @@ describe('F-4-2 — asignación permanente (asignacion_concepto + proponer)', ()
       const write = await cTutorA
         .from('asignacion_concepto')
         .insert({
+          cantidad_default: 1,
           centro_id: centroA.id,
           concepto_id: conceptoFam,
           familia_id: familiaA,

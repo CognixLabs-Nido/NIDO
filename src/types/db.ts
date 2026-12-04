@@ -34,6 +34,8 @@ type FG = PG['Functions']
 export const FUNCIONES_RETURNS_TABLE = [
   // 2026-11-22, el mandato como prueba: el PDF sin enlace, quién lo abre y los huérfanos del bucket.
   'abrir_documento_mandato',
+  // 20270221120000: el PDF de un mandato cerrado, con motivo; y los datos del titular de los no cerrados.
+  'abrir_mandato_bloqueado',
   'accesos_datos_bloqueados_centro',
   // Censo C, #549: los ficheros de los 8 buckets de adjuntos que ninguna fila nombra, para el barrido.
   'adjuntos_huerfanos',
@@ -77,6 +79,8 @@ export const FUNCIONES_RETURNS_TABLE = [
   'listar_esqueletos_huerfanos_stub',
   'mandatos_sepa_huerfanos',
   'mis_peticiones_olvido',
+  // D11: los niños activos de un curso, para pasar de curso (sin la policy de `ninos` fila a fila).
+  'ninos_activos_del_curso',
   'nombres_de_recogidas',
   'olvido_destinatarios',
   'olvido_pendientes',
@@ -91,6 +95,7 @@ export const FUNCIONES_RETURNS_TABLE = [
   'sujetos_bloqueados',
   'sujetos_retencion',
   'telefonos_familia_de_nino',
+  'titular_mandatos',
   'tutores_de_familia',
 ] as const satisfies readonly (keyof FG)[]
 
@@ -196,6 +201,8 @@ export const NO_NULAS = {
     'inmediato',
     'por_plazo',
   ],
+  /** `ninos.id` y `ninos.nombre` (NOT NULL, JOIN interior); `aula_origen_id`, `matriculas.aula_id` (NOT NULL, FROM). */
+  ninos_activos_del_curso: ['nino_id', 'nombre', 'aula_origen_id'],
   /** NOT NULL de `autorizaciones` y `ninos`, por JOIN; `apellidos` no (como el pase). */
   nombres_de_recogidas: ['autorizacion_id', 'nino_id', 'nombre'],
   /** Filtrado con `x.u IS NOT NULL`. */
@@ -245,6 +252,8 @@ export const NO_NULAS = {
   /** `ninos.id` por FROM. `ve_documento` es un OR de dos funciones: no demostrable, va `| null`. */
   sip_de_ninos: ['nino_id'],
   telefonos_familia_de_nino: ['rol_familia'],
+  /** `id` y `titular`, NOT NULL de `mandatos_sepa`; los otros seis, no. */
+  titular_mandatos: ['id', 'titular'],
   /** `id` y `rol_familia` NOT NULL por FROM; `tiene_cuenta`, `IS NOT NULL`. */
   tutores_de_familia: ['id', 'rol_familia', 'tiene_cuenta'],
 } as const satisfies { readonly [F in FuncionTabla]?: readonly (keyof Fila<F>)[] }

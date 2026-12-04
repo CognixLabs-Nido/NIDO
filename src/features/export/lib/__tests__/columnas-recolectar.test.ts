@@ -190,6 +190,9 @@ function clienteDeMentira(fallaEn?: string) {
     },
     rpc: async (fn: string, args: Record<string, unknown>) => {
       if (fn === 'puede_exportar_nino') return { data: true, error: null }
+      // El alcance de la persona (`20270216120000`): sin él, el export para.
+      if (fn === 'export_datos_sujeto' && args.p_sujeto_tipo === 'usuario')
+        return { data: { _alcance: { centros: ['c1'], ninos: ['n1'] } }, error: null }
       // Lo de gestión del niño y el contenido de las firmas (`20270115120000`): de las mismas filas.
       if (fn === 'ficha_gestion_ninos')
         return {
@@ -258,8 +261,8 @@ function clienteDeMentira(fallaEn?: string) {
 
 async function recolectarTodo(fallaEn?: string) {
   const { client, llamadas } = clienteDeMentira(fallaEn)
-  const u = await recolectarUsuario(client, client, 'u1')
-  const n = await recolectarNino(client, client, 'n1')
+  const u = await recolectarUsuario(client, client, 'u1', { centroId: null })
+  const n = await recolectarNino(client, client, 'n1', { centroId: null })
   return { llamadas, usuario: u!.data, nino: n!.data }
 }
 

@@ -78,6 +78,7 @@ describe('F-3-F — desarchivar_nino (RPC)', () => {
     const { data: nino } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: e.centroId,
         familia_id: familiaId,
         nombre: opts.nombre ?? 'Niño F3F',
@@ -89,6 +90,7 @@ describe('F-3-F — desarchivar_nino (RPC)', () => {
       .single()
     const ninoId = nino!.id
     await serviceClient.from('matriculas').insert({
+      estado: 'activa',
       nino_id: ninoId,
       aula_id: e.aulaId,
       curso_academico_id: e.cursoId,

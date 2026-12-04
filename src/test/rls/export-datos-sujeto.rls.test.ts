@@ -64,9 +64,17 @@ describe('export_datos_sujeto — export art. 15 completo', () => {
   let matriculaId: string
   let reciboId: string
 
+  // La Dirección pide desde su centro (20270216120000): el admin, desde el suyo; los demás, sin centro.
+  const centroDe = (u: TestUser) =>
+    u === admin ? centro.id : u === adminB ? centroB.id : undefined
   const rpc = async (u: TestUser, tipo: 'usuario' | 'nino', id: string) => {
     const c = await clientFor(u)
-    return c.rpc('export_datos_sujeto', { p_sujeto_tipo: tipo, p_sujeto_id: id })
+    const p_centro_id = centroDe(u)
+    return c.rpc('export_datos_sujeto', {
+      p_sujeto_tipo: tipo,
+      p_sujeto_id: id,
+      ...(p_centro_id ? { p_centro_id } : {}),
+    })
   }
   const filas = (v: unknown): Fila[] => (Array.isArray(v) ? (v as Fila[]) : [])
 
@@ -475,30 +483,38 @@ describe('export_datos_sujeto — export art. 15 completo', () => {
   describe('recolectar: lo que llega al ZIP', () => {
     it('motivo_baja: sale en el export de Dirección, no en el del tutor ni en /export/me', async () => {
       const dir = await recolectarNino(await clientFor(admin), serviceClient, nino.id, {
+        centroId: centro.id,
         incluirMotivoBaja: true,
       })
       expect(JSON.stringify(dir!.data.matriculas)).toContain('Nota interna Art15')
 
       // La familia por la ruta de Dirección: la RPC del motivo le da 42501 y no sale.
       const fam = await recolectarNino(await clientFor(tutor), serviceClient, nino.id, {
+        centroId: centro.id,
         incluirMotivoBaja: true,
       })
       expect(JSON.stringify(fam!.data)).not.toContain('Nota interna Art15')
 
-      // /export/me no lo pide nunca, aunque quien exporta sea admin.
-      const me = await recolectarNino(await clientFor(admin), serviceClient, nino.id)
+      // Sin pedirlo (como /export/me) no sale, aunque quien exporta sea admin.
+      const me = await recolectarNino(await clientFor(admin), serviceClient, nino.id, {
+        centroId: centro.id,
+      })
       expect(JSON.stringify(me!.data)).not.toContain('Nota interna Art15')
     })
 
     it('la profe exporta por sesión lo de antes y una nota en lugar de los datos ampliados', async () => {
-      const rec = await recolectarNino(await clientFor(profe), serviceClient, nino.id)
+      const rec = await recolectarNino(await clientFor(profe), serviceClient, nino.id, {
+        centroId: centro.id,
+      })
       expect(rec).not.toBeNull()
       expect(rec!.data.lista_espera).toBeUndefined()
       expect(rec!.data.datos_ampliados).toEqual({ _nota: expect.any(String) })
     })
 
     it('el export del tutor lleva su perfil, sus cobros y su lista de espera', async () => {
-      const rec = await recolectarUsuario(await clientFor(tutor), serviceClient, tutor.id)
+      const rec = await recolectarUsuario(await clientFor(tutor), serviceClient, tutor.id, {
+        centroId: null,
+      })
       expect(filas(rec!.data.perfiles_familia)).toHaveLength(1)
       expect(filas(rec!.data.cobros_familia)).toHaveLength(1)
       expect(filas(rec!.data.lista_espera_contacto)).toHaveLength(1)

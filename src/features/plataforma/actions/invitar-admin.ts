@@ -48,9 +48,13 @@ export async function invitarAdmin(
       ])
     // La invitación ya está escrita: sin el idioma del centro, el correo sale en el idioma por defecto
     // (como antes del censo C) y el fallo va a Sentry. Parar aquí diría «no» sobre algo guardado.
+    // basta-sentry: cosmético; la invitación de admin sale igual, en el idioma por defecto en vez del del
+    // centro.
     if (errorLectura) lecturaFallidaTrasEscritura('invitarAdmin: idioma del centro', errorLectura)
     // Sin releerla no hay a quién mandar el correo: el mensaje nombra el síntoma («no se pudo localizar la
     // invitación», cruce lint/censo del 2026-11-25), y el fallo va a Sentry (censo C).
+    // aviso: el superusuario ve «No se pudo localizar la invitación» y la tarjeta del centro en /plataforma
+    // la sigue ofreciendo para reenviar.
     if (errInvitacion)
       lecturaFallidaTrasEscritura('invitarAdmin: releer la invitación', errInvitacion)
     if (!invitacion) return fail('auth.invitation.errors.lookup_failed')

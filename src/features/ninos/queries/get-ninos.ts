@@ -223,9 +223,11 @@ export interface NinoDetalle {
   fecha_nacimiento: string | null
   sexo: 'F' | 'M' | 'X' | null
   nacionalidad: string | null
-  idioma_principal: string
+  idioma_principal: string | null
   lugar_nacimiento: string | null
   puede_aparecer_en_fotos: boolean
+  /** Toda su documentación pide la firma de los dos tutores principales (lo marca Dirección, 2026-12-03). */
+  requiere_ambos_firmantes: boolean
   /** Ruta en Storage (bucket privado `ninos-fotos`); se firma para mostrar. F10-3. */
   foto_url: string | null
   /** F-3-E: NULL = activo; con valor = archivado (dado de baja). */
@@ -254,7 +256,7 @@ export async function getNinoById(
   let query = supabase
     .from('ninos')
     .select(
-      'id, centro_id, nombre, apellidos, primer_apellido, segundo_apellido, fecha_nacimiento, sexo, nacionalidad, idioma_principal, lugar_nacimiento, puede_aparecer_en_fotos, foto_url, deleted_at'
+      'id, centro_id, nombre, apellidos, primer_apellido, segundo_apellido, fecha_nacimiento, sexo, nacionalidad, idioma_principal, lugar_nacimiento, puede_aparecer_en_fotos, requiere_ambos_firmantes, foto_url, deleted_at'
     )
     .eq('id', ninoId)
   if (!opts?.incluirArchivado) query = query.is('deleted_at', null)
@@ -279,14 +281,21 @@ export interface InfoMedicaBloqueada {
   bloqueadaDesde: string
 }
 
+/** La ficha médica no se pudo leer (2026-12-03): no es «sin datos médicos», que escondería unas alergias. */
+export interface InfoMedicaNoLeida {
+  noLeida: true
+}
+
 /**
  * Descifra la ficha médica. Cada llamada autorizada queda registrada: no la llames para nada más.
- * Si está bloqueada lo dice, con la fecha: no es lo mismo que no tener datos.
+ * Si está bloqueada lo dice, con la fecha: no es lo mismo que no tener datos. Si no se pudo leer, también
+ * lo dice (`noLeida`): antes era `null`, y la pestaña pintaba «sin ficha médica» (2026-12-03, censo C). `null`
+ * es solo «no tiene datos».
  */
 export async function getInfoMedica(
   ninoId: string,
   origen: OrigenLecturaFicha
-): Promise<InfoMedica | InfoMedicaBloqueada | null> {
+): Promise<InfoMedica | InfoMedicaBloqueada | InfoMedicaNoLeida | null> {
   const supabase = await createClient()
   const { data, error } = await supabase.rpc('get_info_medica_emergencia', {
     p_nino_id: ninoId,
@@ -294,7 +303,8 @@ export async function getInfoMedica(
   })
   const bloqueadaDesde = fichaMedicaBloqueadaDesde(error)
   if (bloqueadaDesde) return { bloqueadaDesde }
-  if (error || !data || data.length === 0) return null
+  if (error) return { noLeida: true }
+  if (!data || data.length === 0) return null
   const row = data[0]
   return {
     alergias_graves: row.alergias_graves ?? null,

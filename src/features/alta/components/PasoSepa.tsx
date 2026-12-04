@@ -28,7 +28,8 @@ import { sepaMandatoFormSchema, type SepaMandatoFormInput } from '../schemas/sep
 import type { MandatoFamiliaActivo } from '../queries/get-mandato-familia'
 
 export interface MandatoSepaInicial {
-  titular: string
+  /** NULL si el mandato está cerrado (`titular_mandatos`). */
+  titular: string | null
   identificador: string
   documentoUrl: string | null
 }

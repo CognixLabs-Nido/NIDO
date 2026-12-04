@@ -95,6 +95,7 @@ describe('F-3-C-2 — cerrar_curso (RPC)', () => {
     const { data: nino } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: e.centroId,
         familia_id: familiaId,
         nombre: 'Niño F3C2',
@@ -106,6 +107,7 @@ describe('F-3-C-2 — cerrar_curso (RPC)', () => {
       .single()
     const ninoId = nino!.id
     await serviceClient.from('matriculas').insert({
+      estado: 'activa',
       nino_id: ninoId,
       aula_id: e.aulaSaliente.id,
       curso_academico_id: e.salienteId,
@@ -242,6 +244,7 @@ describe('F-3-C-2 — cerrar_curso (RPC)', () => {
       const { data } = await serviceClient
         .from('ninos')
         .insert({
+          requiere_ambos_firmantes: false,
           centro_id: e.centroId,
           familia_id: familiaId,
           nombre,
@@ -252,6 +255,7 @@ describe('F-3-C-2 — cerrar_curso (RPC)', () => {
         .select('id')
         .single()
       await serviceClient.from('matriculas').insert({
+        estado: 'activa',
         nino_id: data!.id,
         aula_id: e.aulaSaliente.id,
         curso_academico_id: e.salienteId,

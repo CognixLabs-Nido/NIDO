@@ -107,7 +107,10 @@ interface Props {
   onBack: () => void
 }
 
-function idiomaValido(v: string): 'es' | 'en' | 'va' {
+// Sin contestar (NULL), se PROPONE el castellano, a la vista y cambiable: «cuando inicias el alta seleccionas el
+// idioma. Pero el castellano es el principal» (Jose, 2026-12-03). Lo que se guarda es lo que la persona confirma
+// al guardar este paso; la columna ya no lo rellena sola.
+function idiomaValido(v: string | null): 'es' | 'en' | 'va' {
   return v === 'en' || v === 'va' ? v : 'es'
 }
 

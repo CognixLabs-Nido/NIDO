@@ -62,6 +62,7 @@ describe('Asignaciones desde el propio concepto', () => {
     const { data, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centroId,
         familia_id: familiaId,
         nombre,
@@ -82,6 +83,7 @@ describe('Asignaciones desde el propio concepto', () => {
     const { data, error } = await serviceClient
       .from('conceptos_cobro')
       .insert({
+        signo: 1,
         centro_id: centroId,
         nombre,
         tipo_concepto: 'mensual',

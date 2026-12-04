@@ -172,6 +172,7 @@ describe('La petición de servicios del alta (8b)', () => {
       profe_id: profe.id,
       aula_id: aula.id,
       curso_academico_id: curso.id,
+      fecha_inicio: hoyMadrid(),
       tipo_personal_aula: 'profesora',
     } as never)
     if (pa.error) throw new Error(`profe del aula: ${pa.error.message}`)
@@ -492,6 +493,7 @@ describe('La petición de servicios del alta (8b)', () => {
 
     // Septiembre: los días del parte, sin mensual. Octubre: la mensual.
     await serviceClient.from('asignacion_concepto').insert({
+      cantidad_default: 1,
       centro_id: centro.id,
       nino_id: n,
       concepto_id: c.comedorDia!,
@@ -692,6 +694,7 @@ describe('La petición de servicios del alta (8b)', () => {
       const { data, error } = await s.admin.rpc('export_datos_sujeto', {
         p_sujeto_tipo: 'nino',
         p_sujeto_id: n,
+        p_centro_id: centro.id,
       })
       expect(error).toBeNull()
       const pedidos = (data as { servicios_pedidos?: unknown[] }).servicios_pedidos

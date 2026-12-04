@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { createServiceRoleClient } from '@/lib/supabase/admin'
+import { direccionVivaDelCentro } from '@/features/centros/contexto/roles-de-otros'
 import {
   aplicarMatriculaActiva,
   esMatriculaActiva,
@@ -22,9 +23,7 @@ import { lecturaFallidaTrasEscritura } from '@/shared/lib/tras-escritura'
  * `profes_aulas`. La auth del autor ya fue verificada por el server action
  * que invoca esta función; aquí solo computamos la lista de destinatarios.
  *
- * Solo aplica a conversaciones `profe_familia`. Para `admin_familia` el
- * caller no debe invocar este helper — el cálculo de destinatarios del par
- * (admin, tutor) entrará con F5.6-D cuando se cablee el push de admin↔familia.
+ * Solo aplica a conversaciones `profe_familia`. Para `admin_familia`, `destinatariosDeAdminFamilia`.
  */
 export async function destinatariosDeNino(
   ninoId: string,
@@ -44,7 +43,9 @@ export async function destinatariosDeNino(
   ])
   if (vinculosRes.error) throw new LecturaFallida('destinatariosDeNino', vinculosRes.error)
 
-  const destinatarios = new Set<string>(profes)
+  // aviso: sin poder leer las profes (null, ya en Sentry) el aviso sale igual a la familia; el mensaje está en la
+  // conversación del niño, y la profe lo ve en su bandeja con su contador de no leídos.
+  const destinatarios = new Set<string>(profes === null ? [] : profes)
 
   // Tutores con flag `puede_recibir_mensajes`. Filtramos en JS porque
   // `permisos` es JSONB y el filtro `->` de PostgREST con `eq` no siempre
@@ -64,10 +65,11 @@ export async function destinatariosDeNino(
  * Las profes del aula del niño: las que tienen una asignación viva (`profes_aulas`, sin
  * `fecha_fin`) en el aula de su matrícula activa. Con el cliente de servicio: quien avisa
  * (normalmente un tutor) no lee `profes_aulas`. La usan los mensajes y el aviso de una recogida
- * firmada. Un fallo de lectura sale como lista vacía: el push es best-effort (degradación deliberada; el
- * mensaje ya está guardado). Desde el censo C (2026-11-26) el fallo va a Sentry, no a la nada.
+ * firmada. Un fallo de lectura va a Sentry (censo C, 2026-11-26) y devuelve `null`, no «ninguna profe»
+ * (2026-12-03, forma 5 de la regla): quien llama decide, y avisa a los demás igual (el push es best-effort;
+ * lo que lo dispara ya está guardado).
  */
-export async function profesDelAulaDelNino(ninoId: string): Promise<string[]> {
+export async function profesDelAulaDelNino(ninoId: string): Promise<string[] | null> {
   const supabase = createServiceRoleClient()
   // `profes_aulas` depende de los `aula_id` que devuelve `matriculas`, así que va después.
   const matriculasRes = await aplicarMatriculaActiva(
@@ -75,7 +77,7 @@ export async function profesDelAulaDelNino(ninoId: string): Promise<string[]> {
   )
   if (matriculasRes.error) {
     lecturaFallidaTrasEscritura('push: aula del niño', matriculasRes.error)
-    return []
+    return null
   }
   const aulaIds = (matriculasRes.data ?? []).map((m) => m.aula_id)
   if (aulaIds.length === 0) return []
@@ -87,35 +89,41 @@ export async function profesDelAulaDelNino(ninoId: string): Promise<string[]> {
     .is('deleted_at', null)
   if (errProfes) {
     lecturaFallidaTrasEscritura('push: profes del aula', errProfes)
-    return []
+    return null
   }
   return [...new Set((profes ?? []).map((p) => p.profe_id))]
 }
 
 /**
- * Destinatarios push de un mensaje nuevo en una conversación admin↔familia
- * (F5.6). Una conversación `admin_familia` es un par 1-a-1 (`admin_id`,
- * `tutor_id`) **sin niño asociado** (`nino_id` NULL). El destinatario de un
- * mensaje es el OTRO miembro del par — el que no lo escribió. Como mucho 1.
+ * Destinatarios push de un mensaje nuevo en una conversación admin↔familia. El hilo es **del centro**
+ * (decisiones de Jose del 2026-12-02 y 2026-12-03, `20270225120000`), no del par que lo abrió:
  *
- * Push **INCONDICIONAL** (no se gatea por `puede_recibir_mensajes`):
- *  - la RLS (`puede_participar_conversacion`) ya deja participar al tutor en
- *    `admin_familia` sin mirar el flag, así que el mensaje le llega in-app
- *    igual; el push debe ser coherente con eso;
- *  - el flag vive en `vinculos_familiares.permisos` por (niño, tutor) y aquí
- *    NO hay niño → estaría mal definido;
- *  - el admin contacta asuntos administrativos generales, no per-niño.
+ *  - Si escribe la familia (`tutor_id`), el aviso va a **toda la Dirección viva del centro**: las
+ *    filas vivas `admin` y `directora` de `roles_usuario`. La exdirectora ya no está: mandarle el
+ *    nombre de la familia sería darle datos a quien ya no está en el centro. El superusuario no es
+ *    de la Dirección del centro: lee el hilo (supervisión), pero no recibe el aviso.
+ *  - Si escribe cualquier otra persona (la Dirección), el aviso va a la familia **solo si sigue
+ *    siendo tutora en el centro**: la misma regla que le deja leer el hilo, preguntada a la base
+ *    (`es_tutor_en_centro`, que contesta al servidor), no copiada aquí.
  *
- * Es **puro** (sin I/O): el caller ya tiene `admin_id`/`tutor_id` desde la
- * fila de la conversación. A diferencia de `destinatariosDeNino`, no necesita
- * service role ni queries.
+ * Nunca se avisa a quien escribe. Push **incondicional** respecto a `puede_recibir_mensajes`: ese
+ * permiso es por (niño, tutor), y aquí no hay niño. Lee con el servicio (los roles de otros no los
+ * ve quien escribe); un fallo de lectura lanza, y el caller (best-effort) no manda nada.
  */
-export function destinatariosDeAdminFamilia(
-  adminId: string,
-  tutorId: string,
-  excluyendoUserId: string
-): string[] {
-  return [adminId, tutorId].filter((id) => id !== excluyendoUserId)
+export async function destinatariosDeAdminFamilia(
+  conv: { centro_id: string; tutor_id: string },
+  autorId: string
+): Promise<string[]> {
+  const supabase = createServiceRoleClient()
+  if (autorId === conv.tutor_id) {
+    return (await direccionVivaDelCentro(supabase, conv.centro_id)).filter((id) => id !== autorId)
+  }
+  const { data: esTutora, error } = await supabase.rpc('es_tutor_en_centro', {
+    p_tutor_id: conv.tutor_id,
+    p_centro_id: conv.centro_id,
+  })
+  if (error) throw new LecturaFallida('destinatariosDeAdminFamilia: familia', error)
+  return esTutora === true ? [conv.tutor_id] : []
 }
 
 /**
@@ -223,6 +231,7 @@ export async function idiomasDeUsuarios(usuarioIds: string[]): Promise<Map<strin
     .select('id, idioma_preferido')
     .in('id', usuarioIds)
   // Degradación deliberada: sin leerlos, cada uno recibe el idioma por defecto. A Sentry (censo C).
+  // basta-sentry: cosmético; el push o el correo salen igual, en el idioma por defecto.
   if (error) lecturaFallidaTrasEscritura('push: idiomas de los destinatarios', error)
   for (const u of data ?? [])
     idiomas.set(u.id, esIdioma(u.idioma_preferido) ? u.idioma_preferido : IDIOMA_POR_DEFECTO)

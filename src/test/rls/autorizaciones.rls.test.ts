@@ -219,6 +219,7 @@ describe('RLS autorizaciones + firmas — F8-0', () => {
       nino_id: opts.nino_id,
       firmante_id: user.id,
       rol_firmante: 'tutor_legal_principal',
+      metodo_firma: 'digital',
       decision,
       texto_hash: sha256(TEXTO_REAL),
       texto_version: 'v1',
@@ -434,6 +435,7 @@ describe('RLS autorizaciones + firmas — F8-0', () => {
     const sinImagen = await serviceClient
       .from('firmas_autorizacion')
       .insert({
+        metodo_firma: 'digital',
         autorizacion_id: autId,
         nino_id: nino.id,
         firmante_id: tutor.id,

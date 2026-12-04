@@ -32,7 +32,10 @@ function respuesta(tabla: string, n: number): { data: unknown; error: unknown } 
   if (tabla === 'aulas_curso' && n === 0 && conSalaEnOrigen)
     return { data: [{ aula_id: AULA, tramo_edad: [2024], capacidad: 12 }], error: null }
   if (tabla === 'cursos_academicos') {
-    return { data: { id: DESTINO, centro_id: CENTRO, estado: 'planificado' }, error: null }
+    return {
+      data: { id: DESTINO, centro_id: CENTRO, estado: 'planificado', fecha_inicio: '2027-09-01' },
+      error: null,
+    }
   }
   if (tabla === 'aulas_curso') return { data: [], error: null }
   if (tabla === 'profes_aulas' && n === 0) {
@@ -94,7 +97,9 @@ describe('copiarConfigCurso — personal sin es_profe_principal', () => {
     for (const s of registro.selects) expect(s.columnas).not.toContain('es_profe_principal')
   })
 
-  it('copia el personal con su rol y sin la columna borrada', async () => {
+  // Desde 2026-12-03 (la forma (d)): el personal copiado empieza con el curso de destino, no el día de la copia
+  // (antes lo ponía el DEFAULT `CURRENT_DATE` de la columna).
+  it('copia el personal con su rol, la fecha de inicio del curso de destino y sin la columna borrada', async () => {
     const r = await copiarConfigCurso({ curso_destino_id: DESTINO, incluir_personal: true })
     expect(r.success).toBe(true)
     if (r.success) expect(r.data.personalCopiado).toBe(2)
@@ -105,12 +110,14 @@ describe('copiarConfigCurso — personal sin es_profe_principal', () => {
         profe_id: PROFE_A,
         aula_id: AULA,
         curso_academico_id: DESTINO,
+        fecha_inicio: '2027-09-01',
         tipo_personal_aula: 'coordinadora',
       },
       {
         profe_id: PROFE_B,
         aula_id: AULA,
         curso_academico_id: DESTINO,
+        fecha_inicio: '2027-09-01',
         tipo_personal_aula: 'profesora',
       },
     ])

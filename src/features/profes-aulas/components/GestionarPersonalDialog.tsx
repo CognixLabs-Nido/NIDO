@@ -36,7 +36,8 @@ interface Props {
   /** Personal activo del aula (con id de asignación). */
   personal: PersonalAulaItem[]
   /** Pool de profes del centro (D8). El diálogo excluye a los ya activos. */
-  candidatos: ProfeCandidato[]
+  /** `null`: la lista de personal no se pudo leer (no «nadie disponible»). */
+  candidatos: ProfeCandidato[] | null
   /** Resto de aulas del curso, para "Mover a…". */
   aulasDestino: { id: string; nombre: string }[]
 }
@@ -56,7 +57,8 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
   const [pending, startTransition] = useTransition()
 
   const [addProfeId, setAddProfeId] = useState<string | null>(null)
-  const [addTipo, setAddTipo] = useState<TipoPersonalAula>('profesora')
+  // Sin elegir hasta que Dirección lo elige: antes salía «profesora» (la forma (d), 2026-12-03).
+  const [addTipo, setAddTipo] = useState<TipoPersonalAula | null>(null)
   const [retirarConfirm, setRetirarConfirm] = useState<string | null>(null)
   const [sustituir, setSustituir] = useState<SustituirState>(null)
 
@@ -65,7 +67,7 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
   // Candidatos no asignados ya activamente a esta aula (D8).
   const candidatosDisponibles = useMemo(() => {
     const enAula = new Set(personal.map((p) => p.profe_id))
-    return candidatos.filter((c) => !enAula.has(c.id))
+    return (candidatos === null ? [] : candidatos).filter((c) => !enAula.has(c.id))
   }, [candidatos, personal])
 
   const otrasAulas = useMemo(
@@ -88,7 +90,7 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
         setRetirarConfirm(null)
         setSustituir(null)
         setAddProfeId(null)
-        setAddTipo('profesora')
+        setAddTipo(null)
       } else {
         toast.error(tErrors(r.error ?? 'profeAula.errors.cambiar_tipo_fallo'))
       }
@@ -96,7 +98,7 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
   }
 
   function handleAdd() {
-    if (!addProfeId) return
+    if (!addProfeId || !addTipo) return
     if (addTipo === 'coordinadora' && coordinadoraActual) {
       setSustituir({
         mode: 'add',
@@ -149,7 +151,8 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
       )
       return
     }
-    // mode 'add': crear la asignación como profesora y luego promocionarla.
+    // mode 'add': crear la asignación como profesora y luego promocionarla. Ese «profesora» es un paso
+    // técnico, no una elección: Dirección eligió coordinadora y lo es al terminar.
     startTransition(async () => {
       const creada = await asignarProfeAula(aula.id, {
         profe_id: sustituir.profeId,
@@ -168,7 +171,7 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
         toast.success(t('sustituida'))
         setSustituir(null)
         setAddProfeId(null)
-        setAddTipo('profesora')
+        setAddTipo(null)
       } else {
         toast.error(tErrors(promo.error))
       }
@@ -324,7 +327,11 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
           <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
             {t('anadir_persona')}
           </h3>
-          {candidatosDisponibles.length === 0 ? (
+          {candidatos === null ? (
+            <p className="text-muted-foreground text-sm" data-testid="error-candidatos">
+              {t('error_candidatos')}
+            </p>
+          ) : candidatosDisponibles.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t('sin_candidatos')}</p>
           ) : (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -334,7 +341,11 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
                   value={addProfeId}
                   onValueChange={(v) => setAddProfeId(v as string)}
                 >
-                  <SelectTrigger className="w-full" aria-label={t('campo_persona')}>
+                  <SelectTrigger
+                    className="w-full"
+                    aria-label={t('campo_persona')}
+                    data-testid="personal-dialog-add-persona"
+                  >
                     <SelectValue placeholder={t('placeholder_persona')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -348,11 +359,11 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
               </div>
               <Select
                 items={tipoItems}
-                value={addTipo}
+                value={addTipo ?? undefined}
                 onValueChange={(v) => setAddTipo(v as TipoPersonalAula)}
               >
-                <SelectTrigger aria-label={t('campo_tipo')}>
-                  <SelectValue />
+                <SelectTrigger aria-label={t('campo_tipo')} data-testid="personal-dialog-add-tipo">
+                  <SelectValue placeholder={t('placeholder_tipo')} />
                 </SelectTrigger>
                 <SelectContent>
                   {tipoItems.map((item) => (
@@ -364,7 +375,7 @@ export function GestionarPersonalDialog({ aula, personal, candidatos, aulasDesti
               </Select>
               <Button
                 onClick={handleAdd}
-                disabled={pending || !addProfeId}
+                disabled={pending || !addProfeId || !addTipo}
                 data-testid="personal-dialog-add-button"
               >
                 {pending ? t('saving') : t('anadir')}

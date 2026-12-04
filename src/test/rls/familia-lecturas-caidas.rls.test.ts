@@ -131,6 +131,9 @@ describe('las páginas de la familia no deciden con una lectura caída', () => {
 
   it.each([
     ['nino', 'vinculos_familiares', 'ficha del niño: vínculo'],
+    // 2026-12-03: la matrícula del tutor legal (si está en `lista`, se avisa de que cambiar un dato firmado deja la
+    // ficha sin valor) iba dentro de un ternario, sin mirar el error: el lint no la veía.
+    ['nino', 'matriculas', 'ficha del niño: matrícula'],
     ['recibos', 'centros', 'recibos de la familia: centro'],
   ] as const)('%s con una lectura de %s caída: para en «%s»', async (cual, tabla, donde) => {
     const n = await lecturasDe(cual, tabla)

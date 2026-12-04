@@ -9,6 +9,7 @@ import {
 import type { AmbitoFamiliar } from '@/features/centros/contexto/ambito-familiar'
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/types/db'
+import { nombresCongelados } from '@/features/recibos/lib/nombre-congelado'
 
 type EstadoRecibo = Database['public']['Enums']['estado_recibo']
 type MetodoPago = Database['public']['Enums']['metodo_pago']
@@ -60,7 +61,9 @@ export async function getReciboFamiliaDetalle(
 
   const { data: lineas, error: errLineas } = await supabase
     .from('lineas_recibo')
-    .select('id, nino_id, descripcion, cantidad, precio_unitario_centimos, importe_centimos')
+    .select(
+      'id, nino_id, nino_nombre, descripcion, cantidad, precio_unitario_centimos, importe_centimos'
+    )
     .eq('recibo_id', reciboId)
     .order('created_at', { ascending: true })
   // Sin las líneas, el recibo saldría con su total y sin desglose.
@@ -68,10 +71,17 @@ export async function getReciboFamiliaDetalle(
 
   // Nombres de los hijos con línea (nino_id NOT NULL). La RLS de `ninos` deja al tutor leer
   // los hijos de su familia; los que no resuelvan caen al ninoId en el agrupado.
+  // El niño que se fue a otro centro lleva su nombre congelado en la línea (decisión del 2026-12-01): un recibo es un
+  // documento histórico, y su ficha ya es de otro centro. Ese nombre manda; la ficha solo se lee para los demás.
+  const nombreCongelado = nombresCongelados(lineas ?? [])
   const ninoIds = [
-    ...new Set((lineas ?? []).map((l) => l.nino_id).filter((id): id is string => id != null)),
+    ...new Set(
+      (lineas ?? [])
+        .map((l) => l.nino_id)
+        .filter((id): id is string => id != null && !nombreCongelado.has(id))
+    ),
   ]
-  const nombrePorNino = new Map<string, string>()
+  const nombrePorNino = new Map<string, string>(nombreCongelado)
   if (ninoIds.length > 0) {
     const { data: ninos, error: errNinos } = await supabase
       .from('ninos')

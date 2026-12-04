@@ -123,7 +123,12 @@
         "centro_ya_tiene_admin": "The centre already has an admin: this invitation can no longer be accepted.",
         "vinculo_failed": "We couldn't link your account to the family record. Please try again or talk to the centre's management.",
         "cuenta_a_medias": "Your account was left half set up when you signed up. There is no need to try again: let the centre management know, they can fix it from their staff list.",
-        "cuenta_bloqueada": "This account cannot finish signing up. Please talk to the centre."
+        "cuenta_bloqueada": "This account cannot finish signing up. Please talk to the centre.",
+        "consentimiento_no_registrado": "We couldn't record the acceptance of the terms and privacy policy, so the enrolment wasn't created. Please try again.",
+        "falta_acuse": "Before accepting the invitation you need to accept the terms and the privacy policy. Sign in to NIDO and we will ask you for them.",
+        "sin_tipo_personal": "The invitation does not say your role in the classroom. Ask the management to invite you again.",
+        "sin_acuse": "That account has not yet accepted the terms and the privacy policy, so it cannot be given access to the centre. It will be possible once it signs in and accepts them.",
+        "cuenta_de_plataforma": "That account belongs to the platform (superuser) and cannot have a role in a centre."
       },
       "idioma_correo": {
         "label": "Email language",
@@ -184,7 +189,8 @@
         "symbol_required": "Must contain at least one symbol."
       },
       "tipo_vinculo_invalido": "Invalid relationship type for this role",
-      "nombre_invalido": "The name must be between 2 and 120 characters."
+      "nombre_invalido": "The name must be between 2 and 120 characters.",
+      "tipo_personal_required": "Choose their role in the classroom"
     },
     "common": {
       "sign_out": "Sign out",
@@ -205,6 +211,16 @@
       "title": "Could not be read",
       "description": "We could not check what you can access. Reload the page in a moment.",
       "back_to_home": "Back to home"
+    },
+    "aceptar_terminos": {
+      "title": "Before you continue",
+      "description": "To use NIDO you need to read and accept the terms and the privacy policy. We only ask once, or when they change.",
+      "submit": "Accept and continue",
+      "errors": {
+        "no_registrado": "We couldn't record your acceptance. Please try again.",
+        "a_medias": "Only part of your acceptance was recorded. Please try again: we will ask for what is missing.",
+        "no_leido": "We couldn't check what you still need to accept. Reload the page to try again."
+      }
     }
   },
   "legal": {
@@ -243,7 +259,10 @@
       "quitar_fallo": "Could not remove the proposal.",
       "incompletos": "Some children have no assigned destination (classroom or Finishing). Resolve them before confirming.",
       "finaliza_fallo": "Couldn't mark as Finishing. Please try again.",
-      "no_autorizado": "Only the centre administrator can confirm advancing, which closes the current year."
+      "no_autorizado": "Only the centre administrator can confirm advancing, which closes the current year.",
+      "baja_ajena_no_autorizado": "Only the centre's management can withdraw that enrolment.",
+      "matricula_no_ajena": "That enrolment is no longer open, or its child does belong to the centre. Reload the page.",
+      "baja_ajena_fallo": "The enrolment couldn't be withdrawn. Please try again."
     }
   },
   "admin": {
@@ -355,7 +374,13 @@
       "reasignar_aula": "Reassign to a classroom…",
       "faltan_destino": "{n} children still have no destination (classroom or Finishing).",
       "sin_marcar": "Unset",
-      "confirmar_solo_admin": "Confirming, which closes the current year, is done by the centre administrator."
+      "confirmar_solo_admin": "Confirming, which closes the current year, is done by the centre administrator.",
+      "ajenas_titulo": "Enrolments of children who no longer belong to the centre",
+      "ajenas_explicacion": "They block closing the school year. The child now belongs to another centre and you can't see their details, but their enrolment in this year is still open. Withdraw it to be able to close the year.",
+      "ajena_fila": "A child who no longer belongs to the centre is still enrolled in {aula} since {fecha}.",
+      "ajena_dar_baja": "Withdraw this enrolment",
+      "ajena_baja_hecha": "Enrolment withdrawn.",
+      "faltan_ajenas": "{n, plural, one {One enrolment of a child who no longer belongs to the centre blocks closing.} other {# enrolments of children who no longer belong to the centre block closing.}}"
     },
     "cursos": {
       "title": "Academic years",
@@ -550,8 +575,7 @@
             "descuadre": "The split doesn’t match the excess; nothing was applied.",
             "save_failed": "Couldn’t resolve.",
             "sin_hijos_cheque": "The family has no active children any more: refund the surplus by transfer.",
-            "recibo_siguiente_cerrado": "The family’s receipt for next month is already validated: it can’t be deducted there. Refund it by transfer, or set that receipt back to draft if there is still time.",
-            "resuelto_sin_aplicar": "It could not be applied, and the overflow has been left marked as resolved when it is not. Contact support before trying again."
+            "recibo_siguiente_cerrado": "The family’s receipt for next month is already validated: it can’t be deducted there. Refund it by transfer, or set that receipt back to draft if there is still time."
           },
           "aviso_validar": "This receipt cannot be confirmed with an unresolved grant excess of {importe}. Check that it is correct: if the grant is wrong, fix it and recalculate the month. If it is right, choose what to do with it.",
           "cheque": {
@@ -722,7 +746,10 @@
         "tipo_porcentaje": "Percentage of {base}",
         "precio_concepto_porcentaje": "Item: {porcentaje} of {base}",
         "aria_porcentaje": "Own percentage for {concepto}",
-        "placeholder_porcentaje": "From the item"
+        "placeholder_porcentaje": "From the item",
+        "cantidad": "Quantity per month",
+        "aria_cantidad": "Quantity per month of {concepto}",
+        "cantidad_guardada": "Quantity saved"
       },
       "destinatarios": {
         "boton_ninos": "Children",
@@ -741,7 +768,8 @@
         "cancelar": "Cancel",
         "guardado": "Saved. Assigned: {asignadas}. Removed: {quitadas}."
       },
-      "tab_gastos_gestion": "Admin fees"
+      "tab_gastos_gestion": "Admin fees",
+      "placeholder_elige": "Choose…"
     },
     "aulas": {
       "title": "Classrooms",
@@ -798,7 +826,9 @@
         "retirado": "Person removed",
         "tipo_cambiado": "Type updated",
         "sustituida": "Coordinator updated",
-        "movido": "Person moved"
+        "movido": "Person moved",
+        "error_candidatos": "We couldn't load the centre's staff list. Please try again.",
+        "placeholder_tipo": "Choose their role…"
       }
     },
     "ninos": {
@@ -1027,6 +1057,20 @@
         },
         "no_leido_lista": "We could not read which enrolments have been unfinished for more than 30 days: that mark is missing from this list. Reload the page.",
         "no_leido": "We could not read the status of this unfinished enrolment. Reload the page."
+      },
+      "medica_no_leida": "We couldn't read the medical record. It doesn't mean it's empty: please try again.",
+      "firmantes": {
+        "etiqueta": "Who signs their documents",
+        "hint": "With «both guardians», every authorisation for the child needs the signature of both main guardians.",
+        "uno": "One guardian",
+        "ambos": "Both guardians",
+        "guardado": "Saved",
+        "errors": {
+          "invalido": "Invalid value.",
+          "no_autorizado": "You are not allowed to change it.",
+          "no_encontrado": "The child was not found, or has left.",
+          "guardado": "It could not be saved."
+        }
       }
     },
     "audit": {
@@ -1057,7 +1101,8 @@
           "email": "Email",
           "aula": "Classroom",
           "aula_placeholder": "Select a classroom",
-          "tipo_personal": "Role in the classroom"
+          "tipo_personal": "Role in the classroom",
+          "tipo_personal_placeholder": "Select a role"
         }
       },
       "tipo_personal": {
@@ -1458,7 +1503,10 @@
           "borradores_sin_cambiar": "The payment method is saved, but the family's draft receipts still have the previous one. Save it again to update them."
         },
         "mandato_pregunta": "They have an active SEPA mandate but pay by: {metodo}. Collect their receipts by bank direct debit?",
-        "pasar_a_sepa": "Switch to bank direct debit"
+        "pasar_a_sepa": "Switch to bank direct debit",
+        "sin_elegir": "Not chosen",
+        "sin_elegir_aviso": "Nobody has chosen yet how this family pays: its receipts come out without a payment method. Signing the SEPA mandate sets it to direct debit; otherwise, choose it here.",
+        "mandato_pregunta_sin_elegir": "It has an active SEPA mandate and nobody has chosen how it pays. Collect its receipts by bank?"
       },
       "recibos": {
         "titulo": "Receipts",
@@ -2082,12 +2130,19 @@
       "no_asignado": "The concept is no longer assigned.",
       "porcentaje_invalido": "The percentage must be between 0 and 100",
       "porcentaje_no_admitido": "This item does not accept its own percentage: only a discount with a base concept",
-      "concepto_no_asignable": "This item is no longer assigned by hand: it is deleted, inactive or automatic. Reload the page."
+      "concepto_no_asignable": "This item is no longer assigned by hand: it is deleted, inactive or automatic. Reload the page.",
+      "cantidad_invalida": "The quantity must be a whole number from 1 to 99.",
+      "cantidad_no_admitida": "This item is not charged by quantity: only a monthly fixed-amount item has one.",
+      "cantidad_failed": "The quantity could not be saved."
     }
   },
   "recibos_panel": {
     "generar": "Generate receipts",
     "generado_ok": "{n} receipts generated.",
+    "no_generados_titulo": "{n, plural, one {# child} other {# children}} could not be billed this month. All other receipts were generated.",
+    "no_generados_linea": "{nombre}: {motivo} (code {codigo})",
+    "generado_con_fallos": "{n} receipts generated. {f, plural, one {# child could not be billed} other {# children could not be billed}}: see the notice in the panel.",
+    "generado_sin_comprobar": "{n} receipts generated, but it could not be checked whether any child was left unbilled. Reload the panel.",
     "confirmado_ok": "Receipt confirmed.",
     "confirmado_cierre": "Receipt confirmed. The month is now closed.",
     "lote_ok": "{n} receipts confirmed.",
@@ -2398,7 +2453,8 @@
       "devolucion_antes_del_envio": "The return cannot be earlier than the date it was sent to the bank",
       "gastos_invalidos": "Enter the charges (0 if none)",
       "fecha_cobro_devolucion": "The payment date cannot be in the future or earlier than the return",
-      "demasiados_recibos": "At most 1000 receipts at once."
+      "demasiados_recibos": "At most 1000 receipts at once.",
+      "salida_requerida": "Choose what happens with this bill."
     },
     "errors": {
       "invalid": "Invalid data.",
@@ -2413,6 +2469,7 @@
       "fichero_no_coincide": "The batch has changed since its file was downloaded (a receipt was deleted or changed), so that file no longer matches this batch. To send it, the centre administrator has to reopen it and then the new file has to be downloaded. If you already uploaded the previous file to the bank, tell the administrator.",
       "sin_mandato": "{num} receipt(s) without an active SEPA mandate. Fix this before generating the file.",
       "identificador_largo": "{num} family(ies) have a SEPA mandate whose identifier is longer than 35 characters, which the bank rejects. They need to sign the direct debit again before you generate the file.",
+      "sin_titular": "{num} SEPA mandate(s) are missing the account holder's name ({mandatos}). Without it the debit has no debtor, so the file is not generated.",
       "acreedor_incompleto": "Complete the creditor details (CID and IBAN) before generating the file.",
       "remesa_vacia": "The remittance has no chargeable receipts (amount greater than 0).",
       "xml_failed": "Could not generate the SEPA file.",
@@ -2477,7 +2534,8 @@
       },
       "diferencia_aparte": "It goes to a separate receipt for the same month, collected like any other.",
       "diferencia_sin_mandato": "It goes to a separate receipt for the same month. The family has no active SEPA mandate, so it cannot go to the bank.",
-      "sobrante_pendiente": "The voucher is {importe} more than the receipt. The receipt is marked paid and the surplus stays pending: then you choose whether it is deducted from next month’s receipt or refunded by transfer."
+      "sobrante_pendiente": "The voucher is {importe} more than the receipt. The receipt is marked paid and the surplus stays pending: then you choose whether it is deducted from next month’s receipt or refunded by transfer.",
+      "forma_placeholder": "Choose…"
     },
     "forma_cobro": {
       "efectivo": "Cash",
@@ -2525,7 +2583,8 @@
       "siguiente_ayuda": "A line for {importe} is added to the family’s {mes} receipt, which is a draft. If that line is removed, the return goes back to unresolved.",
       "siguiente_ayuda_crear": "The family has no {mes} receipt: one is created as a draft with a line for {importe}. If that line is removed, the return goes back to unresolved.",
       "recibo_siguiente_cerrado": "The family’s {mes} receipt is already validated: it cannot be added there. Choose another option or, if there is still time, set that receipt back to draft.",
-      "mes_siguiente_cerrado": "{mes} is already closed and the family has no receipt in it: it cannot be added to the next receipt. Choose another option."
+      "mes_siguiente_cerrado": "{mes} is already closed and the family has no receipt in it: it cannot be added to the next receipt. Choose another option.",
+      "salida_placeholder": "Choose…"
     },
     "arrastrada_a": "Added to the {mes} receipt · {importe}",
     "sobrante_pendiente": "surplus of {importe}, pending",
@@ -2731,7 +2790,8 @@
       "fecha_formato": "Invalid date format (YYYY-MM-DD)",
       "asignacion_invalida": "Invalid assignment",
       "aula_invalida": "Invalid classroom",
-      "invalid": "Invalid data"
+      "invalid": "Invalid data",
+      "tipo_requerido": "Choose their role in the classroom."
     },
     "errors": {
       "create_failed": "Could not assign the teacher to the classroom.",
@@ -2796,7 +2856,8 @@
       "hora_inicio": "Start",
       "hora_fin": "End",
       "calidad": "Quality",
-      "consistencia": "Consistency"
+      "consistencia": "Consistency",
+      "elige": "Choose…"
     },
     "estado_general_opciones": {
       "bien": "Good",
@@ -2882,6 +2943,10 @@
       "confirm_descripcion": "The event will be shown crossed out and marked as voided for everyone. Cannot be undone from the app. Continue?",
       "confirm_si": "Yes, mark as wrong",
       "cancelar": "Cancel"
+    },
+    "tomado_completo_opciones": {
+      "si": "Yes, all of it",
+      "no": "No, only some"
     }
   },
   "asistencia": {
@@ -3072,7 +3137,9 @@
       "resumen": "From {desde} to {hasta} ({dias} days).",
       "confirmacion": "You will mark {dias} days as {tipo}.",
       "aplicar": "Apply",
-      "cancelar": "Cancel"
+      "cancelar": "Cancel",
+      "tipo_placeholder": "Choose…",
+      "elige_tipo": "Choose what kind of day these {dias} days are."
     },
     "validation": {
       "fecha_invalida": "Invalid date.",
@@ -3854,7 +3921,9 @@
       "med_fechas_incoherentes": "End date cannot be before start date.",
       "med_campos_requeridos": "Fill in medication, dose and schedule.",
       "adm_notas_largas": "Notes can't exceed 500 characters.",
-      "excursion_evento_requerido": "Choose an existing field trip or create a new one."
+      "excursion_evento_requerido": "Choose an existing field trip or create a new one.",
+      "modalidad_requerida": "Choose whether it is the usual list or just for today.",
+      "publicar_o_borrador": "Choose whether to publish it to families or save it as a draft."
     },
     "errors": {
       "no_autorizado": "You don't have permission for this action.",
@@ -3950,7 +4019,8 @@
       "modalidad_puntual": "One-off (today only)",
       "rgpd_terceros": "You are providing third-party data (name and ID of whoever picks up). The center processes it to verify pick-up; inform those people that their data is shared with the center.",
       "sin_vigencia_revocado": "The family has revoked this authorisation. Right now no one is authorised to pick up through it.",
-      "sin_vigencia_rechazado": "The family has rejected this authorisation. No one is authorised to pick up through it."
+      "sin_vigencia_rechazado": "The family has rejected this authorisation. No one is authorised to pick up through it.",
+      "modalidad_placeholder": "Choose…"
     },
     "medicacion": {
       "crear": "Authorise medication",
@@ -4011,7 +4081,10 @@
       "nuevo_aula": "Class attending",
       "texto": "Consent text",
       "texto_placeholder": "Text families will sign (I authorise the trip…)",
-      "guardar_borrador": "Save as draft (review before publishing)"
+      "al_crear": "What should I do when creating it?",
+      "al_crear_publicar": "Publish it to families",
+      "al_crear_borrador": "Save it as a draft",
+      "al_crear_placeholder": "Choose…"
     },
     "tipos_area": {
       "titulo": "Authorisation types",
@@ -4826,6 +4899,7 @@
     "descargar_mis_datos": "Download my data",
     "exportar_nino": "Export child data",
     "exportar_usuario": "Export data",
+    "exportar_usuario_entero": "Export everything (all their centres)",
     "generando": "Generating…",
     "exito": "Download ready",
     "error": "Could not generate the export. Please try again.",
@@ -5210,7 +5284,8 @@
       "alta_creada_sin_correo": "The enrolment has been created, but the invitation email was not sent: the family has not received it. Do not enrol again; ask the NIDO administrator to resend it.",
       "sigue_en_cola": "The registration is done, but the prospect is still on the waiting list. Do not register it again (another child would be created); let the NIDO administrator know.",
       "tutor_olvido": "The enrolment cannot be completed with this account: there is a request in progress to erase their data at this centre (right to be forgotten).",
-      "orden_desfasado": "The list changed while you were ordering it (someone added or discarded a prospect). It has been reloaded: please order it again."
+      "orden_desfasado": "The list changed while you were ordering it (someone added or discarded a prospect). It has been reloaded: please order it again.",
+      "alta_creada_sin_correo_en_cola": "The registration is created, but the email to the family wasn't sent and the prospect is still on the waiting list. Don't create it again: resend the invitation from the child's record."
     }
   },
   "recibos": {
@@ -5375,6 +5450,42 @@
       "sin_invitacion": "There is no admin invitation to resend.",
       "centro_no_existe": "We could not find that centre.",
       "fallo": "We could not complete the operation. Please try again."
+    },
+    "avisos": {
+      "titulo": "Platform alerts",
+      "vacio": "No open alerts.",
+      "error_carga": "The alerts could not be read. This does not mean there are none.",
+      "marcar_resuelto": "Resolved",
+      "resuelto": "Alert closed",
+      "veces": "{n, plural, one {# time} other {# times}} · last, {ultimo}",
+      "tipos": {
+        "intento_de_entrada_sin_apuntar": {
+          "titulo": "A sign-in attempt was not recorded",
+          "que_hacer": "The failed-attempt throttle counted one fewer. If it repeats, check the auth_attempts table and its permissions."
+        },
+        "avatar_de_cuenta_borrada": {
+          "titulo": "The avatar of a deleted account may still be in the bucket",
+          "que_hacer": "Delete that account's folder (the key) from the usuarios-fotos bucket by hand."
+        },
+        "export_sin_registrar": {
+          "titulo": "A data export was delivered without being recorded",
+          "que_hacer": "Add its row to export_log (subject, who requested it and centre, in the key and detail)."
+        },
+        "retencion_con_fallos": {
+          "titulo": "The retention run had failures",
+          "que_hacer": "Check Sentry and retencion_pasadas for the sweeps in the detail. Tomorrow's run retries; whatever fails again, by hand."
+        },
+        "cuenta_auth_sin_borrar": {
+          "titulo": "A deleted account is still in Auth and nothing looks for it any more",
+          "que_hacer": "Both the deletion and the anonymisation failed, so the orphan-account sweep cannot find it. Delete it by hand in Auth (the key is its id)."
+        }
+      },
+      "errores": {
+        "invalido": "Invalid alert.",
+        "no_autorizado": "Only the superuser closes alerts.",
+        "guardado": "The alert could not be closed.",
+        "ya_resuelto": "That alert was already closed."
+      }
     }
   },
   "olvido": {
@@ -5418,6 +5529,7 @@
     "perfil": {
       "descripcion": "Data deletion. You can ask for your child's data or your account's data to be deleted. It is a request: the school reviews it before deleting anything. Signatures and bills are kept, because the law requires it.",
       "error_lectura": "We could not load your deletion requests.",
+      "error_lectura_opciones": "We could not load which data you can ask us to delete. Reload the page.",
       "cuenta": "My account",
       "pedir": "Request deletion",
       "pedir_nino": "Ask for {nombre}'s data to be deleted",
@@ -5468,6 +5580,8 @@
       "nota_texto": "The family sees it on their profile while the request is pending.",
       "guardar": "Save",
       "se_borra": "Deleted on {fecha}.",
+      "sin_cumplir": "It was due to be deleted on {fecha} and the deletion has not been completed. It is retried every night; if it is still here tomorrow, contact support.",
+      "sin_cumplir_marca": "Not carried out",
       "deshacer": "Undo the confirmation",
       "deshacer_texto": "The data goes back to how it was and the request goes back to pending. Possible until {fecha}.",
       "rechazada": "Rejected on {fecha}: {motivo}",
@@ -5580,6 +5694,8 @@
     "ver": "View the data",
     "descargar": "Download to hand over",
     "sin_filas": "No data in this section.",
+    "descargar_mandato": "Download the signed document",
+    "descargar_mandato_fallo": "The document could not be downloaded.",
     "apartados": {
       "ficha_medica": "Medical record",
       "firmas": "Authorisation signatures",
@@ -5589,7 +5705,9 @@
       "firmas_documentos": "Signed centre documents",
       "firmas_ficha": "Enrolment record signatures",
       "medicacion_administrada": "Medication given",
-      "lecturas_ficha_medica": "Medical record consultations"
+      "lecturas_ficha_medica": "Medical record consultations",
+      "etiqueta_familia": "Family name",
+      "titular_mandato": "Direct debits (account holder's details)"
     },
     "html": {
       "titulo": "Blocked data",

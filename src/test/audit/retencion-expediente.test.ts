@@ -179,7 +179,9 @@ describe('Retención del expediente', () => {
 
   it('el export no la entrega, pero dice que existe, que está bloqueada, desde cuándo y cómo pedirla', async () => {
     const antes = await lecturas(vencido)
-    const rec = await recolectarNino(await clientFor(admin), serviceClient, vencido)
+    const rec = await recolectarNino(await clientFor(admin), serviceClient, vencido, {
+      centroId: centro.id,
+    })
     const med = rec!.data.info_medica_emergencia as Record<string, unknown>
     expect(med.bloqueada_desde).toBe(BLOQUEADA_DESDE)
     expect(med._nota).toContain('Existe información médica')

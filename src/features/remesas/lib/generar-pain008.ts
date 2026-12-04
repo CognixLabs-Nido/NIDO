@@ -164,6 +164,12 @@ export function generarPain008(input: Pain008Input): string {
       `pain.008: ${largos.length} identificador(es) de más de ${MAX_IDENTIFICADOR_SEPA} caracteres`
     )
   }
+  // Red del generador: un adeudo sin nombre del deudor no sale (`<Nm></Nm>`); el caller ya lo rechaza
+  // con su motivo (`prepararRemesa`, `sin_titular`).
+  const sinNombre = input.deudores.filter((d) => !d.debtorName.trim())
+  if (sinNombre.length > 0) {
+    throw new Error(`pain.008: ${sinNombre.length} adeudo(s) sin nombre del deudor`)
+  }
   const sinFecha = input.deudores.filter((d) => !esFechaIso(d.collectionDate))
   if (sinFecha.length > 0) {
     throw new Error(`pain.008: ${sinFecha.length} adeudo(s) sin fecha de cobro YYYY-MM-DD`)

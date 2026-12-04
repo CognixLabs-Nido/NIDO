@@ -72,6 +72,7 @@ describe('Prorrateo del mes de incorporación', () => {
     destino: { nino_id?: string; familia_id?: string }
   ) {
     const { error } = await serviceClient.from('asignacion_concepto').insert({
+      cantidad_default: 1,
       centro_id: centro.id,
       concepto_id: c[conceptoClave]!,
       origen: 'manual',
@@ -88,6 +89,7 @@ describe('Prorrateo del mes de incorporación', () => {
       const ins = await serviceClient
         .from('ninos')
         .insert({
+          requiere_ambos_firmantes: false,
           centro_id: centro.id,
           familia_id: familia,
           nombre,

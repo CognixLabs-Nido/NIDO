@@ -138,6 +138,13 @@ describe('GestionarPersonalDialog', () => {
     expect(screen.queryByTestId('personal-dialog-add-button')).toBeNull()
   })
 
+  // 2026-12-03 (forma 5): la lista de personal sin leer no es «no hay nadie disponible».
+  it('candidatos sin leer (null): lo dice, y no dice «sin candidatos»', () => {
+    open({ aula: AULA, personal: [], candidatos: null, aulasDestino: [] })
+    expect(screen.getByTestId('error-candidatos').textContent).toBe('error_candidatos')
+    expect(screen.queryByText('sin_candidatos')).toBeNull()
+  })
+
   it('candidatos ya activos en el aula se excluyen del pool de añadir', () => {
     // c-1 ya está en el aula → solo c-2 quedaría disponible; con ambos dentro,
     // el formulario sigue visible (queda c-2). Verificamos que el form existe.

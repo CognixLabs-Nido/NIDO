@@ -8,7 +8,9 @@ import { getPeticionesCentro, resumenPorRevisar } from '../queries/get-peticione
 
 /**
  * Aviso del Inicio de la titular: cuántas peticiones de borrado esperan su revisión y cuántos días
- * lleva la más antigua (el plazo legal de respuesta es un mes). Sin pendientes, no sale.
+ * lleva la más antigua (el plazo legal de respuesta es un mes). Sin pendientes, no sale. Sin poder leerlas,
+ * SÍ sale, diciéndolo y con el enlace (2026-12-03, forma 6 de la regla): no salir sería «no hay ninguna», y es
+ * el sitio donde la titular se entera de una petición si su push no salió.
  */
 export async function AvisoPeticionesOlvido({
   centroId,
@@ -18,17 +20,26 @@ export async function AvisoPeticionesOlvido({
   locale: string
 }) {
   const peticiones = await getPeticionesCentro(centroId)
-  if (!peticiones) return null
+  const t = await getTranslations('olvido.admin')
+  if (peticiones === null)
+    return <Tarjeta href={`/${locale}/admin/olvido`} texto={t('error_lectura')} />
   const { pendientes, diasMasAntigua } = resumenPorRevisar(peticiones)
   if (pendientes === 0) return null
-  const t = await getTranslations('olvido.admin')
-
   return (
-    <Link href={`/${locale}/admin/olvido`} className="block">
+    <Tarjeta
+      href={`/${locale}/admin/olvido`}
+      texto={t('aviso_inicio', { n: pendientes, dias: diasMasAntigua })}
+    />
+  )
+}
+
+function Tarjeta({ href, texto }: { href: string; texto: string }) {
+  return (
+    <Link href={href} className="block" data-testid="aviso-peticiones-olvido">
       <Card className="hover:bg-muted/50 transition-colors">
         <CardContent className="flex items-center gap-3 text-sm">
           <ShieldOffIcon className="text-muted-foreground size-5 shrink-0" />
-          <span>{t('aviso_inicio', { n: pendientes, dias: diasMasAntigua })}</span>
+          <span>{texto}</span>
         </CardContent>
       </Card>
     </Link>

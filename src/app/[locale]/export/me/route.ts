@@ -8,6 +8,7 @@ import { empaquetarExport } from '@/features/export/lib/empaquetar'
 import { recolectarNino, recolectarUsuario } from '@/features/export/lib/recolectar'
 import { registrarExport, type SujetoRegistrado } from '@/features/export/lib/registrar'
 import type { DocumentoExport } from '@/features/export/types'
+import { avisarPlataforma } from '@/features/plataforma/lib/avisos'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -32,7 +33,9 @@ export async function GET(
   const service = createServiceRoleClient()
 
   // Sin `incluirMotivoBaja`: el motivo de baja es de Dirección, nunca sale en /export/me.
+  // Sin centro: la persona entera, de todos sus centros (art. 15, 2026-11-30).
   const usuarioRec = await recolectarUsuario(supabase, service, user.id, {
+    centroId: null,
     enlaceMandato: (id) =>
       new URL(`/${locale}/mandato-sepa/${id}?origen=export`, request.url).toString(),
   })
@@ -56,7 +59,7 @@ export async function GET(
   ]
   const hijos: Array<Record<string, unknown>> = []
   for (const ninoId of ninoIds) {
-    const rec = await recolectarNino(supabase, service, ninoId)
+    const rec = await recolectarNino(supabase, service, ninoId, { centroId: null })
     if (!rec) continue
     hijos.push(rec.data)
     sujetos.push({ sujeto_tipo: 'nino', sujeto_id: ninoId, centro_id: rec.centroId })
@@ -77,7 +80,10 @@ export async function GET(
   try {
     await registrarExport(service, sujetos, user.id)
   } catch (e) {
+    // El export se entrega igual (es un derecho de la persona); lo que falta es su fila en `export_log`.
+    // aviso: el panel de plataforma (`export_sin_registrar`, clave = quien lo pidió): registrarlo a mano.
     logger.error('export: registrarExport falló', e instanceof Error ? e.message : String(e))
+    await avisarPlataforma('export_sin_registrar', `me:${user.id}`, `sujetos=${sujetos.length}`)
   }
 
   const t = await getTranslations({ locale, namespace: 'export' })

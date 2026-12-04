@@ -6,6 +6,7 @@ import { logger } from '@/shared/lib/logger'
 import { agruparLineasPorHijo, type DesgloseReciboFamilia } from '../lib/recibo-familia-detalle'
 import { getHistorialRecibosFamilia, type ReciboHistorial } from './get-historial-recibos-familia'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { nombresCongelados } from '@/features/recibos/lib/nombre-congelado'
 
 export type ReciboAdminDetalleResult =
   | { ok: true; recibo: ReciboHistorial; desglose: DesgloseReciboFamilia }
@@ -29,7 +30,9 @@ export async function getReciboAdminDetalle(
   const supabase = await createClient()
   const { data: lineas, error } = await supabase
     .from('lineas_recibo')
-    .select('id, nino_id, descripcion, cantidad, precio_unitario_centimos, importe_centimos')
+    .select(
+      'id, nino_id, nino_nombre, descripcion, cantidad, precio_unitario_centimos, importe_centimos'
+    )
     .eq('centro_id', centroId)
     .eq('recibo_id', reciboId)
     .order('created_at', { ascending: true })
@@ -38,10 +41,17 @@ export async function getReciboAdminDetalle(
     return { ok: false, motivo: 'error' }
   }
 
+  // El niño que se fue a otro centro lleva su nombre congelado en la línea (decisión del 2026-12-01): un recibo es un
+  // documento histórico, y su ficha ya es de otro centro. Ese nombre manda; la ficha solo se lee para los demás.
+  const nombreCongelado = nombresCongelados(lineas ?? [])
   const ninoIds = [
-    ...new Set((lineas ?? []).map((l) => l.nino_id).filter((id): id is string => id != null)),
+    ...new Set(
+      (lineas ?? [])
+        .map((l) => l.nino_id)
+        .filter((id): id is string => id != null && !nombreCongelado.has(id))
+    ),
   ]
-  const nombrePorNino = new Map<string, string>()
+  const nombrePorNino = new Map<string, string>(nombreCongelado)
   if (ninoIds.length > 0) {
     const { data: ninos, error: errorLectura } = await supabase
       .from('ninos')

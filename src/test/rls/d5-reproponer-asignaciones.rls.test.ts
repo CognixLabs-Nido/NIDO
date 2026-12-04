@@ -28,6 +28,7 @@ async function insertarNino(centroId: string, familiaId: string, nombre: string)
   const { data, error } = await serviceClient
     .from('ninos')
     .insert({
+      requiere_ambos_firmantes: false,
       centro_id: centroId,
       familia_id: familiaId,
       nombre,
@@ -118,6 +119,7 @@ describe('D-5 punto 1 — reproponer_asignaciones', () => {
     const { data, error } = await serviceClient
       .from('asignacion_concepto')
       .insert({
+        cantidad_default: 1,
         centro_id: centro.id,
         concepto_id: opts.concepto,
         nino_id: opts.ninoId ?? null,

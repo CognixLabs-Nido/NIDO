@@ -44,6 +44,7 @@ describe('PR-10 — carga de beca comedor por alumno', () => {
     const { data, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familia,
         nombre: 'Nino PR10',
@@ -55,9 +56,13 @@ describe('PR-10 — carga de beca comedor por alumno', () => {
     if (error || !data) throw new Error(`nino: ${error?.message}`)
     await matricular(data.id, aula.id, curso.id)
     // Cuota mayor que cualquier beca del test: sin desborde, que no dejaría validar (PR-3).
-    const asig = await serviceClient
-      .from('asignacion_concepto')
-      .insert({ centro_id: centro.id, nino_id: data.id, concepto_id: cuota, origen: 'manual' })
+    const asig = await serviceClient.from('asignacion_concepto').insert({
+      cantidad_default: 1,
+      centro_id: centro.id,
+      nino_id: data.id,
+      concepto_id: cuota,
+      origen: 'manual',
+    })
     if (asig.error) throw new Error(`asignar: ${asig.error.message}`)
     return { familia, nino: data.id }
   }
@@ -133,6 +138,7 @@ describe('PR-10 — carga de beca comedor por alumno', () => {
     const { data, error } = await serviceClient
       .from('conceptos_cobro')
       .insert({
+        aplicacion: 'manual',
         centro_id: centro.id,
         nombre: 'Cuota PR10',
         tipo_concepto: 'mensual',

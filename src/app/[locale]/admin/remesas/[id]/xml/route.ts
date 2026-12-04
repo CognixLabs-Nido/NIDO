@@ -11,6 +11,7 @@ import {
 } from '@/features/remesas/lib/fichero-remesa'
 import { versionRemesa } from '@/features/remesas/lib/message-id'
 import { prepararRemesa } from '@/features/remesas/lib/preparar-remesa'
+import { nombresCongelados } from '@/features/recibos/lib/nombre-congelado'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -68,7 +69,10 @@ export async function GET(
   async function generar(marca: string | null): Promise<FicheroGenerado | FalloFichero> {
     const [{ data: mandatos, error: errMand }, { data: acreedores, error: errAcr }] =
       await Promise.all([
-        supabase.rpc('get_mandatos_remesa', { p_remesa_id: id }),
+        // `20270221120000`: los deudores (con el nombre del titular y el IBAN) los lee el servidor, no la sesión:
+        // ninguna sesión llama a `get_mandatos_remesa`. Ya autorizada: la remesa solo se lee con `remesas_select`
+        // (`es_admin` de su centro), y `get_datos_acreedor` vuelve a mirarlo con la sesión.
+        createServiceRoleClient().rpc('get_mandatos_remesa', { p_remesa_id: id }),
         supabase.rpc('get_datos_acreedor', { p_centro_id: remesa!.centro_id }),
       ])
 
@@ -98,16 +102,25 @@ export async function GET(
             .in('id', reciboIds),
           supabase
             .from('lineas_recibo')
-            .select('recibo_id, nino_id')
+            .select('recibo_id, nino_id, nino_nombre')
             .eq('centro_id', remesa!.centro_id)
             .in('recibo_id', reciboIds),
         ]
       )
       if (errRec || errLin) return { status: 500, body: { error: 'xml_failed' } }
+      // El niño que se fue a otro centro lleva su nombre congelado en la línea (decisión del 2026-12-01): su ficha ya
+      // es de otro centro y no se lee.
+      const nombreCongelado = nombresCongelados(lineas ?? [])
       const ninoIds = [
-        ...new Set((lineas ?? []).map((l) => l.nino_id).filter((n): n is string => !!n)),
+        ...new Set(
+          (lineas ?? [])
+            .map((l) => l.nino_id)
+            .filter((n): n is string => !!n && !nombreCongelado.has(n))
+        ),
       ]
-      let ninos: { id: string; nombre: string; apellidos: string | null }[] = []
+      let ninos: { id: string; nombre: string; apellidos: string | null }[] = [
+        ...nombreCongelado,
+      ].map(([id, nombre]) => ({ id, nombre, apellidos: null }))
       if (ninoIds.length > 0) {
         // Sin filtrar `deleted_at`: el niño de baja también se cobra, y su nombre va en el concepto.
         const { data, error: errNin } = await supabase
@@ -116,7 +129,7 @@ export async function GET(
           .eq('centro_id', remesa!.centro_id)
           .in('id', ninoIds)
         if (errNin) return { status: 500, body: { error: 'xml_failed' } }
-        ninos = data ?? []
+        ninos = [...ninos, ...(data ?? [])]
       }
       conceptos = conceptosDeRemesa(centro?.nombre ?? '', recibos ?? [], lineas ?? [], ninos)
       fechasCobro = new Map((recibos ?? []).map((r) => [r.id, r.fecha_cobro_banco]))
@@ -144,7 +157,9 @@ export async function GET(
           ? { error: resultado.motivo, familias: resultado.familiasSinMandato }
           : resultado.motivo === 'identificador_largo'
             ? { error: resultado.motivo, familias: resultado.familiasIdentificadorLargo }
-            : { error: resultado.motivo }
+            : resultado.motivo === 'sin_titular'
+              ? { error: resultado.motivo, mandatos: resultado.mandatosSinTitular }
+              : { error: resultado.motivo }
       return { status: 422, body }
     }
     return { xml: resultado.xml, msgId: version.messageId, adeudos: resultado.adeudos }

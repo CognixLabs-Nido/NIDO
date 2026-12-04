@@ -37,10 +37,16 @@ export async function avisarRecogidaFirmada(args: {
       direccionDelCentro(service, centroId),
       getAutorPushInfo(autorId),
     ])
-    const deDireccion = new Set((direccion ?? []).map((m) => m.usuarioId))
+    // aviso: sin poder leer a la Dirección o a las profes (null), el aviso sale igual a los demás, y la recogida
+    // firmada está en el panel de autorizaciones de cada uno (Dirección y el aula), con su lista y la foto del DNI.
+    if (direccion === null)
+      logger.error('avisarRecogidaFirmada: la Dirección del centro no se leyó')
+    const deDireccion = new Set(direccion === null ? [] : direccion.map((m) => m.usuarioId))
     deDireccion.delete(autorId)
     // Quien es de Dirección y además profe del aula recibe un solo aviso, el de Dirección.
-    const soloProfes = profes.filter((id) => id !== autorId && !deDireccion.has(id))
+    const soloProfes = (profes === null ? [] : profes).filter(
+      (id) => id !== autorId && !deDireccion.has(id)
+    )
 
     const enviar = (ids: string[], panel: 'teacher' | 'admin') =>
       enviarPushPorIdioma(ids, async (idioma) => ({

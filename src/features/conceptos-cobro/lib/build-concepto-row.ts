@@ -13,6 +13,12 @@ import { admiteServicio, type ConceptoCobroInput } from '../schemas/concepto-cob
  *    `conceptos_cobro_diario_automatico`).
  * Devuelve las columnas comunes a INSERT y UPDATE (sin centro_id, que solo va en INSERT).
  */
+/** Fuera del diario la aplicación la elige Dirección y el esquema la exige; sin ella no se inventa. */
+function aplicacionElegida(input: ConceptoCobroInput): 'automatico' | 'manual' {
+  if (input.aplicacion == null) throw new Error('buildConceptoRow: aplicación sin elegir')
+  return input.aplicacion
+}
+
 export function buildConceptoRow(input: ConceptoCobroInput) {
   const esFijo = input.tipo_valor === 'fijo'
   return {
@@ -21,7 +27,7 @@ export function buildConceptoRow(input: ConceptoCobroInput) {
     signo: input.signo,
     ambito: input.ambito,
     // F-1: 'automatico' entra en proponer_asignaciones; 'manual' solo asignación a mano.
-    aplicacion: input.tipo_concepto === 'diario' ? 'automatico' : input.aplicacion,
+    aplicacion: input.tipo_concepto === 'diario' ? 'automatico' : aplicacionElegida(input),
     tipo_valor: input.tipo_valor,
     importe_centimos:
       esFijo && input.importe_euros != null ? eurosACentimos(input.importe_euros) : null,

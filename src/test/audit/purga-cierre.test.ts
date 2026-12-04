@@ -28,7 +28,6 @@ import {
   todasA,
 } from './columnas-personales'
 
-import { anonimizarCuentaAuth } from '@/features/olvido/actions/purgar-vencidos'
 import { recolectarAdjuntosDe } from '@/features/olvido/lib/fuentes-adjuntos'
 
 /**
@@ -548,20 +547,24 @@ describe('Purga RGPD — cierre del frente', () => {
     })
   })
 
-  describe('auth: anonimizarCuentaAuth contra el GoTrue real', () => {
-    it('email ficticio, metadatos vacíos y sin el email original en las identidades', async () => {
-      const u = await createTestUser({ nombre: marca('nombre-auth') })
-      usuarios.push(u)
+  // 20270223120000 (2026-12-02, se revoca la Decisión B para la cuenta): la cuenta de Auth la anonimiza
+  // purgar_sujeto_db en su misma transacción, con lo que cambiaba la Admin API (medido en m23).
+  describe('auth: la cuenta, anonimizada por purgar_sujeto_db contra el GoTrue real', () => {
+    it('email ficticio, metadatos vacíos, bloqueada y sin el email original en las identidades', async () => {
+      const u = await nuevoUsuario(marca('nombre-auth'), 'profe')
       const { data: antes } = await serviceClient.auth.admin.getUserById(u.id)
       // Premisa: el nombre está en los metadatos y el email en las identidades.
       expect(antes.user?.user_metadata?.nombre_completo).toBe(marca('nombre-auth'))
       expect(JSON.stringify(antes.user?.identities ?? [])).toContain(u.email)
 
-      await anonimizarCuentaAuth(serviceClient, u.id, antes.user?.user_metadata ?? {})
+      await purgar('usuario', u.id)
 
       const { data: despues, error } = await serviceClient.auth.admin.getUserById(u.id)
       expect(error).toBeNull()
       expect(despues.user?.email).toBe(`borrado+${u.id}@borrado.invalid`)
+      expect(new Date(despues.user?.banned_until ?? 0).getTime()).toBeGreaterThan(
+        Date.now() + 50 * 365 * 86_400_000
+      )
       const meta = despues.user?.user_metadata ?? {}
       expect(Object.values(meta).filter((v) => v !== null && v !== undefined)).toEqual([])
       expect(JSON.stringify(despues.user?.identities ?? [])).not.toContain(u.email)
@@ -570,9 +573,8 @@ describe('Purga RGPD — cierre del frente', () => {
 
     // Es la razón de que el proxy use getUser() y no getClaims() (docs/architecture/auth-proxy.md):
     // tras la purga, el token que el usuario ya tenía sigue siendo un JWT válido.
-    it('tras anonimizar, getUser con el token que ya tenía falla; getClaims lo sigue aceptando', async () => {
-      const u = await createTestUser({ nombre: marca('nombre-token') })
-      usuarios.push(u)
+    it('tras la purga, getUser con el token que ya tenía falla; getClaims lo sigue aceptando', async () => {
+      const u = await nuevoUsuario(marca('nombre-token'), 'profe')
       const sesion = await clientFor(u)
       const token = (await sesion.auth.getSession()).data.session?.access_token
       expect(token).toBeTruthy()
@@ -581,8 +583,7 @@ describe('Purga RGPD — cierre del frente', () => {
       expect(previo.error).toBeNull()
       expect(previo.data.user?.id).toBe(u.id)
 
-      const { data: antes } = await serviceClient.auth.admin.getUserById(u.id)
-      await anonimizarCuentaAuth(serviceClient, u.id, antes.user?.user_metadata ?? {})
+      await purgar('usuario', u.id)
 
       const tras = await anonClient().auth.getUser(token!)
       expect(tras.data.user).toBeNull()

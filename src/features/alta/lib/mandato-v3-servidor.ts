@@ -181,7 +181,10 @@ export async function firmarMandatoDigital(
     const { error: errBorrar } = await createServiceRoleClient()
       .storage.from(BUCKET_MANDATO_SEPA)
       .remove([path])
-    // Degradación deliberada: lo recoge el cron. Pero va a Sentry (censo C), no a un `warn`.
+    // basta-sentry: el cron de retención borra cada noche los ficheros del mandato que ninguna fila nombra
+    // (`barrerMandatosHuerfanos`, de más de un día). Medido el 2026-12-03 en producción: 33 pasadas en modo
+    // `purgado` desde el 2026-11-01. Lo que no se ve es que el BARRIDO falle: eso es del PR 2 (avisos de
+    // plataforma), no de aquí.
     if (errBorrar)
       escrituraSecundariaFallida(
         'mandato: el fichero sin registro se queda para el cron',

@@ -32,7 +32,15 @@ describe('el árbol real cumple', () => {
     // #549 (2026-11-28): el DNI de otra persona se queda sea del centro que sea (perfiles y cola, 2).
     // 29 desde #560 (2026-11-30): `tieneRolAjenoAInvitacion`, el cinturón de borrar una cuenta a medias mira sus
     // roles en cualquier centro, vivos o retirados.
-    expect(recuento.marcadas).toBe(29)
+    // 19 desde el export por centro (2026-11-30): las 11 del export de una persona se acotan al centro
+    // pedido (o a todos los de la persona, ella misma o el superusuario), y entra una: sus consentimientos de
+    // cuenta, que no son de ningún centro.
+    // 18 desde 20270223120000 (2026-12-02): las invitaciones de la persona purgada (todas en su último centro)
+    // ya no las tacha `purgarUno`, las tacha y cierra `purgar_sujeto_db` en su transacción.
+    // 19 desde el 2026-12-03 (PR 1 del censo de lo que queda): las filas propias de `esSuperusuario` con
+    // `is_superadmin` caída, de cualquier centro: un rol vivo propio, sea del centro que sea, dice que no lo es.
+    // 20 desde el PR 2 (2026-12-03): los avisos de plataforma, que no son de ningún centro (`getAvisosPlataforma`).
+    expect(recuento.marcadas).toBe(20)
     expect(marcas.every((m) => m.motivo.length >= 10)).toBe(true)
   })
 

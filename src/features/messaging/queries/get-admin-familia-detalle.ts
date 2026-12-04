@@ -16,12 +16,12 @@ interface ConversacionAdminFamiliaDetalle {
 /**
  * Detalle de una conversación admin_familia: header + mensajes recientes.
  *
- * RLS de `conversaciones_select` filtra: solo el `admin_id` y el `tutor_id`
- * concretos ven el hilo. Si la conversación no es admin_familia o el caller
+ * RLS de `conversaciones_select` filtra: el hilo lo ven la Dirección viva del centro y la familia
+ * mientras sea tutora en el centro (20270225120000). Si la conversación no es admin_familia o el caller
  * no participa, devuelve `null` (el page hace dispatch al fallback).
  *
  * Diferencia con `getConversacionDetalle` (profe_familia): aquí NO hay
- * niño, ni aula, ni profes; el "otro miembro" del par es el campo que se
+ * niño, ni aula, ni profes; la otra parte (la familia, o quien abrió el hilo) es el campo que se
  * muestra en el header.
  *
  * Multicentro: solo el hilo del centro de la página (hay uno por centro, ADR-0059). El de otro
@@ -62,8 +62,9 @@ export async function getAdminFamiliaDetalle(
   if (conv.tipo_conversacion !== 'admin_familia') return null
   if (!conv.admin_id || !conv.tutor_id || !conv.expires_at) return null
 
-  const rolEnHilo: 'admin' | 'tutor' =
-    conv.admin_id === userId ? 'admin' : conv.tutor_id === userId ? 'tutor' : 'tutor'
+  // El hilo es del centro (20270225120000): quien no es la familia del hilo y lo ve es Dirección
+  // (la RLS solo se lo deja a la Dirección viva), también si no fue quien lo abrió.
+  const rolEnHilo: 'admin' | 'tutor' = conv.tutor_id === userId ? 'tutor' : 'admin'
 
   // 200 mensajes recientes en orden ascendente (más antiguo arriba). Mismo
   // patrón que `getConversacionDetalle`; si crece el volumen se paginará.
@@ -89,12 +90,12 @@ export async function getAdminFamiliaDetalle(
     throw new LecturaFallida('getAdminFamiliaDetalle', msgErr)
   }
 
-  // Mapeo de rol del autor. En admin_familia solo hay dos autores posibles:
-  // el admin del par y el tutor del par. Comparamos con los ids del hilo
+  // Mapeo de rol del autor. En admin_familia el autor es la familia del hilo o alguien de
+  // Dirección (cualquiera, no solo quien lo abrió: 20270225120000). Se compara con `tutor_id`
   // — más barato que ir a `roles_usuario`.
   const mensajesView: MensajeView[] = (mensajes ?? []).map((m) => {
     const label: MensajeView['autor_rol_label'] =
-      m.autor_id === userId ? 'autor' : m.autor_id === conv.admin_id ? 'admin' : 'tutor'
+      m.autor_id === userId ? 'autor' : m.autor_id === conv.tutor_id ? 'tutor' : 'admin'
     return {
       id: m.id,
       conversacion_id: m.conversacion_id,

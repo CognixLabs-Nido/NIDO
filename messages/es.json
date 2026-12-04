@@ -123,7 +123,12 @@
         "centro_ya_tiene_admin": "El centro ya tiene admin: esta invitación ya no se puede aceptar.",
         "vinculo_failed": "No hemos podido vincular tu cuenta con la ficha de la familia. Inténtalo de nuevo o habla con la dirección del centro.",
         "cuenta_a_medias": "Tu cuenta se quedó a medias al darte de alta. No hace falta que lo vuelvas a intentar: avisa a Dirección del centro, que puede arreglarlo desde su lista de personal.",
-        "cuenta_bloqueada": "Esta cuenta no puede terminar el alta. Habla con el centro."
+        "cuenta_bloqueada": "Esta cuenta no puede terminar el alta. Habla con el centro.",
+        "consentimiento_no_registrado": "No se ha podido registrar la aceptación de los términos y la privacidad, así que el alta no se ha creado. Vuelve a intentarlo.",
+        "falta_acuse": "Antes de aceptar la invitación tienes que aceptar los términos y la política de privacidad. Entra en NIDO y te los pediremos.",
+        "sin_tipo_personal": "La invitación no dice tu rol en el aula. Pide a Dirección que te invite de nuevo.",
+        "sin_acuse": "Esa cuenta todavía no ha aceptado los términos y la política de privacidad, así que no se le puede dar acceso al centro. Lo podrá hacer en cuanto entre y los acepte.",
+        "cuenta_de_plataforma": "Esa cuenta es de la plataforma (superusuario) y no puede tener un rol en un centro."
       },
       "idioma_correo": {
         "label": "Idioma del correo",
@@ -184,7 +189,8 @@
         "symbol_required": "Debe contener al menos un símbolo."
       },
       "tipo_vinculo_invalido": "Tipo de vínculo no válido para este rol",
-      "nombre_invalido": "El nombre debe tener entre 2 y 120 caracteres."
+      "nombre_invalido": "El nombre debe tener entre 2 y 120 caracteres.",
+      "tipo_personal_required": "Elige su rol en el aula"
     },
     "common": {
       "sign_out": "Cerrar sesión",
@@ -205,6 +211,16 @@
       "title": "No se ha podido leer",
       "description": "No se ha podido comprobar a qué puedes entrar. Vuelve a cargar la página en un momento.",
       "back_to_home": "Volver al inicio"
+    },
+    "aceptar_terminos": {
+      "title": "Antes de seguir",
+      "description": "Para usar NIDO necesitamos que leas y aceptes los términos y la política de privacidad. Solo te lo pedimos una vez, o cuando cambien.",
+      "submit": "Aceptar y seguir",
+      "errors": {
+        "no_registrado": "No se ha podido registrar tu aceptación. Vuelve a intentarlo.",
+        "a_medias": "Solo se ha registrado una parte de tu aceptación. Vuelve a intentarlo: te pediremos lo que falta.",
+        "no_leido": "No hemos podido comprobar qué te falta por aceptar. Recarga la página para volver a intentarlo."
+      }
     }
   },
   "legal": {
@@ -243,7 +259,10 @@
       "quitar_fallo": "No se pudo quitar la propuesta.",
       "incompletos": "Hay niños/as sin destino asignado (aula o Finaliza). Resuélvelos antes de confirmar.",
       "finaliza_fallo": "No se pudo marcar Finaliza. Inténtalo de nuevo.",
-      "no_autorizado": "Confirmar el pase de curso, que cierra el curso actual, lo hace el administrador del centro."
+      "no_autorizado": "Confirmar el pase de curso, que cierra el curso actual, lo hace el administrador del centro.",
+      "baja_ajena_no_autorizado": "Solo Dirección del centro puede dar de baja esa matrícula.",
+      "matricula_no_ajena": "Esa matrícula ya no está abierta o su niño/a sí es del centro. Recarga la página.",
+      "baja_ajena_fallo": "No se pudo dar de baja la matrícula. Inténtalo de nuevo."
     }
   },
   "admin": {
@@ -355,7 +374,13 @@
       "reasignar_aula": "Reasignar a un aula…",
       "faltan_destino": "Faltan {n} niños/as por asignar destino (aula o Finaliza).",
       "sin_marcar": "Sin marcar",
-      "confirmar_solo_admin": "La confirmación, que cierra el curso actual, la hace el administrador del centro."
+      "confirmar_solo_admin": "La confirmación, que cierra el curso actual, la hace el administrador del centro.",
+      "ajenas_titulo": "Matrículas de niños/as que ya no son del centro",
+      "ajenas_explicacion": "Bloquean el cierre del curso. El niño/a ya pertenece a otro centro y no puedes ver sus datos, pero su matrícula en este curso sigue abierta. Dala de baja para poder cerrar el curso.",
+      "ajena_fila": "Un niño/a que ya no pertenece al centro sigue matriculado/a en {aula} desde el {fecha}.",
+      "ajena_dar_baja": "Dar de baja esta matrícula",
+      "ajena_baja_hecha": "Matrícula dada de baja.",
+      "faltan_ajenas": "{n, plural, one {Una matrícula de un niño/a que ya no es del centro bloquea el cierre.} other {# matrículas de niños/as que ya no son del centro bloquean el cierre.}}"
     },
     "cursos": {
       "title": "Cursos académicos",
@@ -550,8 +575,7 @@
             "descuadre": "El reparto no cuadra con el exceso; no se ha aplicado.",
             "save_failed": "No se pudo resolver.",
             "sin_hijos_cheque": "La familia ya no tiene niños activos: el sobrante se devuelve por transferencia.",
-            "recibo_siguiente_cerrado": "El recibo del mes siguiente de la familia ya está validado: no se puede descontar ahí. Devuélvelo por transferencia, o devuelve ese recibo a borrador si aún estás a tiempo.",
-            "resuelto_sin_aplicar": "No se pudo aplicar, y el desborde ha quedado marcado como resuelto sin estarlo. Avisa a soporte antes de volver a intentarlo."
+            "recibo_siguiente_cerrado": "El recibo del mes siguiente de la familia ya está validado: no se puede descontar ahí. Devuélvelo por transferencia, o devuelve ese recibo a borrador si aún estás a tiempo."
           },
           "aviso_validar": "Este recibo no se puede confirmar con un exceso de beca de {importe} sin resolver. Comprueba que es correcto: si la beca está mal puesta, corrígela y recalcula el mes. Si lo es, elige qué hacer con él.",
           "cheque": {
@@ -722,7 +746,10 @@
         "tipo_porcentaje": "Porcentaje de {base}",
         "precio_concepto_porcentaje": "Concepto: {porcentaje} de {base}",
         "aria_porcentaje": "Porcentaje propio de {concepto}",
-        "placeholder_porcentaje": "Del concepto"
+        "placeholder_porcentaje": "Del concepto",
+        "cantidad": "Cantidad al mes",
+        "aria_cantidad": "Cantidad al mes de {concepto}",
+        "cantidad_guardada": "Cantidad guardada"
       },
       "destinatarios": {
         "boton_ninos": "Niños",
@@ -741,7 +768,8 @@
         "cancelar": "Cancelar",
         "guardado": "Guardado. Asignados: {asignadas}. Quitados: {quitadas}."
       },
-      "tab_gastos_gestion": "Gastos de gestión"
+      "tab_gastos_gestion": "Gastos de gestión",
+      "placeholder_elige": "Elige…"
     },
     "aulas": {
       "title": "Aulas",
@@ -798,7 +826,9 @@
         "retirado": "Persona retirada",
         "tipo_cambiado": "Tipo actualizado",
         "sustituida": "Coordinadora actualizada",
-        "movido": "Persona movida"
+        "movido": "Persona movida",
+        "error_candidatos": "No hemos podido cargar la lista de personal del centro. Vuelve a intentarlo.",
+        "placeholder_tipo": "Elige su rol…"
       }
     },
     "ninos": {
@@ -1027,6 +1057,20 @@
         },
         "no_leido_lista": "No se ha podido leer qué altas llevan más de 30 días sin terminar: esa marca no sale en esta lista. Vuelve a cargar la página.",
         "no_leido": "No se ha podido leer el estado de esta alta sin terminar. Vuelve a cargar la página."
+      },
+      "medica_no_leida": "No hemos podido leer la ficha médica. No quiere decir que esté vacía: vuelve a intentarlo.",
+      "firmantes": {
+        "etiqueta": "Quién firma su documentación",
+        "hint": "Con «los dos tutores», cada autorización del niño necesita la firma de los dos tutores principales.",
+        "uno": "Un tutor",
+        "ambos": "Los dos tutores",
+        "guardado": "Guardado",
+        "errors": {
+          "invalido": "Valor no válido.",
+          "no_autorizado": "No tienes permiso para cambiarlo.",
+          "no_encontrado": "No se ha encontrado el niño, o está dado de baja.",
+          "guardado": "No se ha podido guardar."
+        }
       }
     },
     "audit": {
@@ -1057,7 +1101,8 @@
           "email": "Email",
           "aula": "Aula",
           "aula_placeholder": "Selecciona un aula",
-          "tipo_personal": "Rol en el aula"
+          "tipo_personal": "Rol en el aula",
+          "tipo_personal_placeholder": "Selecciona un rol"
         }
       },
       "tipo_personal": {
@@ -1458,7 +1503,10 @@
           "borradores_sin_cambiar": "La forma de pago está guardada, pero los recibos en borrador de la familia siguen con la anterior. Vuelve a guardarla para cambiarlos."
         },
         "mandato_pregunta": "Tiene un mandato SEPA activo, pero paga con: {metodo}. ¿Cobrar sus recibos por banco?",
-        "pasar_a_sepa": "Pasar a recibo por banco"
+        "pasar_a_sepa": "Pasar a recibo por banco",
+        "sin_elegir": "Sin elegir",
+        "sin_elegir_aviso": "Nadie ha elegido todavía cómo paga esta familia: sus recibos salen sin forma de pago. Al firmar el mandato SEPA queda domiciliada; si no, elígela aquí.",
+        "mandato_pregunta_sin_elegir": "Tiene un mandato SEPA activo y nadie ha elegido cómo paga. ¿Cobrar sus recibos por banco?"
       },
       "recibos": {
         "titulo": "Recibos",
@@ -2082,12 +2130,19 @@
       "no_asignado": "El concepto ya no está asignado.",
       "porcentaje_invalido": "El porcentaje tiene que estar entre 0 y 100",
       "porcentaje_no_admitido": "Este concepto no admite porcentaje propio: solo un descuento con concepto base",
-      "concepto_no_asignable": "Este concepto ya no se asigna a mano: está borrado, desactivado o es automático. Recarga la página."
+      "concepto_no_asignable": "Este concepto ya no se asigna a mano: está borrado, desactivado o es automático. Recarga la página.",
+      "cantidad_invalida": "La cantidad tiene que ser un número entero de 1 a 99.",
+      "cantidad_no_admitida": "Este concepto no se cobra por cantidad: solo un concepto mensual de importe fijo la tiene.",
+      "cantidad_failed": "No se ha podido guardar la cantidad."
     }
   },
   "recibos_panel": {
     "generar": "Generar recibos",
     "generado_ok": "{n} recibos generados.",
+    "no_generados_titulo": "No se ha podido facturar a {n, plural, one {# niño} other {# niños}} este mes. Los demás recibos sí se han generado.",
+    "no_generados_linea": "{nombre}: {motivo} (código {codigo})",
+    "generado_con_fallos": "{n} recibos generados. {f, plural, one {# niño no se ha podido facturar} other {# niños no se han podido facturar}}: lo tienes en el aviso del panel.",
+    "generado_sin_comprobar": "{n} recibos generados, pero no se ha podido comprobar si algún niño se quedó sin facturar. Recarga el panel.",
     "confirmado_ok": "Recibo confirmado.",
     "confirmado_cierre": "Recibo confirmado. El mes ha quedado cerrado.",
     "lote_ok": "{n} recibos confirmados.",
@@ -2398,7 +2453,8 @@
       "devolucion_antes_del_envio": "La devolución no puede ser anterior al envío al banco",
       "gastos_invalidos": "Indica los gastos (0 si no hay)",
       "fecha_cobro_devolucion": "La fecha de cobro no puede ser futura ni anterior a la devolución",
-      "demasiados_recibos": "Como mucho, 1000 recibos a la vez."
+      "demasiados_recibos": "Como mucho, 1000 recibos a la vez.",
+      "salida_requerida": "Elige qué pasa con este recibo."
     },
     "errors": {
       "invalid": "Datos no válidos.",
@@ -2413,6 +2469,7 @@
       "fichero_no_coincide": "La remesa ha cambiado desde que se descargó su fichero (se ha borrado o cambiado algún recibo), así que ese fichero ya no es esta remesa. Para enviarla, la administradora del centro tiene que reabrirla y después hay que descargar el fichero nuevo. Si ya subiste el fichero anterior al banco, díselo a la administradora.",
       "sin_mandato": "{num} recibo(s) sin mandato SEPA activo. Corrígelo antes de generar el fichero.",
       "identificador_largo": "{num} familia(s) tienen un mandato SEPA con un identificador de más de 35 caracteres, que el banco rechaza. Tienen que volver a firmar la domiciliación antes de generar el fichero.",
+      "sin_titular": "{num} mandato(s) SEPA no tienen el nombre del titular ({mandatos}). Sin él el adeudo no tiene deudor y el fichero no se genera.",
       "acreedor_incompleto": "Completa los datos del acreedor (CID e IBAN) antes de generar el fichero.",
       "remesa_vacia": "La remesa no tiene recibos domiciliables (importe mayor que 0).",
       "xml_failed": "No se pudo generar el fichero SEPA.",
@@ -2477,7 +2534,8 @@
       },
       "diferencia_aparte": "Va a un recibo aparte del mismo mes, que se cobra como cualquier otro.",
       "diferencia_sin_mandato": "Va a un recibo aparte del mismo mes. La familia no tiene mandato SEPA activo, así que no se puede pasar al banco.",
-      "sobrante_pendiente": "El cheque supera el recibo en {importe}. El recibo queda cobrado y el sobrante, pendiente: después eliges si se descuenta del recibo del mes siguiente o se devuelve por transferencia."
+      "sobrante_pendiente": "El cheque supera el recibo en {importe}. El recibo queda cobrado y el sobrante, pendiente: después eliges si se descuenta del recibo del mes siguiente o se devuelve por transferencia.",
+      "forma_placeholder": "Elige…"
     },
     "forma_cobro": {
       "efectivo": "Efectivo",
@@ -2525,7 +2583,8 @@
       "siguiente_ayuda": "Se añade una línea de {importe} al recibo de {mes} de la familia, que está en borrador. Si se quita esa línea, la devolución vuelve a quedar sin resolver.",
       "siguiente_ayuda_crear": "La familia no tiene recibo de {mes}: se crea, en borrador, con una línea de {importe}. Si se quita esa línea, la devolución vuelve a quedar sin resolver.",
       "recibo_siguiente_cerrado": "El recibo de {mes} de la familia ya está validado: no se puede llevar ahí. Elige otra salida o, si aún estás a tiempo, devuelve ese recibo a borrador.",
-      "mes_siguiente_cerrado": "El mes de {mes} ya está cerrado y la familia no tiene recibo en él: no se puede llevar al siguiente recibo. Elige otra salida."
+      "mes_siguiente_cerrado": "El mes de {mes} ya está cerrado y la familia no tiene recibo en él: no se puede llevar al siguiente recibo. Elige otra salida.",
+      "salida_placeholder": "Elige…"
     },
     "arrastrada_a": "Llevada al recibo de {mes} · {importe}",
     "sobrante_pendiente": "sobrante de {importe}, pendiente",
@@ -2731,7 +2790,8 @@
       "fecha_formato": "Formato de fecha inválido (YYYY-MM-DD)",
       "asignacion_invalida": "Asignación inválida",
       "aula_invalida": "Aula inválida",
-      "invalid": "Datos inválidos"
+      "invalid": "Datos inválidos",
+      "tipo_requerido": "Elige su rol en el aula."
     },
     "errors": {
       "create_failed": "No se pudo asignar el profe al aula.",
@@ -2796,7 +2856,8 @@
       "hora_inicio": "Inicio",
       "hora_fin": "Fin",
       "calidad": "Calidad",
-      "consistencia": "Consistencia"
+      "consistencia": "Consistencia",
+      "elige": "Elige…"
     },
     "estado_general_opciones": {
       "bien": "Bien",
@@ -2882,6 +2943,10 @@
       "confirm_descripcion": "El evento quedará tachado y visible para todos como anulado. No se podrá deshacer desde la app. ¿Continuar?",
       "confirm_si": "Sí, marcar como erróneo",
       "cancelar": "Cancelar"
+    },
+    "tomado_completo_opciones": {
+      "si": "Sí, entero",
+      "no": "No, solo una parte"
     }
   },
   "asistencia": {
@@ -3072,7 +3137,9 @@
       "resumen": "Del {desde} al {hasta} ({dias} días).",
       "confirmacion": "Vas a marcar {dias} días como {tipo}.",
       "aplicar": "Aplicar",
-      "cancelar": "Cancelar"
+      "cancelar": "Cancelar",
+      "tipo_placeholder": "Elige…",
+      "elige_tipo": "Elige qué tipo de día ponen estos {dias} días."
     },
     "validation": {
       "fecha_invalida": "Fecha inválida.",
@@ -3854,7 +3921,9 @@
       "med_fechas_incoherentes": "La fecha de fin no puede ser anterior a la de inicio.",
       "med_campos_requeridos": "Rellena medicamento, dosis y pauta.",
       "adm_notas_largas": "Las notas no pueden superar 500 caracteres.",
-      "excursion_evento_requerido": "Elige una excursión existente o crea una nueva."
+      "excursion_evento_requerido": "Elige una excursión existente o crea una nueva.",
+      "modalidad_requerida": "Elige si es la lista de siempre o solo para hoy.",
+      "publicar_o_borrador": "Elige si la publicas a las familias o la guardas como borrador."
     },
     "errors": {
       "no_autorizado": "No tienes permiso para esta acción.",
@@ -3950,7 +4019,8 @@
       "modalidad_puntual": "Puntual (solo hoy)",
       "rgpd_terceros": "Aportas datos de terceros (nombre y documento de quien recoge). El centro los trata para verificar la recogida; informa a esas personas de que sus datos se comparten con el centro.",
       "sin_vigencia_revocado": "La familia ha revocado esta autorización. Ahora mismo nadie está autorizado a recoger por ella.",
-      "sin_vigencia_rechazado": "La familia ha rechazado esta autorización. Nadie está autorizado a recoger por ella."
+      "sin_vigencia_rechazado": "La familia ha rechazado esta autorización. Nadie está autorizado a recoger por ella.",
+      "modalidad_placeholder": "Elige…"
     },
     "medicacion": {
       "crear": "Autorizar medicación",
@@ -4011,7 +4081,10 @@
       "nuevo_aula": "Aula que va",
       "texto": "Texto de consentimiento",
       "texto_placeholder": "Texto que firmarán las familias (autorizo la salida…)",
-      "guardar_borrador": "Guardar como borrador (revisar antes de publicar)"
+      "al_crear": "¿Qué hago al crearla?",
+      "al_crear_publicar": "Publicarla a las familias",
+      "al_crear_borrador": "Guardarla como borrador",
+      "al_crear_placeholder": "Elige…"
     },
     "tipos_area": {
       "titulo": "Tipos de autorización",
@@ -4826,6 +4899,7 @@
     "descargar_mis_datos": "Descargar mis datos",
     "exportar_nino": "Exportar datos del niño",
     "exportar_usuario": "Exportar datos",
+    "exportar_usuario_entero": "Exportar todo (todos sus centros)",
     "generando": "Generando…",
     "exito": "Descarga lista",
     "error": "No se pudo generar el export. Inténtalo de nuevo.",
@@ -5210,7 +5284,8 @@
       "alta_creada_sin_correo": "El alta está creada, pero el correo de invitación no ha salido: la familia no lo ha recibido. No vuelvas a dar el alta; avisa al responsable de NIDO para reenviarlo.",
       "sigue_en_cola": "El alta está hecha, pero el prospecto sigue en la lista de espera. No vuelvas a darle el alta (se crearía otro niño); avisa al responsable de NIDO.",
       "tutor_olvido": "No se puede completar el alta con esta cuenta: hay en curso una petición de borrado de sus datos en este centro (derecho al olvido).",
-      "orden_desfasado": "La lista ha cambiado mientras la ordenabas (alguien añadió o descartó un prospecto). Se ha recargado: vuelve a ordenarla."
+      "orden_desfasado": "La lista ha cambiado mientras la ordenabas (alguien añadió o descartó un prospecto). Se ha recargado: vuelve a ordenarla.",
+      "alta_creada_sin_correo_en_cola": "El alta está creada, pero el correo a la familia no ha salido y el prospecto sigue en la lista de espera. No vuelvas a darla: reenvía la invitación desde la ficha del niño."
     }
   },
   "recibos": {
@@ -5375,6 +5450,42 @@
       "sin_invitacion": "No hay ninguna invitación de admin que reenviar.",
       "centro_no_existe": "No encontramos ese centro.",
       "fallo": "No hemos podido completar la operación. Inténtalo de nuevo."
+    },
+    "avisos": {
+      "titulo": "Avisos de la plataforma",
+      "vacio": "No hay avisos abiertos.",
+      "error_carga": "No se han podido leer los avisos. Esto no quiere decir que no haya.",
+      "marcar_resuelto": "Resuelto",
+      "resuelto": "Aviso cerrado",
+      "veces": "{n, plural, one {# vez} other {# veces}} · la última, {ultimo}",
+      "tipos": {
+        "intento_de_entrada_sin_apuntar": {
+          "titulo": "Un intento de entrada no quedó apuntado",
+          "que_hacer": "El freno de intentos fallidos contó uno menos. Si se repite, mira la tabla auth_attempts y sus permisos."
+        },
+        "avatar_de_cuenta_borrada": {
+          "titulo": "El avatar de una cuenta borrada puede seguir en el bucket",
+          "que_hacer": "Borra a mano la carpeta de esa cuenta (la clave) en el bucket usuarios-fotos."
+        },
+        "export_sin_registrar": {
+          "titulo": "Un export de datos se entregó sin quedar registrado",
+          "que_hacer": "Añade su fila en export_log (sujeto, quién lo pidió y centro, en la clave y el detalle)."
+        },
+        "retencion_con_fallos": {
+          "titulo": "La pasada de retención tuvo fallos",
+          "que_hacer": "Mira en Sentry y en retencion_pasadas los barridos del detalle. La pasada de mañana vuelve a intentarlo; lo que no salga, a mano."
+        },
+        "cuenta_auth_sin_borrar": {
+          "titulo": "Una cuenta borrada sigue en Auth y ya no la busca nadie",
+          "que_hacer": "Al borrarla fallaron el borrado y la anonimización, así que el barrido de cuentas huérfanas no la encuentra. Bórrala a mano en Auth (la clave es su id)."
+        }
+      },
+      "errores": {
+        "invalido": "Aviso no válido.",
+        "no_autorizado": "Solo el superusuario cierra avisos.",
+        "guardado": "No se ha podido cerrar el aviso.",
+        "ya_resuelto": "Ese aviso ya estaba cerrado."
+      }
     }
   },
   "olvido": {
@@ -5418,6 +5529,7 @@
     "perfil": {
       "descripcion": "Borrado de datos. Puedes pedir que se borren los datos de tu hijo o de tu cuenta. Es una petición: la revisa el centro antes de borrar nada. Las firmas y los recibos se conservan, porque la ley obliga a guardarlos.",
       "error_lectura": "No hemos podido cargar tus peticiones de borrado.",
+      "error_lectura_opciones": "No hemos podido cargar qué datos puedes pedir que se borren. Recarga la página.",
       "cuenta": "Mi cuenta",
       "pedir": "Pedir el borrado",
       "pedir_nino": "Pedir que se borren los datos de {nombre}",
@@ -5468,6 +5580,8 @@
       "nota_texto": "La familia la ve en su perfil mientras la petición esté pendiente.",
       "guardar": "Guardar",
       "se_borra": "Se borra el {fecha}.",
+      "sin_cumplir": "Debía borrarse el {fecha} y el borrado no se ha completado. Se reintenta cada noche; si mañana sigue aquí, avisa a soporte.",
+      "sin_cumplir_marca": "Sin cumplir",
       "deshacer": "Deshacer la confirmación",
       "deshacer_texto": "Los datos vuelven a quedar como estaban y la petición vuelve a pendiente. Se puede hasta el {fecha}.",
       "rechazada": "Rechazada el {fecha}: {motivo}",
@@ -5580,6 +5694,8 @@
     "ver": "Ver los datos",
     "descargar": "Descargar para entregar",
     "sin_filas": "Sin datos en este apartado.",
+    "descargar_mandato": "Descargar el documento firmado",
+    "descargar_mandato_fallo": "No se ha podido descargar el documento.",
     "apartados": {
       "ficha_medica": "Ficha médica",
       "firmas": "Firmas de autorizaciones",
@@ -5589,7 +5705,9 @@
       "firmas_documentos": "Firmas de los documentos del centro",
       "firmas_ficha": "Firmas de la ficha del alta",
       "medicacion_administrada": "Medicación administrada",
-      "lecturas_ficha_medica": "Consultas de la ficha médica"
+      "lecturas_ficha_medica": "Consultas de la ficha médica",
+      "etiqueta_familia": "Nombre de la familia",
+      "titular_mandato": "Domiciliaciones bancarias (datos del titular)"
     },
     "html": {
       "titulo": "Datos bloqueados",

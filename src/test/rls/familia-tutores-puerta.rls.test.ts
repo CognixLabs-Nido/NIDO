@@ -107,6 +107,7 @@ describe('Los datos del tutor y su puerta (fase 6, paso 2)', () => {
     const { data: m, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familia,
         nombre: 'Mía',
@@ -513,6 +514,7 @@ describe('Los datos del tutor y su puerta (fase 6, paso 2)', () => {
         const { data, error } = await sesion.admin.rpc('export_datos_sujeto', {
           p_sujeto_tipo: 'tutor',
           p_sujeto_id: filaSegundo,
+          p_centro_id: centro.id,
         })
         expect(error).toBeNull()
         const perfil = (data as { perfiles_familia: Record<string, unknown>[] }).perfiles_familia

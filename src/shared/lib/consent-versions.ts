@@ -37,8 +37,9 @@ export const CONSENT_OBLIGATORIOS: ConsentTipo[] = ['terminos', 'privacidad']
 
 /**
  * Mecanismo de re-consentimiento (#13): TRUE si la versión aceptada por el
- * usuario para un tipo quedó por debajo de la vigente (o nunca aceptó). No se
- * cablea a UI en esta pieza; lo usará la gestión de consentimientos.
+ * usuario para un tipo quedó por debajo de la vigente (o nunca aceptó). Lo usa
+ * la puerta del acuse al entrar (`acusesQueFaltan`, el proxy y `/aceptar-terminos`,
+ * decisión de Jose del 2026-12-03).
  */
 export function necesitaReconsentimiento(
   tipo: ConsentTipo,

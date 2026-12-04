@@ -63,7 +63,8 @@ export const biberonInputSchema = z.object({
     .min(0, 'agenda.validation.ml_min')
     .max(500, 'agenda.validation.ml_max'),
   tipo: tipoBiberonEnum,
-  tomado_completo: z.boolean().default(true),
+  // Sin `.default`: lo dice la profe (forma (d), 2026-12-03; la columna tampoco tiene DEFAULT desde 20270226120000).
+  tomado_completo: z.boolean(),
   observaciones: observacionesSchema.nullable(),
 })
 

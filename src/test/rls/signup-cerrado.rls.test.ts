@@ -62,7 +62,7 @@ describe('D5 — signup público cerrado', () => {
       email,
       password: PASSWORD,
       email_confirm: true,
-      user_metadata: { nombre_completo: 'Test Signup Cerrado' },
+      user_metadata: { idioma_preferido: 'es', nombre_completo: 'Test Signup Cerrado' },
     })
     expect(error).toBeNull()
     expect(data.user).not.toBeNull()
@@ -79,6 +79,7 @@ describe('D5 — signup público cerrado', () => {
   it('recuperar contraseña sigue funcionando: enlace → /verify → fijar clave → entrar', async () => {
     const email = emailNuevo()
     const { data: alta, error: altaErr } = await serviceClient.auth.admin.createUser({
+      user_metadata: { idioma_preferido: 'es' },
       email,
       password: PASSWORD,
       email_confirm: true,
@@ -116,7 +117,7 @@ describe('D5 — signup público cerrado', () => {
     async () => {
       const email = emailNuevo()
       const { data: inv, error: invErr } = await serviceClient.auth.admin.inviteUserByEmail(email, {
-        data: { token: randomUUID(), rol_objetivo: 'tutor_legal' },
+        data: { idioma_preferido: 'es', token: randomUUID(), rol_objetivo: 'tutor_legal' },
       })
       expect(invErr).toBeNull()
       expect(inv.user).not.toBeNull()

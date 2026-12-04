@@ -2,6 +2,8 @@ import { randomUUID } from 'crypto'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { hoyMadrid } from '@/features/agenda-diaria/lib/fecha'
+
 import {
   asignarRol,
   clientFor,
@@ -119,6 +121,7 @@ describe('Onboarding de profe — flujo completo (DB/RLS)', () => {
       profe_id: user.id,
       aula_id: inv.aula_id!,
       curso_academico_id: ac!.curso_academico_id,
+      fecha_inicio: hoyMadrid(),
       tipo_personal_aula: inv.tipo_personal_aula!,
     })
     if (error) throw new Error(`aceptarCuentaNueva (profes_aulas): ${error.message}`)
@@ -183,6 +186,7 @@ describe('Onboarding de profe — flujo completo (DB/RLS)', () => {
       profe_id: tutor.id,
       aula_id: inv.aula_id!,
       curso_academico_id: aulaA2.curso_academico_id,
+      fecha_inicio: hoyMadrid(),
       tipo_personal_aula: inv.tipo_personal_aula!,
     })
     expect(error).toBeNull()
@@ -218,6 +222,7 @@ describe('Onboarding de profe — flujo completo (DB/RLS)', () => {
       profe_id: coord1.id,
       aula_id: aula.id,
       curso_academico_id: aula.curso_academico_id,
+      fecha_inicio: hoyMadrid(),
       tipo_personal_aula: 'coordinadora',
     })
     expect(primera.error).toBeNull()
@@ -226,6 +231,7 @@ describe('Onboarding de profe — flujo completo (DB/RLS)', () => {
       profe_id: coord2.id,
       aula_id: aula.id,
       curso_academico_id: aula.curso_academico_id,
+      fecha_inicio: hoyMadrid(),
       tipo_personal_aula: 'coordinadora',
     })
     expect(segunda.error?.code).toBe('23505')

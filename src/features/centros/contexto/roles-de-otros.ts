@@ -78,20 +78,22 @@ export async function contarRolesDelCentro(client: Client, centroId: string): Pr
 }
 
 /**
- * Todos los roles del sujeto de un export (art. 15), vivos y borrados. Con el cliente de quien
- * exporta: la RLS decide qué filas ve. Pide las columnas que decide la red del export
+ * Los roles del sujeto de un export (art. 15), vivos y borrados, de los centros de su alcance (el
+ * pedido, o todos los suyos en el export entero). Con el cliente de quien exporta: la RLS decide qué
+ * filas ve. Pide las columnas que decide la red del export
  * (`columnas-recolectar.ts`, `usuario.roles`), y un fallo de lectura rompe el export: con las
  * columnas una a una, una que ya no está en la base da error, y una lista vacía lo callaría.
  */
 export async function rolesDelSujetoParaExport(
   client: Client,
-  usuarioId: string
+  usuarioId: string,
+  centros: string[]
 ): Promise<FilaDe<'usuario.roles'>[]> {
-  // entre-centros: el export del sujeto (art. 15), con lo que la sesión de quien exporta alcanza.
   const { data, error } = await client
     .from('roles_usuario')
     .select(columnasDe('usuario.roles'))
     .eq('usuario_id', usuarioId)
+    .in('centro_id', centros)
   if (error) throw new Error(`export: la lectura de usuario.roles falló: ${error.message}`)
   return (data ?? []) as unknown as FilaDe<'usuario.roles'>[]
 }
@@ -201,6 +203,23 @@ export async function profesDelCentro(client: Client, centroId: string): Promise
   return (data ?? []).map((r) => r.usuario_id)
 }
 
+/**
+ * La Dirección viva de un centro explícito (filas vivas `admin` y `directora`), sin repetir a nadie:
+ * a quién avisa un mensaje de la familia en su hilo con Dirección (`destinatariosDeAdminFamilia`,
+ * `20270225120000`). Lee con el cliente que le pasan (el servicio: quien escribe es la familia y no ve
+ * los roles de otros). Un fallo de lectura lanza: «nadie» sería no avisar a la Dirección.
+ */
+export async function direccionVivaDelCentro(client: Client, centroId: string): Promise<string[]> {
+  const { data, error } = await client
+    .from('roles_usuario')
+    .select('usuario_id')
+    .eq('centro_id', centroId)
+    .in('rol', ['admin', 'directora'])
+    .is('deleted_at', null)
+  if (error) throw new LecturaFallida('direccionVivaDelCentro', error)
+  return [...new Set((data ?? []).map((r) => r.usuario_id))]
+}
+
 /** Una persona de la Dirección de un centro: la admin o una directora (pantalla de Dirección). */
 export interface MiembroDireccion {
   usuarioId: string
@@ -282,8 +301,9 @@ export async function personalDelCentro(
 
 /**
  * Las titulares (fila `admin` viva) de un centro explícito: a quién avisar de una petición de
- * olvido nueva (`20261126120000`). Con el cliente de servicio de quien avisa. Un fallo de lectura
- * sale como lista vacía: el aviso es best-effort y no debe romper la petición.
+ * olvido nueva (`20261126120000`). Con el cliente de servicio de quien avisa. Un fallo de lectura lanza
+ * `LecturaFallida`: «ninguna titular» no es lo mismo que «no se pudo leer» (2026-12-03, forma 5 de la regla).
+ * Quien avisa (`avisarTitular`) no rompe la petición por eso.
  */
 export async function titularesDelCentro(client: Client, centroId: string): Promise<string[]> {
   const { data, error } = await client
@@ -292,6 +312,6 @@ export async function titularesDelCentro(client: Client, centroId: string): Prom
     .eq('centro_id', centroId)
     .eq('rol', 'admin')
     .is('deleted_at', null)
-  if (error) return []
+  if (error) throw new LecturaFallida('titularesDelCentro', error)
   return [...new Set((data ?? []).map((r) => r.usuario_id))]
 }

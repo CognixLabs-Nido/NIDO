@@ -64,6 +64,7 @@ async function ninoEn(familiaId: string): Promise<string> {
   const { data, error } = await serviceClient
     .from('ninos')
     .insert({
+      requiere_ambos_firmantes: false,
       centro_id: centro.id,
       familia_id: familiaId,
       nombre: `NinoDueno-${randomUUID().slice(0, 8)}`,
@@ -84,12 +85,16 @@ async function subir(bucket: string, path: string, cuerpo: Buffer, tipo: string)
 }
 
 async function exportUsuario(user: TestUser): Promise<AdjuntoExport[]> {
-  const r = await recolectarUsuario(await clientFor(user), serviceClient, user.id)
+  const r = await recolectarUsuario(await clientFor(user), serviceClient, user.id, {
+    centroId: null,
+  })
   return (r?.data.adjuntos ?? []) as AdjuntoExport[]
 }
 
 async function exportNino(user: TestUser, ninoId: string): Promise<AdjuntoExport[]> {
-  const r = await recolectarNino(await clientFor(user), serviceClient, ninoId)
+  const r = await recolectarNino(await clientFor(user), serviceClient, ninoId, {
+    centroId: centro.id,
+  })
   return (r?.data.adjuntos ?? []) as AdjuntoExport[]
 }
 
@@ -104,6 +109,7 @@ function firma(path: string) {
     nino_id: ninoA,
     firmante_id: tutorA.id,
     rol_firmante: 'tutor_legal_principal' as const,
+    metodo_firma: 'digital' as const,
     decision: 'firmado' as const,
     texto_hash: 'a'.repeat(64),
     texto_version: 'v1',

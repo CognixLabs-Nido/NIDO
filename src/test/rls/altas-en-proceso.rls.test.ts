@@ -339,6 +339,7 @@ describe('Altas en proceso: el embudo de la directora', () => {
       expect(
         (
           await serviceClient.from('consentimientos').insert({
+            metodo_firma: 'digital',
             usuario_id: tutora.id,
             nino_id: ona.nino,
             tipo,

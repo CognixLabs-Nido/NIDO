@@ -49,6 +49,7 @@ describe('PR-6 — el importe propio se fija en la asignación y se arrastra cad
       const { data, error } = await serviceClient
         .from('ninos')
         .insert({
+          requiere_ambos_firmantes: false,
           centro_id: centro.id,
           familia_id: familia,
           nombre: `Nino PR6 ${i}`,
@@ -68,6 +69,7 @@ describe('PR-6 — el importe propio se fija en la asignación y se arrastra cad
     const { data, error } = await serviceClient
       .from('conceptos_cobro')
       .insert({
+        aplicacion: 'manual',
         centro_id: centro.id,
         tipo_concepto: 'mensual',
         tipo_valor: 'fijo',
@@ -85,9 +87,13 @@ describe('PR-6 — el importe propio se fija en la asignación y se arrastra cad
     conceptoId: string,
     destino: { nino_id: string } | { familia_id: string }
   ) {
-    const { error } = await serviceClient
-      .from('asignacion_concepto')
-      .insert({ centro_id: centro.id, concepto_id: conceptoId, origen: 'manual', ...destino })
+    const { error } = await serviceClient.from('asignacion_concepto').insert({
+      cantidad_default: 1,
+      centro_id: centro.id,
+      concepto_id: conceptoId,
+      origen: 'manual',
+      ...destino,
+    })
     if (error) throw new Error(`asignar: ${error.message}`)
   }
 

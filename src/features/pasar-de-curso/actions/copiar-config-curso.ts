@@ -30,7 +30,7 @@ export async function copiarConfigCurso(
   // Destino: debe existir, ser del centro y estar PLANIFICADO (no se prepara sobre activo/cerrado).
   const { data: destino, error: errDestino } = await supabase
     .from('cursos_academicos')
-    .select('id, centro_id, estado')
+    .select('id, centro_id, estado, fecha_inicio')
     .eq('id', curso_destino_id)
     .is('deleted_at', null)
     .maybeSingle()
@@ -98,6 +98,9 @@ export async function copiarConfigCurso(
         profe_id: p.profe_id,
         aula_id: p.aula_id,
         curso_academico_id: curso_destino_id,
+        // El personal copiado empieza con el curso al que se copia, no el día de la copia (antes lo ponía
+        // el DEFAULT `CURRENT_DATE` de la columna: la forma (d), 2026-12-03).
+        fecha_inicio: destino.fecha_inicio,
         tipo_personal_aula: p.tipo_personal_aula,
       }))
   }

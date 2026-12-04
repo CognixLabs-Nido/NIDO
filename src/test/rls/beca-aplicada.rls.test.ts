@@ -43,6 +43,7 @@ describe('PR-5 — beca aplicada al validar', () => {
     const { data, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familia,
         nombre: 'Nino PR5',
@@ -54,9 +55,13 @@ describe('PR-5 — beca aplicada al validar', () => {
     if (error || !data) throw new Error(`nino: ${error?.message}`)
     await matricular(data.id, aula.id, curso.id)
     // Una cuota mayor que la beca: sin desborde, que no dejaría validar (PR-3).
-    const asig = await serviceClient
-      .from('asignacion_concepto')
-      .insert({ centro_id: centro.id, nino_id: data.id, concepto_id: cuota, origen: 'manual' })
+    const asig = await serviceClient.from('asignacion_concepto').insert({
+      cantidad_default: 1,
+      centro_id: centro.id,
+      nino_id: data.id,
+      concepto_id: cuota,
+      origen: 'manual',
+    })
     if (asig.error) throw new Error(`asignar: ${asig.error.message}`)
     return { familia, nino: data.id }
   }
@@ -122,6 +127,7 @@ describe('PR-5 — beca aplicada al validar', () => {
     const { data, error } = await serviceClient
       .from('conceptos_cobro')
       .insert({
+        aplicacion: 'manual',
         centro_id: centro.id,
         nombre: 'Cuota PR5',
         tipo_concepto: 'mensual',
@@ -247,6 +253,7 @@ describe('PR-5 — beca aplicada al validar', () => {
     expect((await cAdmin.rpc('confirmar_recibo', { p_recibo_id: ra })).error).toBeNull()
 
     const linea = await serviceClient.from('lineas_recibo').insert({
+      origen: 'automatico',
       recibo_id: rb,
       centro_id: centro.id,
       descripcion: 'Beca duplicada',

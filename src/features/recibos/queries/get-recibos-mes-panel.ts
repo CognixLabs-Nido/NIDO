@@ -27,6 +27,18 @@ export interface PanelMesData extends PanelRecibosMes {
   metodoFicha: Record<string, MetodoPago>
   /** Familias con mandato SEPA activo (para avisar de la que paga por banco sin él). */
   familiasConMandato: string[]
+  /**
+   * Lo que la última tanda del mes no pudo facturar (decisión del 2026-12-01): un niño por fila, con su nombre y
+   * apellidos y el motivo. La tanda emite lo demás; esto es lo que la Dirección tiene que ver.
+   */
+  noGenerados: NoGenerado[]
+}
+
+export interface NoGenerado {
+  id: string
+  ninoNombre: string
+  codigo: string
+  motivo: string
 }
 
 /** Recibos esporádicos / re-giros del mes (nacen confirmados; read-only en el panel). */
@@ -57,6 +69,7 @@ const VACIO: PanelMesData = {
   metodoPreferencia: {},
   metodoFicha: {},
   familiasConMandato: [],
+  noGenerados: [],
 }
 
 /**
@@ -86,58 +99,86 @@ export async function getRecibosMesPanel(
   // Censo C: una lectura caída no es «sin familias» (el panel diría que no hay nada que cobrar).
   if (ninosErr) throw new LecturaFallida('getRecibosMesPanel: niños', ninosErr)
   const ninos = ninosRows ?? []
-  if (ninos.length === 0) {
-    return { ...VACIO, ...(await soloCierre(supabase, centroId, anio, mes)) }
+
+  // Los recibos del mes, antes que las familias: una familia con recibo regular del mes sale en el panel aunque hoy no
+  // le quede ningún hijo activo (el niño dado de baja a mitad de mes paga el mes entero, y el que se fue a otro centro
+  // también, a la familia que dejó aquí; decisiones del 2026-11-30 y del 2026-12-01). Sin esto, ese recibo se
+  // generaba y la Dirección no lo veía para confirmarlo.
+  const { data: recibosRows, error: recibosErr } = await supabase
+    .from('recibos')
+    .select(
+      'id, familia_id, nino_id, estado, metodo, total_centimos, es_esporadico, concepto_esporadico, devuelto_de_recibo_id'
+    )
+    .eq('centro_id', centroId)
+    .eq('anio', anio)
+    .eq('mes', mes)
+    .is('deleted_at', null)
+  if (recibosErr) throw new LecturaFallida('getRecibosMesPanel: recibos', recibosErr)
+  const recibos = recibosRows ?? []
+  const regulares = recibos.filter((r) => !r.es_esporadico && r.devuelto_de_recibo_id == null)
+
+  // Lo que la tanda no pudo facturar, antes de la salida temprana: si fallaron todas las familias, no queda ningún
+  // recibo, y el panel tiene que decirlo igual (nunca un cero callado).
+  const { data: noGenRows, error: noGenErr } = await supabase
+    .from('recibos_no_generados')
+    .select('id, nino_nombre, codigo, motivo')
+    .eq('centro_id', centroId)
+    .eq('anio', anio)
+    .eq('mes', mes)
+    .order('nino_nombre', { ascending: true })
+  if (noGenErr) throw new LecturaFallida('getRecibosMesPanel: no generados', noGenErr)
+  const noGenerados: NoGenerado[] = (noGenRows ?? []).map((r) => ({
+    id: r.id,
+    ninoNombre: r.nino_nombre,
+    codigo: r.codigo,
+    motivo: r.motivo,
+  }))
+
+  if (ninos.length === 0 && regulares.length === 0) {
+    return { ...VACIO, noGenerados, ...(await soloCierre(supabase, centroId, anio, mes)) }
   }
 
   const familiaIds = [
-    ...new Set(ninos.map((n) => n.familia_id).filter((x): x is string => x != null)),
+    ...new Set(
+      [...ninos.map((n) => n.familia_id), ...regulares.map((r) => r.familia_id)].filter(
+        (x): x is string => x != null
+      )
+    ),
   ]
 
-  const [familiasRes, tutoresRes, recibosRes, cierreRes, metodosRes, mandatosRes] =
-    await Promise.all([
-      supabase.from('familias').select('id, etiqueta, metodo_pago').in('id', familiaIds),
-      supabase
-        .from('familia_tutores')
-        .select('familia_id, rol_familia, nombre_completo, usuario:usuarios(nombre_completo)')
-        .in('familia_id', familiaIds)
-        .is('deleted_at', null),
-      supabase
-        .from('recibos')
-        .select(
-          'id, familia_id, nino_id, estado, metodo, total_centimos, es_esporadico, concepto_esporadico, devuelto_de_recibo_id'
-        )
-        .eq('centro_id', centroId)
-        .eq('anio', anio)
-        .eq('mes', mes)
-        .is('deleted_at', null),
-      supabase
-        .from('cierre_mensual')
-        .select('cerrado_at')
-        .eq('centro_id', centroId)
-        .eq('anio', anio)
-        .eq('mes', mes)
-        .maybeSingle(),
-      supabase
-        .from('metodo_pago_familia')
-        .select('familia_id, metodo')
-        .eq('centro_id', centroId)
-        .eq('anio', anio)
-        .eq('mes', mes)
-        .is('deleted_at', null),
-      supabase
-        .from('mandatos_sepa')
-        .select('familia_id')
-        .in('familia_id', familiaIds)
-        .eq('estado', 'activo')
-        .is('deleted_at', null),
-    ])
+  const [familiasRes, tutoresRes, cierreRes, metodosRes, mandatosRes] = await Promise.all([
+    supabase.from('familias').select('id, etiqueta, metodo_pago').in('id', familiaIds),
+    supabase
+      .from('familia_tutores')
+      .select('familia_id, rol_familia, nombre_completo, usuario:usuarios(nombre_completo)')
+      .in('familia_id', familiaIds)
+      .is('deleted_at', null),
+    supabase
+      .from('cierre_mensual')
+      .select('cerrado_at')
+      .eq('centro_id', centroId)
+      .eq('anio', anio)
+      .eq('mes', mes)
+      .maybeSingle(),
+    supabase
+      .from('metodo_pago_familia')
+      .select('familia_id, metodo')
+      .eq('centro_id', centroId)
+      .eq('anio', anio)
+      .eq('mes', mes)
+      .is('deleted_at', null),
+    supabase
+      .from('mandatos_sepa')
+      .select('familia_id')
+      .in('familia_id', familiaIds)
+      .eq('estado', 'activo')
+      .is('deleted_at', null),
+  ])
   // Sin cualquiera de ellas el panel mentiría: sin recibos, «sin recibo»; sin el cierre, el mes abierto;
   // sin los mandatos, «sin mandato»; sin los métodos, el de la ficha.
   const errPanel =
     familiasRes.error ??
     tutoresRes.error ??
-    recibosRes.error ??
     cierreRes.error ??
     metodosRes.error ??
     mandatosRes.error
@@ -147,7 +188,8 @@ export async function getRecibosMesPanel(
   for (const m of metodosRes.data ?? []) metodoPreferencia[m.familia_id] = m.metodo
 
   const metodoFicha: Record<string, MetodoPago> = {}
-  for (const f of familiasRes.data ?? []) metodoFicha[f.id] = f.metodo_pago
+  // Sin elegir (NULL, 2026-12-03) no entra: la fila lo lee como «sin método de ficha».
+  for (const f of familiasRes.data ?? []) if (f.metodo_pago) metodoFicha[f.id] = f.metodo_pago
   const familiasConMandato = [
     ...new Set(
       (mandatosRes.data ?? []).map((m) => m.familia_id).filter((x): x is string => x != null)
@@ -181,8 +223,6 @@ export async function getRecibosMesPanel(
     hijos: hijosPorFamilia.get(id) ?? [],
   }))
 
-  const recibos = recibosRes.data ?? []
-  const regulares = recibos.filter((r) => !r.es_esporadico && r.devuelto_de_recibo_id == null)
   const esporadicosRaw = recibos.filter((r) => r.es_esporadico || r.devuelto_de_recibo_id != null)
 
   const regularesConFamilia = regulares.filter(
@@ -218,10 +258,34 @@ export async function getRecibosMesPanel(
       : { data: [], error: null }
   if (errLineas) throw new LecturaFallida('getRecibosMesPanel: líneas', errLineas)
 
+  // El nombre de cada línea: el congelado si el niño se fue a otro centro (su ficha ya no es de aquí); el de la ficha
+  // para los que no están entre los hijos activos (el de baja a mitad de mes); los activos salen de `hijos`.
+  const activos = new Set(ninos.map((n) => n.id))
+  const sinNombre = [
+    ...new Set(
+      (lineasRows ?? [])
+        .filter((l) => l.nino_id != null && l.nino_nombre == null && !activos.has(l.nino_id))
+        .map((l) => l.nino_id as string)
+    ),
+  ]
+  const nombreDeFicha = new Map<string, string>()
+  if (sinNombre.length > 0) {
+    const { data: fichas, error: errFichas } = await supabase
+      .from('ninos')
+      .select('id, nombre, apellidos')
+      .eq('centro_id', centroId)
+      .in('id', sinNombre)
+    if (errFichas) throw new LecturaFallida('getRecibosMesPanel: nombres', errFichas)
+    for (const n of fichas ?? []) {
+      nombreDeFicha.set(n.id, [n.nombre, n.apellidos].filter(Boolean).join(' '))
+    }
+  }
+
   const lineasInput: LineaPanelInput[] = (lineasRows ?? []).map((l) => ({
     id: l.id,
     reciboId: l.recibo_id,
     ninoId: l.nino_id,
+    ninoNombre: l.nino_nombre ?? (l.nino_id ? (nombreDeFicha.get(l.nino_id) ?? null) : null),
     conceptoId: l.concepto_id,
     descripcion: l.descripcion,
     cantidad: l.cantidad,
@@ -280,6 +344,7 @@ export async function getRecibosMesPanel(
     metodoPreferencia,
     metodoFicha,
     familiasConMandato,
+    noGenerados,
   }
 }
 

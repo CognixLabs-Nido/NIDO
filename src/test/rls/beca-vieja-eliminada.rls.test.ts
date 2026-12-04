@@ -53,6 +53,7 @@ describe('PR-9 — la beca vieja eliminada', () => {
     const n = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         familia_id: familia,
         nombre: 'Nino PR9',
@@ -69,6 +70,7 @@ describe('PR-9 — la beca vieja eliminada', () => {
       .from('conceptos_cobro')
       .insert([
         {
+          aplicacion: 'manual',
           centro_id: centro.id,
           nombre: 'Escolaridad PR9',
           tipo_concepto: 'mensual',
@@ -78,6 +80,7 @@ describe('PR-9 — la beca vieja eliminada', () => {
           importe_centimos: 50000,
         },
         {
+          aplicacion: 'manual',
           centro_id: centro.id,
           nombre: 'Beca Conselleria PR9',
           tipo_concepto: 'mensual',
@@ -94,8 +97,15 @@ describe('PR-9 — la beca vieja eliminada', () => {
     escolaridad = conceptos.data.find((c) => c.signo === 1)!.id
     beca = conceptos.data.find((c) => c.signo === -1)!.id
     const asig = await serviceClient.from('asignacion_concepto').insert([
-      { centro_id: centro.id, concepto_id: escolaridad, nino_id: nino, origen: 'manual' },
       {
+        cantidad_default: 1,
+        centro_id: centro.id,
+        concepto_id: escolaridad,
+        nino_id: nino,
+        origen: 'manual',
+      },
+      {
+        cantidad_default: 1,
         centro_id: centro.id,
         concepto_id: beca,
         nino_id: nino,
@@ -157,6 +167,7 @@ describe('PR-9 — la beca vieja eliminada', () => {
     const exp = await cAdmin.rpc('export_datos_sujeto', {
       p_sujeto_tipo: 'nino',
       p_sujeto_id: nino,
+      p_centro_id: centro.id,
     })
     expect(exp.error).toBeNull()
     const texto = JSON.stringify(exp.data)

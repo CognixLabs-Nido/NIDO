@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto'
 
 import { revalidatePath } from 'next/cache'
 
-import { motivoQueNoVuelve } from '@/features/centros/contexto/escribir-roles'
+import { errorDeLaCuenta, motivoQueNoVuelve } from '@/features/centros/contexto/escribir-roles'
 import { sendInvitation } from '@/features/auth/actions/send-invitation'
 import { crearTutorDirecto } from '@/features/auth/lib/crear-tutor-directo'
 import { detectarCuentaPorEmail } from '@/features/auth/lib/detectar-cuenta-email'
@@ -236,7 +236,8 @@ export async function completarEnDireccion(
       // La tabla de motivos de la BD no devuelve el rol a quien tiene en curso el olvido.
       if (motivoQueNoVuelve(rpcError) === 'solicitud_olvido')
         return fail('listaEspera.errors.tutor_olvido')
-      return fail('listaEspera.errors.alta_fallo')
+      // La base no da el rol sin el acuse de la cuenta, ni a la del superusuario (2026-12-03).
+      return fail(errorDeLaCuenta(rpcError) ?? 'listaEspera.errors.alta_fallo')
     }
 
     const res = rpcData as ResultadoCrearFamilia
@@ -337,7 +338,12 @@ async function altaInvitandoCuentaExistente(
 
   if (!inv.success) {
     logger.warn('completarEnDireccion: alta creada sin invitación', inv.error)
-    return fail('listaEspera.errors.alta_creada_sin_correo')
+    // Si además sigue en la cola, se dice también (2026-12-03: antes el aviso de `sigueEnCola` se perdía aquí).
+    return fail(
+      sigue
+        ? 'listaEspera.errors.alta_creada_sin_correo_en_cola'
+        : 'listaEspera.errors.alta_creada_sin_correo'
+    )
   }
   return ok({ resultado: 'ok', ninoId, usuarioId: null, ...siSigueEnCola(sigue) })
 }

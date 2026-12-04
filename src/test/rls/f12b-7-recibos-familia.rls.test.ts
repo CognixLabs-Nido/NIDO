@@ -95,6 +95,7 @@ describe('F12-B-7 — recibos: aislamiento entre familias del MISMO centro', () 
       if (ref === 'r1') recibo1 = rId
       else recibo2 = rId
       await serviceClient.from('lineas_recibo').insert({
+        origen: 'automatico',
         centro_id: centro.id,
         recibo_id: rId,
         descripcion: 'Comedor',

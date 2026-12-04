@@ -180,6 +180,7 @@ describe('Retención: las firmas y la cuenta del tutor al vencer', () => {
           firmante_id: u.id,
           rol_firmante:
             i === 0 ? ('tutor_legal_principal' as const) : ('tutor_legal_secundario' as const),
+          metodo_firma: 'digital' as const,
           decision: 'firmado' as const,
           texto_hash: 'a'.repeat(64),
           texto_version: 'v1',
@@ -203,17 +204,39 @@ describe('Retención: las firmas y la cuenta del tutor al vencer', () => {
     const co = await serviceClient
       .from('consentimientos')
       .insert([
-        { usuario_id: madre.id, nino_id: inigo, tipo: 'privacidad' as const, version: 'v1' },
-        { usuario_id: madre.id, nino_id: bea, tipo: 'privacidad' as const, version: 'v1' },
+        {
+          metodo_firma: 'digital',
+          usuario_id: madre.id,
+          nino_id: inigo,
+          tipo: 'privacidad' as const,
+          version: 'v1',
+        },
+        {
+          metodo_firma: 'digital',
+          usuario_id: madre.id,
+          nino_id: bea,
+          tipo: 'privacidad' as const,
+          version: 'v1',
+        },
         // De la cuenta, sin niño: se va con la cuenta entera.
-        { usuario_id: madre.id, nino_id: null, tipo: 'terminos' as const, version: 'v1' },
+        {
+          metodo_firma: 'digital',
+          usuario_id: madre.id,
+          nino_id: null,
+          tipo: 'terminos' as const,
+          version: 'v1',
+        },
       ])
       .select('id, nino_id')
     expect(co.error).toBeNull()
     consentimientoBea = co.data!.find((c) => c.nino_id === bea)!.id
-    const ac = await serviceClient
-      .from('acuses_alta')
-      .insert({ nino_id: inigo, centro_id: centro.id, tipo: 'normas', firmante_id: madre.id })
+    const ac = await serviceClient.from('acuses_alta').insert({
+      metodo: 'checkbox',
+      nino_id: inigo,
+      centro_id: centro.id,
+      tipo: 'normas',
+      firmante_id: madre.id,
+    })
     expect(ac.error).toBeNull()
     const { data: ev, error: eErr } = await serviceClient
       .from('eventos')

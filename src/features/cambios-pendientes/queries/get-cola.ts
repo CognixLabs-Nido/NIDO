@@ -13,6 +13,7 @@ import {
   type EntidadCambio,
 } from '../schemas'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { titularesDeMandatos } from '@/shared/lib/titular-mandatos'
 
 /** Un campo que cambia: lo guardado hoy y lo que se propone. */
 export interface LineaCambio {
@@ -258,7 +259,8 @@ interface MandatoLeido {
   id: string
   familia_id: string | null
   estado: string
-  titular: string
+  /** NULL si el mandato está cerrado (`titular_mandatos`, `20270221120000`). */
+  titular: string | null
   iban_ultimos4: string | null
   documento_path: string | null
 }
@@ -278,13 +280,14 @@ async function leerMandatosDeLaCola(
     return ok.success ? [ok.data.mandato_id] : []
   })
   if (ids.length === 0) return vacio
-  const COLUMNAS = 'id, familia_id, estado, titular, iban_ultimos4, documento_path'
+  // El titular no: la sesión ya no lee la columna; va por su función, abajo (`20270221120000`).
+  const COLUMNAS = 'id, familia_id, estado, iban_ultimos4, documento_path'
   const p = await supabase.from('mandatos_sepa').select(COLUMNAS).in('id', ids)
   if (p.error) {
     logger.warn('listarCambiosPendientes: los mandatos propuestos', p.error.code ?? 'sin_codigo')
     return null
   }
-  for (const m of p.data ?? []) vacio.porId.set(m.id, m)
+  for (const m of p.data ?? []) vacio.porId.set(m.id, { ...m, titular: null })
   const familias = [
     ...new Set((p.data ?? []).map((m) => m.familia_id).filter((f): f is string => f !== null)),
   ]
@@ -299,8 +302,26 @@ async function leerMandatosDeLaCola(
       logger.warn('listarCambiosPendientes: los mandatos activos', a.error.code ?? 'sin_codigo')
       return null
     }
-    for (const m of a.data ?? []) if (m.familia_id) vacio.activoDeFamilia.set(m.familia_id, m)
+    for (const m of a.data ?? [])
+      if (m.familia_id) vacio.activoDeFamilia.set(m.familia_id, { ...m, titular: null })
   }
+  // Los nombres de los titulares, por su función. Si no se leen, la cola dice que no lo sabe (null), como con
+  // las dos lecturas de arriba: nunca un mandato «sin titular».
+  const todos = [...vacio.porId.values(), ...vacio.activoDeFamilia.values()]
+  let titulares: Map<string, string>
+  try {
+    titulares = await titularesDeMandatos(
+      supabase,
+      todos.map((m) => m.id)
+    )
+  } catch (e) {
+    logger.warn(
+      'listarCambiosPendientes: los titulares',
+      e instanceof LecturaFallida ? e.message : 'error'
+    )
+    return null
+  }
+  for (const m of todos) m.titular = titulares.get(m.id) ?? null
   return vacio
 }
 

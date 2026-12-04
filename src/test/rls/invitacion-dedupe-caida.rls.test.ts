@@ -83,6 +83,7 @@ describe('la invitación no abre otra si no pudo leer si ya había una (medido a
     const { data: n, error } = await serviceClient
       .from('ninos')
       .insert({
+        requiere_ambos_firmantes: false,
         centro_id: centro.id,
         nombre: 'Dani',
         primer_apellido: 'Dedupe',

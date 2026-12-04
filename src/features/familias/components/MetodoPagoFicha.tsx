@@ -27,6 +27,10 @@ const METODOS: MetodoPago[] = ['sepa', 'efectivo', 'cheque_guarderia', 'transfer
  * tiene mandato activo, se avisa: sus recibos no pueden entrar en la remesa. Y si tiene mandato
  * activo y paga de otra forma, se PREGUNTA si se cambia: un mandato activado con la familia ya
  * dada de alta (el presencial de Dirección, o el que firma desde /family/recibos) no lo cambia solo.
+ *
+ * Sin elegir (`null`, 2026-12-03, decisión de Jose: «nunca nace con un valor que nadie ha elegido»): la
+ * familia nace así; el mandato firmado la domicilia y, si no, lo elige Dirección aquí. Hasta entonces sus
+ * recibos salen sin método, y se dice.
  */
 export function MetodoPagoFicha({
   familiaId,
@@ -35,7 +39,7 @@ export function MetodoPagoFicha({
   soloLectura,
 }: {
   familiaId: string
-  metodo: MetodoPago
+  metodo: MetodoPago | null
   tieneMandato: boolean
   soloLectura: boolean
 }) {
@@ -43,7 +47,7 @@ export function MetodoPagoFicha({
   const tMetodos = useTranslations('recibos_panel.metodos')
   const tErrors = useTranslations()
   const [pending, startTransition] = useTransition()
-  const [actual, setActual] = useState<MetodoPago>(metodo)
+  const [actual, setActual] = useState<MetodoPago | null>(metodo)
   const items = METODOS.map((m) => ({ value: m, label: tMetodos(m) }))
 
   function cambiar(nuevo: MetodoPago) {
@@ -66,14 +70,19 @@ export function MetodoPagoFicha({
           <p className="text-foreground font-medium">{t('etiqueta')}</p>
           <p className="text-muted-foreground text-xs">{t('hint')}</p>
         </div>
-        <Select items={items} value={actual} onValueChange={(v) => cambiar(v as MetodoPago)}>
+        <Select
+          items={items}
+          value={actual ?? undefined}
+          onValueChange={(v) => cambiar(v as MetodoPago)}
+        >
           <SelectTrigger
             size="sm"
             className="w-56"
             disabled={pending || soloLectura}
             aria-label={t('etiqueta')}
+            data-testid="metodo-pago-ficha"
           >
-            <SelectValue />
+            <SelectValue placeholder={t('sin_elegir')} />
           </SelectTrigger>
           <SelectContent>
             {items.map((item) => (
@@ -84,10 +93,18 @@ export function MetodoPagoFicha({
           </SelectContent>
         </Select>
       </div>
+      {actual == null && (
+        <p className="text-warm-800 flex items-start gap-2 text-xs" role="status">
+          <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" />
+          <span>{t('sin_elegir_aviso')}</span>
+        </p>
+      )}
       {actual !== 'sepa' && tieneMandato && !soloLectura && (
         <div className="bg-muted/50 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-3 py-2">
           <p className="min-w-0 flex-1 text-xs">
-            {t('mandato_pregunta', { metodo: tMetodos(actual) })}
+            {actual == null
+              ? t('mandato_pregunta_sin_elegir')
+              : t('mandato_pregunta', { metodo: tMetodos(actual) })}
           </p>
           <Button size="sm" variant="outline" disabled={pending} onClick={() => cambiar('sepa')}>
             <LandmarkIcon className="size-4" />

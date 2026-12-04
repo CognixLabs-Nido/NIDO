@@ -50,10 +50,12 @@ function fake(
       filtros.push([col, v])
       return b
     }
+    b.limit = () => b
     b.then = (resolve: (v: unknown) => unknown) => resolve(r)
     return b
   }
   const client = {
+    auth: { getUser: async () => ({ data: { user: { id: USUARIO } }, error: null }) },
     from: (tabla: string) => {
       tablas.push(tabla)
       return builder(tabla === 'centros' ? (opciones.centros ?? { data: [], error: null }) : resp)
@@ -174,13 +176,32 @@ describe('superusuario (Fase 3)', () => {
     expect(tablas).not.toContain('centros')
   })
 
-  it('si is_superadmin falla, NO es superusuario (nunca abre de más)', async () => {
-    const { client } = fake(DOS_CENTROS, {
-      superusuario: { data: null, error: { message: 'boom', code: 'XX000' } },
-      centros: EXISTEN,
-    })
+  // is_superadmin caída (decisión de Jose del 2026-12-03): se decide por las filas propias, sin esa tabla.
+  const CAIDA = { data: null, error: { message: 'boom', code: 'XX000' } }
+
+  it('si is_superadmin falla y tiene un rol propio: no es superusuario, y lo suyo sigue valiendo', async () => {
+    const { client, filtros } = fake(DOS_CENTROS, { superusuario: CAIDA, centros: EXISTEN })
     expect(await esSuperusuario(client)).toBe(false)
+    expect(filtros, 'las filas propias, del usuario de la sesión y vivas').toEqual([
+      ['usuario_id', USUARIO],
+      ['deleted_at', null],
+    ])
+    expect(await esResponsableEn(client, USUARIO, A)).toBe(true)
     expect(await esAdminEn(client, USUARIO, C)).toBe(false)
+  })
+
+  it('si is_superadmin falla y no tiene ninguna fila propia: LecturaFallida (solo podría ser el superusuario)', async () => {
+    const { client } = fake({ data: [], error: null }, { superusuario: CAIDA, centros: EXISTEN })
+    await expect(esSuperusuario(client)).rejects.toBeInstanceOf(LecturaFallida)
+    await expect(leerCentrosDe(client, USUARIO)).rejects.toBeInstanceOf(LecturaFallida)
+  })
+
+  it('si is_superadmin falla y tampoco se leen las filas propias: LecturaFallida', async () => {
+    const { client } = fake(
+      { data: null, error: { message: 'boom2' } },
+      { superusuario: CAIDA, centros: EXISTEN }
+    )
+    await expect(esSuperusuario(client)).rejects.toBeInstanceOf(LecturaFallida)
   })
 
   it('si falla la lectura de los centros, LecturaFallida (como un fallo de roles)', async () => {

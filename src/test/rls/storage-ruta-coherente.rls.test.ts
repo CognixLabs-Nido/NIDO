@@ -55,10 +55,17 @@ let profeB: TestUser
 // Todo lo que se intenta subir, para borrarlo al final por la API de Storage (nunca por SQL).
 const intentos: Array<{ bucket: string; path: string }> = []
 
-async function subir(user: TestUser, bucket: string, path: string, body: Buffer, tipo: string) {
+async function subir(
+  user: TestUser,
+  bucket: string,
+  path: string,
+  body: Buffer,
+  tipo: string,
+  upsert = true
+) {
   intentos.push({ bucket, path })
   const c = await clientFor(user)
-  return c.storage.from(bucket).upload(path, body, { contentType: tipo, upsert: true })
+  return c.storage.from(bucket).upload(path, body, { contentType: tipo, upsert })
 }
 
 async function leer(user: TestUser, bucket: string, path: string) {
@@ -171,14 +178,21 @@ describe('PR 3 — las rutas de Storage no cruzan de centro', () => {
   it('mandato-sepa por familia: no a A/familia/familiaB/; sí a B/familia/familiaB/', async () => {
     const cruzada = `${centroA.id}/familia/${ninoB.familia_id}/${randomUUID()}.pdf`
     expect(
-      (await subir(tutorB, 'mandato-sepa', cruzada, PDF, 'application/pdf')).error
+      (await subir(tutorB, 'mandato-sepa', cruzada, PDF, 'application/pdf', false)).error
     ).not.toBeNull()
     await sembrar('mandato-sepa', cruzada, PDF, 'application/pdf')
     expect((await leer(directoraA, 'mandato-sepa', cruzada)).error).not.toBeNull()
 
     const propia = `${centroB.id}/familia/${ninoB.familia_id}/${randomUUID()}.pdf`
-    expect((await subir(tutorB, 'mandato-sepa', propia, PDF, 'application/pdf')).error).toBeNull()
-    expect((await leer(directoraB, 'mandato-sepa', propia)).error).toBeNull()
+    // Sin `upsert`, como sube la app (mandato-v3-servidor): desde 20270221120000 ninguna sesión tiene SELECT en el
+    // bucket, y `upsert: true` la necesita aunque la ruta sea nueva (su ON CONFLICT lee la fila).
+    expect(
+      (await subir(tutorB, 'mandato-sepa', propia, PDF, 'application/pdf', false)).error
+    ).toBeNull()
+    // Desde 20270221120000 ninguna sesión lee el bucket, tampoco la directora de su centro: el PDF lo
+    // sirve la ruta con el servidor. Lo subido está (lo lee el servicio) y la sesión no lo baja.
+    expect((await serviceClient.storage.from('mandato-sepa').download(propia)).error).toBeNull()
+    expect((await leer(directoraB, 'mandato-sepa', propia)).error).not.toBeNull()
   })
 
   it('mandato-sepa por niño: la ruta del niño ya no admite nada, ni la propia (20270204120000)', async () => {
@@ -186,11 +200,11 @@ describe('PR 3 — las rutas de Storage no cruzan de centro', () => {
     // por la de la familia (el caso de arriba). Hasta entonces la propia subía.
     const propia = `${centroB.id}/${ninoB.id}/${randomUUID()}.pdf`
     expect(
-      (await subir(tutorB, 'mandato-sepa', propia, PDF, 'application/pdf')).error
+      (await subir(tutorB, 'mandato-sepa', propia, PDF, 'application/pdf', false)).error
     ).not.toBeNull()
     const cruzada = `${centroA.id}/${ninoB.id}/${randomUUID()}.pdf`
     expect(
-      (await subir(tutorB, 'mandato-sepa', cruzada, PDF, 'application/pdf')).error
+      (await subir(tutorB, 'mandato-sepa', cruzada, PDF, 'application/pdf', false)).error
     ).not.toBeNull()
   })
 

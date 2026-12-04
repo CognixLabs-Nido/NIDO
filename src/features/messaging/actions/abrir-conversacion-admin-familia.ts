@@ -113,12 +113,13 @@ export async function abrirConversacionAdminFamiliaCore(
     }
     if (!esTutor) return fail('messages.errors.tutor_no_pertenece_centro')
 
-    // 3. Lookup del hilo (admin=auth.uid(), tutor=tutorId, centro=centroId, admin_familia).
+    // 3. Lookup del hilo del centro con esa familia (tutor=tutorId, centro=centroId, admin_familia).
+    //    Uno por familia y centro (20270225120000, decisión de Jose del 2026-12-03): si lo abrió otra
+    //    persona de Dirección, se reabre ese; `admin_id` se queda como quién lo abrió.
     const { data: existente, error: selErr } = await supabase
       .from('conversaciones')
       .select('id')
       .eq('tipo_conversacion', 'admin_familia')
-      .eq('admin_id', userId)
       .eq('tutor_id', tutorId)
       .eq('centro_id', centroId)
       .maybeSingle()
@@ -129,9 +130,9 @@ export async function abrirConversacionAdminFamiliaCore(
 
     const expiresAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString()
 
-    // 4a. Reapertura — mutación restringida a `expires_at`. Aunque la RLS
-    //     UPDATE de admin_familia permite cambiar cualquier columna al admin
-    //     dueño, este action es la única vía pública y solo toca este campo.
+    // 4a. Reapertura — mutación restringida a `expires_at`. La RLS UPDATE de admin_familia la deja a
+    //     la Dirección viva del centro, y la base no deja cambiar de quién es el hilo
+    //     (`conversaciones_admin_familia_inmutable`, 20270225120000).
     if (existente) {
       const { error: updErr } = await supabase
         .from('conversaciones')
@@ -164,13 +165,12 @@ export async function abrirConversacionAdminFamiliaCore(
     if (insErr || !nueva) {
       if (insErr?.code === '42501') return fail('messages.errors.no_autorizado')
       if (insErr?.code === '23505') {
-        // Race de doble clic: alguien insertó entre el SELECT y este INSERT.
-        // Recuperamos vía SELECT + UPDATE — semánticamente equivalente a reapertura.
+        // Race: alguien de Dirección abrió el hilo del centro con esa familia entre el SELECT y este
+        // INSERT. Recuperamos vía SELECT + UPDATE — semánticamente equivalente a reapertura.
         const { data: rec, error: recErr } = await supabase
           .from('conversaciones')
           .select('id')
           .eq('tipo_conversacion', 'admin_familia')
-          .eq('admin_id', userId)
           .eq('tutor_id', tutorId)
           .eq('centro_id', centroId)
           .single()

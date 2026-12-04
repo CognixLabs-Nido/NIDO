@@ -335,7 +335,9 @@ conserva tras la purga queda bloqueado (art. 32 LOPDGDD): nadie lo ve ni lo toca
   `consentimientos`, `autorizaciones` y `administraciones_medicacion`. Son las primeras de la casa.
   La guarda comprueba que todas las políticas de esas tablas son de `authenticated`, que `anon` no
   lee ninguna y que no hay ninguna otra restrictiva: **lo fiscal no se oculta** (recibos, líneas,
-  remesas, mandatos, método de pago, parte de servicio, conceptos, becas).
+  remesas, mandatos, método de pago, parte de servicio, conceptos, becas). Desde `20270221120000`, del mandato
+  de un titular purgado se cierran sus **datos personales** (los siete del titular y su PDF), no el mandato: ver
+  «El titular del mandato cerrado, bajo llave».
 - **Las preguntas** viven en `privado` (`nino_bloqueado`, `firma_bloqueada`,
   `consentimiento_bloqueado`, `usuario_olvidado_en`, `cuenta_olvidada`), SECURITY DEFINER y abiertas
   a `authenticated` porque las usan las políticas; solo contestan sí o no.
@@ -539,10 +541,384 @@ curso…» (2026-11-28) y «una sola definición de «resuelto»».
   propuestas y los «finaliza» de `getEstadoRolloverCore` piden el recuento exacto y, si no coincide,
   lanzan `LecturaFallida`. Medido en la base efímera: ninguna de las lecturas cruza centros, también
   con una admin de 21 centros y 1260 filas visibles.
+- **Los niños activos, por función** (`20270219120000`, D11, decisiones del 2026-11-30 y del 2026-12-01):
+  `ninos_activos_del_curso(curso)` (`SECURITY DEFINER`, `STABLE`, `EXECUTE` para `authenticated` y
+  `service_role`) mira una sola vez que quien llama es Dirección del centro del curso (`es_admin`) o el
+  servidor; a cualquier otro, y a un curso que no existe, 42501. Devuelve **solo los niños del centro del
+  curso** (`n.centro_id` = el del curso): la regla de Jose, nada cruza entre centros. Una matrícula del curso
+  cuyo niño ya es de otro centro (el estado que cierra `20270214120000`) no sale aquí: sale en
+  `ninos_sin_resolver_rollover` como ajena, sin el niño, y la pantalla cuadra las dos. La misma migración
+  añade `idx_matriculas_curso` (`matriculas (curso_academico_id) WHERE fecha_baja IS NULL AND deleted_at IS NULL`, el
+  predicado de la lectura; decisiones del 2026-12-01, índices antes que reescribir la consulta y V5b): medido en la BD
+  efímera con 50 000 niños alrededor de un centro de 150, la lectura queda plana, 0,2–2,4 ms, con las estadísticas al
+  día y con las de las dos tablas tomadas vacías, sin recorrer entera ninguna tabla. En `ninos` no hizo falta ninguno:
+  el join va por `ninos_pkey` y el filtro, por `idx_ninos_centro`. La función **no ordena** (el orden de las filas
+  depende del plan): la pantalla ordena en memoria por apellidos, nombre e id (`ordenDeLaPantalla`, con su test).
+  **Lo que no cubre, a propósito:** con `ninos` analizada vacía y la tabla ya llena, el planificador la cree de 1 fila
+  y recorre `ninos_pkey` entera (14–25 ms a 50 000); ningún índice ni forma de la consulta lo evita (cuatro variantes
+  medidas; una lectura en dos pasos tendría el mismo empate). Solo lo produce la base del CI: en producción el
+  autovacuum (1 min, umbral 50 filas + 10 %) no lo deja durar más de un ciclo, y está lejos del límite de 8 s.
+  **El test permanente** de «ninguna tabla se recorre entera» es D4 de `ninos-activos-del-curso.rls.test.ts`, a su
+  propio volumen (10 centros de 300, las dos tablas analizadas): sin el índice se pone rojo por el plan (y D3); con la
+  consulta reescrita conservando el índice, es el único rojo. No demuestra la planitud a 50 000: eso lo respaldan las
+  mediciones (decisión del 2026-12-02).
+  `idx_ninos_centro`. Con la sesión, la policy de `ninos` se
+  evaluaba fila a fila y, con un centro grande justo después de meter muchas matrículas (estadísticas
+  viejas), la lectura pasaba del límite de 8 s de `authenticated`: **a la directora la pantalla de pasar
+  de curso le daba error**, y D11 caía en la CI (6 de 21 ejecuciones medidas). La función sigue sometida
+  al límite de filas y se pide con recuento exacto. La profe, que leía su parte por la RLS, ya no la lee
+  por aquí: la pantalla es solo de Dirección. Tests: `ninos-activos-del-curso.rls.test.ts` y, con el niño de
+  otro centro, `nino-cambia-de-centro.rls.test.ts`.
 - Medido en producción el 2026-11-28 (ensayo terminado en RAISE, LF y CRLF iguales; aplicada dos veces,
   salta la guarda previa).
 - Tests: `cerrar-curso-completo.rls.test.ts`, `cerrar-curso.rls.test.ts`, `proponer.test.ts` y
   `get-estado-rollover.test.ts`.
+
+### El niño con matrícula viva no cambia de centro, y el curso puede salir (2026-11-30)
+
+Migración `20270214120000_fix_nino_no_cambia_de_centro_con_matricula_viva`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-11-30-el-nino-que-cambia-de-centro-*.md`.
+
+- **El estado:** quien es Dirección de dos centros podía mover a otro centro un niño con matrícula viva en
+  un curso del primero (`ninos_admin_all` era `FOR ALL` con el `WITH CHECK` implícito, `es_admin` del centro
+  nuevo, y `ninos_centro_coherente` solo mira la familia). La matrícula se quedaba en un curso que ya no
+  era el del niño: el curso de ese centro no se podía cerrar (`ninos_sin_resolver` lo contaba y nadie podía
+  darle destino), y la facturación del centro nuevo fallaba entera con un concepto del viejo. Medido en
+  producción el 2026-11-30 (ensayo terminado en RAISE, con datos sintéticos).
+- **Dos defensas, la misma regla** (`privado.tiene_matricula_viva_en_otro_centro`, `SECURITY DEFINER`:
+  matrícula pendiente, lista o activa, sin baja y sin borrar, en un curso de otro centro): el `WITH CHECK`
+  explícito de `ninos_admin_all` (las sesiones, 42501) y el trigger
+  `ninos_no_cambia_de_centro_con_matricula_viva` al cambiar `centro_id` (cualquier escritor, también el
+  servidor; 23514 HINT `matricula_viva_en_otro_centro`). Un niño sin matrícula viva cambia de centro como
+  antes.
+- **La salida, si ya pasó:** `ninos_sin_resolver_rollover` devuelve además `ajenas` (matrícula, aula y fecha
+  de alta, sin el nombre ni el id del niño), y `total` = `ninos` + `ajenas`; la pantalla de pasar de curso
+  las enseña aparte. `dar_de_baja_matricula_ajena(matrícula)` (`SECURITY DEFINER`, solo `authenticated`):
+  Dirección del centro del CURSO la da de baja (hoy, motivo «el niño ya no es del centro»); a cualquier otro
+  y a una que no existe, 42501; a una que no es ajena, P0001 HINT `no_es_ajena`.
+- **Las cuotas del niño que cambia de centro:** la asignación (`asignacion_concepto`) guarda el centro del
+  concepto, y al cambiar el niño de centro se quedaba viva sin que ninguna pantalla la enseñara («Asignación
+  permanente» lista solo los niños del centro con matrícula activa, y filtra por el centro de la asignación); el
+  centro nuevo no podía generar los recibos del mes de nadie (23514 en `lineas_recibo`). Medido por el cambio
+  legítimo y por la salida. `privado.cerrar_asignaciones_de_otro_centro` (cerrada a todos) les pone `deleted_at`
+  al cambiar el niño de centro (trigger `ninos_cierra_asignaciones_de_otro_centro`, AFTER) y al dar de baja la
+  matrícula ajena (`asignaciones_cerradas` en la respuesta). La guarda de entrada exige que no haya ninguna
+  colgando (0 en producción).
+- Tests: `get-sin-resolver.test.ts`, `baja-matricula-ajena.test.ts` y `nino-cambia-de-centro.rls.test.ts` (las dos defensas por separado, el cambio legítimo con sus cuotas y la salida; B factura después).
+
+### La matrícula de otro centro no vuelve a la vida (2026-11-30)
+
+Migración `20270215120000_fix_matricula_no_revive_en_otro_centro`; decisión
+`docs/specs/fallos-leidos-c/decisiones/2026-11-30-los-centros-no-se-cruzan.md` (Jose: «los dos centros no deben de
+cruzarse en ningun momento»).
+
+- **El estado:** `matriculas_admin_all` (`es_admin(centro_de_nino(nino_id))`, sin WITH CHECK propio) da la matrícula al
+  centro ACTUAL del niño, y `zz_centro_coherente` solo salta al cambiar `nino_id`, `aula_id` o `curso_academico_id`.
+  Tras un cambio de centro legítimo, Dirección del centro nuevo, sin rol en el viejo, devolvía a `activa` la matrícula
+  dada de baja en un curso del viejo: el niño volvía a tener una matrícula viva en otro centro. Medido en producción el
+  2026-11-30 (ensayo terminado en RAISE, con `20270214120000` aplicada y datos sintéticos).
+- **Dos defensas, la misma regla** (`privado.matricula_es_del_centro_del_nino(niño, curso)`, `SECURITY DEFINER`): el
+  `WITH CHECK` explícito de `matriculas_admin_all` (una sesión no escribe una matrícula de un curso de otro centro que
+  el del niño; 42501) y el trigger `matriculas_no_revive_en_otro_centro` (una matrícula que PASA a viva tiene que ser de
+  un curso del centro del niño, para cualquier escritor; 23514 HINT `matricula_de_otro_centro`). Dar de baja no la hace
+  viva: la salida de `20270214120000` sigue funcionando.
+- La guarda de entrada exige 0 matrículas de un curso de otro centro que el del niño (0 en producción).
+- Test: `nino-cambia-de-centro.rls.test.ts`.
+
+### El export de una persona es del centro desde el que se pide (2026-11-30)
+
+Migraciones `20270216120000_fix_export_de_una_persona_por_centro` y
+`20270217120000_fix_consentimientos_no_cruzan_de_centro`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-11-30-el-export-de-una-persona-*.md`,
+`…-el-export-propio-se-construye-centro-por-centro.md`, `…-el-articulo-15-se-entrega-entero.md`,
+`…-los-consentimientos-no-cruzan-y-el-de-cuenta-lo-ven-la-persona-y-el-superusuario.md` y
+`2026-12-01-el-consentimiento-de-cuenta-lo-sigue-viendo-direccion.md`, que sustituye el criterio del de cuenta.
+
+- **El estado:** el export de una persona por la ruta de Dirección (`/export/usuario/[id]`) leía sus filas de
+  todos los centros donde quien exportaba era Dirección, también los de otro centro que el de la sesión, y
+  `export_datos_sujeto` hacía lo mismo con las secciones que añade la base. `consentimientos_admin_select`
+  dejaba a la Dirección de un centro leer todos los consentimientos de una persona con rol en él, también
+  los del niño de otro centro. Medido en producción el 2026-11-30 (ensayos terminados en RAISE, con
+  datos sintéticos de dos centros).
+- **`export_datos_sujeto(tipo, sujeto, p_centro_id DEFAULT NULL)`**: con centro, cada sección con centro da
+  solo las de ese centro, y quien pide tiene que ser responsable de ese centro con la persona con rol vivo
+  en él (42501). Sin centro, la persona entera de todos sus centros: ella misma o el superusuario; a la
+  Dirección, después de autorizarla, 22023 «falta el centro». El niño y el tutor (fila de
+  `familia_tutores`), con centro, solo si son de ese centro (42501); sin centro, el niño su tutor legal o el
+  superusuario, el tutor solo el superusuario. Devuelve además `_alcance` (los centros y los niños de la
+  persona, del centro pedido o de todos), que la app usa para acotar sus lecturas de sesión y no entrega.
+  `privado.datos_bloqueados` y `privado.consultas_datos_bloqueados` ganan `p_centro_id` con el mismo filtro.
+- **La app** (`recolectar.ts`): `CentroDelExport` es obligatorio en cada llamada. Las diez lecturas de sesión
+  del export de una persona filtran por `centro_id` o por `nino_id` del alcance; la de los consentimientos de
+  cuenta (`nino_id IS NULL`) es la única sin centro, marcada: no son de ningún centro y salen en el export
+  de Dirección de cada centro de la persona. Las ausencias que la persona reportó se leen con el servicio,
+  como los mandatos, tras autorizar la base y dentro del alcance (decisión del 2026-12-01): con la sesión,
+  `ausencia_select` solo las deja ver con `puede_ver_agenda` sobre un vínculo vivo y su `/export/me` perdía las
+  de un niño con el que ya no lo tiene. El filtro es «la reportó ella»; la policy no cambia. Sin centro (ella misma o
+  el superusuario), sus hilos Dirección↔familia (`admin_familia`, `tutor_id` = la persona) y sus mensajes, igual: con
+  sesión solo los ven quien abrió el hilo y la familia, y el export del superusuario no los traía (decisión del
+  2026-12-01). El export de Dirección los lee con la sesión, como antes. `recolectarNino` y `recolectarTutor` devuelven
+  `null` si el sujeto es de otro centro (la segunda defensa). La ruta toma el centro de la sesión
+  (`getEstadoCentro`); la persona entera, `?alcance=persona`, solo el superusuario; `/export/me`, sin centro.
+- **`consentimientos_admin_select`**: para quien no es superusuario, en un centro donde es Dirección y la
+  persona tiene rol vivo, los de cuenta (sin niño: la prueba de que la persona aceptó los términos, decisión del
+  2026-12-01) y los del niño de ese centro. El del niño de otro centro, solo el superusuario. Un subconjunto
+  estricto: nadie gana una fila. En producción la Dirección real no pierde ninguna (la admin ve las mismas 17
+  filas antes y después, comparadas por id; ensayo del 2026-12-01).
+- Guard de lecturas entre centros: 19 (29 − 11 + la de los consentimientos de cuenta). 18 desde `20270223120000`: las
+  invitaciones de la persona purgada las tacha la base, no `purgarUno`.
+- Test: `export-por-centro.rls.test.ts`.
+
+### El niño purgado y su familia: qué ve Dirección (2026-12-01 y 2026-12-02)
+
+Migración `20270220120000_fix_etiqueta_familia_bajo_llave`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-12-01-la-etiqueta-de-la-familia-del-nino-purgado-se-borra-si-no-queda-nadie.md`,
+`2026-12-02-la-etiqueta-se-borra-aunque-haya-recibos-y-la-identidad-sigue-por-datos-bloqueados.md` y
+`2026-12-02-la-etiqueta-va-bajo-llave-antes-de-borrarse.md`.
+
+- **El vínculo del niño purgado** (medido el 2026-12-01 sobre el código vivo de `privado.purgar_nino`): la
+  purga le pone `deleted_reason = 'purga_rgpd'`, `deleted_at` y `descripcion_parentesco = NULL`; `parentesco` y
+  `permisos` son del adulto, y del niño solo queda `nino_id`. Por él, Dirección (`ninos_admin_all`) lee la fila del
+  niño ya reescrita: nombre y apellidos `'[borrado]'`, nacimiento 1900-01-01, el resto de datos personales NULL. Se
+  quedan `centro_id`, las fechas, `requiere_ambos_firmantes`, `puede_aparecer_en_fotos` y `familia_id`.
+- **La etiqueta de la familia nace con el nombre y los apellidos del niño** (`crear_o_anadir_a_familia`) y la lee
+  Dirección (`familias_select`, `es_admin`; la profe y los tutores de otras familias, no) en «Familias», la ficha de
+  la familia, el filtro del historial de recibos y, con filas fiscales, en recibos, mandatos y becas. Medido el
+  2026-12-02 (ensayo en producción terminado en RAISE): con el único niño purgado, la etiqueta seguía a la vista, en
+  `sujetos_bloqueados`, en `sujetos_retencion` y en `audit_log`.
+- **Cuando la familia se queda sin nadie** (ningún niño sin purgar ni ningún tutor con datos; tutor con datos =
+  fila viva, o dada de baja con alguno de los doce datos personales que la purga vacía), `privado.cerrar_etiqueta_familia`:
+  copia la etiqueta a `privado.etiquetas_familia_bloqueadas` (sin privilegios para nadie; se va con la familia, que
+  `destruir_fiscal_familia` borra al vencer lo fiscal), la pone a `'[borrado]'` y redacta `etiqueta` en `audit_log`.
+  La disparan dos triggers: `ninos_cierra_etiqueta_familia` (el niño pasa a `purga_rgpd`: el olvido y el plazo del
+  expediente) y `familia_tutores_cierra_etiqueta_familia` (la fila del tutor queda dada de baja y sin datos: las dos
+  ramas de `purgar_sujeto_db`). Con un hermano vivo o un tutor con sus datos, la etiqueta es de ellos y se queda.
+- **La trazabilidad del recibo, con motivo:** `ver_datos_bloqueados` (la titular, con motivo y su fila en
+  `accesos_datos_bloqueados`) devuelve el apartado `etiqueta_familia` (familia, etiqueta y fecha) por el niño purgado
+  y por el tutor purgado de esa familia; `privado.datos_bloqueados` lo cuenta para el export del sujeto. Hasta esta
+  migración, esa vía no devolvía nada fiscal, y el nombre del niño **no** está congelado en la línea del recibo
+  (`lineas_recibo.nino_nombre` solo existe para el niño que cambió de centro).
+- Medido en producción el 2026-12-02 (ensayo terminado en RAISE, LF y CRLF iguales).
+- Tests: `etiqueta-familia-purgada.rls.test.ts` y `export-por-centro.rls.test.ts` (sus dos niños purgados).
+
+### El titular del mandato cerrado, bajo llave (2026-12-02)
+
+Migración `20270221120000_fix_mandato_titular_bajo_llave`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-12-02-*mandato*.md` y `2026-12-02-el-nombre-del-titular-*.md`.
+
+- **El estado:** la purga del titular no toca `mandatos_sepa`, y Dirección seguía leyendo, sin motivo, sus siete
+  datos personales: nombre, documento, dirección, nombre tecleado, trazo de la firma, IP y navegador; el PDF del
+  mandato los lleva dentro. Medido en producción el 2026-12-02 (ensayo terminado en RAISE).
+- **Cerrado** (`privado.mandato_cerrado`, regla c): quien lo firmó está purgado en el centro, o la familia se quedó
+  sin nadie (`privado.familia_sin_nadie`, la regla de la etiqueta, que ahora usan las dos). Se calcula al leer. El
+  mandato en sí (identificador, estado, últimas cifras, fechas) sigue a la vista: es fiscal.
+- **Las sesiones no leen las siete columnas** (`GRANT SELECT` por columnas: 23 de 30). Las piden a
+  `titular_mandatos(ids)` (las filas de `mandatos_sepa_select` que no están cerradas). **Cada columna nueva de
+  `mandatos_sepa` necesita su `GRANT SELECT (columna)` o su sitio en la función.** Los lectores de la app
+  (el alta, `get-mandato-familia`, `get-alta-documentacion`, la cola) pasan por `titularesDeMandatos`; un fallo de esa
+  lectura lanza, nunca «sin titular». La lectura del alta salió de la página a `getMandatoDelAlta`.
+- **La remesa:** `get_mandatos_remesa` (nombre del titular e IBAN descifrado) solo la ejecuta el servidor; ninguna
+  sesión, tampoco la admin a pelo (42501). La ruta del XML autoriza la sesión (la remesa por `remesas_select`, y
+  `get_datos_acreedor`) y la llama con el servicio. El fichero lleva el nombre: es para el banco, y cada descarga ya
+  queda registrada (decisión del 2026-12-02). El generador no saca un adeudo sin nombre del deudor
+  (`sin_titular`, con los identificadores de mandato; y `generarPain008` lanza).
+- **El PDF:** ninguna sesión lee el bucket `mandato-sepa` (se quitan sus dos políticas de SELECT). Medido en la CI
+  (sonda, 2026-12-02): una URL firmada sobrevive a quitar la política hasta que caduca, y subir sin `upsert` no la
+  necesita; así que la única forma de que no haya URLs vivas de un PDF cerrado es que ninguna sesión pueda emitirlas.
+  La ruta `/mandato-sepa/[id]` lee los bytes con el servidor tras `abrir_documento_mandato`, que niega el cerrado
+  (55000 `mandato_bloqueado`) antes de dejar lectura. Con motivo: `abrir_mandato_bloqueado` (la titular; deja su fila
+  en `accesos_datos_bloqueados` y en `lecturas_mandato_sepa`, origen `datos_bloqueados`) y la ruta POST
+  `/datos-bloqueados/mandato` (el motivo no va en la URL).
+- **Las URLs ya emitidas** (decisiones del 2026-12-02, «la ventana de las URLs firmadas»): medido en la CI, una sesión
+  con SELECT firmaba URLs de la duración que quisiera (10 y 100 años, sin recorte), el token va atado a la RUTA y no
+  pasa por la RLS al bajarse. Quitar la política no las corta; mover el objeto, o copiarlo y borrar el viejo, sí. Los
+  tres PDF de producción pasaron a una ruta nueva en su carpeta (`20270222120000`; Jose copió y borró con la API de
+  Storage) y en producción una URL de cada ruta vieja dio 200 antes de borrar y 400 después. **Vale para cualquier
+  bucket donde una sesión tenga SELECT**: el día que se cierre otro documento, la misma medida y el mismo cierre.
+- **La ruta del PDF cambia solo por una función con nombre** (`20270222120000`): `zz_firma_inmutable` acepta el
+  cambio de `documento_path`, y nada más, con el marcador local `app.cambiar_ruta_pdf_mandato` = el id del mandato y
+  sin humano; lo pone solo `privado.cambiar_ruta_pdf_mandato` (cerrada a las sesiones y a `service_role`), que exige
+  la copia en el bucket con el mismo tamaño y todos o ninguno. Ningún trigger se apaga (la condición de «La llave de
+  `postgres`»).
+- **Lo bloqueado:** `contenido_bloqueado` da el apartado `titular_mandato` (los siete datos y si hay PDF) por el
+  niño de la familia y por quien firmó o fue tutor; `datos_bloqueados` lo cuenta. El export no entrega de un mandato
+  cerrado los siete datos ni su `documento_path`.
+- **`audit_log`** no cambia: ya excluía los siete datos del mandato (`20261229120000`; medido: 0 filas).
+- Medido en producción el 2026-12-02 (ensayo terminado en RAISE, LF y CRLF iguales).
+- Tests: `mandato-titular-bajo-llave.rls.test.ts` (el cierre y el control positivo de los lectores), `pdf-mandato-ruta.rls.test.ts` (la ruta por la función y el marcador), `f12b-5-remesas`,
+  `f45-remesa-familia`, `f2c2-iban-ultimos4`, `f2c4-domiciliacion-storage-familia`, `prueba-tras-validar` (la cola) y,
+  en unit, `preparar-remesa`, `generar-pain008` y la ruta del XML.
+
+### La purga de una cuenta, en una sola transacción (2026-12-02)
+
+Migración `20270223120000_fix_purga_de_la_cuenta_en_una_transaccion`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-12-02-la-purga-de-una-cuenta-es-una-sola-transaccion-y-se-revoca-la-decision-b.md`
+y las siete del mismo día que cita.
+
+- **El estado:** `purgarUno` tachaba las invitaciones de la persona por `ilike` (`_` y `%` casaban el email de otra
+  persona, medido) y dejaba viva la pendiente; si ese UPDATE fallaba, la purga se marcaba igual y la solicitud salía de
+  la cola con el email en `audit_log`. La cuenta de Auth la anonimizaba la Admin API, fuera de la transacción.
+- **`purgar_sujeto_db`** lee el email de `auth.users` y, en la misma transacción, tacha las invitaciones por el email
+  exacto sin mayúsculas y cierra las pendientes con `rejected_at` (el sello de `revocarInvitacionProfe`: aceptarla da
+  `invalid`). En su último centro, todas, y anonimiza Auth: email `borrado+<id>@borrado.invalid`, metadatos `{}`,
+  `banned_until` a 100 años y el email de `auth.identities.identity_data` (la columna `email` es generada). Si le queda
+  otro centro, las de ese centro y Auth no se toca. Si algo falla, no se marca nada: la solicitud sigue en
+  `olvido_pendientes`.
+- **Se revoca la Decisión B para la cuenta** (`20260614130000`: las partes no transaccionales, antes del commit): la
+  app ya no llama a la Admin API ni tacha invitaciones. Storage sigue antes, y es lo único fuera.
+- **Escribir en `auth`:** solo esas columnas, con la guarda de md5 normalizado de las dos funciones y la comprobación
+  de que `postgres` tiene UPDATE en `auth.users` y `auth.identities`. Medido: con `banned_until`, GoTrue rechaza el
+  token y el refresco.
+- **«Sin cumplir»:** `peticiones_olvido_centro` devuelve `sin_cumplir` (confirmada, sin purgar, gracia vencida hace
+  más de 2 días, no retenida y, la de un usuario, sin bloqueos: lo mismo que `olvido_pendientes`). Dirección la ve
+  marcada en `/admin/olvido`.
+- **El perfil:** si falla la lectura de las opciones del olvido, dice que no pudo leerlas, en vez de esconder la
+  sección.
+- Tests: `purga-de-la-cuenta.rls.test.ts`, `purga-cierre.test.ts` y `grupo1b-audit.test.ts`.
+
+### El nombre de la cuenta invitada (2026-12-02)
+
+Migración `20270224120000_fix_nombre_de_la_cuenta_invitada`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-12-02-el-nombre-de-la-cuenta-invitada-va-antes-que-la-correspondencia.md` y
+`2026-12-02-visto-bueno-al-pr-del-nombre-de-la-cuenta-invitada.md`.
+
+- **El estado:** una invitación a un email sin cuenta crea la cuenta provisional con `inviteUserByEmail`, sin nombre en
+  los metadatos, y `handle_new_user` pone en `usuarios.nombre_completo` lo de delante de la arroba. Al aceptar, el
+  nombre tecleado iba solo a los metadatos de Auth. Las pantallas leen `usuarios` (la cabecera, el perfil, el
+  personal, la mensajería, los anuncios, las autorizaciones, la auditoría…), y la firma de una autorización compara el
+  nombre tecleado con `usuarios`: la persona no podía firmar con su nombre real. Medido en producción el 2026-12-02: 6
+  cuentas así (3 profes y 3 tutoras legales).
+- **Al aceptar** (`acceptInvitationCore`, la cuenta provisional): el nombre y el idioma van también a `usuarios`. Si esa
+  escritura falla, se deshace la cuenta (`deshacerCuentaNueva`) y la invitación sigue abierta.
+- **Las que ya están:** `privado.corregir_nombre_cuenta_invitada()` (solo `postgres`) pone el nombre de los metadatos
+  donde el de `usuarios` es exactamente lo de delante de la arroba y los metadatos traen uno; sin nombre en los
+  metadatos, la fila se queda como está. El cambio queda en `audit_log` con su actor.
+- Test: `nombre-cuenta-invitada.rls.test.ts` y, en unit, `accept-invitation.stub.test.ts`.
+
+### La correspondencia con Dirección es del centro (2026-12-03)
+
+Migración `20270225120000_fix_correspondencia_del_centro`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-12-02-la-persona-dada-de-baja-de-la-direccion-sale-de-sus-hilos.md`,
+`2026-12-02-los-hilos-con-direccion-son-del-centro.md`, `2026-12-02-el-export-de-direccion-sigue-a-la-pantalla.md`,
+`2026-12-02-lo-que-lee-un-token-ya-emitido-de-una-persona-purgada-se-mide-aparte.md` y las siete del 2026-12-03.
+
+- **El estado:** las policies de `admin_familia` miraban solo `admin_id = auth.uid()` y `tutor_id = auth.uid()`, sin
+  rol vivo. Medido en la base efímera (m21): tras `baja_de_direccion`, la directora sin rol seguía leyendo el hilo con
+  la familia, escribía y lo reabría (`conversaciones_update_admin_familia` miraba solo `admin_id`); la Dirección viva
+  del centro no lo veía. Medido (m23, con la purga de entonces): con un token emitido antes de la purga, la persona
+  purgada leía su hilo con Dirección y sus mensajes.
+- **Quién está en el hilo:** la Dirección viva del centro (`es_admin`: admin o directora con rol vivo, y el
+  superusuario, que ya lee así los hilos profe↔familia) y la familia del hilo mientras sea tutora en el centro
+  (`es_tutor_en_centro`: un vínculo vivo con un niño vivo del centro, el criterio que ya pedía abrirlo). Lo mismo
+  para leer el hilo (`conversaciones_select`), leer y escribir mensajes (`puede_participar_conversacion`,
+  `puede_postear_en_conversacion`), reabrirlo (`conversaciones_update_admin_familia`) y anular un mensaje propio en
+  sus 5 minutos (`mensajes_update_autor`, que antes solo miraba al autor). La persona dada de baja de la Dirección, y
+  la purgada con su token todavía vivo, no pasan.
+- **Uno por familia y centro:** índice único `idx_conv_admin_familia_tutor_centro_unique (tutor_id, centro_id)`.
+  `admin_id` es quién lo abrió. Abrir con una familia que ya tiene hilo en el centro lo reabre, lo abriera quien lo
+  abriera (`abrirConversacionAdminFamiliaCore`).
+- **El hilo no cambia de dueño:** con el UPDATE abierto a toda la Dirección, cambiar `tutor_id` se llevaría el hilo,
+  con sus mensajes, a otra familia. `privado.conversaciones_admin_familia_inmutable` (trigger `BEFORE UPDATE`, cerrada
+  a todos) no deja cambiar el tipo, `admin_id`, `tutor_id`, `centro_id` ni `nino_id` de un hilo `admin_familia`
+  (23514, HINT `hilo_inmutable`).
+- **En la app:** la pestaña Dirección, el contador de no leídos y el detalle leen el hilo del centro, no el de quien lo
+  abrió; en el detalle, quien no es la familia del hilo es Dirección. El aviso de un mensaje de la familia va a toda
+  la Dirección viva del centro (filas vivas `admin` y `directora`); el de Dirección, a la familia solo si sigue siendo
+  tutora en el centro, preguntado a la base (`destinatariosDeAdminFamilia`). A la exdirectora no le llega nada.
+- **El export:** el de Dirección lee con la sesión y sigue a la pantalla: trae el hilo que abrió otra persona de
+  Dirección. La familia que ya no tiene un niño vivo en el centro pierde el hilo en pantalla y su `/export/me` se lo
+  sigue entregando (art. 15): lo lee con el servicio por `tutor_id`, dentro de su alcance, que incluye el centro de
+  cualquier hilo suyo.
+- **Lo que lee una persona purgada con un token ya emitido** (el token vale hasta que caduca, hasta 1 hora: medido en
+  m22, ni la Admin API ni `banned_until` lo cortan frente a la API). Medido en `correspondencia-del-centro.rls.test.ts`
+  con la purga de `20270223120000` y un censo de cada tabla y vista de `public` que `authenticated` puede leer, frente
+  a una cuenta sin nada: su hilo con Dirección y sus mensajes, ya no. Lee **sus propias filas dadas de baja: 2 de
+  `roles_usuario` (profe y tutor legal), 1 de `vinculos_familiares` y 1 de `profes_aulas`**, y nada más. Es la persona
+  leyendo lo suyo, ya dado de baja, sin nada de otra persona: **no es un defecto** (decisión
+  `2026-12-03-m23-sus-propias-filas-no-son-nada-ajeno.md`), y no se toca. El censo se pone rojo si aparece otra.
+- Medido en producción el 2026-12-03 (ensayo terminado en RAISE, con datos sintéticos en CEI Ejemplo: la baja con la
+  sesión de la admin real; LF y CRLF iguales; aplicada dos veces, salta la guarda previa).
+- Tests: `correspondencia-del-centro.rls.test.ts`, `admin-family-messaging.rls.test.ts`,
+  `export-por-centro.rls.test.ts` y, en unit, `destinatarios-admin-familia.test.ts` y `enviar-mensaje-admin-push.test.ts`.
+
+### Lo que queda del censo C (2026-12-03, PR 2)
+
+Migración `20270226120000_fix_lo_que_queda_censo_c`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-12-03-*.md` (las del PR 2, entre ellas `el-pr-2-cierra-el-censo-c`,
+`los-7-de-la-forma-d-entran-en-el-pr-2` y las cuatro de producto de ese día). Con ella se cierra el censo C.
+
+- **La forma (d) en la columna:** catorce DEFAULT que guardaban un valor como si alguien lo hubiera elegido se
+  quitan: `biberones.tomado_completo`, `profes_aulas.tipo_personal_aula` y `fecha_inicio`, `lineas_recibo.cantidad`,
+  cuatro de `conceptos_cobro` (`signo`, `ambito`, `aplicacion`, `tipo_valor`), `ninos.requiere_ambos_firmantes` e
+  `idioma_principal`, `familias.metodo_pago`, `asignacion_concepto.cantidad_default` y `metodo_firma` de
+  `firmas_autorizacion` y `consentimientos`. Quien no manda la columna falla (NOT NULL) en vez de guardar lo que nadie
+  eligió. `ninos.idioma_principal` y `familias.metodo_pago` admiten NULL: «sin contestar» y «sin elegir». Los
+  escritores de la base que no la mandaban se reescriben desde su definición viva (guarda de md5 normalizado):
+  `crear_o_anadir_a_familia` (el niño con `requiere_ambos_firmantes = false`, «a priori es un tutor», a la vista; sin
+  idioma ni método), las cuatro de asignaciones (`cantidad_default = 1`), `firma_imagen_sync` (copia el método de la
+  firma), y `registrar_mandato_sepa` y `decidir_mandato_propuesto` (el mandato firmado o aprobado domicilia a la
+  familia SIN método elegido, por cualquier camino). La familia de producción que nació «efectivo» sin que nadie lo
+  eligiera, sin mandato, recibos ni matrícula activada, vuelve a NULL. Los que quedan, cada uno con su motivo, en
+  `forma-d-en-la-columna.rls.test.ts`; los `.default(` de zod, en `forma-d-en-zod.test.ts`.
+- **`get_info_medica_emergencia`** lanza «No autorizado» con 42501 y «Niño no encontrado» con P0002: el export del
+  art. 15 distingue «no puede verla» (la nota) de «no se pudo leer» (el export no sale) por el código.
+- **`resolver_desborde_beca(desborde, vía, restos)`** (`SECURITY INVOKER`, solo `authenticated`): reclama el desborde y
+  aplica su efecto en una transacción (transferencia, o diferir con los restos repartidos que tienen que sumar el
+  exceso, HINT `descuadre`). Antes la app lo marcaba resuelto y aplicaba después: si el efecto fallaba y la vuelta
+  atrás también, quedaba resuelto sin aplicar y nadie podía reintentarlo.
+- **`avisos_plataforma`**: lo que solo iba a Sentry y solo puede resolver quien opera (el intento de entrada que no se
+  apuntó, el avatar de una cuenta borrada, el export sin registrar, la pasada de retención con fallos). La escribe
+  `avisar_plataforma`, solo el servidor (una sesión, 42501); uno abierto por tipo y clave, que suma `veces`. La lee
+  solo el superusuario (RLS `is_superadmin()`) en `/plataforma`, y la cierra con `resolver_aviso_plataforma`. Con
+  ella se enciende la forma 7 de `nido/lectura-mira-el-error` (`soloASentry`): ningún sitio queda sin `// aviso:` ni
+  `// basta-sentry:` (recuento exacto en `marcas-de-sentry.test.ts`).
+- **El superusuario no tiene roles propios** (ADR-0061): `roles_usuario_sin_superusuario` y
+  `platform_admins_sin_roles` (23514, HINT `superusuario_con_rol`).
+- **Ningún rol vivo sin el acuse de la cuenta**: `roles_usuario_con_acuse` (`SECURITY DEFINER`, para que la lectura de
+  `consentimientos` no pase por la RLS de quien inserta) no deja dar un rol vivo (insertarlo, reactivarlo o cambiarlo
+  de cuenta) a quien no tiene términos y privacidad sin revocar (23514, HINT `sin_acuse`). Cubre el panel de Supabase
+  y las migraciones. Las filas vivas que ya están sin acuse (2 en producción) no se tocan: la puerta del acuse se lo
+  pide al entrar. La app traduce las dos HINT (`errorDeLaCuenta`) y la cuenta nueva registra el acuse antes del rol.
+- Medido en producción el 2026-12-03 (ensayo terminado en RAISE, con datos sintéticos: centro, cuentas, familias y
+  niño creados en la transacción; LF y CRLF iguales; aplicada dos veces, salta la guarda previa).
+- **Orden de despliegue** (decisión del 2026-12-03): la app primero y la migración justo después. En el intervalo
+  fallan, a la vista, resolver un desborde de beca, el export de un tutor sin permiso médico y la lista de avisos de
+  `/plataforma`; al revés se romperían cuatro flujos de la app vieja.
+- Tests: `forma-d-en-la-columna`, `desborde-beca-atomico`, `ficha-medica-codigos`, `avisos-plataforma`,
+  `superusuario-sin-roles`, `acuse-al-dar-un-rol`, `forma-d-funciones` y `metodo-pago-familia` (`.rls.test.ts`), y en
+  unit `forma-d-en-zod`, `marcas-de-sentry`, `barridos-con-fallos` y los de los formularios en blanco.
+
+### Lo apuntado fuera del censo C (2026-12-03, PR 3)
+
+Migración `20270227120000_fix_lo_apuntado_fuera_del_censo`; decisión
+`docs/specs/fallos-leidos-c/decisiones/2026-12-03-lo-apuntado-fuera-del-censo-va-en-un-pr-corto.md`.
+
+- **`lineas_recibo.origen` sin DEFAULT** (la forma (d), y de dinero): `crear_recibo_esporadico` guardaba
+  `'automatico'` en las líneas que teclea Dirección, y `resolver_devolucion` en las dos del re-giro. El motor no toca
+  esos recibos, pero la pantalla solo deja tocar las líneas `manual`. Ahora el motor (`generar_recibos_mes`) escribe
+  `'automatico'` en sus 11 líneas y todo lo demás es `'manual'`, como ya lo eran el arrastre, el sobrante y el cargo
+  puntual (`COMMENT` de la columna). En producción no había ninguna línea mal marcada (la guarda previa lo exige).
+- **`matriculas.estado` sin DEFAULT**: nacía `'activa'`, la que se cobra, sin que nadie lo dijera. Quien la escribe dice
+  el estado (`cambiar-aula` desde este PR; las funciones y `proponer-matriculas` ya lo hacían).
+- **`usuarios.idioma_preferido` sin DEFAULT, y `handle_new_user` sin `'es'` de reserva**: una cuenta sin idioma en los
+  metadatos no nace (23502, HINT `sin_idioma`), tampoco desde el panel de Supabase. Los tres caminos que crean cuentas
+  lo mandan: la invitación (el idioma a la vista, con el castellano propuesto), aceptarla (lo elige la persona) y el
+  tutor que da de alta Dirección.
+- **`acuses_alta.metodo` sin DEFAULT**: no tiene escritor; si vuelve a tenerlo, lo manda.
+- **El aviso `cuenta_auth_sin_borrar`**: si al borrar una cuenta de Auth fallan el borrado y la anonimización,
+  `cuentas_auth_huerfanas` ya no la encuentra; `borrarCuentasDeAuth` lo deja en el panel de plataforma.
+- **El guard `forma-d-en-la-columna`** ya no tiene las categorías «dudosa» ni «sin escritor»: los cuatro que quedaban
+  en ellas se quitaron.
+- **No son defectos** (decisión del 2026-12-03, `…-el-cheque-guarderia-y-el-42501-de-la-beca-no-son-defectos.md`): el
+  cheque guardería en la ficha de la familia, y el 42501 de `resolver_desborde_beca` que una sesión no alcanza (son dos
+  cerrojos).
+- **Orden de despliegue:** la app primero y la migración justo después. Con la migración antes, la app vieja no puede
+  cambiar a un niño de aula (no manda el estado).
+- Medido en producción el 2026-12-03 (ensayo terminado en RAISE, con datos sintéticos; LF y CRLF iguales; aplicada dos
+  veces, salta la guarda previa). El re-giro lo mide la CI (`historial-recibos-familia`): exige un mandato SEPA activo.
+- Tests: `lo-apuntado-fuera-del-censo.rls.test.ts`, `forma-d-en-la-columna.rls.test.ts`,
+  `f43-motor-recibos-familia.rls.test.ts`, `historial-recibos-familia.rls.test.ts`, `correos-auth-idioma.rls.test.ts` y,
+  en unit, `cuenta-auth-sin-borrar.test.ts` y `marcas-de-sentry.test.ts`.
 
 ### El barrido de huérfanos de los 8 buckets de adjuntos (censo C, #549)
 
@@ -1345,7 +1721,7 @@ Tests Fases 1–4 en `src/test/rls/`:
 - `src/test/audit/retencion-fiscal.test.ts`: lo fiscal de la familia espera a sus tutores purgados, al dinero vivo y a la retención, y no a un pendiente de 0 €; libre, se destruye entera sin copia en `audit_log`, con la cadena del re-giro, y la remesa compartida se queda con lo de la otra familia; sin recibo pagado cuenta el final del curso de la baja; la cuenta espera mientras algo la nombra y después se borra; solo `service_role` (`20261208120000`).
 - `src/test/audit/altas-sin-terminar.test.ts`: el barrido ya no borra altas; la lista es de Dirección; el botón es del servidor y la base vuelve a mirar quién actúa y qué vio; con la invitación abierta la cancela; la invitación nueva corrige el email y se lleva el viejo; familia nueva, desaparece todo, también la cuenta; con un hijo anterior, solo el alta (`20261209120000`).
 - `src/test/audit/purga-lista-espera.test.ts`: la purga del niño borra su prospecto de `lista_espera` y la del tutor limpia su teléfono y su email, en la tabla y en `audit_log` (también el INSERT); los de otro niño o centro no se tocan (`20261012140000`).
-- `src/test/audit/purga-cierre.test.ts`: el cierre de la purga (`20261015120000`): `idioma_principal` a `'zz'` y su CHECK, `_redactar_jsonb` con null, el perfil de `familia_tutores` y su auditoría, foto, preferencias, lecturas, cambios pendientes y comentarios de cita; el manifiesto de adjuntos (DNI por ruta exacta), `promover_a_titular` y la anonimización de Auth contra el GoTrue real.
+- `src/test/audit/purga-cierre.test.ts`: el cierre de la purga (`20261015120000`): `idioma_principal` a `'zz'` y su CHECK, `_redactar_jsonb` con null, el perfil de `familia_tutores` y su auditoría, foto, preferencias, lecturas, cambios pendientes y comentarios de cita; el manifiesto de adjuntos (DNI por ruta exacta), `promover_a_titular` y la anonimización de Auth contra el GoTrue real (desde `20270223120000`, la hace `purgar_sujeto_db`).
 
 ## Calendario laboral (Fase 4.5a)
 
@@ -1407,15 +1783,15 @@ Extensión de F5: la dirección del centro (admin) puede iniciar una conversaci�
 - **CHECK estructural** `conversaciones_tipo_coherencia`:
   - `profe_familia`: `nino_id NOT NULL`, `admin_id/tutor_id/expires_at NULL`.
   - `admin_familia`: `admin_id NOT NULL`, `tutor_id NOT NULL`, `expires_at NOT NULL`, `nino_id NULL`.
-- **Índice único parcial** `idx_conv_admin_familia_unique (admin_id, tutor_id) WHERE tipo='admin_familia'` — un solo hilo por par (no por niño). Desde `20261022120000` es `idx_conv_admin_familia_centro_unique (admin_id, tutor_id, centro_id)`: un hilo por centro (ADR-0059).
+- **Índice único parcial** `idx_conv_admin_familia_unique (admin_id, tutor_id) WHERE tipo='admin_familia'` — un solo hilo por par (no por niño). Desde `20261022120000` es `idx_conv_admin_familia_centro_unique (admin_id, tutor_id, centro_id)`: un hilo por centro (ADR-0059). Desde `20270225120000`, `idx_conv_admin_familia_tutor_centro_unique (tutor_id, centro_id)`: un hilo por familia y centro (ver «La correspondencia con Dirección es del centro»).
 - **Helpers SQL nuevos**:
   - `es_tutor_en_centro(tutor_id, centro_id)` → boolean
   - `conversacion_activa(conv_id)` → boolean (TRUE si `tipo='profe_familia'` o `expires_at > now()`)
   - `puede_participar_conversacion(conv_id)` extendido: ahora también devuelve TRUE para `admin_id`/`tutor_id` en hilos `admin_familia`.
 - **Policies reescritas**:
-  - `conversaciones_select`: amplía para incluir `admin_id = auth.uid()` o `tutor_id = auth.uid()` en hilos `admin_familia`.
+  - `conversaciones_select`: amplía para incluir `admin_id = auth.uid()` o `tutor_id = auth.uid()` en hilos `admin_familia`. _(Sustituido el 2026-12-03 por `20270225120000`: el hilo es del centro, uno por familia y centro; ver «La correspondencia con Dirección es del centro» en `docs/architecture/rls-policies.md`.)_
   - `conversaciones_insert`: F5 + permite que un admin del centro inserte filas `admin_familia` con `admin_id = auth.uid()`.
-  - **`conversaciones_update_admin_familia` (nueva)**: solo el `admin_id` puede cambiar `expires_at` (reapertura). El resto sigue DENY UPDATE (default).
+  - **`conversaciones_update_admin_familia` (nueva)**: solo el `admin_id` puede cambiar `expires_at` (reapertura). El resto sigue DENY UPDATE (default). _(Sustituido el 2026-12-03 por `20270225120000`: el hilo es del centro, uno por familia y centro; ver «La correspondencia con Dirección es del centro» en `docs/architecture/rls-policies.md`.)_
   - `mensajes_insert` extendida con `conversacion_activa(conversacion_id)`: ningún rol puede mandar a hilos caducados; el RLS rechaza antes de que el cliente llegue siquiera al action.
 - **Trigger `mensajes_reset_admin_familia_timer_trg`** (AFTER INSERT en `mensajes`, `SECURITY DEFINER`): renueva `expires_at = now() + 3 days` si el hilo es `admin_familia`. Atómico con el INSERT (ver ADR-0030). El tutor puede renovar sin necesitar `UPDATE` propio en `conversaciones`.
 

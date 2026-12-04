@@ -10,7 +10,10 @@ import type { Database } from '@/types/db'
  *  - `enviar-push` → espía `enviarPushANotificarUsuarios` (no enviamos de
  *    verdad; comprobamos a quién se notifica).
  *  - `audiencia.getAutorPushInfo` → datos del autor fijos.
- *    `destinatariosDeAdminFamilia` se deja REAL (es pura).
+ *  - `audiencia.destinatariosDeAdminFamilia` → la familia si escribe Dirección, la Dirección si
+ *    escribe la familia. Desde `20270225120000` lee la base (la Dirección viva, si la familia sigue
+ *    en el centro): su regla la miden `destinatarios-admin-familia.test.ts` y, con la base de
+ *    verdad, `correspondencia-del-centro.rls.test.ts`. Aquí, que se le pasa el hilo y quién escribe.
  *
  * Cliente Supabase falso: `conversaciones`.maybeSingle devuelve la conv del
  * par; `mensajes`.single devuelve el id insertado.
@@ -48,10 +51,14 @@ vi.mock('@/features/push/lib/audiencia', async (importOriginal) => {
     ...actual,
     getAutorPushInfo: vi.fn(() => Promise.resolve({ nombre: 'Autor' })),
     destinatariosDeNino: vi.fn(() => Promise.resolve(['tutor-del-nino'])),
+    destinatariosDeAdminFamilia: vi.fn(async (conv: { tutor_id: string }, autor: string) =>
+      autor === conv.tutor_id ? [ADMIN] : [conv.tutor_id]
+    ),
     idiomasDeUsuarios: vi.fn(async () => IDIOMAS),
   }
 })
 
+import { destinatariosDeAdminFamilia } from '@/features/push/lib/audiencia'
 import { enviarPushANotificarUsuarios } from '@/features/push/lib/enviar-push'
 import { enviarMensajeCore } from '../enviar-mensaje'
 
@@ -104,6 +111,7 @@ function makeSupabase(): SupabaseClient<Database> {
 
 beforeEach(() => {
   vi.mocked(enviarPushANotificarUsuarios).mockClear()
+  vi.mocked(destinatariosDeAdminFamilia).mockClear()
 })
 
 describe('enviarMensajeCore admin_familia → push', () => {
@@ -117,11 +125,15 @@ describe('enviarMensajeCore admin_familia → push', () => {
     expect(enviarPushANotificarUsuarios).toHaveBeenCalledTimes(1)
     const [destinatarios, payload] = vi.mocked(enviarPushANotificarUsuarios).mock.calls[0]!
     expect(destinatarios).toEqual([TUTOR])
+    expect(destinatariosDeAdminFamilia).toHaveBeenCalledWith(
+      { centro_id: CENTRO_CONV, tutor_id: TUTOR },
+      ADMIN
+    )
     expect(payload.datos).toMatchObject({ tipo: 'mensaje', conversacion_id: CONV })
     expect(payload.url).toBe(`/va/messages/conversacion/conv-1?centro=${CENTRO_CONV}`)
   })
 
-  it('autor tutor: notifica al admin', async () => {
+  it('autor tutor: notifica a la Dirección que le da la audiencia', async () => {
     const res = await enviarMensajeCore(makeSupabase(), TUTOR, {
       kind: 'admin_familia',
       conversacion_id: CONV,

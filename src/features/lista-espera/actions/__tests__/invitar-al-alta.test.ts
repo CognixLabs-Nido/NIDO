@@ -346,6 +346,21 @@ describe('invitarAlAlta — cuenta que ya existe (F-2b-4-3, PR 1 de la Fase 4)',
     // Sale de la cola: un segundo «Invitar» no puede crear otro niño.
     expect(estadoUpdateSpy).toHaveBeenCalledTimes(1)
   })
+
+  it('el correo no sale Y el prospecto no sale de la cola → se dicen las dos cosas (2026-12-03)', async () => {
+    estadoUpdateError = CAIDA
+    sendInvitationSpy = vi.fn<SendInvitationFn>(() =>
+      Promise.resolve({ success: false, error: 'auth.invitation.errors.email_no_enviado' })
+    )
+
+    const r = await invitarAlAlta({ id: PROSPECTO, aulaId: AULA }, 'es')
+
+    expect(estadoUpdateSpy, 'premisa: se intentó sacarlo de la cola').toHaveBeenCalledTimes(1)
+    expect(r).toEqual({
+      success: false,
+      error: 'listaEspera.errors.alta_creada_sin_correo_en_cola',
+    })
+  })
 })
 
 describe('invitarAlAlta — prospecto de 2.º hijo con tutor guardado (U-2/D1)', () => {

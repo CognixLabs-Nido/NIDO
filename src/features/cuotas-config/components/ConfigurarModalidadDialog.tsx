@@ -23,6 +23,7 @@ import { asignarConcepto } from '../actions/asignar-concepto'
 import { desasignarConcepto } from '../actions/desasignar-concepto'
 import type {
   ConceptoCatalogo,
+  CantidadesAsignadas,
   ImportesPropios as Importes,
 } from '../queries/get-asignacion-permanente'
 import { ImportesPropios } from './ImportesPropios'
@@ -49,6 +50,7 @@ interface Props {
   /** PR-6: catálogo activo y los importes propios del niño. */
   catalogo: ConceptoCatalogo[]
   importesPropios: Importes
+  cantidades: CantidadesAsignadas
 }
 
 export function ConfigurarModalidadDialog({
@@ -59,6 +61,7 @@ export function ConfigurarModalidadDialog({
   conceptosAsignados,
   catalogo,
   importesPropios,
+  cantidades,
 }: Props) {
   const t = useTranslations('admin.cuotas')
   const tErrors = useTranslations()
@@ -147,6 +150,7 @@ export function ConfigurarModalidadDialog({
           asignados={[...asignadosAhora]}
           catalogo={catalogo}
           importes={importesPropios}
+          cantidades={cantidades}
         />
         <div className="flex justify-end pt-2">
           <Button type="button" onClick={() => setOpen(false)}>

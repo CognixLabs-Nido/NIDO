@@ -18,7 +18,7 @@ Dar a la dirección del centro (Susana, directora de ANAIA, **no técnica**) una
 ## Contexto y hallazgos de auditoría
 
 - `asignarProfeAula(aulaId, input)` ya existe pero **solo hace INSERT**. No hay desasignar / cambiar tipo / terminar / mover → se crean en este PR.
-- `profes_aulas`: `fecha_inicio`, `fecha_fin` (nullable, CHECK ≥ inicio), `deleted_at`, `tipo_personal_aula` (NOT NULL default `profesora`), `es_profe_principal` (deprecated). Índice único parcial `idx_un_coordinadora_activa_por_aula (aula_id) WHERE tipo='coordinadora' AND fecha_fin IS NULL AND deleted_at IS NULL`. Activa = `fecha_fin IS NULL AND deleted_at IS NULL`.
+- `profes_aulas`: `fecha_inicio`, `fecha_fin` (nullable, CHECK ≥ inicio), `deleted_at`, `tipo_personal_aula` (NOT NULL default `profesora`; _sustituido el 2026-12-03 por `20270226120000`: sin DEFAULT, y `fecha_inicio` tampoco_), `es_profe_principal` (deprecated). Índice único parcial `idx_un_coordinadora_activa_por_aula (aula_id) WHERE tipo='coordinadora' AND fecha_fin IS NULL AND deleted_at IS NULL`. Activa = `fecha_fin IS NULL AND deleted_at IS NULL`.
 - RLS: `profes_aulas_admin_all` (`FOR ALL` admin del centro, CRUD completo) + `profes_aulas_self_select` (profe lee lo suyo). No hay rol "direccion" separado (= admin).
 - Candidatos = usuarios con `roles_usuario.rol='profe'` en el centro (no hay flag `es_profe`).
 - Patrón UI admin: `<Dialog>` + `useTransition` + `toast` (sonner) + `useTranslations`. Componentes shadcn disponibles: dialog, select (base-ui), badge, button, table… **sin `Sheet`**.

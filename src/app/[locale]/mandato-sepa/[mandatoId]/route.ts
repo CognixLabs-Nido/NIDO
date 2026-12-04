@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { createServiceRoleClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { BUCKET_MANDATO_SEPA } from '@/shared/lib/adjuntos/storage'
 import { logger } from '@/shared/lib/logger'
@@ -21,7 +22,9 @@ function noDisponible(status: number): Response {
  * Copia ese mecanismo entero, incluida la fila de lectura antes de servir»). Ninguna página firma un
  * enlace al pintarse: el botón trae aquí. Quién puede lo decide la base, `abrir_documento_mandato`,
  * que deja la lectura en `lecturas_mandato_sepa` ANTES de que esta ruta lea un solo byte; después,
- * los bytes se leen con la MISMA sesión (la RLS de Storage vuelve a mirar) y se entregan sin caché.
+ * los bytes los lee el servidor y se entregan sin caché. Desde `20270221120000` ninguna sesión lee el bucket
+ * (si pudiera, podría firmar una URL que sobreviviría al cierre del mandato), y el de un titular purgado o de
+ * una familia sin nadie la base lo niega (55000 `mandato_bloqueado`): solo por datos bloqueados, con motivo.
  * No queda ninguna URL que alguien pueda reenviar. El export enlaza a esta misma ruta.
  */
 export async function GET(
@@ -38,14 +41,15 @@ export async function GET(
     p_mandato_id: mandatoId,
     p_origen: origen,
   })
-  // Uno que no existe y uno ajeno contestan lo mismo (42501): no se dice cuál es.
-  if (error) return noDisponible(error.code === '42501' ? 404 : 500)
+  // Uno que no existe y uno ajeno contestan lo mismo (42501): no se dice cuál es. El cerrado, 403.
+  if (error) return noDisponible(error.code === '42501' ? 404 : error.code === '55000' ? 403 : 500)
   const fila = data?.[0]
   // La función no devuelve un mandato sin documento (42501); el tipo no lo sabe.
   if (!fila?.documento_path) return noDisponible(404)
 
-  const { data: blob, error: errBytes } = await supabase.storage
-    .from(BUCKET_MANDATO_SEPA)
+  // La ruta sale de la base (la fila autorizada), no del navegador.
+  const { data: blob, error: errBytes } = await createServiceRoleClient()
+    .storage.from(BUCKET_MANDATO_SEPA)
     .download(fila.documento_path)
   if (errBytes || !blob) {
     // La lectura ya quedó apuntada: abrir y no ver es un fallo que se ve, no un hueco.

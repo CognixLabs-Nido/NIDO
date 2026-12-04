@@ -160,14 +160,16 @@ const aceptar = (c: Caso) =>
     aceptaPrivacidad: true,
   })
 
-/** Alta que se queda a medias: falla `donde` (el consentimiento o el aula) y la vuelta atrás no borra. */
-async function aMedias(
-  c: Caso,
-  f: { donde: 'consentimiento' | 'aula'; roles?: boolean; bloqueo?: boolean }
-) {
+/**
+ * Alta que se queda a medias: falla `donde` (el consentimiento o el aula) y la vuelta atrás no borra la cuenta.
+ * Desde 2026-12-03 `acceptInvitationCore` registra el acuse ANTES de dar el rol (y la base no da un rol vivo sin
+ * él, `roles_usuario_con_acuse`): si falla el consentimiento, nunca hubo rol. La opción de antes de simular que
+ * el DELETE de roles fallaba (S3, S7, SS con su rol vivo y sin aceptación) ya no tiene camino real: ver
+ * `legadoRolSinAcuse`.
+ */
+async function aMedias(c: Caso, f: { donde: 'consentimiento' | 'aula'; bloqueo?: boolean }) {
   fallos.fallaRpc = f.donde === 'consentimiento' ? 'registrar_consentimiento' : null
-  fallos.fallaEscrituraTabla =
-    f.donde === 'aula' ? 'profes_aulas' : f.roles ? 'roles_usuario' : null
+  fallos.fallaEscrituraTabla = f.donde === 'aula' ? 'profes_aulas' : null
   authFalla.deleteUser = true
   authFalla.bloqueo = !!f.bloqueo
   fallos.fallidas = 0
@@ -180,6 +182,26 @@ async function aMedias(
   expect(fallidas, `premisa ${c.clave}: entró en la vuelta atrás`).toBeGreaterThan(0)
   expect(r.success, `premisa ${c.clave}: la aceptación falló`).toBe(false)
   c.id = (await cuenta(c.email))!.id
+}
+
+/**
+ * El LEGADO «rol vivo sin acuse» (S3, S7): hoy no lo produce ningún camino de la app ni de la base, pero existe
+ * (2 filas en producción el 2026-12-03, de antes del trigger `roles_usuario_con_acuse`, que solo mira al DAR el
+ * rol). Se monta como se produjo de verdad: con el acuse dado, el rol dado, y después las filas de consentimientos
+ * borradas con el servicio. Parte de un alta a medias por el aula (acuse guardado, bloqueada, sin rol ni aula, sin
+ * aceptar la invitación, nunca entró); cada paso afirma su premisa.
+ */
+async function legadoRolSinAcuse(c: Caso) {
+  await aMedias(c, { donde: 'aula' })
+  expect(
+    (await consentimientos(c.id!)).map((x) => x.tipo).sort(),
+    `premisa ${c.clave}: el acuse dado`
+  ).toEqual(['privacidad', 'terminos'])
+  await asignarRol(c.id!, centro.id, 'profe')
+  expect(await rolesVivos(c.id!), `premisa ${c.clave}: el rol dado`).toEqual(['profe'])
+  const { error } = await serviceClient.from('consentimientos').delete().eq('usuario_id', c.id!)
+  expect(error, `premisa ${c.clave}: sus consentimientos, borrados con el servicio`).toBeNull()
+  expect(await consentimientos(c.id!), `premisa ${c.clave}: sin acuse`).toEqual([])
 }
 
 async function cuenta(email: string) {
@@ -270,7 +292,7 @@ beforeAll(async () => {
   C.S2 = await invitarReal('S2')
   await aMedias(C.S2, { donde: 'consentimiento', bloqueo: true })
   C.S3 = await invitarReal('S3')
-  await aMedias(C.S3, { donde: 'consentimiento', roles: true })
+  await legadoRolSinAcuse(C.S3)
   C.SA = await invitarReal('SA')
   await aMedias(C.SA, { donde: 'aula' })
   C.SB = await invitarReal('SB')
@@ -297,9 +319,9 @@ beforeAll(async () => {
     centro_id: centro.id,
     gracia_hasta: new Date().toISOString(),
   })
-  // S7: como S3 (bloqueada, con su rol vivo) y después Dirección pide su olvido con su sesión.
+  // S7: como S3 (el legado: bloqueada, con su rol vivo y sin acuse) y después Dirección pide su olvido con su sesión.
   C.S7 = await invitarReal('S7')
-  await aMedias(C.S7, { donde: 'consentimiento', roles: true })
+  await legadoRolSinAcuse(C.S7)
   const { error: errPide } = await cDirectora.rpc('pedir_olvido_usuario', {
     p_usuario_id: C.S7.id!,
     p_centro_id: centro.id,
@@ -384,7 +406,9 @@ describe('las altas de profe que no terminaron', () => {
       expect(await consentimientos(C[k]!.id!), `${k}: sin aceptación`).toEqual([])
     for (const k of ['S3', 'S7'])
       expect(await rolesVivos(C[k]!.id!), `${k}: rol vivo`).toEqual(['profe'])
-    for (const k of ['S1', 'SA']) expect(await rolesVivos(C[k]!.id!), `${k}: sin rol`).toEqual([])
+    // Con el orden nuevo (el acuse antes del rol), ningún alta a medias por el camino real se queda con rol.
+    for (const k of ['S1', 'S2', 'SA', 'SB'])
+      expect(await rolesVivos(C[k]!.id!), `${k}: sin rol`).toEqual([])
     const { data: u6 } = await serviceClient.auth.admin.getUserById(C.S6!.id!)
     expect(u6.user?.email, 'S6: la purga cambió su email').toMatch(/@borrado\.invalid$/)
     const { data: u7 } = await serviceClient.auth.admin.getUserById(C.S7!.id!)
@@ -775,11 +799,13 @@ describe('una cuenta que ha usado una persona no es un alta a medias', () => {
     expect(entraSC.error, 'premisa SC: entra con su contraseña (el bloqueo falló)').toBeNull()
     K.SD = await invitarReal('SD')
     await aMedias(K.SD, { donde: 'consentimiento' })
-    // SS: como S3 (su rol del alta sigue vivo, bloqueada, nunca entró) y además superusuario. La tabla de
-    // superusuarios solo se escribe en migraciones (ADR-0061): ninguna sesión puede montarlo, así que se pone
-    // con el servicio, como en «el mismo conjunto».
+    // SS: un alta a medias (bloqueada, sin aceptar, nunca entró) que además es superusuario. Desde
+    // `20270226120000` el superusuario no tiene roles propios (`superusuario_con_rol`): antes SS tenía además
+    // su rol del alta vivo; ahora, sin rol, ser superusuario es lo único que la separa de SD, y es lo que se
+    // mide. La tabla de superusuarios solo se escribe en migraciones (ADR-0061): ninguna sesión puede montarlo,
+    // así que se pone con el servicio, como en «el mismo conjunto».
     K.SS = await invitarReal('SS')
-    await aMedias(K.SS, { donde: 'consentimiento', roles: true })
+    await aMedias(K.SS, { donde: 'consentimiento' })
     const { error: errSs } = await serviceClient
       .from('platform_admins')
       .insert({ usuario_id: K.SS.id! })
@@ -806,11 +832,19 @@ describe('una cuenta que ha usado una persona no es un alta a medias', () => {
       expect(filas[0]!.deleted_at, `premisa ${k}: retirada`).not.toBeNull()
     }
     expect(await filasDeRol(K.SC.id!), 'premisa SC: ninguna fila de rol').toEqual([])
-    expect(await rolesVivos(C.S3!.id!), 'premisa S3: su rol del alta sigue vivo').toEqual(['profe'])
+    expect(await rolesVivos(C.S3!.id!), 'premisa S3: su rol vivo (el legado, sin acuse)').toEqual([
+      'profe',
+    ])
     const regla = await reglaComoDireccion()
     const marca = (c: Caso) =>
       regla.some((f) => f.invitacion_id === c.invitacionId && f.usuario_id === c.id)
-    expect(await rolesVivos(K.SS.id!), 'premisa SS: su rol del alta sigue vivo').toEqual(['profe'])
+    expect(await rolesVivos(K.SS.id!), 'premisa SS: sin rol (superusuario)').toEqual([])
+    expect(await bloqueada(K.SS.email), 'premisa SS: bloqueada, como SD').toBe(true)
+    const { count: esSuper } = await serviceClient
+      .from('platform_admins')
+      .select('usuario_id', { count: 'exact', head: true })
+      .eq('usuario_id', K.SS.id!)
+    expect(esSuper, 'premisa SS: superusuario').toBe(1)
     const medida = {
       E: marca(K.E),
       E2: marca(K.E2),
@@ -855,7 +889,7 @@ describe('una cuenta que ha usado una persona no es un alta a medias', () => {
     await borrarNoBorra(K.SC)
   })
 
-  it('R24: la del superusuario (con el rol de su propia invitación, nunca entró) no se borra', async () => {
+  it('R24: la del superusuario (su alta quedó a medias, nunca entró) no se borra', async () => {
     await borrarNoBorra(K.SS)
   })
 
