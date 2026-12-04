@@ -10,7 +10,8 @@
 // Las diferencias conocidas (fichero opcional, «tipo<TAB>objeto<TAB>motivo», `#` comenta) no
 // cuentan como deriva; si una ya no aparece, se avisa para quitarla de la lista.
 //
-// Sale con 1 si hay alguna diferencia no conocida, con 2 si falta un fichero o una huella está vacía.
+// Sale con 1 si hay alguna diferencia no conocida, con 2 si falta un fichero, una huella está vacía o
+// una no trae ningún cuerpo de función. Antes de comparar dice cuántos objetos de cada tipo hay por lado.
 import fs from 'node:fs'
 
 function leerHuella(ruta) {
@@ -47,6 +48,30 @@ if (prod.size === 0 || efimera.size === 0) {
   process.exit(2)
 }
 
+// Cuántos objetos de cada tipo se comparan, en los dos lados: un «sin deriva» tiene que decir sobre
+// cuántos. Si un lado no trae ningún cuerpo de función, la huella está ciega para lo que más se toca a
+// mano (una función editada en el panel), y eso no es «sin deriva».
+const porTipo = (mapa) => {
+  const n = new Map()
+  for (const clave of mapa.keys()) {
+    const tipo = clave.split('\t')[0]
+    n.set(tipo, (n.get(tipo) ?? 0) + 1)
+  }
+  return n
+}
+console.log(`Huellas: producción ${prod.size} filas, efímera ${efimera.size} filas.`)
+const tiposProd = porTipo(prod)
+const tiposEfimera = porTipo(efimera)
+for (const tipo of [...new Set([...tiposProd.keys(), ...tiposEfimera.keys()])].sort()) {
+  console.log(
+    `  ${tipo}: producción ${tiposProd.get(tipo) ?? 0}, efímera ${tiposEfimera.get(tipo) ?? 0}`
+  )
+}
+if (!tiposProd.get('funcion.cuerpo') || !tiposEfimera.get('funcion.cuerpo')) {
+  console.error('Una huella no trae ningún cuerpo de función: la comparación de cuerpos está ciega')
+  process.exit(2)
+}
+
 const diferencias = []
 for (const [clave, h] of prod) {
   if (!efimera.has(clave)) diferencias.push({ clave, como: 'solo en producción' })
@@ -62,7 +87,6 @@ const vistas = new Set(diferencias.map((d) => d.clave))
 const caducadas = [...conocidas].filter((c) => !vistas.has(c))
 
 const fmt = (clave) => clave.replace('\t', ' ')
-console.log(`Huellas: producción ${prod.size} filas, efímera ${efimera.size} filas.`)
 for (const d of diferencias.filter((d) => conocidas.has(d.clave))) {
   console.log(`  conocida (no cuenta): ${d.como}: ${fmt(d.clave)}`)
 }
