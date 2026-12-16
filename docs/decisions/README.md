@@ -64,7 +64,7 @@ La numeración avanza cronológicamente, pero hay dos huecos explícitos:
 | 0036 | Completar recordatorio idempotente (F6)                                   | accepted                                  |
 | 0037 | Modelo granular de destinatarios de recordatorios (F6-C)                  | accepted (supera a 0035)                  |
 | 0038 | Modelo de eventos y confirmaciones de asistencia (F7)                     | accepted (D2 sustituida el 2026-11-17)    |
-| 0039 | Agenda: citas con invitados nominales y RSVP (F7b)                        | accepted                                  |
+| 0039 | Agenda: citas con invitados nominales y RSVP (F7b)                        | accepted (AG-08 sustituida el 2026-12-16) |
 | 0040 | Inicio «resumen de la semana» y Calendario Escolar único por rol          | accepted                                  |
 | 0041 | Autorizaciones + firma digital (cierre F8)                                | accepted                                  |
 | 0042 | Modelo de datos de informes de evolución (F9)                             | accepted                                  |

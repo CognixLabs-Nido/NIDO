@@ -4,6 +4,8 @@
 
 `accepted`
 
+> Desde el 2026-12-16 las citas viven en `/citas` y se llaman «Citas» (el enlace de Inicio dice «Ver citas»); donde este ADR dice `/agenda`, hoy es `/citas`, y `/agenda` redirige.
+
 **Fecha:** 2026-06-03
 **Autores:** responsable + claude-code
 **Fase del proyecto:** Fase 7 — Calendario y eventos (pieza transversal AG-15, post-core de la Agenda)
