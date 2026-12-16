@@ -30,7 +30,8 @@ import {
  *
  *   X: curso C1 activo y C2 planificado; aulas A1 y A2 (C1), A1 también en C2.
  *   Y: curso CY activo, aula AY.
- *   P1 profesora de A1/C1, P2 de A2/C1, PB de A1/C1 y dada de baja, P3 solo en A1/C2, PX de AY (Y).
+ *   P1 profesora de A1/C1, P2 de A2/C1, PB de A1/C1 y dada de baja (en L4, con otro rol vivo en X), P3 solo
+ *   en A1/C2, PX de AY (Y).
  *   K1 en A1/C1 (tutora T1, autorizado AU); K2 en A2/C1.
  *   AU es además segundo tutor de la familia de K1, con teléfono: lo único que le deja sin él en L9 es que su
  *   vínculo con K1 es de autorizado (la familia de K1 sí tiene su fila de familia_tutores).
@@ -265,7 +266,7 @@ describe('La profesora ve su centro: lo que abre y sus límites', () => {
     expect((await estructura(cli.p1!, y.id)).error?.code).toBe('42501')
   })
 
-  it('L4: la profesora de baja no lee nada, tampoco con su asignación reabierta a mano', async () => {
+  it('L4: la profesora de baja no lee nada, tampoco con su asignación reabierta a mano y otro rol vivo en el centro', async () => {
     const rol = await serviceClient
       .from('roles_usuario')
       .select('deleted_at')
@@ -280,18 +281,32 @@ describe('La profesora ve su centro: lo que abre y sus límites', () => {
       .eq('profe_id', pb.id)
       .single()
     expect(antes.data?.fecha_fin).not.toBeNull()
+    // Sigue en el centro con otro rol vivo (la profesora que además es madre de un niño del centro). Sin él,
+    // `curso_activo_de_centro` ya le da NULL por no pertenecer al centro, y la línea de `es_profe_en_centro`
+    // no se distinguía: la mutación que la quitaba salía verde (M3, 2026-12-16).
+    const otroRol = await serviceClient
+      .from('roles_usuario')
+      .insert({ usuario_id: pb.id, centro_id: x.id, rol: 'tutor_legal' })
+      .select('id')
+      .single()
+    expect(otroRol.error).toBeNull()
     const reabre = await serviceClient
       .from('profes_aulas')
       .update({ fecha_fin: null })
       .eq('profe_id', pb.id)
-    expect(reabre.error).toBeNull()
     try {
+      expect(reabre.error).toBeNull()
+      // Premisa: pertenece al centro y su asignación está abierta en el curso activo; solo no es profesora.
+      expect((await cli.pb!.rpc('pertenece_a_centro', { p_centro_id: x.id })).data).toBe(true)
+      expect((await cli.pb!.rpc('es_profe_en_centro', { p_centro_id: x.id })).data).toBe(false)
+      expect((await cli.pb!.rpc('curso_activo_de_centro', { p_centro_id: x.id })).data).toBe(c1.id)
       expect((await ficha(cli.pb!, k1.id)).error?.code).toBe('42501')
     } finally {
       await serviceClient
         .from('profes_aulas')
         .update({ fecha_fin: antes.data!.fecha_fin })
         .eq('profe_id', pb.id)
+      if (otroRol.data) await serviceClient.from('roles_usuario').delete().eq('id', otroRol.data.id)
     }
   })
 
