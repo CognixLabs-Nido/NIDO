@@ -33,7 +33,6 @@
   },
   "nav": {
     "home": "Inicio",
-    "agenda": "Agenda",
     "messages": "Mensajes",
     "children": "Niños",
     "settings": "Ajustes",
@@ -281,7 +280,7 @@
       "cuotas": "Cuotas",
       "mensajeria": "Mensajería",
       "recordatorios": "Recordatorios",
-      "agenda": "Agenda",
+      "agenda": "Citas",
       "autorizaciones": "Autorizaciones",
       "notificaciones": "Notificaciones",
       "informes": "Informes",
@@ -1762,11 +1761,15 @@
       "calendario": "Calendario Escolar",
       "mensajeria": "Mensajería",
       "recordatorios": "Recordatorios",
-      "agenda": "Agenda",
+      "agenda": "Citas",
       "autorizaciones": "Autorizaciones",
       "notificaciones": "Notificaciones",
       "informes": "Informes",
-      "servicios": "Servicios"
+      "servicios": "Servicios",
+      "agenda_diaria": "Agenda diaria",
+      "menu": "Menú",
+      "centro": "Centro",
+      "familias": "Familias"
     },
     "dashboard": {
       "title": "Mis aulas",
@@ -1824,7 +1827,7 @@
       "calendario": "Calendario Escolar",
       "mensajeria": "Mensajería",
       "recordatorios": "Recordatorios",
-      "agenda": "Agenda",
+      "agenda": "Citas",
       "autorizaciones": "Autorizaciones",
       "informes": "Informes",
       "fotos": "Fotos",
@@ -3653,7 +3656,7 @@
     "empty_solo_lectura": "No tienes recordatorios. Aquí verás los que te envíen."
   },
   "citas": {
-    "titulo": "Agenda",
+    "titulo": "Citas",
     "vacio": "No hay citas en este periodo.",
     "soy_organizador": "Organizas",
     "tipos": {
@@ -3781,7 +3784,7 @@
     "vacio_hoy": "Nada para hoy.",
     "vacio_semana": "Nada más esta semana.",
     "vacio_total": "Sin eventos ni citas esta semana.",
-    "ver_agenda": "Ver agenda",
+    "ver_agenda": "Ver citas",
     "ver_calendario": "Ver calendario",
     "todo_el_dia": "Todo el día"
   },

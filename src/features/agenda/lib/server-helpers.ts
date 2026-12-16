@@ -21,9 +21,9 @@ export function hoyMadridYmd(): string {
   }).format(new Date())
 }
 
-/** Revalida la vista de la Agenda (ruta top-level cross-rol). */
+/** Revalida la vista de las Citas (`/citas`, ruta top-level cross-rol). */
 export function revalidarAgenda(): void {
-  revalidatePath('/[locale]/agenda', 'page')
+  revalidatePath('/[locale]/citas', 'page')
 }
 
 /**

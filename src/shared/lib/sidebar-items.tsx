@@ -18,6 +18,7 @@ import {
   ImageOffIcon,
   LayoutDashboardIcon,
   MessageCircleIcon,
+  NotebookPenIcon,
   SoupIcon,
   UsersIcon,
   UserCogIcon,
@@ -96,7 +97,7 @@ export async function buildSidebarItems(
       { href: `/${locale}/admin/personal`, label: t('personal'), icon: <UsersIcon /> },
       { href: `/${locale}/admin/calendario`, label: t('calendario'), icon: <CalendarRangeIcon /> },
       {
-        href: `/${locale}/agenda`,
+        href: `/${locale}/citas`,
         label: t('agenda'),
         icon: <CalendarCheckIcon />,
         trailing: agendaBadge,
@@ -158,17 +159,28 @@ export async function buildSidebarItems(
     const t = await getTranslations('teacher.nav')
     return [
       { href: `/${locale}/teacher`, label: t('dashboard'), icon: <LayoutDashboardIcon /> },
+      // La profesora ve su centro (2026-12-16): cuatro entradas que antes no estaban en el menú. La agenda
+      // diaria (con una sola aula lleva directa a ella) y el menú de comida del día, arriba porque son del día
+      // a día; la estructura del centro y las familias de sus aulas, junto a Citas.
+      {
+        href: `/${locale}/teacher/agenda-diaria`,
+        label: t('agenda_diaria'),
+        icon: <NotebookPenIcon />,
+      },
+      { href: `/${locale}/teacher/menu`, label: t('menu'), icon: <UtensilsIcon /> },
       {
         href: `/${locale}/teacher/calendario`,
         label: t('calendario'),
         icon: <CalendarRangeIcon />,
       },
       {
-        href: `/${locale}/agenda`,
+        href: `/${locale}/citas`,
         label: t('agenda'),
         icon: <CalendarCheckIcon />,
         trailing: agendaBadge,
       },
+      { href: `/${locale}/teacher/centro`, label: t('centro'), icon: <Building2Icon /> },
+      { href: `/${locale}/teacher/familias`, label: t('familias'), icon: <UsersRoundIcon /> },
       // Autorizaciones de la profe bajo SU layout (chrome de teacher). Recogidas y
       // medicación de su aula + registrar/confirmar administración. No es la ruta
       // admin (el layout admin redirige a no-admin → ese era el bloqueo histórico).
@@ -221,7 +233,7 @@ export async function buildSidebarItems(
     { href: `/${locale}/family/recibos`, label: t('recibos'), icon: <CoinsIcon /> },
     { href: `/${locale}/family/fotos`, label: t('fotos'), icon: <ImageIcon /> },
     {
-      href: `/${locale}/agenda`,
+      href: `/${locale}/citas`,
       label: t('agenda'),
       icon: <CalendarCheckIcon />,
       trailing: agendaBadge,

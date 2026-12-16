@@ -88,7 +88,7 @@ export default async function TeacherDashboard({ params }: PageProps) {
       {centroId && (
         <ResumenSemanaWidget
           centroId={centroId}
-          agendaHref={`/${locale}/agenda`}
+          agendaHref={`/${locale}/citas`}
           calendarioHref={`/${locale}/teacher/calendario`}
         />
       )}

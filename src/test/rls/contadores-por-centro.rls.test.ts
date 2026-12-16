@@ -18,7 +18,7 @@ import {
 } from './setup'
 
 /**
- * Multicentro — contadores de la barra lateral y `/agenda` por centro.
+ * Multicentro — contadores de la barra lateral y `/citas` por centro.
  *
  * Un usuario profe en A y tutor en B (ya posible desde la Fase 1) veía en el badge y en la lista
  * de recordatorios de A lo de B, y al revés. Las dos RPCs de los contadores reciben ahora el

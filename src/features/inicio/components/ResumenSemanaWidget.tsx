@@ -12,7 +12,7 @@ import type { ResumenItem } from '../types'
 
 interface Props {
   centroId: string
-  /** Ruta de la Agenda (compartida): `/${locale}/agenda`. */
+  /** Ruta de las Citas (compartida): `/${locale}/citas`. */
   agendaHref: string
   /** Ruta del Calendario Escolar (por rol): `/${locale}/{rol}/calendario`. */
   calendarioHref: string
@@ -34,7 +34,7 @@ const COLOR: Record<ResumenItem['kind'], string> = {
  * Resumen del día + la semana ISO en curso para la pestaña de Inicio (AG-15):
  * integra eventos del Calendario Escolar, citas de la Agenda y cierres del centro
  * en dos secciones (Hoy / Esta semana). Solo lee y pinta — el ámbito por rol lo
- * da la RLS; el detalle vive en `/calendario` y `/agenda` (enlaces "ver todo").
+ * da la RLS; el detalle vive en `/calendario` y `/citas` (enlaces "ver todo").
  */
 export async function ResumenSemanaWidget({ centroId, agendaHref, calendarioHref }: Props) {
   const t = await getTranslations('inicio_resumen')

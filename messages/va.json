@@ -33,7 +33,6 @@
   },
   "nav": {
     "home": "Inici",
-    "agenda": "Agenda",
     "messages": "Missatges",
     "children": "Xiquets",
     "settings": "Ajustos",
@@ -281,7 +280,7 @@
       "cuotas": "Quotes",
       "mensajeria": "Missatgeria",
       "recordatorios": "Recordatoris",
-      "agenda": "Agenda",
+      "agenda": "Cites",
       "autorizaciones": "Autoritzacions",
       "notificaciones": "Notificacions",
       "informes": "Informes",
@@ -1762,11 +1761,15 @@
       "calendario": "Calendari Escolar",
       "mensajeria": "Missatgeria",
       "recordatorios": "Recordatoris",
-      "agenda": "Agenda",
+      "agenda": "Cites",
       "autorizaciones": "Autoritzacions",
       "notificaciones": "Notificacions",
       "informes": "Informes",
-      "servicios": "Serveis"
+      "servicios": "Serveis",
+      "agenda_diaria": "Agenda diària",
+      "menu": "Menú",
+      "centro": "Centre",
+      "familias": "Famílies"
     },
     "dashboard": {
       "title": "Les meues aules",
@@ -1824,7 +1827,7 @@
       "calendario": "Calendari Escolar",
       "mensajeria": "Missatgeria",
       "recordatorios": "Recordatoris",
-      "agenda": "Agenda",
+      "agenda": "Cites",
       "autorizaciones": "Autoritzacions",
       "informes": "Informes",
       "fotos": "Fotos",
@@ -3653,7 +3656,7 @@
     "empty_solo_lectura": "No tens recordatoris. Ací veuràs els que t’envien."
   },
   "citas": {
-    "titulo": "Agenda",
+    "titulo": "Cites",
     "vacio": "No hi ha cites en este període.",
     "soy_organizador": "Organitzes",
     "tipos": {
@@ -3781,7 +3784,7 @@
     "vacio_hoy": "Res per a hui.",
     "vacio_semana": "Res més esta setmana.",
     "vacio_total": "Sense esdeveniments ni cites esta setmana.",
-    "ver_agenda": "Veure agenda",
+    "ver_agenda": "Veure cites",
     "ver_calendario": "Veure calendari",
     "todo_el_dia": "Tot el dia"
   },

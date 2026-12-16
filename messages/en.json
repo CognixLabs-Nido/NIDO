@@ -33,7 +33,6 @@
   },
   "nav": {
     "home": "Home",
-    "agenda": "Agenda",
     "messages": "Messages",
     "children": "Children",
     "settings": "Settings",
@@ -281,7 +280,7 @@
       "cuotas": "Fees",
       "mensajeria": "Messages",
       "recordatorios": "Reminders",
-      "agenda": "Agenda",
+      "agenda": "Appointments",
       "autorizaciones": "Authorisations",
       "notificaciones": "Notifications",
       "informes": "Reports",
@@ -1762,11 +1761,15 @@
       "calendario": "School Calendar",
       "mensajeria": "Messages",
       "recordatorios": "Reminders",
-      "agenda": "Agenda",
+      "agenda": "Appointments",
       "autorizaciones": "Authorisations",
       "notificaciones": "Notifications",
       "informes": "Reports",
-      "servicios": "Services"
+      "servicios": "Services",
+      "agenda_diaria": "Daily agenda",
+      "menu": "Menu",
+      "centro": "Centre",
+      "familias": "Families"
     },
     "dashboard": {
       "title": "My classrooms",
@@ -1824,7 +1827,7 @@
       "calendario": "School Calendar",
       "mensajeria": "Messages",
       "recordatorios": "Reminders",
-      "agenda": "Agenda",
+      "agenda": "Appointments",
       "autorizaciones": "Authorisations",
       "informes": "Reports",
       "fotos": "Photos",
@@ -3653,7 +3656,7 @@
     "empty_solo_lectura": "You have no reminders. Those sent to you will appear here."
   },
   "citas": {
-    "titulo": "Agenda",
+    "titulo": "Appointments",
     "vacio": "No appointments in this period.",
     "soy_organizador": "Organiser",
     "tipos": {
@@ -3781,7 +3784,7 @@
     "vacio_hoy": "Nothing for today.",
     "vacio_semana": "Nothing else this week.",
     "vacio_total": "No events or appointments this week.",
-    "ver_agenda": "View agenda",
+    "ver_agenda": "View appointments",
     "ver_calendario": "View calendar",
     "todo_el_dia": "All day"
   },
