@@ -238,7 +238,9 @@ Son cuatro entradas nuevas en total: «Agenda diaria», «Menú», «Centro» y 
 - **La puerta del curso activo** (decidido el 2026-12-16, «Sí a las dos, con el patrón que propones»): un curso solo
   deja de ser el activo por `cerrar_curso`. El trigger `cursos_activo_sale_por_cerrar_curso` (`BEFORE UPDATE`,
   `privado.curso_activo_sale_por_cerrar_curso`) rechaza con 42501 y HINT `pasar_de_curso` que un curso activo y sin
-  borrar pase a otro estado o se borre por `deleted_at`, venga de quien venga, también de la clave de servicio. La única
+  borrar pase a otro estado o se borre por `deleted_at`, venga de quien venga: también de la clave de servicio y de
+  `postgres` (el SQL Editor, una migración). Eso es a propósito, no un error, y no se arregla apagando el trigger
+  (decisión del 2026-12-17); su `COMMENT` lo dice también. La única
   salida es el marcador local `app.cerrar_curso` con el id de ese curso y hacia `cerrado`. Ese marcador solo lo pone
   `cerrar_curso`, reescrita desde su definición viva (guarda de md5), justo antes de cerrar el curso saliente; después
   lo quita. Una sesión no puede ponerlo: la API no expone `set_config` (L11) y ninguna función de `public` ni de

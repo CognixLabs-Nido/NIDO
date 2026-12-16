@@ -100,6 +100,10 @@ AS $function$
 $function$;
 
 -- ============================================================================ 2. la puerta del curso activo
+-- A PROPÓSITO, también para postgres: la puerta no mira el rol. Cambiar el estado de un curso activo (o borrarlo por
+-- deleted_at) fuera de cerrar_curso da 42501 HINT `pasar_de_curso` también desde el SQL Editor o una migración. No es
+-- un error, y no se arregla apagando el trigger (decisión del 2026-12-17). Quien de verdad lo necesite lo hace como
+-- cerrar_curso: en la misma transacción, set_config('app.cerrar_curso', <id del curso>, true) y hacia `cerrado`.
 CREATE FUNCTION privado.curso_activo_sale_por_cerrar_curso()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -117,6 +121,8 @@ BEGIN
 END
 $function$;
 REVOKE ALL ON FUNCTION privado.curso_activo_sale_por_cerrar_curso() FROM PUBLIC, anon, authenticated, service_role;
+COMMENT ON FUNCTION privado.curso_activo_sale_por_cerrar_curso() IS
+  'La puerta del curso activo (20270228120000, decisiones del 2026-12-16 y 2026-12-17): un curso solo deja de ser el activo por cerrar_curso. Rechaza con 42501 HINT pasar_de_curso a TODOS, también a postgres y a service_role, A PROPÓSITO: no es un error ni se arregla apagando el trigger. La única salida es el marcador local app.cerrar_curso = el id del curso, hacia cerrado, que pone cerrar_curso.';
 
 CREATE TRIGGER cursos_activo_sale_por_cerrar_curso
   BEFORE UPDATE OF estado, deleted_at ON public.cursos_academicos
