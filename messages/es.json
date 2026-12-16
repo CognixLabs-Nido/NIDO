@@ -247,6 +247,7 @@
       "destino_no_encontrado": "Curso destino no encontrado.",
       "destino_no_planificado": "El curso destino no está planificado.",
       "sin_curso_activo": "El centro no tiene un curso activo del que pasar.",
+      "activar_curso_primero": "El centro aún no tiene curso activo. Primero hay que activar el curso, en Cursos.",
       "sin_aulas_destino": "Configura primero las aulas del curso destino.",
       "aula_no_en_destino": "Esa aula no está configurada en el curso destino.",
       "no_pendiente": "Esa matrícula no es una propuesta editable.",

@@ -247,6 +247,7 @@
       "destino_no_encontrado": "Curs destí no trobat.",
       "destino_no_planificado": "El curs destí no està planificat.",
       "sin_curso_activo": "El centre no té un curs actiu del qual passar.",
+      "activar_curso_primero": "El centre encara no té curs actiu. Primer cal activar el curs, a Cursos.",
       "sin_aulas_destino": "Configura primer les aules del curs destí.",
       "aula_no_en_destino": "Eixa aula no està configurada en el curs destí.",
       "no_pendiente": "Eixa matrícula no és una proposta editable.",

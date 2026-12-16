@@ -247,6 +247,7 @@
       "destino_no_encontrado": "Target course not found.",
       "destino_no_planificado": "The target course is not planned.",
       "sin_curso_activo": "The centre has no active course to advance from.",
+      "activar_curso_primero": "The centre has no active year yet. First activate the year, in Years.",
       "sin_aulas_destino": "Configure the target course's classrooms first.",
       "aula_no_en_destino": "That classroom is not configured in the target course.",
       "no_pendiente": "That enrolment is not an editable proposal.",
