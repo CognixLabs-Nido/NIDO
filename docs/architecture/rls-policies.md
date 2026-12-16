@@ -625,6 +625,18 @@ cruzarse en ningun momento»).
 - La guarda de entrada exige 0 matrículas de un curso de otro centro que el del niño (0 en producción).
 - Test: `nino-cambia-de-centro.rls.test.ts`.
 
+### Ninguna matrícula viva en un centro sin curso activo (2026-12-17)
+
+Migración `20270228120000_feat_la_profesora_ve_su_centro` (punto 4); decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-12-17-regla-matricula-viva-solo-con-curso-activo-y-antes-el-numero.md` y
+`…-adelante-con-los-siete-pasos-de-la-regla.md`. El trigger `matriculas_viva_exige_curso_activo`
+(`privado.matricula_viva_exige_curso_activo`, `SECURITY DEFINER`) rechaza con 23514 HINT `sin_curso_activo` que una
+matrícula quede viva si el centro de su curso no tiene curso activo, para cualquier escritor. Antes, una sesión de
+Dirección creaba por la API un niño y su propuesta en un centro sin curso activo, y el primer «Activar» lo dejaba fuera.
+Un centro solo está sin curso activo antes de su primer «Activar»; la puerta del curso activo impide que se quede sin
+él después. Guarda de entrada: 0 matrículas vivas en un centro sin curso activo (0 en producción el 2026-12-17). Test:
+`primer-activar.rls.test.ts`.
+
 ### El export de una persona es del centro desde el que se pide (2026-11-30)
 
 Migraciones `20270216120000_fix_export_de_una_persona_por_centro` y

@@ -260,11 +260,27 @@ Son cuatro entradas nuevas en total: «Agenda diaria», «Menú», «Centro» y 
   `cerrar_curso` cierra un curso, y ya lo hace en sus pasos 8 y 9, antes de cerrarlo. Ese trigger no encontraría
   nunca una fila.
 
+- **Ninguna matrícula viva en un centro sin curso activo** (decisiones del 2026-12-17). El primer «Activar» de un
+  centro no pasa a `activa` ninguna matrícula pendiente: medido en la CI del #575 (`primer-activar.rls.test.ts`,
+  PA3, antes de la regla), una sesión de Dirección creaba por la API el niño y su propuesta en un centro sin curso
+  activo, «Activar» activaba el curso y la matrícula se quedaba `pendiente`: el centro arrancaba sin ese niño. Por la
+  app no se llegaba (el alta exige curso activo: P0002, PA2). El trigger `matriculas_viva_exige_curso_activo`
+  (`BEFORE INSERT OR UPDATE`, `privado.matricula_viva_exige_curso_activo`, `SECURITY DEFINER`) rechaza con 23514 y
+  HINT `sin_curso_activo` que una matrícula quede pendiente, lista o activa, sin baja ni borrar, si el centro de su
+  curso no tiene curso activo; a todos, también a la clave de servicio. Una matrícula que sale de viva pasa siempre.
+  En la pantalla, proponer un niño (a mano o la propuesta automática) en un centro sin curso activo dice que primero
+  hay que activar el curso (`rollover.errors.activar_curso_primero`), antes de escribir nada.
+  - **Por qué la regla no prohíbe nada que el sistema produzca:** un centro solo está sin curso activo antes de su
+    primer «Activar», y después la puerta del curso activo impide que se quede sin él (`cerrar_curso` cierra uno y
+    activa el siguiente en el mismo paso). Leído el 2026-12-17: de los tests vecinos, solo PA3 metía una matrícula
+    viva en un centro sin curso activo; en producción, 0 de 4 matrículas vivas.
+  - **El centro que crea la plataforma** nace con su curso activo (PA1), así que el camino por el que se crea un
+    centro nuevo no pasa por «Activar» y ese centro no puede nacer vacío.
+  - `cerrar_curso` no choca: pasa las pendientes a activas con el curso saliente aún activo, y entre cerrar el
+    saliente y activar el destino no escribe matrículas.
+
 **Lo que no cubre, a propósito:**
 
-- El primer «Activar» de un centro no pasa a `activa` ninguna matrícula pendiente. No hay de dónde vengan: el alta
-  pone la pendiente en el curso activo, y sin él para; pasar de curso las pone desde el activo. Esto está leído en el
-  código, no medido.
 - El DELETE de un curso activo no pasa por la puerta. Una matrícula del curso, en cualquier estado, lo impide (FK
   `RESTRICT`, L12). Sin matrículas, borrarlo no deja a ningún niño en un curso que no es el activo.
 - La clave de servicio, como `postgres` en la BD efímera, puede poner el marcador a mano. Los tests que necesitan un

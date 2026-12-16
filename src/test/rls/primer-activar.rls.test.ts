@@ -8,19 +8,23 @@ import {
   createTestAula,
   createTestCentro,
   createTestCurso,
+  createTestNino,
   createTestUser,
   deleteTestCentro,
   deleteTestUser,
   serviceClient,
   type TestUser,
 } from './setup'
+import { cursoDeTest } from './curso-de-test'
 
 /**
- * El primer «Activar» de un centro (decisión del 2026-12-17): es el único camino que deja un curso activo sin
- * `cerrar_curso`, y no pasa a activas las matrículas pendientes. Se mide si a ese primer «Activar» puede llegar una
- * pendiente, y por dónde. PA1: el centro que crea la plataforma (el camino de un centro nuevo) nace con su curso
- * activo. PA2: en un centro sin curso activo, el alta no pone niños. PA3: la sesión de su admin sí, por la API, y
- * qué hace «Activar» con la pendiente de ese niño.
+ * El primer «Activar» de un centro (decisiones del 2026-12-17): es el único camino que deja un curso activo sin
+ * `cerrar_curso`, y no pasa a activas las matrículas pendientes. Medido antes de la regla (PA3): la sesión de su admin
+ * creaba por la API un niño y su propuesta en un centro sin curso activo, y «Activar» lo dejaba fuera. Desde
+ * `20270228120000` (punto 4), ninguna matrícula viva en un centro sin curso activo: 23514 HINT `sin_curso_activo`, a
+ * todos. PA1: el centro que crea la plataforma (el camino de un centro nuevo) nace con su curso activo. PA2: en un
+ * centro sin curso activo, el alta no pone niños. PA3: la propuesta tampoco, ni por la pantalla ni por la API, y con el
+ * curso ya activo la misma pendiente entra. PA4: tampoco la clave de servicio; una matrícula que no es viva sí entra.
  */
 const sufijo = () => Math.random().toString(36).slice(2, 8)
 
@@ -118,11 +122,12 @@ describe('El primer «Activar» de un centro', () => {
     })
   })
 
-  it('PA3: por la API, su admin pone un niño, lo propone a C1 y «Activar» deja la pendiente sin activar', async () => {
+  it('PA3: su admin no propone un niño en un centro sin curso activo, ni por la pantalla ni por la API', async () => {
     const cAd = await clientFor(ad)
     expect(
       (await serviceClient.rpc('curso_activo_de_centro', { p_centro_id: z.id })).data
     ).toBeNull()
+    // Premisa: la sesión de AD pone familia y niño a mano en Z (lo que hacía posible la pendiente).
     const familia = await cAd
       .from('familias')
       .insert({ centro_id: z.id, etiqueta: 'Familia Primer Activar' })
@@ -142,17 +147,83 @@ describe('El primer «Activar» de un centro', () => {
       .select('id')
       .single()
     expect(nino.error?.code ?? 'PASA').toBe('PASA')
-    const asignada = await asignarAulaPropuestaCore(cAd, c1.id, nino.data!.id, a1.id)
-    expect(asignada.success).toBe(true)
+    const ninoId = nino.data!.id
+    const pendiente = {
+      nino_id: ninoId,
+      aula_id: a1.id,
+      curso_academico_id: c1.id,
+      estado: 'pendiente' as const,
+    }
+
+    // La pantalla: dice que primero hay que activar el curso, sin escribir nada.
+    const asignada = await asignarAulaPropuestaCore(cAd, c1.id, ninoId, a1.id)
+    expect(asignada).toEqual({ success: false, error: 'rollover.errors.activar_curso_primero' })
+    // La API: la base la rechaza.
+    const directa = await cAd.from('matriculas').insert(pendiente).select('id')
+    expect({ code: directa.error?.code ?? 'PASA', hint: directa.error?.hint }).toEqual({
+      code: '23514',
+      hint: 'sin_curso_activo',
+    })
+    // «Activar» activa C1 y no encuentra ninguna matrícula.
     const activar = await cAd
       .from('cursos_academicos')
       .update({ estado: 'activo' })
       .eq('id', c1.id)
       .select('id')
-    const m = await serviceClient.from('matriculas').select('estado').eq('nino_id', nino.data!.id)
+    const antes = await serviceClient.from('matriculas').select('estado').eq('nino_id', ninoId)
     expect({
       activar: activar.error?.code ?? `PASA ${activar.data?.length}`,
-      matriculas: m.data?.map((r) => r.estado),
-    }).toEqual({ activar: 'PASA 1', matriculas: ['pendiente'] })
+      matriculas: antes.data?.map((r) => r.estado),
+    }).toEqual({ activar: 'PASA 1', matriculas: [] })
+
+    // Control positivo: con C1 ya activo, la misma sesión pone la misma pendiente.
+    const conActivo = await cAd.from('matriculas').insert(pendiente).select('estado')
+    expect({
+      code: conActivo.error?.code ?? 'PASA',
+      estados: conActivo.data?.map((r) => r.estado),
+    }).toEqual({ code: 'PASA', estados: ['pendiente'] })
+  })
+
+  it('PA4: tampoco la clave de servicio; una matrícula que no es viva sí entra, y no revive', async () => {
+    const z2 = await createTestCentro(`Centro Sin Curso Activo Dos ${sufijo()}`)
+    centros.push(z2.id)
+    const c2 = await createTestCurso(z2.id, 'planificado')
+    const a2 = await createTestAula(z2.id, c2.id, 'Aula Primer Activar Dos')
+    const n2 = await createTestNino(z2.id, 'Nino Servicio')
+    expect(
+      (await serviceClient.rpc('curso_activo_de_centro', { p_centro_id: z2.id })).data
+    ).toBeNull()
+    const { inicio, fin } = cursoDeTest()
+    const base = { nino_id: n2.id, aula_id: a2.id, curso_academico_id: c2.id, fecha_alta: inicio }
+
+    const viva = await serviceClient
+      .from('matriculas')
+      .insert({ ...base, estado: 'pendiente' })
+      .select('id')
+    const baja = await serviceClient
+      .from('matriculas')
+      .insert({ ...base, estado: 'baja', fecha_baja: fin, motivo_baja: 'pasa de curso' })
+      .select('id')
+      .single()
+    expect({
+      viva: { code: viva.error?.code ?? 'PASA', hint: viva.error?.hint },
+      baja: baja.error?.code ?? 'PASA',
+    }).toEqual({ viva: { code: '23514', hint: 'sin_curso_activo' }, baja: 'PASA' })
+
+    const revive = await serviceClient
+      .from('matriculas')
+      .update({ estado: 'pendiente', fecha_baja: null })
+      .eq('id', baja.data!.id)
+      .select('id')
+    const queda = await serviceClient
+      .from('matriculas')
+      .select('estado')
+      .eq('id', baja.data!.id)
+      .single()
+    expect({
+      code: revive.error?.code ?? 'PASA',
+      hint: revive.error?.hint,
+      estado: queda.data?.estado,
+    }).toEqual({ code: '23514', hint: 'sin_curso_activo', estado: 'baja' })
   })
 })

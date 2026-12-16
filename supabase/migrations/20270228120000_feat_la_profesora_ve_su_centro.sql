@@ -17,20 +17,37 @@
 -- 3. Cuatro funciones de lectura para la profesora, que solo añaden: ninguna política ni GRANT de tabla cambia.
 --    `estructura_del_centro`, `familias_de_mis_aulas`, `ficha_nino_de_mi_aula` y `tutores_de_nino_de_mi_aula`.
 --    Devuelven las columnas decididas y ninguna más; a quien no toca, 42501.
+-- 4. Ninguna matrícula viva en un centro sin curso activo (decisiones del 2026-12-17). Un trigger rechaza con 23514
+--    (HINT `sin_curso_activo`) que una matrícula quede pendiente, lista o activa, sin baja ni borrar, si el centro de
+--    su curso no tiene curso activo; a todos, también a service_role. Medido el 2026-12-17 (primer-activar PA3): una
+--    sesión de Dirección creaba el niño y su propuesta en un centro sin curso activo, «Activar» no las pasaba a
+--    activas y el centro arrancaba sin ese niño. Un centro solo está sin curso activo antes de su primer «Activar»
+--    (la puerta del punto 2 impide que se quede sin él después), y el que crea la plataforma nace con el suyo.
 --
 -- La aplica el responsable por SQL Editor. Sin BEGIN ni COMMIT. Orden con la app: ANTES del despliegue (la app de
 -- antes no llama a las funciones nuevas).
 
 -- ============================================================================ guarda previa
 DO $guarda_previa$
+DECLARE v_n integer;
 BEGIN
   IF to_regprocedure('privado.asignaciones_con_nino(uuid)') IS NOT NULL
      OR to_regprocedure('privado.curso_activo_sale_por_cerrar_curso()') IS NOT NULL
      OR to_regprocedure('public.estructura_del_centro(uuid)') IS NOT NULL
      OR to_regprocedure('public.familias_de_mis_aulas(uuid)') IS NOT NULL
      OR to_regprocedure('public.ficha_nino_de_mi_aula(uuid)') IS NOT NULL
-     OR to_regprocedure('public.tutores_de_nino_de_mi_aula(uuid)') IS NOT NULL THEN
+     OR to_regprocedure('public.tutores_de_nino_de_mi_aula(uuid)') IS NOT NULL
+     OR to_regprocedure('privado.matricula_viva_exige_curso_activo()') IS NOT NULL THEN
     RAISE EXCEPTION 'ya aplicada: existe alguna de las funciones nuevas';
+  END IF;
+  -- La regla del punto 4 no deja fuera nada que ya esté: 0 matrículas vivas en un centro sin curso activo.
+  SELECT count(*) INTO v_n FROM public.matriculas m
+    JOIN public.cursos_academicos k ON k.id = m.curso_academico_id
+   WHERE m.estado IN ('pendiente', 'lista', 'activa') AND m.fecha_baja IS NULL AND m.deleted_at IS NULL
+     AND NOT EXISTS (SELECT 1 FROM public.cursos_academicos a
+                      WHERE a.centro_id = k.centro_id AND a.estado = 'activo' AND a.deleted_at IS NULL);
+  IF v_n <> 0 THEN
+    RAISE EXCEPTION 'guarda previa: % matrículas vivas en un centro sin curso activo', v_n;
   END IF;
   -- Lo que se reescribe es lo que hay, y lo que se llama no ha cambiado (md5 de la lógica, sin \r ni comentarios).
   IF (SELECT md5(regexp_replace(regexp_replace(replace(p.prosrc, E'\r', ''), '--[^\n]*', '', 'g'), '\s+', ' ', 'g')) FROM pg_proc p WHERE p.oid = to_regprocedure('public.es_profe_de_nino(uuid)')) IS DISTINCT FROM 'ba3d64df31679c8cf1408b7446b69798' THEN
@@ -413,6 +430,38 @@ $function$;
 REVOKE ALL ON FUNCTION public.tutores_de_nino_de_mi_aula(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.tutores_de_nino_de_mi_aula(uuid) TO authenticated, service_role;
 
+-- ============================================================================ 4. ninguna matrícula viva sin curso activo
+-- A todos, también a service_role y a postgres: la regla no mira el rol. Solo comprueba la fila que queda viva; una
+-- que sale (a baja, con fecha_baja o borrada) pasa siempre. cerrar_curso no choca: pasa las pendientes a activas con
+-- el curso saliente aún activo, y entre cerrar el saliente y activar el destino no escribe matrículas.
+CREATE FUNCTION privado.matricula_viva_exige_curso_activo()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.estado IN ('pendiente', 'lista', 'activa') AND NEW.fecha_baja IS NULL AND NEW.deleted_at IS NULL
+     AND NOT EXISTS (SELECT 1
+                       FROM public.cursos_academicos k
+                       JOIN public.cursos_academicos a ON a.centro_id = k.centro_id
+                      WHERE k.id = NEW.curso_academico_id
+                        AND a.estado = 'activo' AND a.deleted_at IS NULL) THEN
+    RAISE EXCEPTION 'el centro no tiene curso activo: primero hay que activar el curso'
+      USING ERRCODE = '23514', HINT = 'sin_curso_activo';
+  END IF;
+  RETURN NEW;
+END
+$function$;
+REVOKE ALL ON FUNCTION privado.matricula_viva_exige_curso_activo() FROM PUBLIC, anon, authenticated, service_role;
+COMMENT ON FUNCTION privado.matricula_viva_exige_curso_activo() IS
+  'Ninguna matrícula viva en un centro sin curso activo (20270228120000, decisiones del 2026-12-17): 23514 HINT sin_curso_activo, a todos. Un centro solo está sin curso activo antes de su primer «Activar»; la puerta del curso activo impide que se quede sin él después.';
+
+CREATE TRIGGER matriculas_viva_exige_curso_activo
+  BEFORE INSERT OR UPDATE ON public.matriculas
+  FOR EACH ROW
+  EXECUTE FUNCTION privado.matricula_viva_exige_curso_activo();
+
 -- ============================================================================ guarda posterior
 DO $guarda_posterior$
 DECLARE v_n integer; v_src text;
@@ -484,6 +533,15 @@ BEGIN
      AND NOT has_function_privilege('anon', oid, 'EXECUTE');
   IF v_n <> 1 THEN
     RAISE EXCEPTION 'guarda posterior: cerrar_curso cambió de forma o de permisos';
+  END IF;
+  -- La regla del punto 4: BEFORE INSERT OR UPDATE, por fila, activa, con su función, SECURITY DEFINER.
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger t JOIN pg_proc p ON p.oid = t.tgfoid
+                  WHERE t.tgrelid = 'public.matriculas'::regclass
+                    AND t.tgname = 'matriculas_viva_exige_curso_activo' AND NOT t.tgisinternal
+                    AND t.tgenabled = 'O' AND t.tgtype = 23
+                    AND t.tgfoid = 'privado.matricula_viva_exige_curso_activo()'::regprocedure
+                    AND p.prosecdef AND p.proconfig = ARRAY['search_path=""']) THEN
+    RAISE EXCEPTION 'guarda posterior: falta la regla de la matrícula viva sin curso activo';
   END IF;
 END
 $guarda_posterior$;
