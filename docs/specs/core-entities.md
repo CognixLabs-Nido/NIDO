@@ -101,11 +101,9 @@ Además, esta fase materializa el contexto operativo real de ANAIA, la primera (
 
 **Flujo activar curso:**
 
-1. Click en "Marcar como activo" en un curso `planificado` o `cerrado`.
-2. Server Action `activarCurso` ejecuta en una transacción:
-   - `UPDATE cursos_academicos SET estado = 'cerrado' WHERE centro_id = $centro AND estado = 'activo' AND id != $id`.
-   - `UPDATE cursos_academicos SET estado = 'activo' WHERE id = $id`.
-3. Constraint a nivel BD: índice parcial único `(centro_id) WHERE estado = 'activo'` impide que haya dos activos simultáneos.
+1. "Marcar como activo" solo en un curso `planificado` de un centro **sin curso activo**: activa el primer curso del centro.
+2. Con un curso activo (decisión del 2026-12-16), el curso planificado no ofrece el botón: la pantalla dice que cambiar de curso es pasar de curso y lleva a «Pasar de curso» con ese curso. `activarCurso` lo comprueba también: no escribe y devuelve `curso.errors.cambiar_activo_pasar_de_curso`, y el botón lleva ahí.
+3. En la BD: el índice parcial único `(centro_id) WHERE estado = 'activo'` impide dos activos, y la puerta del curso activo (`20270228120000`, `cursos_activo_sale_por_cerrar_curso`) impide sacar un curso de `activo` por otro camino que `cerrar_curso`, a cualquiera, también a la clave de servicio. Antes, `activarCurso` cerraba el activo con un UPDATE y el centro se quedaba sin matrículas activas.
 
 **Post-condiciones:** un solo curso `activo` por centro. Los cursos `cerrado` no se pueden volver a activar **desde la UI** (botón desactivado); técnicamente la BD lo permite, pero el server action lo rechaza con error i18n `curso.error.no_reabrir_cerrado`.
 

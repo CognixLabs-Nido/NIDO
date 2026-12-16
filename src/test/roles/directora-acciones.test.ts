@@ -329,35 +329,30 @@ describe('no hace lo exclusivo de la admin', () => {
     await subirLogo(formLogo())
     expect(st.procesarLogo).toHaveBeenCalledTimes(1)
   })
+})
 
-  it('con un curso activo, no activa otro (lo cerraría): se le dice, sin escribir', async () => {
-    st.roles = DIRECTORA
-    expect(await esDireccionEnA()).toBe(true)
-    st.filas.cursos_academicos = [
-      { id: CURSO, centro_id: A, estado: 'planificado' },
-      { id: 'activo' },
-    ]
-    expect(await activarCurso(CURSO)).toEqual({
-      success: false,
-      error: 'curso.errors.cambiar_activo_solo_admin',
+describe('cambiar de curso es pasar de curso', () => {
+  // 2026-12-16: «Activar» solo activa el primer curso; con uno activo, cambiar de curso es pasar de
+  // curso, también para la admin del centro. Antes la admin cerraba el activo por UPDATE y el centro
+  // se quedaba sin matrículas activas.
+  for (const [quien, roles] of [
+    ['la directora', DIRECTORA],
+    ['la admin del centro', ADMIN],
+  ] as const) {
+    it(`${quien}, con un curso activo, no activa otro: se le dice que es pasar de curso, sin escribir`, async () => {
+      st.roles = roles
+      expect(await esDireccionEnA()).toBe(true)
+      st.filas.cursos_academicos = [
+        { id: CURSO, centro_id: A, estado: 'planificado' },
+        { id: 'activo' },
+      ]
+      expect(await activarCurso(CURSO)).toEqual({
+        success: false,
+        error: 'curso.errors.cambiar_activo_pasar_de_curso',
+      })
+      expect(st.escrituras).not.toHaveBeenCalled()
     })
-    expect(st.escrituras).not.toHaveBeenCalled()
-  })
-
-  it('ancla: la admin, con un curso activo, cierra el activo y activa el nuevo', async () => {
-    st.roles = ADMIN
-    st.filas.cursos_academicos = [
-      { id: CURSO, centro_id: A, estado: 'planificado' },
-      { id: 'activo' },
-    ]
-    expect((await activarCurso(CURSO)).success).toBe(true)
-    expect(st.escrituras).toHaveBeenCalledWith('cursos_academicos', 'update', {
-      estado: 'cerrado',
-    })
-    expect(st.escrituras).toHaveBeenCalledWith('cursos_academicos', 'update', {
-      estado: 'activo',
-    })
-  })
+  }
 })
 
 describe('no puede escalar', () => {

@@ -7,10 +7,13 @@
 --    pasan a leerla. Antes no miraban el curso activo: tras cerrar un curso sin cerrar sus matrículas, la
 --    profesora seguía escribiendo la agenda, la asistencia y los mensajes de los niños del curso cerrado.
 --    Reescritas desde su definición VIVA (guarda de md5 normalizado).
--- 2. Un curso que deja de estar activo para pasar a cerrado cierra sus matrículas `activa` y sus asignaciones
---    abiertas, como hace `cerrar_curso` (que ya lo hace antes: aquí encuentra 0 filas). Medido el 2026-12-16: el
---    botón «Activar» de /admin/cursos (`activarCurso`) cierra el curso activo con un UPDATE y dejaba las dos cosas
---    abiertas. El trigger vale para cualquier camino que lo cierre.
+-- 2. La puerta del curso activo: un curso solo deja de ser el activo por `cerrar_curso` (decisión del 2026-12-16).
+--    Un trigger rechaza con 42501 (HINT `pasar_de_curso`) que un curso activo y sin borrar cambie de estado o se
+--    borre por deleted_at, venga de quien venga, salvo con el marcador local `app.cerrar_curso` = su id y hacia
+--    `cerrado`. Lo pone `cerrar_curso`, reescrita desde su definición viva (guarda de md5), solo alrededor de su paso
+--    10a. Medido el 2026-12-16: «Activar» (`activarCurso`) cerraba el activo con un UPDATE y dejaba sus matrículas y
+--    asignaciones abiertas; la directora pasaba un curso de activo a planificado por la API, y la admin, de ahí a
+--    cerrado. `cerrar_curso` ya cierra lo del curso saliente (pasos 8 y 9) antes de cerrarlo.
 -- 3. Cuatro funciones de lectura para la profesora, que solo añaden: ninguna política ni GRANT de tabla cambia.
 --    `estructura_del_centro`, `familias_de_mis_aulas`, `ficha_nino_de_mi_aula` y `tutores_de_nino_de_mi_aula`.
 --    Devuelven las columnas decididas y ninguna más; a quien no toca, 42501.
@@ -22,7 +25,7 @@
 DO $guarda_previa$
 BEGIN
   IF to_regprocedure('privado.asignaciones_con_nino(uuid)') IS NOT NULL
-     OR to_regprocedure('privado.cerrar_lo_del_curso_cerrado()') IS NOT NULL
+     OR to_regprocedure('privado.curso_activo_sale_por_cerrar_curso()') IS NOT NULL
      OR to_regprocedure('public.estructura_del_centro(uuid)') IS NOT NULL
      OR to_regprocedure('public.familias_de_mis_aulas(uuid)') IS NOT NULL
      OR to_regprocedure('public.ficha_nino_de_mi_aula(uuid)') IS NOT NULL
@@ -96,37 +99,184 @@ AS $function$
                   WHERE t IN ('coordinadora', 'profesora'));
 $function$;
 
--- ============================================================================ 2. el curso que se cierra
-CREATE FUNCTION privado.cerrar_lo_del_curso_cerrado()
+-- ============================================================================ 2. la puerta del curso activo
+CREATE FUNCTION privado.curso_activo_sale_por_cerrar_curso()
  RETURNS trigger
  LANGUAGE plpgsql
- SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 BEGIN
-  -- Lo mismo que cerrar_curso (pasos 8 y 9) sobre el curso que sale: sus matrículas activas y sus asignaciones
-  -- abiertas, con la fecha de fin del curso. GREATEST: el CHECK de las dos tablas pide fin >= inicio.
-  UPDATE public.matriculas
-     SET estado = 'baja', fecha_baja = GREATEST(OLD.fecha_fin, fecha_alta), motivo_baja = 'cierre de curso'
-   WHERE curso_academico_id = OLD.id
-     AND estado = 'activa'
-     AND fecha_baja IS NULL
-     AND deleted_at IS NULL;
-  UPDATE public.profes_aulas
-     SET fecha_fin = GREATEST(OLD.fecha_fin, fecha_inicio)
-   WHERE curso_academico_id = OLD.id
-     AND fecha_fin IS NULL
-     AND deleted_at IS NULL;
-  RETURN NULL;
+  IF OLD.estado = 'activo' AND OLD.deleted_at IS NULL
+     AND (NEW.estado IS DISTINCT FROM 'activo' OR NEW.deleted_at IS NOT NULL)
+     AND NOT (current_setting('app.cerrar_curso', true) IS NOT DISTINCT FROM OLD.id::text
+              AND NEW.estado = 'cerrado' AND NEW.deleted_at IS NULL) THEN
+    RAISE EXCEPTION 'un curso activo solo deja de serlo al pasar de curso'
+      USING ERRCODE = '42501', HINT = 'pasar_de_curso';
+  END IF;
+  RETURN NEW;
 END
 $function$;
-REVOKE ALL ON FUNCTION privado.cerrar_lo_del_curso_cerrado() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION privado.curso_activo_sale_por_cerrar_curso() FROM PUBLIC, anon, authenticated, service_role;
 
-CREATE TRIGGER cursos_cierra_lo_del_curso_cerrado
-  AFTER UPDATE OF estado ON public.cursos_academicos
+CREATE TRIGGER cursos_activo_sale_por_cerrar_curso
+  BEFORE UPDATE OF estado, deleted_at ON public.cursos_academicos
   FOR EACH ROW
-  WHEN (OLD.estado = 'activo' AND NEW.estado = 'cerrado')
-  EXECUTE FUNCTION privado.cerrar_lo_del_curso_cerrado();
+  EXECUTE FUNCTION privado.curso_activo_sale_por_cerrar_curso();
+
+-- cerrar_curso, la de 20270210120000 tal como está en producción (md5 en la guarda previa), con el marcador
+-- alrededor del paso 10a y nada más.
+CREATE OR REPLACE FUNCTION public.cerrar_curso(p_curso_destino_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_centro_id            uuid;
+  v_destino_estado       public.curso_estado;
+  v_saliente_id          uuid;
+  v_saliente_fin         date;
+  v_fecha_baja           date;
+  v_finalizados          integer := 0;
+  v_familias_revocadas   integer := 0;
+  v_matriculas_cerradas  integer := 0;
+  v_profes_cerrados      integer := 0;
+  r_fin                  record;
+  v_sin_resolver         integer;
+BEGIN
+  -- 0. Existencia + centro + estado del curso destino.
+  SELECT centro_id, estado
+    INTO v_centro_id, v_destino_estado
+    FROM public.cursos_academicos
+    WHERE id = p_curso_destino_id AND deleted_at IS NULL;
+  IF v_centro_id IS NULL THEN
+    RAISE EXCEPTION 'curso destino % no existe', p_curso_destino_id
+      USING ERRCODE = 'no_data_found';
+  END IF;
+
+  -- 1. AUTORIZACIÓN (primera sentencia con efecto; definer bypassa RLS → el gate
+  --    ES la autorización real). Camino admin: privado.es_responsable(v_centro_id) sobre auth.uid().
+  IF NOT (privado.es_responsable(v_centro_id) OR (SELECT auth.role()) = 'service_role') THEN
+    RAISE EXCEPTION 'no autorizado a cerrar el curso de este centro';
+  END IF;
+
+  -- 2. IDEMPOTENCIA: destino ya activo → el cierre ya se hizo, no-op limpio.
+  IF v_destino_estado = 'activo' THEN
+    RETURN jsonb_build_object(
+      'curso_destino_id', p_curso_destino_id, 'cerrado', false,
+      'ya_activo', true, 'motivo', 'ya_activo'
+    );
+  END IF;
+  IF v_destino_estado <> 'planificado' THEN
+    RAISE EXCEPTION 'curso destino % no está planificado (estado=%)',
+      p_curso_destino_id, v_destino_estado USING ERRCODE = 'invalid_parameter_value';
+  END IF;
+
+  -- 2b. COMPLETITUD (censo C, 2026-11-28): nadie se cierra sin destino. La regla es UNA,
+  --     privado.ninos_sin_resolver, la misma que lee la pantalla (ninos_sin_resolver_rollover). Va
+  --     en la función, que es la que cierra, y en SQL no hay límite de filas que deje fuera a nadie.
+  SELECT count(*) INTO v_sin_resolver FROM privado.ninos_sin_resolver(p_curso_destino_id);
+  IF v_sin_resolver > 0 THEN
+    RAISE EXCEPTION 'quedan % niños sin destino en el curso nuevo', v_sin_resolver
+      USING ERRCODE = 'P0001', HINT = 'incompletos';
+  END IF;
+
+  -- 3. Curso SALIENTE = el ACTIVO del centro (de donde salen los niños). Puede no
+  --    existir (primera activación del centro): entonces no hay finalizadores ni
+  --    matrículas viejas que cerrar; solo se activa el destino.
+  SELECT id, fecha_fin
+    INTO v_saliente_id, v_saliente_fin
+    FROM public.cursos_academicos
+    WHERE centro_id = v_centro_id AND estado = 'activo' AND deleted_at IS NULL;
+
+  v_fecha_baja := COALESCE(v_saliente_fin, public.hoy_madrid());
+
+  -- 4. FINALIZAN: archivar TODOS los finalizadores del destino. Se hace ANTES de
+  --    revocar (paso 5) para que el guard de revocar vea el estado final.
+  FOR r_fin IN
+    SELECT rf.nino_id
+      FROM public.rollover_finaliza rf
+     WHERE rf.curso_academico_id = p_curso_destino_id
+  LOOP
+    PERFORM public.archivar_nino(r_fin.nino_id, 'fin de etapa (no continúa)', v_fecha_baja);
+    v_finalizados := v_finalizados + 1;
+  END LOOP;
+
+  -- 5. Revocar acceso de las familias afectadas (dedupe por familia). El guard
+  --    interno solo revoca si la familia quedó SIN niños activos: un hermano que
+  --    continúa (nunca archivado, vínculos vivos) la protege.
+  FOR r_fin IN
+    SELECT DISTINCT n.familia_id
+      FROM public.rollover_finaliza rf
+      JOIN public.ninos n ON n.id = rf.nino_id
+     WHERE rf.curso_academico_id = p_curso_destino_id
+       AND n.familia_id IS NOT NULL
+  LOOP
+    IF (public.revocar_acceso_familia(r_fin.familia_id) ->> 'revocado')::boolean THEN
+      v_familias_revocadas := v_familias_revocadas + 1;
+    END IF;
+  END LOOP;
+
+  -- 6. Borrar las filas rollover_finaliza consumidas (el soft-delete del niño NO
+  --    las cascadea → borrado explícito).
+  DELETE FROM public.rollover_finaliza WHERE curso_academico_id = p_curso_destino_id;
+
+  -- 7. CONTINÚAN: flip pendiente → activa en el destino.
+  UPDATE public.matriculas
+     SET estado = 'activa'
+   WHERE curso_academico_id = p_curso_destino_id
+     AND estado = 'pendiente'
+     AND deleted_at IS NULL;
+
+  -- 8+9. Cierre de matrículas viejas y profes_aulas del saliente (si hay saliente).
+  IF v_saliente_id IS NOT NULL THEN
+    -- 8. Matrícula VIEJA de los que continúan (los finalizadores ya están 'baja').
+    --    Acotada por curso_academico_id = saliente → NUNCA la nueva del destino.
+    WITH cerradas AS (
+      UPDATE public.matriculas
+         SET estado = 'baja', fecha_baja = v_saliente_fin, motivo_baja = 'pasa de curso'
+       WHERE curso_academico_id = v_saliente_id
+         AND estado = 'activa'
+         AND fecha_baja IS NULL
+         AND deleted_at IS NULL
+      RETURNING 1
+    )
+    SELECT count(*) INTO v_matriculas_cerradas FROM cerradas;
+
+    -- 9. profes_aulas VIEJAS del saliente → fecha_fin = fin de curso.
+    WITH profes AS (
+      UPDATE public.profes_aulas
+         SET fecha_fin = v_saliente_fin
+       WHERE curso_academico_id = v_saliente_id
+         AND fecha_fin IS NULL
+         AND deleted_at IS NULL
+      RETURNING 1
+    )
+    SELECT count(*) INTO v_profes_cerrados FROM profes;
+
+    -- 10a. Cerrar el curso saliente. 20270228120000: con el marcador que la puerta del curso activo acepta
+    --      (cursos_activo_sale_por_cerrar_curso), solo para este curso y solo para esta sentencia.
+    PERFORM set_config('app.cerrar_curso', v_saliente_id::text, true);
+    UPDATE public.cursos_academicos SET estado = 'cerrado' WHERE id = v_saliente_id;
+    PERFORM set_config('app.cerrar_curso', '', true);
+  END IF;
+
+  -- 10b. Activar el curso destino.
+  UPDATE public.cursos_academicos SET estado = 'activo' WHERE id = p_curso_destino_id;
+
+  RETURN jsonb_build_object(
+    'curso_destino_id', p_curso_destino_id,
+    'curso_saliente_id', v_saliente_id,
+    'cerrado', true,
+    'ya_activo', false,
+    'fecha_fin', v_saliente_fin,
+    'finalizados', v_finalizados,
+    'familias_revocadas', v_familias_revocadas,
+    'matriculas_continuan_cerradas', v_matriculas_cerradas,
+    'profes_aulas_cerrados', v_profes_cerrados
+  );
+END 
+$function$;
 
 -- ============================================================================ 3. lo que lee la profesora
 -- Todas las aulas del curso activo del centro, con quién está en cada una y su categoría. A la profesora y a la
@@ -259,7 +409,7 @@ GRANT EXECUTE ON FUNCTION public.tutores_de_nino_de_mi_aula(uuid) TO authenticat
 
 -- ============================================================================ guarda posterior
 DO $guarda_posterior$
-DECLARE v_n integer;
+DECLARE v_n integer; v_src text;
 BEGIN
   -- Las dos comprobaciones viejas leen la definición única.
   IF (SELECT prosrc FROM pg_proc WHERE oid = 'public.es_profe_de_nino(uuid)'::regprocedure) !~ 'privado\.asignaciones_con_nino'
@@ -303,9 +453,31 @@ BEGIN
      OR has_column_privilege('authenticated', 'public.familia_tutores', 'telefono', 'SELECT') THEN
     RAISE EXCEPTION 'guarda posterior: authenticated lee alguna columna cerrada';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.cursos_academicos'::regclass
-                    AND tgname = 'cursos_cierra_lo_del_curso_cerrado' AND NOT tgisinternal) THEN
-    RAISE EXCEPTION 'guarda posterior: falta el trigger del curso que se cierra';
+  -- La puerta: un trigger BEFORE UPDATE, por fila, activo, con su función; y es el único trigger nuevo en cursos.
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = 'public.cursos_academicos'::regclass
+                    AND t.tgname = 'cursos_activo_sale_por_cerrar_curso' AND NOT t.tgisinternal
+                    AND t.tgenabled = 'O' AND t.tgtype = 19
+                    AND t.tgfoid = 'privado.curso_activo_sale_por_cerrar_curso()'::regprocedure) THEN
+    RAISE EXCEPTION 'guarda posterior: falta la puerta del curso activo';
+  END IF;
+  IF (SELECT count(*) FROM pg_trigger WHERE tgrelid = 'public.cursos_academicos'::regclass AND NOT tgisinternal) <> 3 THEN
+    RAISE EXCEPTION 'guarda posterior: cursos_academicos no tiene los 3 triggers esperados';
+  END IF;
+  -- cerrar_curso pone el marcador dos veces, con su id justo antes de cerrar el saliente y vacío justo después; y
+  -- sigue con su forma y sus permisos.
+  SELECT regexp_replace(prosrc, '--[^\n]*', '', 'g') INTO v_src
+    FROM pg_proc WHERE oid = 'public.cerrar_curso(uuid)'::regprocedure;
+  IF (SELECT count(*) FROM regexp_matches(v_src, 'app\.cerrar_curso', 'g')) <> 2
+     OR v_src !~ 'PERFORM set_config\(''app\.cerrar_curso'', v_saliente_id::text, true\);\s*UPDATE public\.cursos_academicos SET estado = ''cerrado'' WHERE id = v_saliente_id;\s*PERFORM set_config\(''app\.cerrar_curso'', '''', true\);' THEN
+    RAISE EXCEPTION 'guarda posterior: cerrar_curso no pone el marcador alrededor del paso 10a';
+  END IF;
+  SELECT count(*) INTO v_n FROM pg_proc
+   WHERE oid = 'public.cerrar_curso(uuid)'::regprocedure AND prosecdef AND proconfig = ARRAY['search_path=public']
+     AND has_function_privilege('authenticated', oid, 'EXECUTE')
+     AND has_function_privilege('service_role', oid, 'EXECUTE')
+     AND NOT has_function_privilege('anon', oid, 'EXECUTE');
+  IF v_n <> 1 THEN
+    RAISE EXCEPTION 'guarda posterior: cerrar_curso cambió de forma o de permisos';
   END IF;
 END
 $guarda_posterior$;

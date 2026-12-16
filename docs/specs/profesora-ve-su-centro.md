@@ -104,8 +104,8 @@ el 2026-12-16: diciembre no tiene menú, y la pantalla lo dice.
 
 Las cuatro funciones nuevas son `SECURITY DEFINER`, `STABLE`, con `search_path` vacío, `REVOKE ALL … FROM PUBLIC, anon`
 y `EXECUTE` solo para `authenticated`. Ninguna toca una política ni un GRANT de tabla: no se abre ninguna tabla. La
-migración, además, reescribe `es_profe_de_nino` y `es_redactor_de_nino` y pone un trigger en `cursos_academicos` (ver
-«Una sola definición y el curso que se cierra»).
+migración, además, reescribe `es_profe_de_nino`, `es_redactor_de_nino` y `cerrar_curso` y pone una puerta en
+`cursos_academicos` (ver «Una sola definición y el curso que se cierra»).
 
 **«Es de mis aulas»**, la comprobación del curso activo, decidida por Jose: el niño tiene una matrícula `activa` sin
 baja ni borrar en un aula donde la profesora tiene asignación. Eso exige:
@@ -235,16 +235,39 @@ Son cuatro entradas nuevas en total: «Agenda diaria», «Menú», «Centro» y 
 
 - **Una sola definición, con el curso activo:** `privado.asignaciones_con_nino` pide que el curso de la matrícula = el
   de la asignación = el curso activo del centro, y `es_profe_de_nino` y `es_redactor_de_nino` la leen.
-- **El síntoma también:** el trigger `cursos_cierra_lo_del_curso_cerrado` (`AFTER UPDATE OF estado`, de `activo` a
-  `cerrado`, `privado.cerrar_lo_del_curso_cerrado`, cerrada a todos) hace con el curso que sale lo mismo que
-  `cerrar_curso`: sus matrículas activas pasan a `baja` y sus asignaciones abiertas se cierran, las dos con la fecha
-  de fin del curso (o la de alta o inicio, si es posterior). Vale para cualquier escritor, también «Activar».
+- **La puerta del curso activo** (decidido el 2026-12-16, «Sí a las dos, con el patrón que propones»): un curso solo
+  deja de ser el activo por `cerrar_curso`. El trigger `cursos_activo_sale_por_cerrar_curso` (`BEFORE UPDATE`,
+  `privado.curso_activo_sale_por_cerrar_curso`) rechaza con 42501 y HINT `pasar_de_curso` que un curso activo y sin
+  borrar pase a otro estado o se borre por `deleted_at`, venga de quien venga, también de la clave de servicio. La única
+  salida es el marcador local `app.cerrar_curso` con el id de ese curso y hacia `cerrado`. Ese marcador solo lo pone
+  `cerrar_curso`, reescrita desde su definición viva (guarda de md5), justo antes de cerrar el curso saliente; después
+  lo quita. Una sesión no puede ponerlo: la API no expone `set_config` (L11) y ninguna función de `public` ni de
+  `privado` pone un GUC con nombre variable (leído en producción el 2026-12-16). Medido en la sonda del 2026-12-16
+  antes de la puerta:
+  - la directora pasaba un curso de `activo` a `planificado` por la API;
+  - la admin lo pasaba de `activo` a `planificado` y de ahí a `cerrado`, y dejaba una matrícula `activa` y una
+    asignación abierta en un curso cerrado.
+- **«Activar» solo activa el primer curso de un centro.** Con otro curso activo, `/admin/cursos` no ofrece «Activar»:
+  dice que para cambiar de curso hay que pasar de curso y lleva a «Pasar de curso» con ese curso. Si aun así se
+  pulsa, por ejemplo porque otra persona activó un curso mientras tanto, la acción no escribe nada; el aviso dice lo
+  mismo y la lleva ahí. En la base tampoco se puede: el índice `idx_un_curso_activo_por_centro` impide un segundo
+  activo, y la puerta impide sacar el primero. Medido el 2026-12-16 antes de este cambio: «Activar» con otro curso
+  activo cerraba el activo y dejaba el centro sin ninguna matrícula activa, con el aviso «Curso marcado como activo».
+- **Sustituye** al trigger que cerraba las matrículas y las asignaciones de un curso al pasarlo a `cerrado`
+  (`cursos_cierra_lo_del_curso_cerrado`, escrito antes el mismo día y nunca aplicado). Con la puerta, solo
+  `cerrar_curso` cierra un curso, y ya lo hace en sus pasos 8 y 9, antes de cerrarlo. Ese trigger no encontraría
+  nunca una fila.
 
 **Lo que no cubre, a propósito:**
 
-- «Activar» sigue sin pasar a `activa` las matrículas pendientes del curso nuevo; eso lo hace solo `cerrar_curso`.
-- Un curso que pasa de `activo` a `planificado` por la API no dispara el trigger: sus matrículas siguen vivas, pero con
-  la definición única nadie es profesora de esos niños (no es el curso activo).
+- El primer «Activar» de un centro no pasa a `activa` ninguna matrícula pendiente. No hay de dónde vengan: el alta
+  pone la pendiente en el curso activo, y sin él para; pasar de curso las pone desde el activo. Esto está leído en el
+  código, no medido.
+- El DELETE de un curso activo no pasa por la puerta. Una matrícula del curso, en cualquier estado, lo impide (FK
+  `RESTRICT`, L12). Sin matrículas, borrarlo no deja a ningún niño en un curso que no es el activo.
+- La clave de servicio, como `postgres` en la BD efímera, puede poner el marcador a mano. Los tests que necesitan un
+  curso que dejó de ser el activo sin cerrar lo suyo (el estado que dejaba «Activar» antes de la puerta) lo montan
+  así, y lo dicen.
 - La audiencia de los anuncios (`usuario_es_audiencia_anuncio*`) mira «una asignación viva en el centro», sin curso:
   es otra regla (a quién llega un anuncio, no de quién es un niño) y no se toca.
 
@@ -253,19 +276,21 @@ Son cuatro entradas nuevas en total: «Agenda diaria», «Menú», «Centro» y 
 En un `*.rls.test.ts` nuevo, contra la base efímera y con las sesiones reales. Cada test afirma primero su premisa
 (CLAUDE.md, norma 13).
 
-| #   | Defensa                        | Control negativo                                                                                                                                                        |
-| --- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L1  | Ficha: solo niños de mis aulas | profesora del centro, niño de OTRA aula del mismo centro → 42501 en `ficha_nino_de_mi_aula` y en `tutores_de_nino_de_mi_aula`                                           |
-| L2  | Familias: solo de mis aulas    | la misma profesora → `familias_de_mis_aulas` no trae al niño de la otra aula                                                                                            |
-| L3  | Otro centro                    | profesora del centro A con el niño, el centro y la estructura del centro B → 42501 en las cuatro                                                                        |
-| L4  | Profesora de baja              | tras `dar_de_baja_profe` → 42501 en las cuatro, también con la asignación reabierta a mano                                                                              |
-| L5  | Curso activo                   | la asignación de un curso que no es el activo → 42501 en la ficha y 0 filas en familias                                                                                 |
-| L6  | Ni una columna de más          | las claves de cada fila devuelta son exactamente las de esta spec, y el catálogo (`pg_get_function_result`) también                                                     |
-| L7  | Ninguna tabla se abre          | `has_table_privilege` y `has_column_privilege` de `authenticated` sobre `ninos.dni`, `familia_tutores.dni_numero`, `telefono` y `usuarios`: los mismos antes y después  |
-| L8  | Ni tutor ni autorizado         | un tutor legal y un autorizado del niño → 42501 en las cuatro                                                                                                           |
-| L9  | El autorizado                  | un autorizado del niño que es además tutor de su familia, con teléfono en `familia_tutores` → en `tutores_de_nino_de_mi_aula`, su nombre sí y teléfono y dirección NULL |
-| L10 | Una sola definición            | una matrícula activa de otro curso en la misma aula, y la profesora asignada en ese curso → `es_profe_de_nino` false; el curso activo deja de serlo → false             |
-| L11 | El curso que se cierra         | «Activar» con la sesión de la admin → las matrículas y asignaciones del curso cerrado, cerradas con su fecha de fin, y `es_profe_de_nino` false                         |
+| #   | Defensa                        | Control negativo                                                                                                                                                                                                                                           |
+| --- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L1  | Ficha: solo niños de mis aulas | profesora del centro, niño de OTRA aula del mismo centro → 42501 en `ficha_nino_de_mi_aula` y en `tutores_de_nino_de_mi_aula`                                                                                                                              |
+| L2  | Familias: solo de mis aulas    | la misma profesora → `familias_de_mis_aulas` no trae al niño de la otra aula                                                                                                                                                                               |
+| L3  | Otro centro                    | profesora del centro A con el niño, el centro y la estructura del centro B → 42501 en las cuatro                                                                                                                                                           |
+| L4  | Profesora de baja              | tras `dar_de_baja_profe` → 42501 en las cuatro, también con la asignación reabierta a mano                                                                                                                                                                 |
+| L5  | Curso activo                   | la asignación de un curso que no es el activo → 42501 en la ficha y 0 filas en familias                                                                                                                                                                    |
+| L6  | Ni una columna de más          | las claves de cada fila devuelta son exactamente las de esta spec, y el catálogo (`pg_get_function_result`) también                                                                                                                                        |
+| L7  | Ninguna tabla se abre          | `has_table_privilege` y `has_column_privilege` de `authenticated` sobre `ninos.dni`, `familia_tutores.dni_numero`, `telefono` y `usuarios`: los mismos antes y después                                                                                     |
+| L8  | Ni tutor ni autorizado         | un tutor legal y un autorizado del niño → 42501 en las cuatro                                                                                                                                                                                              |
+| L9  | El autorizado                  | un autorizado del niño que es además tutor de su familia, con teléfono en `familia_tutores` → en `tutores_de_nino_de_mi_aula`, su nombre sí y teléfono y dirección NULL                                                                                    |
+| L10 | Una sola definición            | una matrícula activa de otro curso en la misma aula, y la profesora asignada en ese curso → `es_profe_de_nino` false; el curso activo deja de serlo → false                                                                                                |
+| L11 | La puerta del curso activo     | la admin y la directora (sesión) y la clave de servicio: `activo`→`cerrado`, `activo`→`planificado` y el borrado lógico → 42501 `pasar_de_curso`, el curso sigue activo; `set_config` por la API no existe; `cerrar_curso` sí lo cierra (control positivo) |
+| L12 | El borrado de un curso activo  | la directora borra el curso activo con una matrícula → 23503, el curso sigue                                                                                                                                                                               |
+| L13 | La pantalla lo dice            | con un curso activo, no hay «Activar» y sí el enlace a pasar de curso; la acción no escribe y devuelve `cambiar_activo_pasar_de_curso`; el botón lleva a pasar de curso                                                                                    |
 
 Cada una con su mutación: una rama `mut/` por mutación, con la suite RLS entera en la CI; quitar la comprobación
 correspondiente tiene que poner rojo su control y nada más. Las predicciones se escriben antes de mutar.
@@ -279,17 +304,26 @@ También:
 
 ## Migración y orden
 
-- **La migración:** `20270228120000_feat_la_profesora_ve_su_centro.sql`. Crea `privado.asignaciones_con_nino`, el
-  trigger y las cuatro funciones; reescribe `es_profe_de_nino` y `es_redactor_de_nino`.
+- **La migración:** `20270228120000_feat_la_profesora_ve_su_centro.sql`. Crea `privado.asignaciones_con_nino`, la
+  puerta y las cuatro funciones; reescribe `es_profe_de_nino`, `es_redactor_de_nino` y `cerrar_curso`.
 - **Su guarda previa:** los seis objetos nuevos no existen; el md5 normalizado de `es_profe_de_nino`,
   `es_redactor_de_nino`, `es_profe_en_centro`, `curso_activo_de_centro` y `cerrar_curso`; `ninos.dni`,
   `ninos.direccion_calle`, `familia_tutores.dni_numero` y `familia_tutores.telefono` no son legibles por la sesión.
 - **Su guarda posterior:** las dos viejas leen la definición única y ninguna otra función lleva su copia; las cuatro,
   `SECURITY DEFINER`, `search_path` vacío, `EXECUTE` solo `authenticated` y las columnas de salida exactas; ninguna
-  columna cerrada se abre; el trigger existe.
+  columna cerrada se abre; la puerta existe y `cerrar_curso` pone el marcador una vez y lo quita.
 - **El ensayo** (2026-12-16): contra producción, terminado en RAISE, con datos sintéticos montados y deshechos en la
   transacción; LF y CRLF iguales; aplicada dos veces, salta la guarda previa; un cambio de lógica en
   `es_profe_de_nino` hace saltar la guarda y uno solo de comentarios, con CRLF, no.
+- **El ensayo 2** (2026-12-16, tras la puerta): el mismo montaje, con una directora más. Antes de la migración, la
+  puerta estaba abierta: la admin pasaba el curso activo a `planificado` y a `cerrado`, y la directora a `planificado`.
+  Después de la migración:
+  - la admin, la directora, `service_role` y `postgres` → 42501 `pasar_de_curso` en los tres caminos;
+  - el marcador hacia `planificado`, y el marcador de otro curso → 42501;
+  - `cerrar_curso` sí sale, con lo suyo, y deja el marcador vacío.
+
+  LF, CRLF, dos veces y las dos guardas, como en el primero.
+
 - **El orden:** la migración primero: la app de antes no llama a las funciones nuevas, y con un solo curso la
   definición única dice lo mismo que la de antes. Después la app. Las pantallas nuevas, sin la migración, lanzan
   (`LecturaFallida`), no se pintan vacías.

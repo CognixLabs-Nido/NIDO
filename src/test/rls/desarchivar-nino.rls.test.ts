@@ -17,6 +17,7 @@ import {
   type TestUser,
   FECHA_INCORPORACION_DE_TEST,
 } from './setup'
+import { forzarCursoCerradoSinCerrarCurso } from './forzar-curso'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/db'
@@ -321,8 +322,13 @@ describe('F-3-F — desarchivar_nino (RPC)', () => {
     const { ninoId } = await crearNino(e)
     await cAdmin.rpc('baja_nino', { p_nino_id: ninoId, p_motivo: 'x' })
 
-    // Cerrar el curso activo → el centro se queda sin curso activo.
-    await serviceClient.from('cursos_academicos').update({ estado: 'cerrado' }).eq('id', e.cursoId)
+    // Cerrar el curso activo → el centro se queda sin curso activo. Desde la puerta del curso activo
+    // (20270228120000) solo lo hace cerrar_curso, que activa otro: este estado se monta como postgres.
+    forzarCursoCerradoSinCerrarCurso(e.cursoId)
+    const { data: activo } = await serviceClient.rpc('curso_activo_de_centro', {
+      p_centro_id: e.centroId,
+    })
+    expect(activo).toBeNull()
 
     const r = await cAdmin.rpc('desarchivar_nino', {
       p_nino_id: ninoId,

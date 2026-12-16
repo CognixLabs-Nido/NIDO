@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Database } from '@/types/db'
 
 import { consultaBase } from './columnas-vivas'
+import { cursoDeTest } from './curso-de-test'
+import { forzarCursoCerradoSinCerrarCurso } from './forzar-curso'
 import {
   asignarProfeAula,
   asignarRol,
@@ -361,16 +363,28 @@ describe('La profesora ve su centro: lo que abre y sus límites', () => {
     }
   })
 
+  // El estado de partida ya no lo alcanza nadie por la API (la puerta del curso activo, L11): es el que dejaba
+  // «Activar» antes de ella, y se monta como postgres en la BD efímera. Mide la línea del curso activo de la
+  // definición única, que Jose decidió para ese estado.
   it('la alineación: con el curso que deja de ser el activo, P1 ya no es profesora de K1 por la puerta vieja', async () => {
     expect(await esProfe(cli.p1!, k1.id)).toBe(true)
     const r = await cli.p1!.rpc('es_redactor_de_nino', { p_nino_id: k1.id })
     expect(r.data).toBe(true)
-    const a = await serviceClient
-      .from('cursos_academicos')
-      .update({ estado: 'planificado' })
-      .eq('id', c1.id)
-    expect(a.error).toBeNull()
+    forzarCursoCerradoSinCerrarCurso(c1.id)
     try {
+      const fuera = await serviceClient
+        .from('cursos_academicos')
+        .select('estado')
+        .eq('id', c1.id)
+        .single()
+      expect(fuera.data?.estado).toBe('cerrado')
+      const viva = await serviceClient
+        .from('matriculas')
+        .select('estado')
+        .eq('nino_id', k1.id)
+        .eq('curso_academico_id', c1.id)
+        .single()
+      expect(viva.data?.estado).toBe('activa')
       expect(await esProfe(cli.p1!, k1.id)).toBe(false)
       expect((await cli.p1!.rpc('es_redactor_de_nino', { p_nino_id: k1.id })).data).toBe(false)
       // La puerta vieja de la ficha: `ninos_profe_select` deja de dar la fila.
@@ -378,7 +392,11 @@ describe('La profesora ve su centro: lo que abre y sus límites', () => {
       expect(n.error).toBeNull()
       expect(n.data).toEqual([])
     } finally {
-      await serviceClient.from('cursos_academicos').update({ estado: 'activo' }).eq('id', c1.id)
+      const vuelve = await serviceClient
+        .from('cursos_academicos')
+        .update({ estado: 'activo' })
+        .eq('id', c1.id)
+      expect(vuelve.error).toBeNull()
     }
   })
 
@@ -404,64 +422,165 @@ describe('La profesora ve su centro: lo que abre y sus límites', () => {
   })
 })
 
-describe('«Activar» un curso con otro activo cierra lo del curso que sale', () => {
+describe('La puerta del curso activo: solo sale por pasar de curso', () => {
   let x: { id: string }
   let ad: TestUser
+  let di: TestUser
   let p1: TestUser
   let k1: TestNino
   let c1: { id: string }
   let c2: { id: string }
+  let a2: { id: string }
+  let matC1: string
 
   beforeAll(async () => {
-    x = await createTestCentro('Centro Activar Cierra')
+    x = await createTestCentro('Centro Puerta Curso')
     c1 = await createTestCurso(x.id)
     c2 = await createTestCurso(x.id, 'planificado')
-    const a1 = await createTestAula(x.id, c1.id)
-    ad = await createTestUser({ nombre: 'Admin Demo Activar' })
-    p1 = await createTestUser({ nombre: 'Profe Demo Activar' })
+    const a1 = await createTestAula(x.id, c1.id, 'Aula Puerta A1')
+    a2 = await createTestAula(x.id, c2.id, 'Aula Puerta A2')
+    ad = await createTestUser({ nombre: 'Admin Demo Puerta' })
+    di = await createTestUser({ nombre: 'Directora Demo Puerta' })
+    p1 = await createTestUser({ nombre: 'Profe Demo Puerta' })
     await asignarRol(ad.id, x.id, 'admin')
+    await asignarRol(di.id, x.id, 'directora')
     await asignarRol(p1.id, x.id, 'profe')
     await asignarProfeAula(p1.id, a1.id, c1.id)
-    k1 = await createTestNino(x.id, 'Niño Demo Activar')
-    await matricular(k1.id, a1.id, c1.id)
+    k1 = await createTestNino(x.id, 'Niño Demo Puerta')
+    matC1 = await matricular(k1.id, a1.id, c1.id)
   })
 
   afterAll(async () => {
     await deleteTestCentro(x.id)
-    for (const u of [ad, p1]) if (u) await deleteTestUser(u.id)
+    for (const u of [ad, di, p1]) if (u) await deleteTestUser(u.id)
   })
 
-  it('las matrículas activas y las asignaciones abiertas de C1 se cierran con la fecha de fin del curso', async () => {
-    const cProfe = await clientFor(p1)
-    expect((await cProfe.rpc('es_profe_de_nino', { p_nino_id: k1.id })).data).toBe(true)
-    // Lo mismo que hace activarCurso, con la sesión de la admin: cerrar el activo y activar el otro.
-    const cAdmin = await clientFor(ad)
-    const cierra = await cAdmin
+  async function estadoDeC1() {
+    const c = await serviceClient
       .from('cursos_academicos')
-      .update({ estado: 'cerrado' })
+      .select('estado, deleted_at')
       .eq('id', c1.id)
-      .eq('estado', 'activo')
-      .select('fecha_fin')
       .single()
-    expect(cierra.error).toBeNull()
-    const activa = await cAdmin
-      .from('cursos_academicos')
-      .update({ estado: 'activo' })
-      .eq('id', c2.id)
-    expect(activa.error).toBeNull()
+    const m = await serviceClient.from('matriculas').select('estado').eq('id', matC1).single()
+    return { curso: c.data, matricula: m.data?.estado }
+  }
 
-    const m = await serviceClient
+  it('L11: ni la admin ni la directora (sesión) ni la clave de servicio sacan el curso de activo por la API', async () => {
+    const cAdmin = await clientFor(ad)
+    const cDir = await clientFor(di)
+    // Premisa: C1 es el activo, con K1 en él y P1 su profesora; y las dos sesiones escriben en la fila (ancla).
+    expect((await serviceClient.rpc('curso_activo_de_centro', { p_centro_id: x.id })).data).toBe(
+      c1.id
+    )
+    expect((await (await clientFor(p1)).rpc('es_profe_de_nino', { p_nino_id: k1.id })).data).toBe(
+      true
+    )
+    for (const c of [cAdmin, cDir]) {
+      const nombre = await c
+        .from('cursos_academicos')
+        .update({ nombre: `Curso puerta ${Math.random().toString(36).slice(2, 8)}` })
+        .eq('id', c1.id)
+        .select('id')
+      expect(nombre.error).toBeNull()
+      expect(nombre.data).toHaveLength(1)
+    }
+
+    const quienes = [
+      ['la admin', cAdmin],
+      ['la directora', cDir],
+      ['la clave de servicio', serviceClient],
+    ] as const
+    const cambios = [
+      ['cerrado', { estado: 'cerrado' as const }],
+      ['planificado', { estado: 'planificado' as const }],
+      ['borrado', { deleted_at: new Date().toISOString() }],
+    ] as const
+    const medido: string[] = []
+    for (const [quien, c] of quienes) {
+      for (const [que, cambio] of cambios) {
+        const r = await c.from('cursos_academicos').update(cambio).eq('id', c1.id).select('id')
+        medido.push(`${quien} ${que}: ${r.error?.code}/${r.error?.hint}`)
+      }
+    }
+    expect(medido).toEqual([
+      'la admin cerrado: 42501/pasar_de_curso',
+      'la admin planificado: 42501/pasar_de_curso',
+      'la admin borrado: 42501/pasar_de_curso',
+      'la directora cerrado: 42501/pasar_de_curso',
+      'la directora planificado: 42501/pasar_de_curso',
+      'la directora borrado: 42501/pasar_de_curso',
+      'la clave de servicio cerrado: 42501/pasar_de_curso',
+      'la clave de servicio planificado: 42501/pasar_de_curso',
+      'la clave de servicio borrado: 42501/pasar_de_curso',
+    ])
+    expect(await estadoDeC1()).toEqual({
+      curso: { estado: 'activo', deleted_at: null },
+      matricula: 'activa',
+    })
+  })
+
+  it('L11: la sesión no puede poner el marcador: set_config no está en la API', async () => {
+    const cAdmin = await clientFor(ad)
+    // Ancla: la misma sesión sí llama a una función de la API.
+    expect((await cAdmin.rpc('curso_activo_de_centro', { p_centro_id: x.id })).data).toBe(c1.id)
+    const r = await cAdmin.rpc(
+      'set_config' as never,
+      {
+        setting_name: 'app.cerrar_curso',
+        new_value: c1.id,
+        is_local: true,
+      } as never
+    )
+    expect(r.error?.code).toBe('PGRST202')
+    expect(r.data).toBeNull()
+  })
+
+  it('L12: la directora no borra el curso activo con una matrícula: 23503 de matriculas, y sigue', async () => {
+    const cDir = await clientFor(di)
+    const r = await cDir.from('cursos_academicos').delete().eq('id', c1.id).select('id')
+    expect(r.error?.code).toBe('23503')
+    expect(r.error?.message).toContain('"matriculas"')
+    expect(await estadoDeC1()).toEqual({
+      curso: { estado: 'activo', deleted_at: null },
+      matricula: 'activa',
+    })
+  })
+
+  it('L11, control positivo: pasar de curso (cerrar_curso, la admin) sí cierra C1, con lo suyo', async () => {
+    const pend = await serviceClient
       .from('matriculas')
-      .select('estado, fecha_baja')
-      .eq('nino_id', k1.id)
+      .insert({
+        estado: 'pendiente',
+        nino_id: k1.id,
+        aula_id: a2.id,
+        curso_academico_id: c2.id,
+        fecha_alta: cursoDeTest().inicio,
+      })
+      .select('id')
       .single()
-    expect(m.data).toEqual({ estado: 'baja', fecha_baja: cierra.data!.fecha_fin })
+    expect(pend.error).toBeNull()
+    const cAdmin = await clientFor(ad)
+    const r = await cAdmin.rpc('cerrar_curso', { p_curso_destino_id: c2.id })
+    expect(r.error).toBeNull()
+    expect((r.data as { cerrado: boolean }).cerrado).toBe(true)
+    expect((await serviceClient.rpc('curso_activo_de_centro', { p_centro_id: x.id })).data).toBe(
+      c2.id
+    )
+    expect(await estadoDeC1()).toEqual({
+      curso: { estado: 'cerrado', deleted_at: null },
+      matricula: 'baja',
+    })
+    const nueva = await serviceClient
+      .from('matriculas')
+      .select('estado')
+      .eq('id', pend.data!.id)
+      .single()
+    expect(nueva.data?.estado).toBe('activa')
     const pa = await serviceClient
       .from('profes_aulas')
       .select('fecha_fin')
       .eq('profe_id', p1.id)
       .single()
-    expect(pa.data?.fecha_fin).toBe(cierra.data!.fecha_fin)
-    expect((await cProfe.rpc('es_profe_de_nino', { p_nino_id: k1.id })).data).toBe(false)
+    expect(pa.data?.fecha_fin).not.toBeNull()
   })
 })

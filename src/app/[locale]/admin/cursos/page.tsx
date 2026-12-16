@@ -1,7 +1,9 @@
 import { CalendarDaysIcon } from 'lucide-react'
+import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 
 import { Badge } from '@/components/ui/badge'
+import { buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
   Table,
@@ -13,6 +15,7 @@ import {
 } from '@/components/ui/table'
 import { ActivarCursoButton } from '@/features/cursos/components/ActivarCursoButton'
 import { NuevoCursoDialog } from '@/features/cursos/components/NuevoCursoDialog'
+import { hrefPasarDeCurso } from '@/features/cursos/lib/pasar-de-curso'
 import { getCursosPorCentro } from '@/features/cursos/queries/get-cursos'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
 import { EmptyState } from '@/shared/components/EmptyState'
@@ -32,11 +35,12 @@ interface PageProps {
 export default async function AdminCursosPage({ params }: PageProps) {
   const { locale } = await params
   const t = await getTranslations('admin.cursos')
-  const { centroId, esResponsable } = await requireContextoCentro(locale)
+  const { centroId } = await requireContextoCentro(locale)
   const cursos = await getCursosPorCentro(centroId)
-  // Con un curso activo, activar otro lo cierra: eso es de la admin del centro. Una directora
-  // solo activa el primero (`activarCurso` lo comprueba también).
-  const puedeActivar = esResponsable || !cursos.some((c) => c.estado === 'activo')
+  // «Activar» solo activa el primer curso de un centro. Con uno activo, cambiar de curso es pasar
+  // de curso: se dice y se lleva ahí con ese curso (decisión del 2026-12-16; `activarCurso` lo
+  // comprueba también, y la base no deja sacar un curso de activo por otro camino).
+  const hayActivo = cursos.some((c) => c.estado === 'activo')
 
   return (
     <div className="space-y-6">
@@ -73,12 +77,20 @@ export default async function AdminCursosPage({ params }: PageProps) {
                   </TableCell>
                   <TableCell className="text-right">
                     {c.estado !== 'activo' && c.estado !== 'cerrado' ? (
-                      puedeActivar ? (
-                        <ActivarCursoButton cursoId={c.id} />
+                      hayActivo ? (
+                        <div className="flex flex-col items-end gap-1">
+                          <span className="text-muted-foreground text-xs">
+                            {t('cambiar_es_pasar_de_curso')}
+                          </span>
+                          <Link
+                            href={hrefPasarDeCurso(locale, c.id)}
+                            className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                          >
+                            {t('ir_a_pasar_de_curso')}
+                          </Link>
+                        </div>
                       ) : (
-                        <span className="text-muted-foreground text-xs">
-                          {t('activar_solo_admin')}
-                        </span>
+                        <ActivarCursoButton cursoId={c.id} />
                       )
                     ) : null}
                   </TableCell>

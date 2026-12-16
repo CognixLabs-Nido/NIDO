@@ -406,7 +406,8 @@
         "activo": "Activo",
         "cerrado": "Cerrado"
       },
-      "activar_solo_admin": "Con un curso activo, cambiarlo lo hace el administrador del centro."
+      "cambiar_es_pasar_de_curso": "Para cambiar de curso hay que pasar de curso.",
+      "ir_a_pasar_de_curso": "Ir a pasar de curso"
     },
     "cuotas": {
       "title": "Cuotas",
@@ -2110,7 +2111,7 @@
       "activate_failed": "No se pudo marcar como activo.",
       "no_encontrado": "Curso no encontrado.",
       "no_reabrir_cerrado": "Un curso cerrado no puede reabrirse.",
-      "cambiar_activo_solo_admin": "Ya hay un curso activo. Cambiar el curso activo lo hace el administrador del centro."
+      "cambiar_activo_pasar_de_curso": "Ya hay un curso activo. Para cambiar de curso hay que pasar de curso: te llevamos ahí."
     },
     "error": {
       "no_reabrir_cerrado": "Un curso cerrado no puede reabrirse."

@@ -406,7 +406,8 @@
         "activo": "Active",
         "cerrado": "Closed"
       },
-      "activar_solo_admin": "While a year is active, only the centre administrator can change it."
+      "cambiar_es_pasar_de_curso": "To change the school year, advance the year.",
+      "ir_a_pasar_de_curso": "Go to advance year"
     },
     "cuotas": {
       "title": "Fees",
@@ -2110,7 +2111,7 @@
       "activate_failed": "Could not mark as active.",
       "no_encontrado": "Year not found.",
       "no_reabrir_cerrado": "A closed year cannot be reopened.",
-      "cambiar_activo_solo_admin": "There is already an active year. Only the centre administrator can change the active year."
+      "cambiar_activo_pasar_de_curso": "There is already an active year. To change the school year, advance the year: we'll take you there."
     },
     "error": {
       "no_reabrir_cerrado": "A closed year cannot be reopened."

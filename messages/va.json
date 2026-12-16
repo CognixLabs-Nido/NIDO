@@ -406,7 +406,8 @@
         "activo": "Actiu",
         "cerrado": "Tancat"
       },
-      "activar_solo_admin": "Amb un curs actiu, canviar-lo ho fa l'administrador del centre."
+      "cambiar_es_pasar_de_curso": "Per a canviar de curs cal passar de curs.",
+      "ir_a_pasar_de_curso": "Anar a passar de curs"
     },
     "cuotas": {
       "title": "Quotes",
@@ -2110,7 +2111,7 @@
       "activate_failed": "No s'ha pogut marcar com a actiu.",
       "no_encontrado": "Curs no trobat.",
       "no_reabrir_cerrado": "Un curs tancat no pot reobrir-se.",
-      "cambiar_activo_solo_admin": "Ja hi ha un curs actiu. Canviar el curs actiu ho fa l'administrador del centre."
+      "cambiar_activo_pasar_de_curso": "Ja hi ha un curs actiu. Per a canviar de curs cal passar de curs: et portem allí."
     },
     "error": {
       "no_reabrir_cerrado": "Un curs tancat no pot reobrir-se."
