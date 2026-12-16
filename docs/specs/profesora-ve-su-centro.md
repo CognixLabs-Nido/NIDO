@@ -201,7 +201,7 @@ Lo que NO sale en la ficha de la profesora:
 ### Pantallas de la estructura y las familias
 
 - `/teacher/centro`: una tarjeta por aula, con cada persona y su categoría. Un aula sin nadie lo dice.
-- `/teacher/familias`: agrupado por aula, cada niño con sus tutores (nombre y parentesco). El nombre del niño lleva a su
+- `/teacher/familias`: agrupado por aula, cada niño con sus tutores legales (nombre, parentesco y teléfono). El nombre del niño lleva a su
   ficha.
 
 **Cómo se llega a las dos:** con dos entradas más en el menú lateral, «Centro» y «Familias» (decisión del 2026-12-16).

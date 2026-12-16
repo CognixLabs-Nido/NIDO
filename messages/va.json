@@ -1786,6 +1786,51 @@
         "apellidos": "Cognoms",
         "fecha_nacimiento": "Data de naixement"
       }
+    },
+    "agenda_diaria": {
+      "title": "Agenda diària",
+      "subtitle": "Tria l'aula.",
+      "ningun_aula": "Encara no tens aules assignades.",
+      "ningun_aula_descripcion": "Quan la Direcció t'assigne una aula, la seua agenda diària apareixerà ací."
+    },
+    "menu": {
+      "title": "Menú",
+      "subtitle": "El menú del centre per a eixe dia.",
+      "dia_anterior": "Dia anterior",
+      "dia_siguiente": "Dia següent",
+      "hoy": "Hui"
+    },
+    "centro": {
+      "title": "Centre",
+      "subtitle": "Les aules d’aquest curs i qui hi ha en cadascuna.",
+      "aula_sin_nadie": "Aquesta aula no té ningú assignat.",
+      "sin_aulas": "El curs actiu no té aules."
+    },
+    "familias": {
+      "title": "Famílies",
+      "subtitle": "Els xiquets de les teues aules i els seus tutors legals.",
+      "sin_ninos": "No tens xiquets a les teues aules.",
+      "sin_tutores": "Sense tutors legals registrats.",
+      "sin_telefono": "Sense telèfon",
+      "ver_ficha": "Veure la fitxa de {nombre}"
+    },
+    "ficha_nino": {
+      "volver": "Famílies",
+      "identidad": "Dades del xiquet",
+      "domicilio": "Domicili i família",
+      "salud": "Salut",
+      "pedagogico": "Pedagògic",
+      "vinculos": "Tutors i autoritzats",
+      "aula": "Aula",
+      "sin_aula": "Sense aula en aquest curs.",
+      "direccion": "Adreça",
+      "estado_civil": "Estat civil de la família",
+      "telefono": "Telèfon",
+      "sin_vinculos": "No té tutors ni autoritzats registrats.",
+      "medica_no_leida": "No s'ha pogut llegir la fitxa mèdica.",
+      "medica_vacia": "Sense dades mèdiques registrades.",
+      "pedagogico_no_leidos": "No s'han pogut llegir les dades pedagògiques.",
+      "abrir": "Fitxa"
     }
   },
   "family": {

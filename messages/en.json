@@ -1786,6 +1786,51 @@
         "apellidos": "Surname",
         "fecha_nacimiento": "Date of birth"
       }
+    },
+    "agenda_diaria": {
+      "title": "Daily agenda",
+      "subtitle": "Choose the classroom.",
+      "ningun_aula": "You have no classrooms assigned yet.",
+      "ningun_aula_descripcion": "When the management team assigns you a classroom, its daily agenda will appear here."
+    },
+    "menu": {
+      "title": "Menu",
+      "subtitle": "The centre menu for that day.",
+      "dia_anterior": "Previous day",
+      "dia_siguiente": "Next day",
+      "hoy": "Today"
+    },
+    "centro": {
+      "title": "Centre",
+      "subtitle": "This year’s classrooms and who is in each one.",
+      "aula_sin_nadie": "Nobody is assigned to this classroom.",
+      "sin_aulas": "The active school year has no classrooms."
+    },
+    "familias": {
+      "title": "Families",
+      "subtitle": "The children in your classrooms and their legal guardians.",
+      "sin_ninos": "There are no children in your classrooms.",
+      "sin_tutores": "No legal guardians registered.",
+      "sin_telefono": "No phone",
+      "ver_ficha": "View {nombre}’s profile"
+    },
+    "ficha_nino": {
+      "volver": "Families",
+      "identidad": "Child details",
+      "domicilio": "Home and family",
+      "salud": "Health",
+      "pedagogico": "Educational",
+      "vinculos": "Guardians and authorised people",
+      "aula": "Classroom",
+      "sin_aula": "No classroom this school year.",
+      "direccion": "Address",
+      "estado_civil": "Family marital status",
+      "telefono": "Phone",
+      "sin_vinculos": "No guardians or authorised people registered.",
+      "medica_no_leida": "The medical record could not be read.",
+      "medica_vacia": "No medical data registered.",
+      "pedagogico_no_leidos": "The educational data could not be read.",
+      "abrir": "Profile"
     }
   },
   "family": {

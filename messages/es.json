@@ -1786,6 +1786,51 @@
         "apellidos": "Apellidos",
         "fecha_nacimiento": "Fecha de nacimiento"
       }
+    },
+    "agenda_diaria": {
+      "title": "Agenda diaria",
+      "subtitle": "Elige el aula.",
+      "ningun_aula": "No tienes aulas asignadas todavía.",
+      "ningun_aula_descripcion": "Cuando la Dirección te asigne un aula, su agenda diaria aparecerá aquí."
+    },
+    "menu": {
+      "title": "Menú",
+      "subtitle": "El menú del centro para ese día.",
+      "dia_anterior": "Día anterior",
+      "dia_siguiente": "Día siguiente",
+      "hoy": "Hoy"
+    },
+    "centro": {
+      "title": "Centro",
+      "subtitle": "Las aulas de este curso y quién está en cada una.",
+      "aula_sin_nadie": "Esta aula no tiene a nadie asignado.",
+      "sin_aulas": "El curso activo no tiene aulas."
+    },
+    "familias": {
+      "title": "Familias",
+      "subtitle": "Los niños de tus aulas y sus tutores legales.",
+      "sin_ninos": "No tienes niños en tus aulas.",
+      "sin_tutores": "Sin tutores legales registrados.",
+      "sin_telefono": "Sin teléfono",
+      "ver_ficha": "Ver la ficha de {nombre}"
+    },
+    "ficha_nino": {
+      "volver": "Familias",
+      "identidad": "Datos del niño",
+      "domicilio": "Domicilio y familia",
+      "salud": "Salud",
+      "pedagogico": "Pedagógico",
+      "vinculos": "Tutores y autorizados",
+      "aula": "Aula",
+      "sin_aula": "Sin aula en este curso.",
+      "direccion": "Dirección",
+      "estado_civil": "Estado civil de la familia",
+      "telefono": "Teléfono",
+      "sin_vinculos": "No tiene tutores ni autorizados registrados.",
+      "medica_no_leida": "No se ha podido leer la ficha médica.",
+      "medica_vacia": "Sin datos médicos registrados.",
+      "pedagogico_no_leidos": "No se han podido leer los datos pedagógicos.",
+      "abrir": "Ficha"
     }
   },
   "family": {
