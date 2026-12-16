@@ -31,7 +31,9 @@ import {
  *   X: curso C1 activo y C2 planificado; aulas A1 y A2 (C1), A1 también en C2.
  *   Y: curso CY activo, aula AY.
  *   P1 profesora de A1/C1, P2 de A2/C1, PB de A1/C1 y dada de baja, P3 solo en A1/C2, PX de AY (Y).
- *   K1 en A1/C1 (tutora T1, autorizado AU); K2 en A2/C1 (familia de la que AU es titular).
+ *   K1 en A1/C1 (tutora T1, autorizado AU); K2 en A2/C1.
+ *   AU es además segundo tutor de la familia de K1, con teléfono: lo único que le deja sin él en L9 es que su
+ *   vínculo con K1 es de autorizado (la familia de K1 sí tiene su fila de familia_tutores).
  */
 
 type Cliente = SupabaseClient<Database>
@@ -163,7 +165,7 @@ describe('La profesora ve su centro: lo que abre y sus límites', () => {
     await matricular(k1.id, a1.id, c1.id)
     await matricular(k2.id, a2.id, c1.id)
     const ftT1 = await crearFamiliaTutor(k1.familia_id, t1.id)
-    const ftAu = await crearFamiliaTutor(k2.familia_id, au.id)
+    const ftAu = await crearFamiliaTutor(k1.familia_id, au.id, 'segundo_tutor')
     for (const [id, telefono] of [
       [ftT1, '600111222'],
       [ftAu, '600999888'],
@@ -209,13 +211,13 @@ describe('La profesora ve su centro: lo que abre y sus límites', () => {
   })
 
   it('los tutores: teléfono y dirección de la tutora; el autorizado, con nombre y sin teléfono (L9)', async () => {
-    // Premisa de L9: el autorizado tiene teléfono en su propia familia (la de K2).
+    // Premisa de L9: el autorizado tiene teléfono en la familia de K1, la misma que lee la función.
     const ft = await serviceClient
       .from('familia_tutores')
-      .select('telefono')
+      .select('familia_id, telefono')
       .eq('usuario_id', au.id)
       .single()
-    expect(ft.data?.telefono).toBe('600999888')
+    expect(ft.data).toEqual({ familia_id: k1.familia_id, telefono: '600999888' })
     const { data, error } = await tutores(cli.p1!, k1.id)
     expect(error).toBeNull()
     expect(data!.map((r) => Object.keys(r).sort())).toEqual([TUTORES, TUTORES])
