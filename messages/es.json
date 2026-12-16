@@ -3295,7 +3295,8 @@
         "comida_segundo": "2do plato",
         "comida_postre": "Postre",
         "merienda": "Merienda"
-      }
+      },
+      "dia_sin_menu": "Este día no tiene menú."
     },
     "empty": {
       "centro_cerrado": {

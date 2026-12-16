@@ -3295,7 +3295,8 @@
         "comida_segundo": "2n plat",
         "comida_postre": "Postre",
         "merienda": "Berenar"
-      }
+      },
+      "dia_sin_menu": "Aquest dia no té menú."
     },
     "empty": {
       "centro_cerrado": {

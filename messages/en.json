@@ -3295,7 +3295,8 @@
         "comida_segundo": "2nd course",
         "comida_postre": "Dessert",
         "merienda": "Snack"
-      }
+      },
+      "dia_sin_menu": "There is no menu for this day."
     },
     "empty": {
       "centro_cerrado": {
