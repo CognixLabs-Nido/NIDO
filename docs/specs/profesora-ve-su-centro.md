@@ -18,7 +18,7 @@ menú de la familia deja de dar un motivo falso.
 
 ## Contexto
 
-El 2026-12-16 Jose creó una profesora nueva (jovimib+profe2) con aula y, entrando como ella, «no veía nada». Lo medido
+El 2026-12-16 Jose creó una profesora nueva de prueba con aula y, entrando como ella, «no veía nada». Lo medido
 ese día (logs reales de su sesión: 593 peticiones, todas 2xx; lecturas con su identidad en solo lectura) está en el
 informe de esa fecha:
 
@@ -100,10 +100,12 @@ resto del censo C.
 La pantalla «Comida» de la profesora ya los distinguía (`sin_plantilla_publicada` frente a `dia_sin_menu`). Se comprobó
 el 2026-12-16: diciembre no tiene menú, y la pantalla lo dice.
 
-### Lo que no existe y se crea (una migración, solo añade)
+### Lo que no existe y se crea (una migración)
 
-Las funciones son `SECURITY DEFINER`, `STABLE`, con `search_path` vacío, `REVOKE ALL … FROM PUBLIC, anon` y `EXECUTE` solo
-para `authenticated`. Ninguna toca una política ni un GRANT de tabla: no se abre ninguna tabla.
+Las cuatro funciones nuevas son `SECURITY DEFINER`, `STABLE`, con `search_path` vacío, `REVOKE ALL … FROM PUBLIC, anon`
+y `EXECUTE` solo para `authenticated`. Ninguna toca una política ni un GRANT de tabla: no se abre ninguna tabla. La
+migración, además, reescribe `es_profe_de_nino` y `es_redactor_de_nino` y pone un trigger en `cursos_academicos` (ver
+«Una sola definición y el curso que se cierra»).
 
 **«Es de mis aulas»**, la comprobación del curso activo, decidida por Jose: el niño tiene una matrícula `activa` sin
 baja ni borrar en un aula donde la profesora tiene asignación. Eso exige:
@@ -114,7 +116,10 @@ baja ni borrar en un aula donde la profesora tiene asignación. Eso exige:
   solo pedía el de la asignación: un aula vive en varios cursos, y una matrícula `activa` de otro curso en la misma
   aula habría pasado.)
 
-Es lo mismo que ya usan `get_info_medica_emergencia` y `matriculas_profe_select`.
+**Una sola definición** (decisión del 2026-12-16): la regla vive en `privado.asignaciones_con_nino(niño)`, cerrada a
+todas las sesiones y a `service_role`, que devuelve la categoría de cada asignación de quien llama con ese niño.
+`es_profe_de_nino` y `es_redactor_de_nino` la leen, y con ellas sus 36 políticas y 12 funciones; las cuatro funciones
+nuevas también. La guarda posterior comprueba que ninguna otra función lleva su propia copia.
 
 **5. `estructura_del_centro(p_centro_id uuid)`** devuelve `TABLE(aula_id uuid, aula_nombre text, persona_nombre text,
 tipo_personal_aula tipo_personal_aula)`.
@@ -130,15 +135,15 @@ tipo_personal_aula tipo_personal_aula)`.
   `admin.personal.tipo_personal`. «Titular» y «ayudante» no existen en el modelo (decisión 2).
 
 **6. `familias_de_mis_aulas(p_centro_id uuid)`** devuelve `TABLE(aula_id uuid, aula_nombre text, nino_id uuid,
-nino_nombre text, nino_apellidos text, tutor_nombre text, parentesco parentesco)`.
+nino_nombre text, nino_apellidos text, tutor_nombre text, parentesco parentesco, telefono text)`.
 
 - **Las filas:** los niños «de mis aulas» de ese centro. De cada uno, sus vínculos vivos de tutor legal
   (`tutor_legal_principal` y `tutor_legal_secundario`), con el nombre de `usuarios.nombre_completo` y el parentesco del
   vínculo.
 - **El teléfono:** sí (decisión del 2026-12-16 que rectifica la 3), de `familia_tutores.telefono`, la misma fuente que
   `telefonos_familia_de_nino`. La columna `telefono text` se añade a la salida.
-- **Lo que no da:** correo, dirección ni nada más del tutor. Tampoco autorizados: «familias» son los tutores
-  (PENDIENTE de confirmar con Jose).
+- **Lo que no da:** correo, dirección ni nada más del tutor. Tampoco autorizados: solo los tutores legales (decisión
+  del 2026-12-16: Jose pidió «listado de familias, con nombre de tutores y niños», y los autorizados no son eso).
 - **Quién la llama:** una profesora sin niños recibe 0 filas, sin error. Quien no es profesora viva del centro recibe 42501.
 
 **7. `ficha_nino_de_mi_aula(p_nino_id uuid)`** devuelve una fila, **solo lo que se añade** a lo que la profesora ya lee:
@@ -153,7 +158,8 @@ direccion_ciudad text)`.
 
 - **Las filas:** los vínculos vivos del niño (tutores y autorizados) con su nombre y parentesco. El teléfono y la
   dirección van solo en los tutores legales, de su fila viva de `familia_tutores` en la familia del niño. A los
-  autorizados les llegan NULL: la decisión habla de «los tutores».
+  autorizados les llegan NULL, también si tienen fila en `familia_tutores` de esa familia: la decisión habla de «los
+  tutores», y el teléfono de los autorizados queda fuera (decisión del 2026-12-16).
 - **Quién la llama:** la misma puerta que la 7.
 
 **Lo que NO devuelve ninguna** (decisión 1, campo por campo):
@@ -186,10 +192,11 @@ Lo que NO sale en la ficha de la profesora:
   conoció», DNI de los tutores (número y escaneo), mandato SEPA, gastos de gestión, recibos y todo lo de dinero.
 - **Fuera por decisión de Jose (2026-12-16):** el escaneo de la tarjeta sanitaria (el número sí), las firmas de
   documentos, el historial de matrículas de otros cursos, y el correo y la fecha de nacimiento de los tutores.
-- **Fuera sin decisión todavía (PENDIENTE, no estaban en la pregunta):** el registro de quién ha leído la ficha médica,
-  el estado de conservación, y los estudios y la empresa de los tutores.
-- **El teléfono de los autorizados a recoger:** Jose decidió que entra, pero ese dato no existe en el modelo (PENDIENTE,
-  ver «Lo que queda por decidir»).
+- **Fuera por decisión del 2026-12-16:** el registro de quién ha leído la ficha médica (es auditoría), el estado de
+  conservación (es administración), y los estudios y la empresa de los tutores (no son del trabajo de una profesora).
+- **El teléfono de los autorizados a recoger, fuera** (decisión del 2026-12-16, que sustituye a la del mismo día que lo
+  hacía entrar): ese dato no existe en ningún sitio y no se crea un campo que nadie rellena. Para la puerta, la
+  profesora ya tiene el nombre, el DNI y la foto del DNI de quien recoge.
 
 ### Pantallas de la estructura y las familias
 
@@ -205,55 +212,63 @@ Son cuatro entradas nuevas en total: «Agenda diaria», «Menú», «Centro» y 
 - La pantalla de la ficha de Dirección no cambia.
 - Las políticas de `ninos`, `familia_tutores`, `usuarios`, `profes_aulas` y `vinculos_familiares` no cambian.
 
-## Lo que queda por decidir (2026-12-16)
+## Una sola definición y el curso que se cierra (decidido el 2026-12-16)
 
-**1. Alinear `es_profe_de_nino` con el curso activo** (decisión de Jose: «mídelo antes de tocarlo»). Medido en
-producción, solo lectura:
+**Lo medido** (producción, solo lectura):
 
 - `es_profe_de_nino` no es solo la puerta de la ficha. La usan 36 políticas (agenda diaria y sus tablas, asistencia,
   ausencias, medicación, mensajería, recordatorios, citas, autorizaciones, firmas, fotos del niño, `ninos`,
   `vinculos_familiares`, `datos_pedagogicos_nino`) y 12 funciones (`telefonos_familia_de_nino`, `sip_de_ninos`,
   `alertas_medicas`, `puede_participar_conversacion`, `puede_postear_en_conversacion`, `contenido_firmas`,
   `nombres_de_recogidas`, `puede_exportar_nino`, `archivar_autorizacion` y las tres de audiencia).
-- La alineación es una condición más en ella: el curso de la asignación (que ya es el de la matrícula) = el curso
-  activo del centro. Las cuatro funciones nuevas usarían esa misma función: una sola definición.
+  `es_redactor_de_nino` es la misma regla con la categoría (coordinadora o profesora).
 - Hoy no cambia nada: producción tiene un curso, el activo, con todas las matrículas y asignaciones en él.
-- Por los caminos normales, las dos definiciones dicen lo mismo. Todo lo que deja una matrícula en `activa` lo hace en
-  el curso activo (`crear_o_anadir_a_familia`, `validar_alta`, `desarchivar_nino`), o al activarlo `cerrar_curso`, que
-  en la misma transacción cierra las matrículas y las asignaciones del curso saliente.
-- **El camino donde se separan: «Activar» en `/admin/cursos`** (`activarCurso`, solo la admin del centro si ya hay
-  un curso activo). Cierra el curso activo sin cerrar sus matrículas ni sus asignaciones, y no pasa a `activa` las
-  pendientes del nuevo. Tras eso, con la definición de hoy la profesora sigue escribiendo la agenda, la asistencia y
-  los mensajes de los niños del curso cerrado; con la alineada deja de verlos. La página del aula ya no se los lista
-  hoy (`matriculas_profe_select` ya mira el curso activo).
+- Por los caminos normales las dos definiciones dicen lo mismo: lo que deja una matrícula en `activa` lo hace en el
+  curso activo (`crear_o_anadir_a_familia`, `validar_alta`, `desarchivar_nino`), o al activarlo `cerrar_curso`, que en
+  la misma transacción cierra las matrículas y las asignaciones del curso saliente.
+- **El camino donde se separaban: «Activar» en `/admin/cursos`** (`activarCurso`, solo la admin del centro si ya hay un
+  curso activo). Cerraba el curso activo sin cerrar sus matrículas ni sus asignaciones. Medido en el ensayo contra
+  producción (A3, con la sesión de una admin sintética): tras «Activar», las matrículas y las asignaciones del curso
+  cerrado seguían vivas y la profesora seguía siendo `es_profe_de_nino` de esos niños.
 
-**2. El teléfono de los autorizados a recoger no existe.** Ni la persona de una autorización de recogida (nombre, DNI,
-parentesco y foto del DNI) ni el vínculo `autorizado` (un usuario, y `usuarios` no tiene teléfono) guardan un teléfono.
-En producción hay 0 vínculos `autorizado`. Que entre es un dato nuevo que alguien tiene que rellenar.
+**Lo decidido** (2026-12-16):
 
-**3. Lo que no estaba en la pregunta:** si «Familias» trae solo a los tutores legales o también a los autorizados; y
-si la profesora ve el registro de lecturas de la ficha médica, el estado de conservación, y los estudios y la empresa
-de los tutores (hoy, fuera).
+- **Una sola definición, con el curso activo:** `privado.asignaciones_con_nino` pide que el curso de la matrícula = el
+  de la asignación = el curso activo del centro, y `es_profe_de_nino` y `es_redactor_de_nino` la leen.
+- **El síntoma también:** el trigger `cursos_cierra_lo_del_curso_cerrado` (`AFTER UPDATE OF estado`, de `activo` a
+  `cerrado`, `privado.cerrar_lo_del_curso_cerrado`, cerrada a todos) hace con el curso que sale lo mismo que
+  `cerrar_curso`: sus matrículas activas pasan a `baja` y sus asignaciones abiertas se cierran, las dos con la fecha
+  de fin del curso (o la de alta o inicio, si es posterior). Vale para cualquier escritor, también «Activar».
+
+**Lo que no cubre, a propósito:**
+
+- «Activar» sigue sin pasar a `activa` las matrículas pendientes del curso nuevo; eso lo hace solo `cerrar_curso`.
+- Un curso que pasa de `activo` a `planificado` por la API no dispara el trigger: sus matrículas siguen vivas, pero con
+  la definición única nadie es profesora de esos niños (no es el curso activo).
+- La audiencia de los anuncios (`usuario_es_audiencia_anuncio*`) mira «una asignación viva en el centro», sin curso:
+  es otra regla (a quién llega un anuncio, no de quién es un niño) y no se toca.
 
 ## Seguridad y límites: un control negativo por cada defensa
 
 En un `*.rls.test.ts` nuevo, contra la base efímera y con las sesiones reales. Cada test afirma primero su premisa
 (CLAUDE.md, norma 13).
 
-| #   | Defensa                        | Control negativo                                                                                                                                                       |
-| --- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L1  | Ficha: solo niños de mis aulas | profesora del centro, niño de OTRA aula del mismo centro → 42501 en `ficha_nino_de_mi_aula` y en `tutores_de_nino_de_mi_aula`                                          |
-| L2  | Familias: solo de mis aulas    | la misma profesora → `familias_de_mis_aulas` no trae al niño de la otra aula                                                                                           |
-| L3  | Otro centro                    | profesora del centro A con el niño, el centro y la estructura del centro B → 42501 en las cuatro                                                                       |
-| L4  | Profesora de baja              | tras `dar_de_baja_profe` → 42501 en las cuatro, también con la asignación reabierta a mano                                                                             |
-| L5  | Curso activo                   | la asignación de un curso que no es el activo → 42501 en la ficha y 0 filas en familias                                                                                |
-| L6  | Ni una columna de más          | las claves de cada fila devuelta son exactamente las de esta spec, y el catálogo (`pg_get_function_result`) también                                                    |
-| L7  | Ninguna tabla se abre          | `has_table_privilege` y `has_column_privilege` de `authenticated` sobre `ninos.dni`, `familia_tutores.dni_numero`, `telefono` y `usuarios`: los mismos antes y después |
-| L8  | Ni tutor ni autorizado         | un tutor legal y un autorizado del niño → 42501 en las cuatro                                                                                                          |
-| L9  | El autorizado                  | PENDIENTE de la decisión sobre su teléfono                                                                                                                             |
+| #   | Defensa                        | Control negativo                                                                                                                                                        |
+| --- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L1  | Ficha: solo niños de mis aulas | profesora del centro, niño de OTRA aula del mismo centro → 42501 en `ficha_nino_de_mi_aula` y en `tutores_de_nino_de_mi_aula`                                           |
+| L2  | Familias: solo de mis aulas    | la misma profesora → `familias_de_mis_aulas` no trae al niño de la otra aula                                                                                            |
+| L3  | Otro centro                    | profesora del centro A con el niño, el centro y la estructura del centro B → 42501 en las cuatro                                                                        |
+| L4  | Profesora de baja              | tras `dar_de_baja_profe` → 42501 en las cuatro, también con la asignación reabierta a mano                                                                              |
+| L5  | Curso activo                   | la asignación de un curso que no es el activo → 42501 en la ficha y 0 filas en familias                                                                                 |
+| L6  | Ni una columna de más          | las claves de cada fila devuelta son exactamente las de esta spec, y el catálogo (`pg_get_function_result`) también                                                     |
+| L7  | Ninguna tabla se abre          | `has_table_privilege` y `has_column_privilege` de `authenticated` sobre `ninos.dni`, `familia_tutores.dni_numero`, `telefono` y `usuarios`: los mismos antes y después  |
+| L8  | Ni tutor ni autorizado         | un tutor legal y un autorizado del niño → 42501 en las cuatro                                                                                                           |
+| L9  | El autorizado                  | un autorizado del niño que es además tutor de su familia, con teléfono en `familia_tutores` → en `tutores_de_nino_de_mi_aula`, su nombre sí y teléfono y dirección NULL |
+| L10 | Una sola definición            | una matrícula activa de otro curso en la misma aula, y la profesora asignada en ese curso → `es_profe_de_nino` false; el curso activo deja de serlo → false             |
+| L11 | El curso que se cierra         | «Activar» con la sesión de la admin → las matrículas y asignaciones del curso cerrado, cerradas con su fecha de fin, y `es_profe_de_nino` false                         |
 
-Cada una con su mutación (`scripts/mutar.mjs`): quitar la comprobación correspondiente en la función tiene que poner
-rojo su control y nada más. Las predicciones se escriben antes de mutar, en `~/nido-logs/…/mut/PREDICCIONES.md`.
+Cada una con su mutación: una rama `mut/` por mutación, con la suite RLS entera en la CI; quitar la comprobación
+correspondiente tiene que poner rojo su control y nada más. Las predicciones se escriben antes de mutar.
 
 También:
 
@@ -264,12 +279,17 @@ También:
 
 ## Migración y orden
 
-- **La migración:** una, `2027022812xxxx_feat_la_profesora_ve_su_centro.sql`. Solo añade funciones.
-- **Su guarda previa:** las cuatro no existen; las columnas de `ninos` y `familia_tutores` son las medidas;
-  `ninos.dni` y `familia_tutores.dni_numero` no son legibles por la sesión; el md5 normalizado de `es_profe_de_aula` y
-  `es_profe_en_centro`.
-- **Su guarda posterior:** `SECURITY DEFINER`, `EXECUTE` solo `authenticated` y las columnas de salida exactas.
-- **El ensayo:** contra producción, terminado en RAISE. Datos sintéticos montados y deshechos en la transacción; LF y
-  CRLF iguales; aplicada dos veces, salta la guarda previa. Su md5 va para Jose.
-- **El orden:** la migración primero, porque solo añade y la app de antes no la llama. Después la app. Las pantallas
-  nuevas, sin la migración, lanzan (`LecturaFallida`), no se pintan vacías.
+- **La migración:** `20270228120000_feat_la_profesora_ve_su_centro.sql`. Crea `privado.asignaciones_con_nino`, el
+  trigger y las cuatro funciones; reescribe `es_profe_de_nino` y `es_redactor_de_nino`.
+- **Su guarda previa:** los seis objetos nuevos no existen; el md5 normalizado de `es_profe_de_nino`,
+  `es_redactor_de_nino`, `es_profe_en_centro`, `curso_activo_de_centro` y `cerrar_curso`; `ninos.dni`,
+  `ninos.direccion_calle`, `familia_tutores.dni_numero` y `familia_tutores.telefono` no son legibles por la sesión.
+- **Su guarda posterior:** las dos viejas leen la definición única y ninguna otra función lleva su copia; las cuatro,
+  `SECURITY DEFINER`, `search_path` vacío, `EXECUTE` solo `authenticated` y las columnas de salida exactas; ninguna
+  columna cerrada se abre; el trigger existe.
+- **El ensayo** (2026-12-16): contra producción, terminado en RAISE, con datos sintéticos montados y deshechos en la
+  transacción; LF y CRLF iguales; aplicada dos veces, salta la guarda previa; un cambio de lógica en
+  `es_profe_de_nino` hace saltar la guarda y uno solo de comentarios, con CRLF, no.
+- **El orden:** la migración primero: la app de antes no llama a las funciones nuevas, y con un solo curso la
+  definición única dice lo mismo que la de antes. Después la app. Las pantallas nuevas, sin la migración, lanzan
+  (`LecturaFallida`), no se pintan vacías.
