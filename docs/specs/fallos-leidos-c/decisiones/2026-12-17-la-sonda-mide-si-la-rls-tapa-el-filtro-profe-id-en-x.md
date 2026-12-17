@@ -26,7 +26,7 @@ donde la RLS no tape, sin tocar el caso 1.
 Y el guard spec-congelada: se podía correr en local y costó una vuelta entera de CI. Mételo en lo
 que corres antes de subir, con el resto de guards que no necesitan la base.»
 
-## Hecho (2026-12-17, salvo lo que da la CI)
+## Hecho (2026-12-17)
 
 - Caso 1 sin tocar. Al fixture se añaden P3 (solo profe de X, con A7) y PA (admin y profe de X, con A8).
 - Sonda en `aulas-de-la-profe.rls.test.ts`: premisa, P2 y P3 con asignación viva en X; como P, la lectura del código
@@ -36,4 +36,9 @@ que corres antes de subir, con el resto de guards que no necesitan la base.»
   subir: 25 de 26 ficheros verdes. `check-doble-cast-lecturas` cae en local por el tope de 10 s de su `beforeAll`
   (recorrer el árbol: 8,2 s solo, más con la máquina cargada); su comprobador, corrido a mano, da 0 problemas y los
   recuentos exactos que pide (1, 23, 25, 1, 17).
-- PENDIENTE: lo que diga la sonda en la CI.
+- La sonda, en la CI del #580 (`948cfc5e`, `✓ aulas-de-la-profe.rls.test.ts (5 tests)`): VERDE. Medido: para una
+  profesora que solo es profe del centro, el filtro profe_id del código no hace nada hoy, y la única defensa medida
+  es la RLS. Escrito así en el PR.
+- El caso de PA, con M2b (sin `.eq('profe_id')`, run 50143871275): rojo, como el caso 2 (2 rojos de 2 predichos; la
+  sonda, el caso 1 y el caso 3 verdes; 0 fuera). Lo sigue
+  `2026-12-17-m2b-el-tope-del-guard-de-dobles-casts-y-la-frase-de-la-sonda-en-el-pr.md`.
