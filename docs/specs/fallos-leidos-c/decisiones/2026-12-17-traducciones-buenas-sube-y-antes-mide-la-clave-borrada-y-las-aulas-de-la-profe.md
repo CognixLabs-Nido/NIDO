@@ -32,7 +32,7 @@ Fecha: 2026-12-17. Rama `feat/anos-de-nacimiento-y-parte-de-servicios`.
 > Y el «Hecho» de las decisiones que cierra este PR, escríbelo en la rama antes de subir, como
 > dices.
 
-## Hecho (2026-12-17, salvo las mutaciones y la CI)
+## Hecho (2026-12-17)
 
 - 1 · La clave borrada: 557 claves construidas en ejecución en src/ (de 4124 llamadas); 1 alcanza
   `admin.ninos.fields.*` (`InfoMedicaFields.tsx:49`, `fields.${name}` con `name` entre los 6 campos médicos); 232 opacas
@@ -43,5 +43,9 @@ Fecha: 2026-12-17. Rama `feat/anos-de-nacimiento-y-parte-de-servicios`.
   `aulas-de-la-profe.rls.test.ts` (`5fc958ef`): las mismas aulas que da la regla calculada aparte (A1, A6; A1 una vez
   con dos asignaciones), ni la de otra profesora aunque la RLS se la deje leer (admin de Y), ni las de otro centro
   aunque la RLS le devuelva las de los dos.
-- PENDIENTE: el verde en la CI y las mutaciones (quitar el filtro de centro, el de `profe_id`, y la asignación abierta),
-  que necesitan la base de la CI y una rama `mut/` con su permiso.
+- CI del #580 sobre `dbe00239`: el test corrió (`✓ src/test/rls/aulas-de-la-profe.rls.test.ts (3 tests)`, run
+  50048289810); «Typecheck, Lint, Test» rojo por la cabecera de ESTE fichero, sin la fecha (`spec-congelada.test.ts`),
+  arreglado en `aaa46849`.
+- Mutaciones (rojos reales / predichos, solo este fichero, 0 fuera): M1 sin `aula.centro_id` 3/3 (:153, :165, :179);
+  M2 sin `profe_id` 1/1 (:165); M3 asignación cerrada en vez de abierta 2/2 (:153, :165). Que M2 dé 1 lo sigue
+  `2026-12-17-sube-las-tres-mutaciones-y-si-m2-da-uno-falta-un-sujeto.md`.
