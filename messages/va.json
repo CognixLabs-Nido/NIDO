@@ -1777,11 +1777,9 @@
       "title": "Les meues aules",
       "subtitle": "Estes són les aules al teu càrrec.",
       "ningun_aula": "Encara no tens aules assignades.",
-      "ningun_aula_descripcion": "Quan un administrador t'assigne una aula, apareixerà ací.",
-      "cohorte_label": "Cohort"
+      "ningun_aula_descripcion": "Quan un administrador t'assigne una aula, apareixerà ací."
     },
     "aula": {
-      "cohorte_label": "Cohort",
       "ningun_nino": "Encara no hi ha xiquets matriculats en esta aula.",
       "fields": {
         "nombre": "Nom",

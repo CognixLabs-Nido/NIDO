@@ -1777,11 +1777,9 @@
       "title": "Mis aulas",
       "subtitle": "Estas son las aulas a tu cargo.",
       "ningun_aula": "No tienes aulas asignadas todavía.",
-      "ningun_aula_descripcion": "Cuando un administrador te asigne un aula, aparecerá aquí.",
-      "cohorte_label": "Cohorte"
+      "ningun_aula_descripcion": "Cuando un administrador te asigne un aula, aparecerá aquí."
     },
     "aula": {
-      "cohorte_label": "Cohorte",
       "ningun_nino": "No hay niños matriculados todavía en esta aula.",
       "fields": {
         "nombre": "Nombre",

@@ -1777,11 +1777,9 @@
       "title": "My classrooms",
       "subtitle": "The classrooms in your care.",
       "ningun_aula": "You have no classrooms assigned yet.",
-      "ningun_aula_descripcion": "Once an admin assigns you a classroom, it will appear here.",
-      "cohorte_label": "Cohort"
+      "ningun_aula_descripcion": "Once an admin assigns you a classroom, it will appear here."
     },
     "aula": {
-      "cohorte_label": "Cohort",
       "ningun_nino": "No children enrolled yet in this classroom.",
       "fields": {
         "nombre": "First name",
