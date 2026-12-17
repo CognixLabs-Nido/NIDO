@@ -152,6 +152,10 @@
         "como_aceptar": "Como ya tienes cuenta, no hace falta crear otra: entra con tu correo y tu contraseña y acepta la invitación en tu perfil.",
         "boton": "Ver mis invitaciones",
         "no_esperada": "Si no esperabas esta invitación, puedes rechazarla desde tu perfil o ignorar este correo."
+      },
+      "aceptada": {
+        "title": "Esta invitación ya se aceptó",
+        "description": "La cuenta ya está creada: no hace falta otra invitación. Entra con tu correo y tu contraseña."
       }
     },
     "select_role": {

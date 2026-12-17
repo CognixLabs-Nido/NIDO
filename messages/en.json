@@ -152,6 +152,10 @@
         "como_aceptar": "As you already have an account, there is no need to create another: sign in with your email and password and accept the invitation in your profile.",
         "boton": "See my invitations",
         "no_esperada": "If you were not expecting this invitation, you can decline it from your profile or ignore this email."
+      },
+      "aceptada": {
+        "title": "This invitation has already been accepted",
+        "description": "The account already exists: you don't need another invitation. Sign in with your email and password."
       }
     },
     "select_role": {

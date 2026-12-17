@@ -152,6 +152,10 @@
         "como_aceptar": "Com que ja tens compte, no cal crear-ne un altre: entra amb el teu correu i la teua contrasenya i accepta la invitació al teu perfil.",
         "boton": "Veure les meues invitacions",
         "no_esperada": "Si no esperaves aquesta invitació, pots rebutjar-la des del teu perfil o ignorar aquest correu."
+      },
+      "aceptada": {
+        "title": "Aquesta invitació ja s'ha acceptat",
+        "description": "El compte ja està creat: no cal una altra invitació. Entra amb el teu correu i la teua contrasenya."
       }
     },
     "select_role": {
