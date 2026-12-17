@@ -1,0 +1,189 @@
+// @vitest-environment node
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { revisar } from '../../../scripts/check-doble-cast-lecturas.mjs'
+
+/**
+ * El guard del doble cast sobre lecturas (decisión del 2026-12-17, «los 20 dobles casts van en su
+ * PR y lo cierra el guard»). `as unknown as T` sobre el resultado de una lectura apaga al
+ * typecheck: si el select o un embebido se rompen, compila igual (#576, la ficha del niño de la
+ * profesora). El primer bloque mira el árbol de verdad; el segundo demuestra que caza, con un árbol
+ * de mentira donde cada forma tiene que ponerse roja y cada control, pasar.
+ */
+
+const RAIZ = path.resolve(__dirname, '../../..')
+
+describe('el árbol real cumple', () => {
+  it('ningún doble cast sobre una lectura, y los recuentos exactos', () => {
+    const { problemas, recuento } = revisar(RAIZ)
+    // Premisa: el guard ha leído el árbol y ha seguido lecturas (sin eso, 0 problemas no dice nada).
+    expect(recuento.ficherosRevisados).toBeGreaterThan(500)
+    expect(recuento.lecturas).toBeGreaterThan(500)
+    expect(problemas).toEqual([])
+    // Los dobles casts sobre lectura que son legítimos, con su `// doble-cast: <motivo>`. Uno nuevo
+    // sube este número a propósito y dice por qué. 0 desde el 2026-12-17: los 20 que había se quitaron.
+    expect(recuento.marcadas).toBe(0)
+    // Los `as unknown as` que el guard NO clasifica como lectura (formularios, `Json`, argumentos de
+    // rpc, el export, que lee por `Lectura.data: unknown`). El guard sigue las formas de su cabecera;
+    // una lectura que llega por otra (un parámetro, una forma nueva) cae aquí. Por eso el número es
+    // exacto: un `as unknown as` nuevo en cualquier sitio lo mueve, y quien lo mueva mira si es una
+    // lectura. 23 el 2026-12-17 (main e73d0fc3).
+    expect(recuento.otros).toBe(23)
+  })
+})
+
+describe('caza lo que tiene que cazar (árbol de mentira)', () => {
+  let raiz: string
+
+  /** Un árbol con un único fichero con `cuerpo`. */
+  function arbol(cuerpo: string) {
+    raiz = mkdtempSync(path.join(tmpdir(), 'guard-doble-cast-'))
+    const abs = path.join(raiz, 'src/features/x/q.ts')
+    mkdirSync(path.dirname(abs), { recursive: true })
+    writeFileSync(abs, cuerpo)
+    return revisar(raiz)
+  }
+
+  afterEach(() => rmSync(raiz, { recursive: true, force: true }))
+
+  it('control: `as T` sobre una lectura, Storage y `Array.from` no son problema', () => {
+    const r = arbol(`
+      export async function a(s) {
+        const { data } = await s.from('ninos').select('id')
+        const x = data as Fila[]
+        const { data: blob } = await s.storage.from('fotos').download('p')
+        const y = blob as unknown as Blob
+        const z = Array.from(new Set([1])) as unknown as string[]
+        return [x, y, z]
+      }
+    `)
+    // Premisa: ha visto la lectura de la base (la de Storage no lo es) y los dos dobles casts.
+    expect(r.recuento.lecturas).toBe(1)
+    expect(r.recuento.dobles).toBe(2)
+    expect(r.problemas).toEqual([])
+    expect(r.recuento.otros).toBe(2)
+  })
+
+  it.each([
+    [
+      '`{ data }` directo',
+      `export async function a(s) {
+        const { data } = await s.from('ninos').select('id')
+        return data as unknown as Fila
+      }`,
+    ],
+    [
+      '`(data ?? [])`',
+      `export async function a(s) {
+        const { data, error } = await s.from('ninos').select('id')
+        return (data ?? []) as unknown as Fila[]
+      }`,
+    ],
+    [
+      '`{ data: x }` renombrado',
+      `export async function a(s) {
+        const { data: filas } = await s.from('ninos').select('id').eq('id', 1)
+        return filas as unknown as Fila[]
+      }`,
+    ],
+    [
+      'el resultado entero, `r.data`',
+      `export async function a(s) {
+        const r = await s.from('ninos').select('id')
+        return r.data as unknown as Fila[]
+      }`,
+    ],
+    [
+      'una rpc',
+      `export async function a(s) {
+        const { data } = await s.rpc('f', { p: 1 })
+        return data as unknown as Reserva
+      }`,
+    ],
+    [
+      '`Promise.all`',
+      `export async function a(s) {
+        const [uno, { data: dos }] = await Promise.all([
+          s.from('ninos').select('id'),
+          s.from('aulas').select('id'),
+        ])
+        return [uno.data, dos as unknown as Fila[]]
+      }`,
+    ],
+    [
+      'la cadena guardada en una variable',
+      `export async function a(s, b) {
+        let query = s.from('recordatorios').select('id')
+        if (b) query = query.eq('x', b)
+        const { data } = await query
+        return (data ?? []) as unknown as Fila[]
+      }`,
+    ],
+    [
+      'el parámetro de un callback',
+      `export async function a(s) {
+        const { data } = await s.from('altas').select('id, nino:ninos(familia_id)')
+        return (data ?? []).map((m) => m.nino as unknown as { familia_id: string })
+      }`,
+    ],
+    [
+      'la variable de un `for … of`',
+      `export async function a(s) {
+        const { data } = await s.from('revocaciones').select('id, ninos(nombre)')
+        for (const row of data ?? []) {
+          const n = row.ninos as unknown as { nombre: string }
+        }
+      }`,
+    ],
+  ])('rojo: %s', (_forma, cuerpo) => {
+    const r = arbol(cuerpo)
+    expect(r.recuento.dobles).toBe(1)
+    expect(r.problemas).toHaveLength(1)
+    expect(r.problemas[0]).toMatch(/^src\/features\/x\/q\.ts:\d+: doble cast \(as unknown as /)
+    expect(r.problemas[0]).toContain('apaga al typecheck')
+  })
+
+  it('una marca con su motivo lo deja pasar, y cuenta', () => {
+    const r = arbol(`
+      export async function a(s) {
+        const { data } = await s.from('ninos').select('id')
+        // doble-cast: motivo de prueba con más de diez letras
+        return data as unknown as Fila
+      }
+    `)
+    expect(r.recuento.dobles).toBe(1)
+    expect(r.problemas).toEqual([])
+    expect(r.recuento.marcadas).toBe(1)
+    expect(r.marcas[0].motivo).toBe('motivo de prueba con más de diez letras')
+  })
+
+  it('una marca sin motivo de verdad (menos de diez letras) no cuenta: rojo', () => {
+    const r = arbol(`
+      export async function a(s) {
+        const { data } = await s.from('ninos').select('id')
+        // doble-cast: porque
+        return data as unknown as Fila
+      }
+    `)
+    expect(r.recuento.dobles).toBe(1)
+    expect(r.recuento.marcadas).toBe(0)
+    expect(r.problemas).toHaveLength(1)
+  })
+
+  it('una marca sobre un doble cast que no es de una lectura: rojo, el motivo ya no es verdad', () => {
+    const r = arbol(`
+      export function a(x) {
+        // doble-cast: motivo de prueba con más de diez letras
+        return x as unknown as Json
+      }
+    `)
+    expect(r.recuento.dobles).toBe(1)
+    expect(r.recuento.otros).toBe(1)
+    expect(r.problemas).toHaveLength(1)
+    expect(r.problemas[0]).toContain('no es de una lectura')
+  })
+})
