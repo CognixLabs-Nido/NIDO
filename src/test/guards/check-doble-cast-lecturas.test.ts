@@ -11,8 +11,10 @@ import { revisar } from '../../../scripts/check-doble-cast-lecturas.mjs'
  * El guard del doble cast sobre lecturas (decisión del 2026-12-17, «los 20 dobles casts van en su
  * PR y lo cierra el guard»). `as unknown as T` sobre el resultado de una lectura apaga al
  * typecheck: si el select o un embebido se rompen, compila igual (#576, la ficha del niño de la
- * profesora). El primer bloque mira el árbol de verdad; el segundo demuestra que caza, con un árbol
- * de mentira donde cada forma tiene que ponerse roja y cada control, pasar.
+ * profesora). Y la segunda puerta (decisión del 2026-12-17, «el hecho va al PR siguiente… y las dos
+ * puertas se cierran»): el mismo cast partido en dos, la lectura que entra en un `unknown` y se
+ * castea dentro. El primer bloque mira el árbol de verdad; el segundo demuestra que caza, con un
+ * árbol de mentira donde cada forma tiene que ponerse roja y cada control, pasar.
  */
 
 const RAIZ = path.resolve(__dirname, '../../..')
@@ -34,6 +36,24 @@ describe('el árbol real cumple', () => {
     // exacto: un `as unknown as` nuevo en cualquier sitio lo mueve, y quien lo mueva mira si es una
     // lectura. 23 el 2026-12-17 (main e73d0fc3).
     expect(recuento.otros).toBe(23)
+  })
+
+  it('ninguna lectura con su tipo entra en un `unknown` que se castea, y los recuentos exactos', () => {
+    const { problemas, recuento } = revisar(RAIZ)
+    // Premisa: el guard ve lecturas que entran en un `unknown` (las del export, con el select armado
+    // por `columnasDe`): sin ellas, 0 problemas de esta puerta no diría nada.
+    expect(recuento.dinamicasAUnknown).toBeGreaterThan(0)
+    expect(problemas).toEqual([])
+    // Las del export con el select armado en ejecución (`columnasDe`): no tienen tipo que perder.
+    // 25 el 2026-12-17: 23 por `filasDe` y 2 por `filaDe`.
+    expect(recuento.dinamicasAUnknown).toBe(25)
+    // Las legítimas con su `// lectura-unknown: <motivo>`. 1 el 2026-12-17: `documentos_centro_admin`,
+    // que devuelve jsonb (`Json`) y no trae forma que perder.
+    expect(recuento.marcadasUnknown).toBe(1)
+    // La red de esta puerta: los `as T` que afirman una forma sobre un nombre tipado `unknown` (o
+    // sobre `r.data` con `r` de un tipo con `data: unknown`), en todo `src/`. Una lectura que llegue
+    // por una forma que la regla no sigue cae aquí, y el número se mueve. 17 el 2026-12-17.
+    expect(recuento.afirmanDesdeUnknown).toBe(17)
   })
 })
 
@@ -173,6 +193,107 @@ describe('caza lo que tiene que cazar (árbol de mentira)', () => {
     expect(r.recuento.dobles).toBe(1)
     expect(r.recuento.marcadas).toBe(0)
     expect(r.problemas).toHaveLength(1)
+  })
+
+  // --- La segunda puerta: la lectura entra en un `unknown` y se castea dentro -----------------
+  const LECTURA = `
+      interface Lectura { data: unknown; error: { message: string } | null }
+      function leido<T>(que: string, r: Lectura): T[] {
+        if (r.error) throw new Error(que)
+        return (r.data ?? []) as T[]
+      }
+      function parse(v: unknown) { return v as Fila[] }
+  `
+
+  it('control: el select armado en ejecución, y un cast que no afirma nada, no son problema', () => {
+    const r = arbol(`${LECTURA}
+      function suelto(v: unknown) { return v as Record<string, unknown> }
+      function campos(v: unknown) { return (v as { adjuntos?: unknown }).adjuntos }
+      export async function a(s, cols: string) {
+        const x = await s.from('ninos').select(cols).then((r) => leido('ninos', r))
+        const { data } = await s.from('ninos').select('id')
+        return [x, suelto(data), campos(data)]
+      }
+    `)
+    // Premisa: ha visto la lectura dinámica entrar en el `unknown` que se castea.
+    expect(r.recuento.dinamicasAUnknown).toBe(1)
+    expect(r.problemas).toEqual([])
+    // `leido` (r.data as T[]) y `parse` (v as Fila[]) afirman; `suelto` y `campos`, no.
+    expect(r.recuento.afirmanDesdeUnknown).toBe(2)
+  })
+
+  it.each([
+    [
+      'el `r` de un `.then`',
+      `export async function a(s) {
+        return s.from('ninos').select('id').then((r) => leido('ninos', r))
+      }`,
+    ],
+    [
+      'la lectura esperada ahí mismo',
+      `export async function a(s) {
+        return leido('ninos', await s.from('ninos').select('id').in('id', [1]))
+      }`,
+    ],
+    [
+      'el resultado entero en una variable',
+      `export async function a(s) {
+        const r = await s.from('ninos').select('id')
+        return leido('ninos', r)
+      }`,
+    ],
+    [
+      'el `data` a un `v: unknown`',
+      `export async function a(s) {
+        const { data } = await s.from('ninos').select('id')
+        return parse(data)
+      }`,
+    ],
+    [
+      'una rpc',
+      `export async function a(s) {
+        const { data } = await s.rpc('f', { p: 1 })
+        return parse(data)
+      }`,
+    ],
+    [
+      'a través de otra función que la pasa',
+      `function filas(r: Lectura) { return leido('x', r) }
+      export async function a(s) {
+        return filas(await s.from('ninos').select('id'))
+      }`,
+    ],
+  ])('rojo: %s', (_forma, cuerpo) => {
+    const r = arbol(`${LECTURA}\n${cuerpo}`)
+    expect(r.problemas).toHaveLength(1)
+    expect(r.problemas[0]).toMatch(
+      /^src\/features\/x\/q\.ts:\d+: el resultado de un \.(from|rpc)\(\) entra en /
+    )
+    expect(r.problemas[0]).toContain('apaga al typecheck')
+  })
+
+  it('una marca `lectura-unknown` con su motivo lo deja pasar, y cuenta', () => {
+    const r = arbol(`${LECTURA}
+      export async function a(s) {
+        const { data } = await s.rpc('f')
+        // lectura-unknown: motivo de prueba con más de diez letras
+        return parse(data)
+      }
+    `)
+    expect(r.problemas).toEqual([])
+    expect(r.recuento.marcadasUnknown).toBe(1)
+  })
+
+  it('una marca `lectura-unknown` que no está sobre una lectura: rojo', () => {
+    const r = arbol(`${LECTURA}
+      export function a(x: number) {
+        // lectura-unknown: motivo de prueba con más de diez letras
+        return parse(x)
+      }
+    `)
+    expect(r.recuento.marcadasUnknown).toBe(0)
+    expect(r.problemas).toHaveLength(1)
+    expect(r.problemas[0]).toContain('marca lectura-unknown que no está sobre una lectura')
   })
 
   it('una marca sobre un doble cast que no es de una lectura: rojo, el motivo ya no es verdad', () => {
