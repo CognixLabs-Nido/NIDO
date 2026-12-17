@@ -12,6 +12,7 @@ import { TarjetaSanitariaCard } from '@/features/ninos/components/TarjetaSanitar
 import { leerTarjetaSanitariaDe } from '@/features/ninos/lib/tarjeta-sanitaria'
 import { firmarFotoNino } from '@/features/ninos/queries/get-foto-nino'
 import { getInfoMedica, getNinoById } from '@/features/ninos/queries/get-ninos'
+import { leerAulasDelNino } from '@/features/profe-centro/lib/aulas-del-nino'
 import { getFichaNinoProfe } from '@/features/profe-centro/queries/get-ficha-nino-profe'
 import { createClient } from '@/lib/supabase/server'
 import { etiquetaIdiomaPrincipal, idiomasVisibles } from '@/shared/lib/idioma-centinela'
@@ -56,23 +57,13 @@ export default async function TeacherFichaNinoPage({ params }: PageProps) {
   if (!nino) throw new LecturaFallida('TeacherFichaNinoPage: identidad', null)
 
   const supabase = await createClient()
-  const [foto, info, tarjeta, pedagogicos, matriculas] = await Promise.all([
+  const [foto, info, tarjeta, pedagogicos, aulas] = await Promise.all([
     firmarFotoNino(nino.foto_url),
     getInfoMedica(id, 'ficha'),
     leerTarjetaSanitariaDe(supabase, id),
     getDatosPedagogicos(id),
-    supabase
-      .from('matriculas')
-      .select('aula:aulas(nombre)')
-      .eq('nino_id', id)
-      .eq('estado', 'activa')
-      .is('fecha_baja', null)
-      .is('deleted_at', null),
+    leerAulasDelNino(supabase, id),
   ])
-  if (matriculas.error) throw new LecturaFallida('TeacherFichaNinoPage: aula', matriculas.error)
-  const aulas = (
-    (matriculas.data ?? []) as unknown as Array<{ aula: { nombre: string } | null }>
-  ).flatMap((m) => (m.aula ? [m.aula.nombre] : []))
 
   const nombreCompleto = `${nino.nombre} ${nino.apellidos ?? ''}`.trim()
   const d = ficha.domicilio
