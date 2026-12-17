@@ -18,7 +18,7 @@ interface ServicioDayPickerProps {
 }
 
 /**
- * Selector de día del parte de servicio. Hoy y días pasados editan (corregir
+ * Selector de día del parte de servicios. Hoy y días pasados editan (corregir
  * olvidos antes del cierre del mes); el futuro se muestra en solo lectura.
  */
 export function ServicioDayPicker({ fecha, locale, hoy, modo, onChange }: ServicioDayPickerProps) {

@@ -92,7 +92,7 @@ export function CalendarioConEventos({
   const [tipoSeleccionadoDia, setTipoSeleccionadoDia] = useState<TipoDiaCentro>('lectivo')
   const [observacionesDia, setObservacionesDia] = useState('')
   const [rangoPendiente, setRangoPendiente] = useState<{ desde: Date; hasta: Date } | null>(null)
-  // En blanco (forma 4 del censo C, 2026-12-03): el tipo de un rango de días (abre o cierra el centro en el pase)
+  // En blanco (forma 4 del censo C, 2026-12-03): el tipo de un rango de días (abre o cierra el centro en el parte de servicios)
   // lo elige Dirección; antes arrancaba en «lectivo». El de un día suelto parte del que ese día ya tiene.
   const [tipoSeleccionadoRango, setTipoSeleccionadoRango] = useState<TipoDiaCentro | null>(null)
   const [observacionesRango, setObservacionesRango] = useState('')

@@ -1,4 +1,4 @@
-// PR-12 — el listado único del pase de servicios: todos los niños del centro con los tres
+// PR-12 — el listado único del parte de servicios: todos los niños del centro con los tres
 // servicios en la misma fila. Puro y sin dependencias (testeable).
 //
 // Lazy, como la asistencia (ADR-0015): una casilla sin fila es `null`, nadie la ha apuntado.

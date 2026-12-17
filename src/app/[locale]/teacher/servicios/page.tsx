@@ -12,7 +12,7 @@ interface PageProps {
 }
 
 /**
- * PR-12 — el pase de servicios, un listado único con todos los niños del centro activo. Lo
+ * PR-12 — el parte de servicios, un listado único con todos los niños del centro activo. Lo
  * rellena quien esté en el comedor: cualquier profe del centro o Dirección.
  */
 export default async function TeacherServiciosPage({ params, searchParams }: PageProps) {

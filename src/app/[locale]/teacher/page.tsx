@@ -2,7 +2,6 @@ import { BookOpenIcon } from 'lucide-react'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 
-import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
 import { ResumenSemanaWidget } from '@/features/inicio/components/ResumenSemanaWidget'
@@ -63,14 +62,6 @@ export default async function TeacherDashboard({ params }: PageProps) {
                   </div>
                   <div className="min-w-0">
                     <h2 className="text-foreground text-lg font-semibold">{a.nombre}</h2>
-                    <p className="text-muted-foreground mt-1 text-xs">{t('cohorte_label')}:</p>
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {a.cohorte_anos_nacimiento.map((y) => (
-                        <Badge key={y} variant="warm">
-                          {y}
-                        </Badge>
-                      ))}
-                    </div>
                   </div>
                 </CardContent>
               </Card>

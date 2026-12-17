@@ -35,4 +35,13 @@ Si todos acaban en el login, lo escribimos como decisión con su número y se ci
 alguno de los tres grupos tiene aunque sea uno, eso es un defecto y se cierra, y entonces la
 regla se amplía a getUser. El orden es ese: primero el número, después la decisión.»
 
-## Hecho (pendiente)
+## Hecho (2026-12-17, salvo los 168)
+
+- Opción A en `439a47a7`: si GoTrue falla, se borran las cookies de sesión de ese dispositivo y el fallo va a Sentry
+  («cerrar sesión: GoTrue no revocó la sesión»), sin texto nuevo. El revoke se reintenta en el servidor sin bloquear
+  la salida (`after()` + `auth.admin.signOut(token)`, una vez); si el reintento falla, también a Sentry. Si
+  `getSession` no da token no hay reintento, y queda solo el aviso. Escrito en el PR #579 qué queda vivo.
+- Medido (local, `sign-out.test.ts` 4/4): tras el fallo no queda ninguna cookie de sesión. Control negativo (sin el
+  borrado): rojo en :91 con las 3 cookies de sesión aún puestas. Revertido.
+- Rama subida sin Cohorte: PR #579, 9/9 verde, `scripts/listo.sh 579` → LISTO, mergeado (`bfff09a1`).
+- PENDIENTE: los 168 `getUser` y el `getSession`, en su PR propio, después de Cohorte, midiendo primero.

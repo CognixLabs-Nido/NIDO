@@ -47,7 +47,7 @@ export const GRACIA_ESQUELETO_DIAS = 30 // configurable; PENDIENTE política F11
 export const RETENCION_LECTURAS_FICHA_MEDICA_MESES = 60 // PENDIENTE política F11-B
 
 /**
- * Recibos, líneas, remesas y lo que justifica sus importes (parte de servicio, asignaciones,
+ * Recibos, líneas, remesas y lo que justifica sus importes (parte de servicios, asignaciones,
  * beca de comedor): N años desde el último cobro de la familia (art. 30 del Código de Comercio).
  */
 export const RETENCION_FISCAL_ANIOS = 6 // PENDIENTE política F11-B

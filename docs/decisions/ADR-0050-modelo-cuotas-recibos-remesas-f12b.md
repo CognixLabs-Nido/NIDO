@@ -175,7 +175,7 @@ Ejecutado en subfases (una por PR):
 - [x] **B-0** Fundación: 11 tablas + 6 ENUMs + audit + RLS default-DENY + helpers/triggers.
 - [x] **B-1** Catálogo de conceptos (`/admin/cuotas`).
 - [x] **B-2** Configuración por niño/mes (modalidad + método + becas).
-- [x] **B-3** Parte de servicio diario (feature `parte-servicio`, ruta de aula).
+- [x] **B-3** Parte de servicios (feature `parte-servicio`, ruta de aula).
 - [x] **B-4** Motor de cierre (`cerrar_mes_cobros`) + doble precio en `conceptos_cobro` +
       trigger de congelado + esporádicos.
 - [x] **B-5** `get_mandatos_remesa` + acreedor cifrado + generador pain.008 bajo demanda +

@@ -292,7 +292,7 @@
       "familias": "Famílies",
       "fotosRevocadas": "Fotos revocades",
       "direccion": "Direcció del centre",
-      "servicios": "Serveis",
+      "servicios": "Part de serveis",
       "recibos": "Rebuts",
       "olvido": "Peticions d'esborrat",
       "datos_bloqueados": "Dades bloquejades",
@@ -684,7 +684,7 @@
         "automatico": "En prémer «Proposar assignacions» s'assigna sol: àmbit Xiquet → a tots els alumnes actius; Família → a totes les famílies; si és descompte → només a famílies amb 2 fills o més.",
         "manual": "No es proposa. L'assignes tu a mà en «Assignació permanent»."
       },
-      "aplicacion_diario": "Automàtic: el dia solt el tenen tots els xiquets. Es cobren els dies apuntats en el part, excepte a qui té la quota mensual del mateix servei.",
+      "aplicacion_diario": "Automàtic: el dia solt el tenen tots els xiquets. Es cobren els dies apuntats en el part de serveis, excepte a qui té la quota mensual del mateix servei.",
       "asignar_title": "Conceptes · {nombre}",
       "conceptos_asignados": "{n} assignats",
       "sin_conceptos_manuales": "No hi ha conceptes d'assignació manual actius. Crea'ls en la pestanya Conceptes.",
@@ -785,7 +785,7 @@
       "curso_label": "Curs",
       "fields": {
         "nombre": "Nom",
-        "anio_nacimiento": "Any naixement",
+        "anio_nacimiento": "Anys de naixement",
         "capacidad": "Capacitat màxima",
         "num_alumnos": "Nre alumnes",
         "profesoras": "Mestres",
@@ -901,7 +901,6 @@
         "fecha_alta": "Alta",
         "fecha_baja": "Baixa",
         "aula_actual": "Aula actual",
-        "confirmar_fuera_cohorte": "Confirme matricular encara que l'edat no coincidisca amb la cohort",
         "acciones": "Accions",
         "lugar_nacimiento": "Lloc de naixement",
         "dni": "DNI o NIE",
@@ -1767,7 +1766,7 @@
       "autorizaciones": "Autoritzacions",
       "notificaciones": "Notificacions",
       "informes": "Informes",
-      "servicios": "Serveis",
+      "servicios": "Part de serveis",
       "agenda_diaria": "Agenda diària",
       "menu": "Menú",
       "centro": "Centre",
@@ -1777,11 +1776,9 @@
       "title": "Les meues aules",
       "subtitle": "Estes són les aules al teu càrrec.",
       "ningun_aula": "Encara no tens aules assignades.",
-      "ningun_aula_descripcion": "Quan un administrador t'assigne una aula, apareixerà ací.",
-      "cohorte_label": "Cohort"
+      "ningun_aula_descripcion": "Quan un administrador t'assigne una aula, apareixerà ací."
     },
     "aula": {
-      "cohorte_label": "Cohort",
       "ningun_nino": "Encara no hi ha xiquets matriculats en esta aula.",
       "fields": {
         "nombre": "Nom",
@@ -2684,7 +2681,7 @@
   "aula": {
     "validation": {
       "nombre_corto": "Nom massa curt",
-      "cohorte_vacia": "Selecciona almenys un any de cohort",
+      "cohorte_vacia": "Selecciona almenys un any de naixement",
       "cohorte_demasiados": "Màxim 5 anys per aula",
       "capacidad_min": "Capacitat mínima 1",
       "capacidad_max": "Capacitat màxima 40",
@@ -3067,9 +3064,9 @@
     "no_leido": "No hem pogut llegir la llista de hui (les assistències o les absències avisades), així que ara no es pot passar llista: amb la llista a mitges s'apuntaria com a present un xiquet la família del qual ha avisat que no ve, o s'esborraria el que ja s'ha apuntat. Torna a carregar la pàgina; si continua igual, avisa la Direcció."
   },
   "parte_servicio": {
-    "title": "Part de servei",
+    "title": "Part de serveis",
     "subtitle": "Tots els xiquets del centre: marca qui es queda pel matí, a dinar i per la vesprada.",
-    "ver": "Part de servei",
+    "ver": "Part de serveis",
     "guardar": "Guardar part",
     "selector": {
       "anterior": "Dia anterior",
@@ -3083,7 +3080,7 @@
     "errors": {
       "sin_permiso": "No tens permís per a editar este part.",
       "guardar_fallo": "No s'ha pogut guardar. Torna-ho a intentar.",
-      "mes_cerrado": "Eixe mes ja està tancat: el seu part de servei no es pot canviar."
+      "mes_cerrado": "Eixe mes ja està tancat: el seu part de serveis no es pot canviar."
     },
     "listado": {
       "ayuda": "Marca tots els que es queden, tinguen quota mensual o no: en fer els rebuts només es cobra a qui correspon.",
@@ -4551,7 +4548,7 @@
         "recordatorios_nino": "Recordatoris",
         "conceptos_asignados": "Conceptes assignats",
         "lineas_recibo": "Cobraments del xiquet",
-        "servicios_diarios": "Serveis diaris",
+        "servicios_diarios": "Part de serveis",
         "beca_comedor_elegibilidad": "Beca de menjador",
         "beca_comedor_tramos": "Trams de beca de menjador",
         "lecturas_ficha_medica": "Qui ha llegit la fitxa mèdica",

@@ -292,7 +292,7 @@
       "familias": "Families",
       "fotosRevocadas": "Revoked photos",
       "direccion": "Centre management",
-      "servicios": "Services",
+      "servicios": "Service log",
       "recibos": "Receipts",
       "olvido": "Deletion requests",
       "datos_bloqueados": "Blocked data",
@@ -785,7 +785,7 @@
       "curso_label": "Year",
       "fields": {
         "nombre": "Name",
-        "anio_nacimiento": "Birth year",
+        "anio_nacimiento": "Birth years",
         "capacidad": "Maximum capacity",
         "num_alumnos": "# students",
         "profesoras": "Teachers",
@@ -901,7 +901,6 @@
         "fecha_alta": "Start",
         "fecha_baja": "End",
         "aula_actual": "Current classroom",
-        "confirmar_fuera_cohorte": "I confirm enrolling even if the age doesn't match the classroom cohort",
         "acciones": "Actions",
         "lugar_nacimiento": "Place of birth",
         "dni": "DNI or NIE",
@@ -1767,7 +1766,7 @@
       "autorizaciones": "Authorisations",
       "notificaciones": "Notifications",
       "informes": "Reports",
-      "servicios": "Services",
+      "servicios": "Service log",
       "agenda_diaria": "Daily agenda",
       "menu": "Menu",
       "centro": "Centre",
@@ -1777,11 +1776,9 @@
       "title": "My classrooms",
       "subtitle": "The classrooms in your care.",
       "ningun_aula": "You have no classrooms assigned yet.",
-      "ningun_aula_descripcion": "Once an admin assigns you a classroom, it will appear here.",
-      "cohorte_label": "Cohort"
+      "ningun_aula_descripcion": "Once an admin assigns you a classroom, it will appear here."
     },
     "aula": {
-      "cohorte_label": "Cohort",
       "ningun_nino": "No children enrolled yet in this classroom.",
       "fields": {
         "nombre": "First name",
@@ -2684,7 +2681,7 @@
   "aula": {
     "validation": {
       "nombre_corto": "Name too short",
-      "cohorte_vacia": "Select at least one cohort year",
+      "cohorte_vacia": "Select at least one birth year",
       "cohorte_demasiados": "Maximum 5 years per classroom",
       "capacidad_min": "Minimum capacity 1",
       "capacidad_max": "Maximum capacity 40",
@@ -4551,7 +4548,7 @@
         "recordatorios_nino": "Reminders",
         "conceptos_asignados": "Assigned charges",
         "lineas_recibo": "Child's charges",
-        "servicios_diarios": "Daily services",
+        "servicios_diarios": "Service log",
         "beca_comedor_elegibilidad": "Lunch grant",
         "beca_comedor_tramos": "Lunch grant instalments",
         "lecturas_ficha_medica": "Who has viewed the medical record",

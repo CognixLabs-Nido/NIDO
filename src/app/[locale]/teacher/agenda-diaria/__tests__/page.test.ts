@@ -27,11 +27,7 @@ vi.mock('next/navigation', () => ({
 
 const { default: TeacherAgendaDiariaPage } = await import('../page')
 
-const aula = (id: string, nombre: string): AulaDeLaProfe => ({
-  id,
-  nombre,
-  cohorte_anos_nacimiento: [],
-})
+const aula = (id: string, nombre: string): AulaDeLaProfe => ({ id, nombre })
 const abrir = () => TeacherAgendaDiariaPage({ params: Promise.resolve({ locale: 'es' }) })
 
 /** Los `href` de los enlaces del árbol que devuelve la página. */

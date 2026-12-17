@@ -335,7 +335,7 @@ conserva tras la purga queda bloqueado (art. 32 LOPDGDD): nadie lo ve ni lo toca
   `consentimientos`, `autorizaciones` y `administraciones_medicacion`. Son las primeras de la casa.
   La guarda comprueba que todas las políticas de esas tablas son de `authenticated`, que `anon` no
   lee ninguna y que no hay ninguna otra restrictiva: **lo fiscal no se oculta** (recibos, líneas,
-  remesas, mandatos, método de pago, parte de servicio, conceptos, becas). Desde `20270221120000`, del mandato
+  remesas, mandatos, método de pago, parte de servicios, conceptos, becas). Desde `20270221120000`, del mandato
   de un titular purgado se cierran sus **datos personales** (los siete del titular y su PDF), no el mandato: ver
   «El titular del mandato cerrado, bajo llave».
 - **Las preguntas** viven en `privado` (`nino_bloqueado`, `firma_bloqueada`,
@@ -2695,9 +2695,9 @@ reglas de arranque; y nombres de centro únicos, bloqueado.
   atomicidad, reenviar y otro email, 42501 a admin, directora, profe y anon, y la aceptación con y
   sin admin entre medias), y los unit de las acciones, del curso por fecha y de los errores.
 
-### El pase de servicios, un listado único (PR-12 de recibos)
+### El parte de servicios, un listado único (PR-12 de recibos)
 
-Migración `20261115120000_feat_pase_servicios_listado_unico`. El parte de servicio (mañana,
+Migración `20261115120000_feat_pase_servicios_listado_unico`. El parte de servicios (mañana,
 comedor y tarde) lo rellena quien esté en el comedor, y marca a todos los niños del centro, no solo
 a los de su aula. Decisión del responsable.
 
@@ -3442,51 +3442,51 @@ forma de deshacerlo.
 
 ### Tests del frente
 
-| Qué prueba                                    | Fichero                                         |
-| --------------------------------------------- | ----------------------------------------------- |
-| `audit_log` sin escritura por permisos        | `audit-log.rls.test.ts`                         |
-| RPCs de consentimiento de imagen              | `consent-imagen-rpc-seguridad.rls.test.ts`      |
-| Consentimiento de imagen solo del tutor legal | `consent-imagen-tutor-legal.rls.test.ts`        |
-| 10 RPCs críticas cerradas a anon              | `rpc-criticas-anon.rls.test.ts`                 |
-| 35 RPCs del grupo B cerradas a anon           | `rpc-grupo-b-anon.rls.test.ts`                  |
-| Policies y helpers cerrados a anon            | `rls-helpers-anon.rls.test.ts`                  |
-| 46 funciones auxiliares cerradas a anon       | `funciones-auxiliares-anon.rls.test.ts`         |
-| Nada para anon en ninguna tabla               | `privilegios-tabla-anon.rls.test.ts`            |
-| Rutas de `cambios_pendientes`                 | `cambios-pendientes-ruta.rls.test.ts`           |
-| Rutas de `media`                              | `media-ruta.rls.test.ts`                        |
-| Rutas de DNI y mandato contra su familia      | `rutas-guardadas-export.rls.test.ts`            |
-| Anuncios e invitaciones sin cruzar de centro  | `multicentro-anuncios-invitaciones.rls.test.ts` |
-| Actor humano en la auditoría                  | `actor-humano-rpcs.rls.test.ts`                 |
-| Signup cerrado                                | `signup-cerrado.rls.test.ts`                    |
-| Invitación sin toma de cuenta                 | `invitacion-toma-de-cuenta.rls.test.ts`         |
-| Entre centros, nadie entra sin aceptar        | `vinculacion-entre-centros.rls.test.ts`         |
-| Funciones auxiliares solo de su centro        | `funciones-auxiliares-centro.rls.test.ts`       |
-| Rutas de Storage sin cruzar de centro         | `storage-ruta-coherente.rls.test.ts`            |
-| Funciones auxiliares fuera de la API          | `funciones-esquema-privado.rls.test.ts`         |
-| Lo exclusivo de la admin (`es_responsable`)   | `roles-es-responsable.rls.test.ts`              |
-| Cada columna del export art. 15 decidida      | `export-columnas.rls.test.ts`                   |
-| Lo que lee la app del export, una a una       | `columnas-recolectar.test.ts`                   |
-| La directora: día a día, exclusivo, escalada  | `roles-directora.rls.test.ts`                   |
-| La identidad de una autorización no cambia    | `autorizaciones-identidad.rls.test.ts`          |
-| La app lee a la directora con su sesión       | `roles-directora-app.rls.test.ts`               |
-| Traspaso de la admin y baja de Dirección      | `direccion-traspaso.rls.test.ts`                |
-| Baja temporal y salida del personal           | `baja-personal.rls.test.ts`                     |
-| La tabla de motivos de invitaciones y altas   | `invitaciones-motivos.rls.test.ts`              |
-| Las lecturas filtran por su centro            | `check-lecturas-por-centro.test.ts` (guards)    |
-| Métricas del panel: solo lo activo            | `platform-metricas.rls.test.ts`                 |
-| Crear centro e invitar a su admin             | `platform-crear-centro.rls.test.ts`             |
-| Pase de servicios: cualquier profe del centro | `pase-servicios-unico.rls.test.ts`              |
-| Cargo puntual a varios niños                  | `cargo-puntual.rls.test.ts`                     |
-| Devolución llevada al siguiente recibo        | `devolucion-siguiente-recibo.rls.test.ts`       |
-| El sobrante del cheque mayor que el recibo    | `cheque-sobrante.rls.test.ts`                   |
-| Un recibo, una remesa; añadir en borrador     | `remesa-recibo-unico.rls.test.ts`               |
-| Asignaciones desde el propio concepto         | `asignaciones-desde-concepto.rls.test.ts`       |
-| Los conceptos diarios son automáticos         | `diario-automatico.rls.test.ts`                 |
-| La fecha de cobro del recibo, en bloque       | `recibo-fecha-cobro.rls.test.ts`                |
-| La ficha médica, cifrada entera               | `ficha-medica-cifrada.rls.test.ts`              |
-| La ficha médica, sin escritura directa        | `info-medica.rls.test.ts`                       |
-| Peticiones de olvido desde la app             | `olvido-peticiones.rls.test.ts`                 |
-| Quién ha leído la ficha médica                | `ficha-medica-lecturas.rls.test.ts`             |
+| Qué prueba                                     | Fichero                                         |
+| ---------------------------------------------- | ----------------------------------------------- |
+| `audit_log` sin escritura por permisos         | `audit-log.rls.test.ts`                         |
+| RPCs de consentimiento de imagen               | `consent-imagen-rpc-seguridad.rls.test.ts`      |
+| Consentimiento de imagen solo del tutor legal  | `consent-imagen-tutor-legal.rls.test.ts`        |
+| 10 RPCs críticas cerradas a anon               | `rpc-criticas-anon.rls.test.ts`                 |
+| 35 RPCs del grupo B cerradas a anon            | `rpc-grupo-b-anon.rls.test.ts`                  |
+| Policies y helpers cerrados a anon             | `rls-helpers-anon.rls.test.ts`                  |
+| 46 funciones auxiliares cerradas a anon        | `funciones-auxiliares-anon.rls.test.ts`         |
+| Nada para anon en ninguna tabla                | `privilegios-tabla-anon.rls.test.ts`            |
+| Rutas de `cambios_pendientes`                  | `cambios-pendientes-ruta.rls.test.ts`           |
+| Rutas de `media`                               | `media-ruta.rls.test.ts`                        |
+| Rutas de DNI y mandato contra su familia       | `rutas-guardadas-export.rls.test.ts`            |
+| Anuncios e invitaciones sin cruzar de centro   | `multicentro-anuncios-invitaciones.rls.test.ts` |
+| Actor humano en la auditoría                   | `actor-humano-rpcs.rls.test.ts`                 |
+| Signup cerrado                                 | `signup-cerrado.rls.test.ts`                    |
+| Invitación sin toma de cuenta                  | `invitacion-toma-de-cuenta.rls.test.ts`         |
+| Entre centros, nadie entra sin aceptar         | `vinculacion-entre-centros.rls.test.ts`         |
+| Funciones auxiliares solo de su centro         | `funciones-auxiliares-centro.rls.test.ts`       |
+| Rutas de Storage sin cruzar de centro          | `storage-ruta-coherente.rls.test.ts`            |
+| Funciones auxiliares fuera de la API           | `funciones-esquema-privado.rls.test.ts`         |
+| Lo exclusivo de la admin (`es_responsable`)    | `roles-es-responsable.rls.test.ts`              |
+| Cada columna del export art. 15 decidida       | `export-columnas.rls.test.ts`                   |
+| Lo que lee la app del export, una a una        | `columnas-recolectar.test.ts`                   |
+| La directora: día a día, exclusivo, escalada   | `roles-directora.rls.test.ts`                   |
+| La identidad de una autorización no cambia     | `autorizaciones-identidad.rls.test.ts`          |
+| La app lee a la directora con su sesión        | `roles-directora-app.rls.test.ts`               |
+| Traspaso de la admin y baja de Dirección       | `direccion-traspaso.rls.test.ts`                |
+| Baja temporal y salida del personal            | `baja-personal.rls.test.ts`                     |
+| La tabla de motivos de invitaciones y altas    | `invitaciones-motivos.rls.test.ts`              |
+| Las lecturas filtran por su centro             | `check-lecturas-por-centro.test.ts` (guards)    |
+| Métricas del panel: solo lo activo             | `platform-metricas.rls.test.ts`                 |
+| Crear centro e invitar a su admin              | `platform-crear-centro.rls.test.ts`             |
+| Parte de servicios: cualquier profe del centro | `pase-servicios-unico.rls.test.ts`              |
+| Cargo puntual a varios niños                   | `cargo-puntual.rls.test.ts`                     |
+| Devolución llevada al siguiente recibo         | `devolucion-siguiente-recibo.rls.test.ts`       |
+| El sobrante del cheque mayor que el recibo     | `cheque-sobrante.rls.test.ts`                   |
+| Un recibo, una remesa; añadir en borrador      | `remesa-recibo-unico.rls.test.ts`               |
+| Asignaciones desde el propio concepto          | `asignaciones-desde-concepto.rls.test.ts`       |
+| Los conceptos diarios son automáticos          | `diario-automatico.rls.test.ts`                 |
+| La fecha de cobro del recibo, en bloque        | `recibo-fecha-cobro.rls.test.ts`                |
+| La ficha médica, cifrada entera                | `ficha-medica-cifrada.rls.test.ts`              |
+| La ficha médica, sin escritura directa         | `info-medica.rls.test.ts`                       |
+| Peticiones de olvido desde la app              | `olvido-peticiones.rls.test.ts`                 |
+| Quién ha leído la ficha médica                 | `ficha-medica-lecturas.rls.test.ts`             |
 
 ## `matriculas.motivo_baja` — permiso por COLUMNA (F-8 familia)
 
@@ -3518,7 +3518,7 @@ Migración `20261014120000_feat_export_datos_sujeto`. El export (`/export/me` y 
 - **Control de acceso** (en la función, no en la app):
   - `usuario`: el propio usuario, o el admin de un centro donde el usuario tiene un rol vivo (patrón de `consentimientos_admin_select`). El admin solo recibe las filas de **su** centro; lo del usuario sin centro (preferencias, dispositivos) sale entero.
   - `nino`: un tutor legal (`es_tutor_legal_de`, principal o secundario) o el admin del centro del niño. La profe, el autorizado, otra familia y el admin de otro centro reciben **42501**. Un niño inexistente también (`es_admin(NULL)` sería TRUE para cualquier admin).
-- **Qué devuelve:** del niño, su prospecto entero de `lista_espera`, matrículas (sin `motivo_baja`; la familia solo `activa`/`baja`, como `get_recorrido_nino_familia`), consentimientos por sujeto (también el que dio el otro tutor, sin su IP ni su navegador), acuses del alta, cambios solicitados, «no continúa», citas, eventos y confirmaciones, recordatorios dirigidos a su familia, conceptos asignados, sus líneas de recibo, parte de servicio y beca de comedor. Del usuario, su perfil en `familia_tutores` (solo su fila), sus mandatos (del IBAN solo `iban_ultimos4`), los cobros de su familia, sus prospectos enteros (`tutor_usuario_id`; hasta el 2026-11-02, solo el teléfono y el email), las invitaciones a su email (sin `token`), sus exports y solicitudes de olvido, preferencias, dispositivos (sin `endpoint`, `p256dh` ni `auth`) y lecturas.
+- **Qué devuelve:** del niño, su prospecto entero de `lista_espera`, matrículas (sin `motivo_baja`; la familia solo `activa`/`baja`, como `get_recorrido_nino_familia`), consentimientos por sujeto (también el que dio el otro tutor, sin su IP ni su navegador), acuses del alta, cambios solicitados, «no continúa», citas, eventos y confirmaciones, recordatorios dirigidos a su familia, conceptos asignados, sus líneas de recibo, parte de servicios y beca de comedor. Del usuario, su perfil en `familia_tutores` (solo su fila), sus mandatos (del IBAN solo `iban_ultimos4`), los cobros de su familia, sus prospectos enteros (`tutor_usuario_id`; hasta el 2026-11-02, solo el teléfono y el email), las invitaciones a su email (sin `token`), sus exports y solicitudes de olvido, preferencias, dispositivos (sin `endpoint`, `p256dh` ni `auth`) y lecturas.
 - **Fuera, decidido por el responsable:** `auth_attempts`, `audit_log` y el contenido de trabajo del personal (lo que creó o registró: sí su ficha, sus roles y sus mensajes).
 - **`motivo_baja`** solo en el export de Dirección (`/export/[tipo]/[id]`), por `get_motivos_baja_matriculas`, que da 42501 a quien no es admin. `/export/me` no lo pide nunca.
 - **En la app** (`recolectar.ts`): un 42501 de la función es una ausencia legítima (la profe que exporta a un niño de su aula recibe lo de antes y una nota); cualquier otro error rompe el export, que no puede salir incompleto sin decirlo. El DNI y el mandato firmado salen como enlace firmado. La ruta sigue sin leer datos con `service`.

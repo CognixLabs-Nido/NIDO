@@ -48,7 +48,7 @@ function modoDeFecha(fecha: string, hoy: string): ModoFechaServicio {
 }
 
 /**
- * PR-12 — el listado único del pase de servicios: todos los niños del centro, con su clase, y los
+ * PR-12 — el listado único del parte de servicios: todos los niños del centro, con su clase, y los
  * tres servicios (mañana, comedor, tarde) marcables en la misma fila. Se marca a todos los que se
  * quedan: a quién se le cobra lo decide el motor (PR-4). Hoy y los días pasados se editan; el
  * futuro es solo lectura. Se guardan solo las casillas que cambian.

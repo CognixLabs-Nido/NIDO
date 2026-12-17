@@ -30,4 +30,17 @@ Nota del momento: el PR #578 ya estaba mergeado (60b87f90, 2026-12-17T10:25:11Z)
 esta decisión; «el PR» de los dos apuntes es el #578 (su cuerpo se edita) y lo que se mide de
 nuevo va al PR siguiente.
 
-## Hecho (pendiente)
+## Hecho (2026-12-17, salvo lo último)
+
+- El «Hecho» de las dos decisiones del #578 (e97cfca1) entró como PRIMER commit del PR #579 (`2543171c`), no en
+  el de Cohorte: la rama se partió después (decisión del sign-out), y Cohorte salió de ella. Está en main (`bfff09a1`).
+- Cuerpo del #578 editado tras su merge: «Una pantalla caída, no un «null» impreso más» (el TypeError, medido; la
+  caída de las dos pantallas a `teacher/error.tsx`, deducida, «sin medir en la app»), y la sección «Qué reconoce la
+  regla y qué sigue sin reconocer» (con los 168 `getUser`, corregido desde 165).
+- avisar.ts:93, medido con el código viejo (O1/O2, `avisar-cuenta-caida.test.ts` sobre `e2317ed2`): el correo del
+  olvido a la familia; lo reciben los `olvido_destinatarios`; con una cuenta de Auth sin leer salía 1 de 2 y Sentry
+  no recibía NADA, y la purga seguía. Forma (3) en src/, exacta: 6 (y 3 fuera, con su motivo). Cerrados en el #579:
+  avisar.ts (`49ad6297`), los otros 5 con Sentry y su marca y la regla que ve Auth (`fbe9fcdf`), sign-out con la
+  opción A (`439a47a7`).
+- CI del PR #579 en `439a47a7`: 9/9 verde, `scripts/listo.sh 579` → LISTO. Mergeado 2026-12-17T11:27:03Z (`bfff09a1`).
+- PENDIENTE, en el PR siguiente: Cohorte y «Parte de servicios».

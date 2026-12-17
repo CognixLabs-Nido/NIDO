@@ -9,7 +9,6 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
-import { Badge } from '@/components/ui/badge'
 import { getAulaById } from '@/features/aulas/queries/get-aulas'
 import { AgendaAulaCliente } from '@/features/agenda-diaria/components/AgendaAulaCliente'
 import { hoyMadrid } from '@/features/agenda-diaria/lib/fecha'
@@ -32,7 +31,6 @@ interface PageProps {
 export default async function TeacherAulaPage({ params, searchParams }: PageProps) {
   const { id, locale } = await params
   const { fecha: fechaQuery } = await searchParams
-  const t = await getTranslations('teacher.aula')
   const tNav = await getTranslations('teacher.nav')
   const tAsistencia = await getTranslations('asistencia')
   const tMenus = await getTranslations('menus.pase_de_lista')
@@ -89,14 +87,6 @@ export default async function TeacherAulaPage({ params, searchParams }: PageProp
       </Link>
       <header className="space-y-2">
         <h1 className="text-h1 text-foreground">{aula.nombre}</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground text-sm">{t('cohorte_label')}:</span>
-          {aula.cohorte_anos_nacimiento.map((y) => (
-            <Badge key={y} variant="warm">
-              {y}
-            </Badge>
-          ))}
-        </div>
         <div className="flex flex-wrap gap-2 pt-2">
           <Link
             href={`/${locale}/teacher/aula/${id}/asistencia`}

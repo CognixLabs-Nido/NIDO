@@ -1,7 +1,7 @@
 /**
  * Las listas de niños del centro (decenas), con filtro por clase y búsqueda por nombre: el
  * catálogo de conceptos, la beca de comedor, Asignación permanente y el cargo a varios niños.
- * El pase de servicios (PR-12) tiene el suyo, por id de clase.
+ * El parte de servicios (PR-12) tiene el suyo, por id de clase.
  */
 export interface NinoFiltrable {
   nombre: string

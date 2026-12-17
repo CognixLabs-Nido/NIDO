@@ -29,7 +29,7 @@ El 2026-10-21 un diagnóstico en solo lectura de recibos, cobros y becas encontr
 - una sola forma de poner una beca;
 - carga de beca por alumno;
 - panel de becas;
-- un listado único del pase de servicios;
+- un listado único del parte de servicios;
 - cargo puntual a varios niños;
 - llevar una devolución al recibo siguiente.
 
@@ -106,7 +106,7 @@ Cada salida del dinero (cobro, devolución, desborde, sobrante) tiene un estado 
 
 - **PR-10, carga de beca por alumno** (#411, sin migración). Precargada con los importes de la anterior.
 - **PR-11, panel de becas** (#412, sin migración). Una fila por alumno y una columna por mes, con el estado de cada beca.
-- **PR-12, listado único del pase de servicios** (`20261115120000`, #413). Para cualquier profe del centro (`es_profe_en_centro`), sin abrirle fichas de otras aulas.
+- **PR-12, listado único del parte de servicios** (`20261115120000`, #413). Para cualquier profe del centro (`es_profe_en_centro`), sin abrirle fichas de otras aulas.
 - **PR-13, cargo puntual a varios niños** (`20261116120000`, #414). Una línea manual en el recibo de cada familia, en una transacción (`anadir_cargo_puntual`).
 
 ### Lo que se repite en todos
