@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils'
 import { localeIntl } from '@/shared/lib/locale-intl'
 import { nombreCompleto } from '@/shared/lib/nombre-completo'
 
+import { registrarSiFalla } from '@/shared/lib/registrar-si-falla'
+
 import { marcarConversacionLeida } from '../actions/marcar-conversacion-leida'
 import { MESSAGES_TAB } from '../lib/messages-tabs'
 import { useMessagingRealtime } from '../lib/use-messaging-realtime'
@@ -108,9 +110,12 @@ export function AdminDireccionSplitView({
   useEffect(() => {
     if (!detalleHeader?.id) return
     let cancelled = false
-    void marcarConversacionLeida({ conversacion_id: detalleHeader.id }).then((res) => {
+    registrarSiFalla(
+      'marcarConversacionLeida',
+      marcarConversacionLeida({ conversacion_id: detalleHeader.id })
+    ).then((res) => {
       if (cancelled) return
-      if (res.success) router.refresh()
+      if (res?.success) router.refresh()
     })
     return () => {
       cancelled = true

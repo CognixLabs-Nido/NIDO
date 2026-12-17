@@ -11,6 +11,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { localeIntl } from '@/shared/lib/locale-intl'
 
+import { registrarSiFalla } from '@/shared/lib/registrar-si-falla'
+
 import { marcarAnuncioLeido } from '../actions/marcar-anuncio-leido'
 import { useMessagingRealtime } from '../lib/use-messaging-realtime'
 import type { LectorAnuncioItem } from '../queries/get-lectores-anuncio'
@@ -40,7 +42,7 @@ export function AnuncioView({ locale, anuncio, lectoresDetalle }: Props) {
 
   useEffect(() => {
     if (anuncio.es_propio) return
-    void marcarAnuncioLeido({ anuncio_id: anuncio.id })
+    registrarSiFalla('marcarAnuncioLeido', marcarAnuncioLeido({ anuncio_id: anuncio.id }))
   }, [anuncio.id, anuncio.es_propio])
 
   // Si el usuario es autor, abrimos un listener adicional sobre

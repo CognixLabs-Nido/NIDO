@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from 'react'
 
+import { registrarSiFalla } from '@/shared/lib/registrar-si-falla'
+
 import { marcarInformeVisto } from '../actions/marcar-informe-visto'
 
 /**
@@ -15,7 +17,7 @@ export function MarcarInformeVistoOnMount({ informeId }: { informeId: string }) 
   useEffect(() => {
     if (hecho.current) return
     hecho.current = true
-    void marcarInformeVisto(informeId)
+    registrarSiFalla('marcarInformeVisto', marcarInformeVisto(informeId))
   }, [informeId])
   return null
 }
