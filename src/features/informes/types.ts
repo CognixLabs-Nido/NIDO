@@ -85,7 +85,13 @@ export interface CampanaPendientesAviso {
 export interface NinoPendiente {
   id: string
   nombre: string
-  apellidos: string
+  /** NULL si el niño no tiene primer apellido (`ninos.apellidos` es generada, 20270112120000). */
+  apellidos: string | null
+}
+
+/** «Nombre Apellidos», sin el apellido cuando es NULL (nunca «Nombre null»). */
+export function nombreCompleto(n: { nombre: string; apellidos: string | null }): string {
+  return [n.nombre, n.apellidos].filter(Boolean).join(' ')
 }
 
 /** Progreso de una aula para la terna (curso, período) de una campaña. */

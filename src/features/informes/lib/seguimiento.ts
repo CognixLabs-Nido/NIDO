@@ -1,4 +1,4 @@
-import type { NinoPendiente, SeguimientoAula } from '../types'
+import { nombreCompleto, type NinoPendiente, type SeguimientoAula } from '../types'
 
 /** Aula del centro (semilla mínima para el seguimiento). */
 export interface AulaSeed {
@@ -42,7 +42,7 @@ export function derivarSeguimiento(
       const ninos = porAula.get(aula.id) ?? []
       const pendientes = ninos
         .filter((n) => !ninosPublicados.has(n.id))
-        .sort((a, b) => `${a.nombre} ${a.apellidos}`.localeCompare(`${b.nombre} ${b.apellidos}`))
+        .sort((a, b) => nombreCompleto(a).localeCompare(nombreCompleto(b)))
       return {
         aulaId: aula.id,
         aulaNombre: aula.nombre,

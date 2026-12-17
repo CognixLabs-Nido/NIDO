@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 
-import type { SeguimientoAula } from '../types'
+import { nombreCompleto, type SeguimientoAula } from '../types'
 
 import { PublicarLoteButton } from './PublicarLoteButton'
 
@@ -64,9 +64,7 @@ export async function SeguimientoCampana({
                 </summary>
                 <ul className="text-muted-foreground mt-1 list-disc space-y-0.5 pl-5 text-sm">
                   {aula.pendientes.map((nino) => (
-                    <li key={nino.id}>
-                      {nino.nombre} {nino.apellidos}
-                    </li>
+                    <li key={nino.id}>{nombreCompleto(nino)}</li>
                   ))}
                 </ul>
               </details>
