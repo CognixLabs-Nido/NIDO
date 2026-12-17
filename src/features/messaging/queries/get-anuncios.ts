@@ -5,6 +5,7 @@ import { logger } from '@/shared/lib/logger'
 
 import type { AnuncioListItem } from '../types'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Devuelve los anuncios que el usuario puede leer (RLS filtra vía
@@ -22,7 +23,7 @@ import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 export async function getAnunciosDelUsuario(centroId: string): Promise<AnuncioListItem[]> {
   const supabase = await createClient()
 
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = { user: await usuarioOLanza(supabase, 'messaging/queries/get-anuncios') }
   const userId = userData.user?.id
   if (!userId) return []
 

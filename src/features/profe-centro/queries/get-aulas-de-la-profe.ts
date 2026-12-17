@@ -2,6 +2,7 @@ import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export interface AulaDeLaProfe {
   id: string
@@ -17,7 +18,9 @@ export interface AulaDeLaProfe {
  */
 export async function getAulasDeLaProfe(centroId: string): Promise<AulaDeLaProfe[]> {
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = {
+    user: await usuarioOLanza(supabase, 'profe-centro/queries/get-aulas-de-la-profe'),
+  }
   const userId = userData.user?.id
   if (!userId) return []
 

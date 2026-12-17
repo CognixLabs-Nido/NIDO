@@ -11,6 +11,7 @@ import {
   getRecordatoriosPendientesDeUsuario,
 } from '@/features/recordatorios/queries/get-recordatorios-usuario'
 import { createClient } from '@/lib/supabase/server'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 interface PageProps {
   params: Promise<{ locale: string }>
@@ -36,7 +37,7 @@ export default async function RemindersPage({ params }: PageProps) {
   const rol = rolRaw as RolRecordatorios
 
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = { user: await usuarioOLanza(supabase, 'app/reminders/page') }
   const userId = userData.user?.id
   if (!userId) redirect(`/${locale}/login`)
 

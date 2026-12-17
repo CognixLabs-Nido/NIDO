@@ -12,6 +12,7 @@ import type { Database } from '@/types/db'
 import { abrirConversacionAdminFamiliaSchema } from '../schemas/messaging'
 import { fail, ok, type ActionResult } from '../types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Abre (o reabre) la conversación admin ↔ familia entre el admin autenticado
@@ -54,7 +55,9 @@ export async function abrirConversacionAdminFamilia(
     }
 
     const supabase = await createClient()
-    const { data: userData } = await supabase.auth.getUser()
+    const userData = {
+      user: await usuarioOLanza(supabase, 'messaging/actions/abrir-conversacion-admin-familia'),
+    }
     const userId = userData.user?.id
     if (!userId) return fail('messages.errors.no_autorizado')
 

@@ -6,6 +6,7 @@ import { logger } from '@/shared/lib/logger'
 
 import type { AutorizacionItem, EstadoFirmaNino, FirmaDecision } from '../types'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Lista de autorizaciones **publicadas** (todos los tipos) que el tutor puede ver (RLS),
@@ -18,9 +19,7 @@ export async function getAutorizacionesFamilia(
   ambito: AmbitoFamiliar
 ): Promise<AutorizacionItem[]> {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'autorizaciones/queries/get-autorizaciones-familia')
   if (!user) return []
 
   const { data, error } = await supabase

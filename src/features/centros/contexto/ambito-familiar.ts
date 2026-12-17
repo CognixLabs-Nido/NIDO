@@ -5,6 +5,7 @@ import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/types/db'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Lo que la parte familia de la app ve EN UN CENTRO (multicentro · Fase 2).
@@ -47,7 +48,7 @@ export interface AmbitoFamiliar {
 /** El ámbito de la familia del usuario actual en `centroId` (una consulta por petición). */
 export const ambitoFamiliar = cache(async (centroId: string): Promise<AmbitoFamiliar> => {
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = { user: await usuarioOLanza(supabase, 'centros/contexto/ambito-familiar') }
   const userId = userData.user?.id
   const hijos: HijoEnCentro[] = []
 
@@ -92,7 +93,7 @@ export interface FamiliaEnCentro {
  */
 export async function familiaDelUsuarioEn(centroId: string): Promise<FamiliaEnCentro | null> {
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = { user: await usuarioOLanza(supabase, 'centros/contexto/ambito-familiar') }
   const userId = userData.user?.id
   if (!userId) return null
 

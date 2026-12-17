@@ -10,6 +10,8 @@ import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { localeIntl } from '@/shared/lib/locale-intl'
 
+import { registrarSiFalla } from '@/shared/lib/registrar-si-falla'
+
 import { marcarConversacionLeida } from '../actions/marcar-conversacion-leida'
 import { useMessagingRealtime } from '../lib/use-messaging-realtime'
 import { useScrollAlFondo } from '../lib/use-scroll-al-fondo'
@@ -72,9 +74,12 @@ export function ConversacionAdminFamiliaView({
   // Marcar leída al montar.
   useEffect(() => {
     let cancelled = false
-    void marcarConversacionLeida({ conversacion_id: header.id }).then((res) => {
+    registrarSiFalla(
+      'marcarConversacionLeida',
+      marcarConversacionLeida({ conversacion_id: header.id })
+    ).then((res) => {
       if (cancelled) return
-      if (res.success) router.refresh()
+      if (res?.success) router.refresh()
     })
     return () => {
       cancelled = true
@@ -86,8 +91,11 @@ export function ConversacionAdminFamiliaView({
   const onRealtimeChange = useCallback(
     (table: 'mensajes' | 'anuncios' | 'lectura_conversacion' | 'lectura_anuncio') => {
       if (table === 'mensajes') {
-        void marcarConversacionLeida({ conversacion_id: header.id }).then((res) => {
-          if (res.success) router.refresh()
+        registrarSiFalla(
+          'marcarConversacionLeida',
+          marcarConversacionLeida({ conversacion_id: header.id })
+        ).then((res) => {
+          if (res?.success) router.refresh()
         })
       }
     },

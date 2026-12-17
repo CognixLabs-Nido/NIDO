@@ -17,6 +17,7 @@ import { createClient } from '@/lib/supabase/server'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { formatEuros } from '@/shared/lib/format-money'
 import { localeIntl } from '@/shared/lib/locale-intl'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 interface PageProps {
   params: Promise<{ locale: string }>
@@ -42,9 +43,7 @@ export default async function FamilyRecibosPage({ params }: PageProps) {
   // F-2c-4: domiciliación SEPA de la FAMILIA del tutor (ver + registrar/sustituir con firma
   // digital). La familia es la suya en el centro activo, resuelta server-side desde auth.uid().
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'app/family/recibos/page')
   const familia = await familiaDelUsuarioEn(centroId)
   let dom: {
     centroNombre: string

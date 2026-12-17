@@ -9,6 +9,8 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { localeIntl } from '@/shared/lib/locale-intl'
 
+import { registrarSiFalla } from '@/shared/lib/registrar-si-falla'
+
 import { getCitaDetalleAction } from '../actions/get-cita-detalle'
 import { setPreferenciaVistaAgenda } from '../actions/set-preferencia-vista'
 import { navegar, parseYmd, rangoDeVista, ymd } from '../lib/fechas'
@@ -65,7 +67,7 @@ export function AgendaView({
   }
 
   function cambiarVista(v: VistaAgenda) {
-    void setPreferenciaVistaAgenda({ vista: v })
+    registrarSiFalla('setPreferenciaVistaAgenda', setPreferenciaVistaAgenda({ vista: v }))
     irA(v, fecha)
   }
 

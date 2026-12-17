@@ -42,6 +42,7 @@ import { leerPeticionServicios } from '@/features/peticion-servicios/queries/lee
 import { leerGastosGestion } from '@/features/gastos-gestion/queries/leer-gastos-gestion'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import { logger } from '@/shared/lib/logger'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 interface PageProps {
   params: Promise<{ locale: string; ninoId: string }>
@@ -62,9 +63,7 @@ export default async function AltaTutorPage({ params, searchParams }: PageProps)
   const { editar } = await searchParams
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'app/alta/[ninoId]/page')
   if (!user) notFound()
 
   const nino = await getNinoById(ninoId)

@@ -10,6 +10,7 @@ import { COOKIE_CENTRO_ACTIVO } from './cookie'
 import { resolverCentroActivo, type CentroDelUsuario, type Rol } from './resolver'
 import { CABECERA_RUTA_PEDIDA } from './ruta-pedida'
 import { esSuperusuario, leerCentrosDe } from './roles-del-usuario'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Punto único de la app para saber en qué centro está el usuario (multicentro · Fase 1).
@@ -55,7 +56,7 @@ export type EstadoCentro =
 const leerCentrosDelUsuario = cache(
   async (): Promise<{ centros: CentroDelUsuario[]; esSuperusuario: boolean } | null> => {
     const supabase = await createClient()
-    const { data: userData } = await supabase.auth.getUser()
+    const userData = { user: await usuarioOLanza(supabase, 'centros/contexto/get-contexto-centro') }
     if (!userData.user) return null
 
     // Un fallo de lectura lanza `LecturaFallida` (censo C, 2026-11-25): la página dice «no se ha

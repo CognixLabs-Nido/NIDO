@@ -77,6 +77,7 @@ import {
 } from '@/features/documentos-centro/lib/firmar-documentos'
 import { etiquetaIdiomaPrincipal, idiomasVisibles } from '@/shared/lib/idioma-centinela'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 interface PageProps {
   params: Promise<{ id: string; locale: string }>
@@ -161,7 +162,7 @@ export default async function NinoDetallePage({ params, searchParams }: PageProp
   // Los documentos del centro (fase 4, 4c): lo que le toca firmar al niño y, sin vínculo, la firma
   // en papel. El modo lo decide el servidor con la regla de firmar (`modoFirmaDocumento`), y lo
   // vuelve a decidir al firmar.
-  const { data: sesionUser } = await supabase.auth.getUser()
+  const sesionUser = { user: await usuarioOLanza(supabase, 'app/admin/ninos/[id]/page') }
   const [documentosCentro, modoFirma] = await Promise.all([
     leerDocumentosNino(supabase, id),
     sesionUser.user ? modoFirmaDocumento(supabase, id, sesionUser.user.id) : null,

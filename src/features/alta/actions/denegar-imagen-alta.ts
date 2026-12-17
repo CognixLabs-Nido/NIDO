@@ -12,6 +12,7 @@ import { titularRespuestaImagen } from '../lib/titular-respuesta-imagen'
 
 import { fail, ok, type ActionResult } from '../../centros/types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * El «no» de la imagen en el alta (fase 10, 10a-2): el tutor legal contesta que no autoriza el uso de
@@ -37,9 +38,7 @@ export async function denegarConsentimientoImagenAlta(
     if (!parsed.success) return fail('alta.errors.acuse_fallo')
 
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(supabase, 'alta/actions/denegar-imagen-alta')
     if (!user) return fail('alta.errors.no_autorizado')
 
     const titular = await titularRespuestaImagen(

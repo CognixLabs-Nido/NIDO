@@ -2,11 +2,12 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
 
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Form,
   FormControl,
@@ -17,6 +18,7 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { resetPassword } from '@/features/auth/actions/reset-password'
+import { comprobarEnlace, type EstadoEnlace } from '@/features/auth/lib/comprobar-enlace'
 import {
   resetPasswordSchema,
   type ResetPasswordInput,
@@ -32,14 +34,18 @@ export function ResetPasswordForm({ locale }: Props) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [serverErrorKey, setServerErrorKey] = useState<string | null>(null)
-  const [sessionReady, setSessionReady] = useState(false)
+  const [enlace, setEnlace] = useState<EstadoEnlace | 'comprobando'>('comprobando')
 
-  // El token llega en URL hash. Supabase lo procesa automáticamente al inicializar el cliente.
+  // El enlace llega como `?code=` (PKCE) o, si GoTrue lo rechazó, como `#error=`. El cliente lo canjea
+  // al inicializarse; `comprobarEnlace` dice en qué quedó. Ningún camino se queda en «Cargando...».
   useEffect(() => {
-    const supabase = createClient()
-    supabase.auth.getSession().then(({ data }) => {
-      setSessionReady(!!data.session)
+    let vivo = true
+    void comprobarEnlace(createClient().auth).then((estado) => {
+      if (vivo) setEnlace(estado)
     })
+    return () => {
+      vivo = false
+    }
   }, [])
 
   const form = useForm<ResetPasswordInput>({
@@ -60,11 +66,26 @@ export function ResetPasswordForm({ locale }: Props) {
     })
   }
 
-  if (!sessionReady) {
+  if (enlace === 'comprobando') {
     return (
       <p role="status" className="text-muted-foreground text-sm">
         {t('common.loading')}
       </p>
+    )
+  }
+
+  if (enlace !== 'lista') {
+    return (
+      <div role="alert" className="space-y-4" data-testid={`reset-enlace-${enlace}`}>
+        <p className="font-medium">{t(`auth.reset.${enlace}.title`)}</p>
+        <p className="text-muted-foreground text-sm">{t(`auth.reset.${enlace}.description`)}</p>
+        <Link
+          href={`/${locale}/forgot-password`}
+          className={buttonVariants({ className: 'h-11 w-full text-base' })}
+        >
+          {t('auth.reset.no_sirve.pedir_otro')}
+        </Link>
+      </div>
     )
   }
 

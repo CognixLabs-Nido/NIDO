@@ -12,6 +12,7 @@ import {
 } from '../schemas/editar-familia'
 import { fail, ok, type ActionResult } from '../../centros/types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * F-6a — Dirección edita la etiqueta de una familia. UPDATE directo (la RLS `familias_update`
@@ -27,7 +28,9 @@ export async function editarEtiquetaFamilia(
       return fail(parsed.error.issues[0]?.message ?? 'admin.familias.validation.invalid')
 
     const supabase = await createClient()
-    const { data: userData } = await supabase.auth.getUser()
+    const userData = {
+      user: await usuarioOLanza(supabase, 'familias/actions/editar-etiqueta-familia'),
+    }
     if (!userData?.user) return fail('auth.invitation.errors.unauthenticated')
 
     // El centro es el DE LA FAMILIA, no el centro activo de la cookie. La RLS solo deja leer a

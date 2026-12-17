@@ -11,6 +11,7 @@ import {
 import { familiaAltaValidada } from '@/features/cambios-pendientes/lib/gate'
 import { familiaDelUsuarioEn } from '@/features/centros/contexto/ambito-familiar'
 import { esLecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -48,9 +49,7 @@ export async function POST(
 ): Promise<Response> {
   const { locale } = await params
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'app/family/domiciliacion/route')
   if (!user) return err('alta.errors.no_autorizado', 401)
 
   let form: FormData

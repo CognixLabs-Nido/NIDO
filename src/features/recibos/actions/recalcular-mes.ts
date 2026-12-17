@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 
 import type { RecalculoResumen } from '../lib/resumen-recalculo'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 const RUTA = '/[locale]/admin/cuotas'
 
@@ -40,97 +41,102 @@ export async function recalcularMes(
   },
   centroId: string
 ): Promise<ActionResult<RecalculoResumen>> {
-  const parsed = inputSchema.safeParse(input)
-  if (!parsed.success) return fail('recibos_panel.errors.invalid')
-  const { anio, mes } = parsed.data
+  try {
+    const parsed = inputSchema.safeParse(input)
+    if (!parsed.success) return fail('recibos_panel.errors.invalid')
+    const { anio, mes } = parsed.data
 
-  // Centro EXPLÍCITO de la página (multicentro · Fase 1): admin en él, no el de la cookie.
-  const supabase = await createClient()
-  if (!(await usuarioAdminEn(supabase, centroId))) return fail('recibos_panel.errors.no_autorizado')
+    // Centro EXPLÍCITO de la página (multicentro · Fase 1): admin en él, no el de la cookie.
+    const supabase = await createClient()
+    if (!(await usuarioAdminEn(supabase, centroId)))
+      return fail('recibos_panel.errors.no_autorizado')
 
-  // Un mes cerrado no se regenera. Se comprueba ANTES de sembrar para no dejar a medias
-  // un recálculo que el motor va a rechazar de todos modos.
-  const { data: cerrado, error: errorCerrado } = await supabase.rpc('mes_cerrado', {
-    p_centro_id: centroId,
-    p_anio: anio,
-    p_mes: mes,
-  })
-  if (errorCerrado) {
-    logger.warn('recalcularMes mes_cerrado error', errorCerrado.message)
-    return fail('recibos_panel.errors.generar_failed')
+    // Un mes cerrado no se regenera. Se comprueba ANTES de sembrar para no dejar a medias
+    // un recálculo que el motor va a rechazar de todos modos.
+    const { data: cerrado, error: errorCerrado } = await supabase.rpc('mes_cerrado', {
+      p_centro_id: centroId,
+      p_anio: anio,
+      p_mes: mes,
+    })
+    if (errorCerrado) {
+      logger.warn('recalcularMes mes_cerrado error', errorCerrado.message)
+      return fail('recibos_panel.errors.generar_failed')
+    }
+    if (cerrado) return fail('recibos_panel.errors.mes_cerrado')
+
+    // Confirmados del mes ANTES de tocar nada: son los que el aviso promete no tocar.
+    const { count: confirmadosIntactos, error: errorConfirmados } = await supabase
+      .from('recibos')
+      .select('id', { count: 'exact', head: true })
+      .eq('centro_id', centroId)
+      .eq('anio', anio)
+      .eq('mes', mes)
+      .eq('es_esporadico', false)
+      .is('devuelto_de_recibo_id', null)
+      .is('deleted_at', null)
+      .neq('estado', 'borrador')
+    if (errorConfirmados) {
+      logger.warn('recalcularMes contar confirmados error', errorConfirmados.message)
+      return fail('recibos_panel.errors.generar_failed')
+    }
+
+    // Foto de las asignaciones VIVAS antes de sembrar. El diff contra la foto de después es
+    // la única forma exacta de saber a cuántos niños se les sembró: la RPC devuelve el total
+    // de filas, no a quién. `proponer_asignaciones` nunca revive bajas manuales (para eso
+    // está `reproponer`), así que toda fila nueva del diff es una alta real.
+    const { data: antes, error: errorAntes } = await supabase
+      .from('asignacion_concepto')
+      .select('id')
+      .eq('centro_id', centroId)
+      .is('deleted_at', null)
+    if (errorAntes) {
+      logger.warn('recalcularMes foto previa error', errorAntes.message)
+      return fail('cuotas_config.errors.proponer_failed')
+    }
+    const idsAntes = new Set(antes.map((a) => a.id))
+
+    const { data: sembradas, error: errorProponer } = await supabase.rpc('proponer_asignaciones', {
+      p_centro_id: centroId,
+    })
+    if (errorProponer || sembradas === null) {
+      logger.warn('recalcularMes proponer error', errorProponer?.message)
+      if (errorProponer?.code === '42501') return fail('recibos_panel.errors.no_autorizado')
+      return fail('cuotas_config.errors.proponer_failed')
+    }
+
+    const { data: despues, error: errorDespues } = await supabase
+      .from('asignacion_concepto')
+      .select('id, nino_id, familia_id')
+      .eq('centro_id', centroId)
+      .is('deleted_at', null)
+    if (errorDespues) {
+      logger.warn('recalcularMes foto posterior error', errorDespues.message)
+      return fail('cuotas_config.errors.proponer_failed')
+    }
+    const nuevas = despues.filter((a) => !idsAntes.has(a.id))
+    const ninosAfectados = new Set(nuevas.map((a) => a.nino_id).filter(Boolean)).size
+    const familiasAfectadas = new Set(nuevas.map((a) => a.familia_id).filter(Boolean)).size
+
+    const { data: recibosRegenerados, error: errorGenerar } = await supabase.rpc(
+      'generar_recibos_mes',
+      { p_centro_id: centroId, p_anio: anio, p_mes: mes }
+    )
+    if (errorGenerar || recibosRegenerados === null) {
+      logger.warn('recalcularMes generar error', errorGenerar?.message)
+      if (errorGenerar?.code === '42501') return fail('recibos_panel.errors.no_autorizado')
+      if (errorGenerar?.code === 'P0001') return fail('recibos_panel.errors.mes_cerrado')
+      return fail('recibos_panel.errors.generar_failed')
+    }
+
+    revalidatePath(RUTA, 'page')
+    return ok({
+      conceptosSembrados: sembradas,
+      ninosAfectados,
+      familiasAfectadas,
+      recibosRegenerados,
+      confirmadosIntactos: confirmadosIntactos ?? 0,
+    })
+  } catch (e) {
+    return falloDeLectura(e)
   }
-  if (cerrado) return fail('recibos_panel.errors.mes_cerrado')
-
-  // Confirmados del mes ANTES de tocar nada: son los que el aviso promete no tocar.
-  const { count: confirmadosIntactos, error: errorConfirmados } = await supabase
-    .from('recibos')
-    .select('id', { count: 'exact', head: true })
-    .eq('centro_id', centroId)
-    .eq('anio', anio)
-    .eq('mes', mes)
-    .eq('es_esporadico', false)
-    .is('devuelto_de_recibo_id', null)
-    .is('deleted_at', null)
-    .neq('estado', 'borrador')
-  if (errorConfirmados) {
-    logger.warn('recalcularMes contar confirmados error', errorConfirmados.message)
-    return fail('recibos_panel.errors.generar_failed')
-  }
-
-  // Foto de las asignaciones VIVAS antes de sembrar. El diff contra la foto de después es
-  // la única forma exacta de saber a cuántos niños se les sembró: la RPC devuelve el total
-  // de filas, no a quién. `proponer_asignaciones` nunca revive bajas manuales (para eso
-  // está `reproponer`), así que toda fila nueva del diff es una alta real.
-  const { data: antes, error: errorAntes } = await supabase
-    .from('asignacion_concepto')
-    .select('id')
-    .eq('centro_id', centroId)
-    .is('deleted_at', null)
-  if (errorAntes) {
-    logger.warn('recalcularMes foto previa error', errorAntes.message)
-    return fail('cuotas_config.errors.proponer_failed')
-  }
-  const idsAntes = new Set(antes.map((a) => a.id))
-
-  const { data: sembradas, error: errorProponer } = await supabase.rpc('proponer_asignaciones', {
-    p_centro_id: centroId,
-  })
-  if (errorProponer || sembradas === null) {
-    logger.warn('recalcularMes proponer error', errorProponer?.message)
-    if (errorProponer?.code === '42501') return fail('recibos_panel.errors.no_autorizado')
-    return fail('cuotas_config.errors.proponer_failed')
-  }
-
-  const { data: despues, error: errorDespues } = await supabase
-    .from('asignacion_concepto')
-    .select('id, nino_id, familia_id')
-    .eq('centro_id', centroId)
-    .is('deleted_at', null)
-  if (errorDespues) {
-    logger.warn('recalcularMes foto posterior error', errorDespues.message)
-    return fail('cuotas_config.errors.proponer_failed')
-  }
-  const nuevas = despues.filter((a) => !idsAntes.has(a.id))
-  const ninosAfectados = new Set(nuevas.map((a) => a.nino_id).filter(Boolean)).size
-  const familiasAfectadas = new Set(nuevas.map((a) => a.familia_id).filter(Boolean)).size
-
-  const { data: recibosRegenerados, error: errorGenerar } = await supabase.rpc(
-    'generar_recibos_mes',
-    { p_centro_id: centroId, p_anio: anio, p_mes: mes }
-  )
-  if (errorGenerar || recibosRegenerados === null) {
-    logger.warn('recalcularMes generar error', errorGenerar?.message)
-    if (errorGenerar?.code === '42501') return fail('recibos_panel.errors.no_autorizado')
-    if (errorGenerar?.code === 'P0001') return fail('recibos_panel.errors.mes_cerrado')
-    return fail('recibos_panel.errors.generar_failed')
-  }
-
-  revalidatePath(RUTA, 'page')
-  return ok({
-    conceptosSembrados: sembradas,
-    ninosAfectados,
-    familiasAfectadas,
-    recibosRegenerados,
-    confirmadosIntactos: confirmadosIntactos ?? 0,
-  })
 }

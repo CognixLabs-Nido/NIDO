@@ -58,6 +58,7 @@ import { DocumentosCentroNino } from '@/features/documentos-centro/components/Do
 import { leerDocumentosNino } from '@/features/documentos-centro/lib/firmar-documentos'
 import { NoSePudoLeer } from '@/shared/components/NoSePudoLeer'
 import { oNoLeido } from '@/shared/lib/en-seccion'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 interface PageProps {
   params: Promise<{ id: string; locale: string }>
@@ -118,7 +119,7 @@ export default async function FamilyNinoPage({ params, searchParams }: PageProps
   const datosPed = lecturaPed.leidos ? lecturaPed.datos : null
 
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = { user: await usuarioOLanza(supabase, 'app/family/nino/[id]/page') }
   const userId = userData.user?.id
 
   let permisos: Record<string, boolean> = {}

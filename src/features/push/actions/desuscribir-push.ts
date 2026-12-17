@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 
 import { desuscribirPushInputSchema, type DesuscribirPushInput } from '../schemas/push'
 import { fail, ok, type ActionResult } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 /**
  * Elimina la suscripción push del usuario autenticado para el endpoint dado.
@@ -19,26 +21,30 @@ import { fail, ok, type ActionResult } from '../types'
 export async function desuscribirPush(
   input: DesuscribirPushInput
 ): Promise<ActionResult<{ removed: number }>> {
-  const parsed = desuscribirPushInputSchema.safeParse(input)
-  if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? 'push.errors.suscripcion_fallo')
+  try {
+    const parsed = desuscribirPushInputSchema.safeParse(input)
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message ?? 'push.errors.suscripcion_fallo')
+    }
+
+    const supabase = await createClient()
+    const userData = { user: await usuarioOLanza(supabase, 'push/actions/desuscribir-push') }
+    const userId = userData.user?.id
+    if (!userId) return fail('push.errors.no_autorizado')
+
+    const { error, count } = await supabase
+      .from('push_subscriptions')
+      .delete({ count: 'exact' })
+      .eq('usuario_id', userId)
+      .eq('endpoint', parsed.data.endpoint)
+
+    if (error) {
+      console.error('[desuscribirPush] delete falló:', error)
+      return fail('push.errors.suscripcion_fallo')
+    }
+
+    return ok({ removed: count ?? 0 })
+  } catch (e) {
+    return falloDeLectura(e)
   }
-
-  const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
-  const userId = userData.user?.id
-  if (!userId) return fail('push.errors.no_autorizado')
-
-  const { error, count } = await supabase
-    .from('push_subscriptions')
-    .delete({ count: 'exact' })
-    .eq('usuario_id', userId)
-    .eq('endpoint', parsed.data.endpoint)
-
-  if (error) {
-    console.error('[desuscribirPush] delete falló:', error)
-    return fail('push.errors.suscripcion_fallo')
-  }
-
-  return ok({ removed: count ?? 0 })
 }

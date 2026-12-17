@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getLecturasFichaMedica } from '@/features/ninos/queries/get-lecturas-ficha-medica'
 import { getNinoById } from '@/features/ninos/queries/get-ninos'
 import { renderRegistroLecturasHtml } from '@/features/ninos/lib/registro-lecturas-html'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -25,9 +26,7 @@ export async function GET(
   const { locale, id } = await params
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'app/export/lecturas-ficha-medica/[id]/route')
   if (!user) return new Response('No autenticado', { status: 401 })
 
   const registro = await getLecturasFichaMedica(id)

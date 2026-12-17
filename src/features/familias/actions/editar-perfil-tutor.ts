@@ -9,6 +9,7 @@ import { logger } from '@/shared/lib/logger'
 import { editarPerfilTutorSchema, type EditarPerfilTutorInput } from '../schemas/editar-familia'
 import { fail, ok, type ActionResult } from '../../centros/types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * F-6a — Dirección edita el perfil de un tutor de `familia_tutores`: identidad, dirección y, desde la
@@ -24,7 +25,7 @@ export async function editarPerfilTutor(
       return fail(parsed.error.issues[0]?.message ?? 'admin.familias.validation.invalid')
 
     const supabase = await createClient()
-    const { data: userData } = await supabase.auth.getUser()
+    const userData = { user: await usuarioOLanza(supabase, 'familias/actions/editar-perfil-tutor') }
     if (!userData?.user) return fail('auth.invitation.errors.unauthenticated')
 
     // El centro es el DE LA FAMILIA del tutor, no el centro activo de la cookie. La RLS solo deja

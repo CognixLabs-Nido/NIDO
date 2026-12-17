@@ -7,6 +7,7 @@ import type { AnuncioDetalle } from '../types'
 
 import { audienciaAnuncio } from './audiencia-anuncio'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Detalle de un anuncio. RLS filtra: el usuario solo lo lee si es
@@ -30,7 +31,7 @@ export async function getAnuncioDetalle(
 ): Promise<AnuncioDetalle | null> {
   const supabase = await createClient()
 
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = { user: await usuarioOLanza(supabase, 'messaging/queries/get-anuncio-detalle') }
   const userId = userData.user?.id
   if (!userId) return null
 

@@ -11,6 +11,7 @@ import { logger } from '@/shared/lib/logger'
 
 import type { ConversacionHeader, MensajeView, ProfeAula } from '../types'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 interface ConversacionDetalle {
   header: ConversacionHeader
@@ -38,7 +39,9 @@ export async function getConversacionDetalle(
   centroId: string
 ): Promise<ConversacionDetalle | null> {
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = {
+    user: await usuarioOLanza(supabase, 'messaging/queries/get-conversacion-detalle'),
+  }
   const userId = userData.user?.id
   if (!userId) return null
 

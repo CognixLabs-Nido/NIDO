@@ -6,6 +6,7 @@ import { logger } from '@/shared/lib/logger'
 
 import type { CitaDetalle, InvitadoRoster, RsvpEstado } from '../types'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Detalle de una cita + su roster, filtrado por RLS:
@@ -18,7 +19,7 @@ import { LecturaFallida } from '@/shared/lib/lectura-fallida'
  */
 export async function getCitaDetalle(citaId: string): Promise<CitaDetalle | null> {
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = { user: await usuarioOLanza(supabase, 'agenda/queries/get-cita-detalle') }
   const userId = userData.user?.id
   if (!userId) return null
 

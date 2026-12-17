@@ -21,6 +21,7 @@ import {
 } from '../schemas/publicaciones'
 import { fail, ok, type ActionResult } from '../types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 function revalidarFotos(): void {
   revalidatePath('/[locale]/teacher/aula/[id]/fotos', 'page')
@@ -39,9 +40,7 @@ export async function crearPublicacion(
 ): Promise<ActionResult<{ publicacion_id: string }>> {
   try {
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(supabase, 'fotos/actions/gestionar-publicacion')
     if (!user) return fail('fotos.errors.no_autorizado')
 
     const parsed = crearPublicacionSchema.safeParse(input)
@@ -84,34 +83,36 @@ export async function crearPublicacion(
 export async function editarPublicacion(
   input: EditarPublicacionInput
 ): Promise<ActionResult<{ publicacion_id: string }>> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return fail('fotos.errors.no_autorizado')
+  try {
+    const supabase = await createClient()
+    const user = await usuarioOLanza(supabase, 'fotos/actions/gestionar-publicacion')
+    if (!user) return fail('fotos.errors.no_autorizado')
 
-  const parsed = editarPublicacionSchema.safeParse(input)
-  if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? 'fotos.errors.guardado_fallo')
+    const parsed = editarPublicacionSchema.safeParse(input)
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message ?? 'fotos.errors.guardado_fallo')
+    }
+    const { publicacion_id, texto } = parsed.data
+
+    const { data: upd, error } = await supabase
+      .from('publicaciones')
+      .update({ texto: texto && texto.length > 0 ? texto : null })
+      .eq('id', publicacion_id)
+      .select('id')
+      .maybeSingle()
+
+    if (error) {
+      logger.warn('editarPublicacion: update', error.message)
+      if (error.code === '42501') return fail('fotos.errors.no_autorizado')
+      return fail('fotos.errors.guardado_fallo')
+    }
+    if (!upd) return fail('fotos.errors.no_autorizado')
+
+    revalidarFotos()
+    return ok({ publicacion_id: upd.id })
+  } catch (e) {
+    return falloDeLectura(e)
   }
-  const { publicacion_id, texto } = parsed.data
-
-  const { data: upd, error } = await supabase
-    .from('publicaciones')
-    .update({ texto: texto && texto.length > 0 ? texto : null })
-    .eq('id', publicacion_id)
-    .select('id')
-    .maybeSingle()
-
-  if (error) {
-    logger.warn('editarPublicacion: update', error.message)
-    if (error.code === '42501') return fail('fotos.errors.no_autorizado')
-    return fail('fotos.errors.guardado_fallo')
-  }
-  if (!upd) return fail('fotos.errors.no_autorizado')
-
-  revalidarFotos()
-  return ok({ publicacion_id: upd.id })
 }
 
 /**
@@ -152,59 +153,61 @@ async function borrarFotosAntes(
 export async function eliminarPublicacion(
   input: EliminarPublicacionInput
 ): Promise<ActionResult<{ publicacion_id: string }>> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return fail('fotos.errors.no_autorizado')
+  try {
+    const supabase = await createClient()
+    const user = await usuarioOLanza(supabase, 'fotos/actions/gestionar-publicacion')
+    if (!user) return fail('fotos.errors.no_autorizado')
 
-  const parsed = eliminarPublicacionSchema.safeParse(input)
-  if (!parsed.success) return fail('fotos.errors.borrado_fallo')
-  const { publicacion_id } = parsed.data
+    const parsed = eliminarPublicacionSchema.safeParse(input)
+    if (!parsed.success) return fail('fotos.errors.borrado_fallo')
+    const { publicacion_id } = parsed.data
 
-  // Prefijo de Storage de la publicación (de la FILA) y rutas de los objetos (visibles para el
-  // autor/admin vía RLS). Un fallo de lectura no es «no hay fotos»: para.
-  const { data: pub, error: pubErr } = await supabase
-    .from('publicaciones')
-    .select('centro_id, aula_id')
-    .eq('id', publicacion_id)
-    .maybeSingle()
-  if (pubErr) {
-    logger.error('eliminarPublicacion: leer la publicación', pubErr.message)
-    return fail('fotos.errors.borrado_fallo')
+    // Prefijo de Storage de la publicación (de la FILA) y rutas de los objetos (visibles para el
+    // autor/admin vía RLS). Un fallo de lectura no es «no hay fotos»: para.
+    const { data: pub, error: pubErr } = await supabase
+      .from('publicaciones')
+      .select('centro_id, aula_id')
+      .eq('id', publicacion_id)
+      .maybeSingle()
+    if (pubErr) {
+      logger.error('eliminarPublicacion: leer la publicación', pubErr.message)
+      return fail('fotos.errors.borrado_fallo')
+    }
+    if (!pub) return fail('fotos.errors.no_autorizado')
+    const { data: medias, error: mErr } = await supabase
+      .from('media')
+      .select('path, path_miniatura')
+      .eq('publicacion_id', publicacion_id)
+    if (mErr) {
+      logger.error('eliminarPublicacion: leer las fotos', mErr.message)
+      return fail('fotos.errors.borrado_fallo')
+    }
+
+    // Solo las rutas de esta publicación (R4): una ruta ajena en una fila `media` no se borra.
+    const prefijo = prefijoPublicacion(pub.centro_id, pub.aula_id, publicacion_id)
+    const { rutas, ajenas } = rutasBorrables(medias ?? [], prefijo)
+    if (ajenas > 0)
+      logger.warn('eliminarPublicacion: rutas ajenas a la publicación, no se borran', ajenas)
+    const fallo = await borrarFotosAntes(supabase, rutas, 'eliminarPublicacion')
+    if (fallo) return fallo
+
+    const { error, count } = await supabase
+      .from('publicaciones')
+      .delete({ count: 'exact' })
+      .eq('id', publicacion_id)
+
+    if (error) {
+      logger.warn('eliminarPublicacion: delete', error.message)
+      if (error.code === '42501') return fail('fotos.errors.no_autorizado')
+      return fail('fotos.errors.borrado_fallo')
+    }
+    if (!count) return fail('fotos.errors.no_autorizado')
+
+    revalidarFotos()
+    return ok({ publicacion_id })
+  } catch (e) {
+    return falloDeLectura(e)
   }
-  if (!pub) return fail('fotos.errors.no_autorizado')
-  const { data: medias, error: mErr } = await supabase
-    .from('media')
-    .select('path, path_miniatura')
-    .eq('publicacion_id', publicacion_id)
-  if (mErr) {
-    logger.error('eliminarPublicacion: leer las fotos', mErr.message)
-    return fail('fotos.errors.borrado_fallo')
-  }
-
-  // Solo las rutas de esta publicación (R4): una ruta ajena en una fila `media` no se borra.
-  const prefijo = prefijoPublicacion(pub.centro_id, pub.aula_id, publicacion_id)
-  const { rutas, ajenas } = rutasBorrables(medias ?? [], prefijo)
-  if (ajenas > 0)
-    logger.warn('eliminarPublicacion: rutas ajenas a la publicación, no se borran', ajenas)
-  const fallo = await borrarFotosAntes(supabase, rutas, 'eliminarPublicacion')
-  if (fallo) return fallo
-
-  const { error, count } = await supabase
-    .from('publicaciones')
-    .delete({ count: 'exact' })
-    .eq('id', publicacion_id)
-
-  if (error) {
-    logger.warn('eliminarPublicacion: delete', error.message)
-    if (error.code === '42501') return fail('fotos.errors.no_autorizado')
-    return fail('fotos.errors.borrado_fallo')
-  }
-  if (!count) return fail('fotos.errors.no_autorizado')
-
-  revalidarFotos()
-  return ok({ publicacion_id })
 }
 
 /**
@@ -215,48 +218,53 @@ export async function eliminarPublicacion(
 export async function eliminarMedia(
   input: EliminarMediaInput
 ): Promise<ActionResult<{ media_id: string }>> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return fail('fotos.errors.no_autorizado')
+  try {
+    const supabase = await createClient()
+    const user = await usuarioOLanza(supabase, 'fotos/actions/gestionar-publicacion')
+    if (!user) return fail('fotos.errors.no_autorizado')
 
-  const parsed = eliminarMediaSchema.safeParse(input)
-  if (!parsed.success) return fail('fotos.errors.borrado_fallo')
-  const { media_id } = parsed.data
+    const parsed = eliminarMediaSchema.safeParse(input)
+    if (!parsed.success) return fail('fotos.errors.borrado_fallo')
+    const { media_id } = parsed.data
 
-  const { data: media, error: mErr } = await supabase
-    .from('media')
-    .select('path, path_miniatura, publicacion_id, publicaciones(centro_id, aula_id)')
-    .eq('id', media_id)
-    .maybeSingle()
-  if (mErr) {
-    logger.error('eliminarMedia: leer la foto', mErr.message)
-    return fail('fotos.errors.borrado_fallo')
+    const { data: media, error: mErr } = await supabase
+      .from('media')
+      .select('path, path_miniatura, publicacion_id, publicaciones(centro_id, aula_id)')
+      .eq('id', media_id)
+      .maybeSingle()
+    if (mErr) {
+      logger.error('eliminarMedia: leer la foto', mErr.message)
+      return fail('fotos.errors.borrado_fallo')
+    }
+    if (!media) return fail('fotos.errors.no_autorizado')
+
+    // Solo las rutas de la publicación de la fila (R4); una ruta ajena NO se borra. Sin la
+    // publicación (no debería: la FK es NOT NULL) no hay prefijo y no se borra ningún objeto.
+    const pub = media.publicaciones
+    const prefijo = pub
+      ? prefijoPublicacion(pub.centro_id, pub.aula_id, media.publicacion_id)
+      : null
+    const { rutas, ajenas } = rutasBorrables([media], prefijo)
+    if (ajenas > 0)
+      logger.warn('eliminarMedia: rutas ajenas a la publicación, no se borran', ajenas)
+    const fallo = await borrarFotosAntes(supabase, rutas, 'eliminarMedia')
+    if (fallo) return fallo
+
+    const { error, count } = await supabase
+      .from('media')
+      .delete({ count: 'exact' })
+      .eq('id', media_id)
+
+    if (error) {
+      logger.warn('eliminarMedia: delete', error.message)
+      if (error.code === '42501') return fail('fotos.errors.no_autorizado')
+      return fail('fotos.errors.borrado_fallo')
+    }
+    if (!count) return fail('fotos.errors.no_autorizado')
+
+    revalidarFotos()
+    return ok({ media_id })
+  } catch (e) {
+    return falloDeLectura(e)
   }
-  if (!media) return fail('fotos.errors.no_autorizado')
-
-  // Solo las rutas de la publicación de la fila (R4); una ruta ajena NO se borra. Sin la
-  // publicación (no debería: la FK es NOT NULL) no hay prefijo y no se borra ningún objeto.
-  const pub = media.publicaciones
-  const prefijo = pub ? prefijoPublicacion(pub.centro_id, pub.aula_id, media.publicacion_id) : null
-  const { rutas, ajenas } = rutasBorrables([media], prefijo)
-  if (ajenas > 0) logger.warn('eliminarMedia: rutas ajenas a la publicación, no se borran', ajenas)
-  const fallo = await borrarFotosAntes(supabase, rutas, 'eliminarMedia')
-  if (fallo) return fallo
-
-  const { error, count } = await supabase
-    .from('media')
-    .delete({ count: 'exact' })
-    .eq('id', media_id)
-
-  if (error) {
-    logger.warn('eliminarMedia: delete', error.message)
-    if (error.code === '42501') return fail('fotos.errors.no_autorizado')
-    return fail('fotos.errors.borrado_fallo')
-  }
-  if (!count) return fail('fotos.errors.no_autorizado')
-
-  revalidarFotos()
-  return ok({ media_id })
 }

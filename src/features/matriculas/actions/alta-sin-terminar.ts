@@ -4,7 +4,6 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 import { sendInvitation } from '@/features/auth/actions/send-invitation'
-import { llamarGoTrue } from '@/features/auth/lib/llamar-gotrue'
 import { createServiceRoleClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
@@ -17,6 +16,7 @@ import {
   type ResultadoAnular,
 } from '../lib/alta-sin-terminar'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { leerUsuario } from '@/features/auth/lib/leer-usuario'
 
 const ninoIdSchema = z.string().uuid()
 const reinvitarSchema = z.object({
@@ -37,9 +37,12 @@ type Puerta =
  */
 async function puerta(ninoId: string): Promise<Puerta> {
   const supabase = await createClient()
-  const { data: user, indisponible } = await llamarGoTrue('getUser', () => supabase.auth.getUser())
-  if (indisponible)
+  // Auth sin contestar: «servicio no disponible» (2026-12-17). Con `llamarGoTrue` esta rama no corría nunca:
+  // `getUser` devuelve el fallo, no lo lanza (medido: auth-caido-getuser.test.ts).
+  const lecturaUsuario = await leerUsuario(supabase)
+  if (lecturaUsuario.estado === 'auth_no_contesta')
     return { ok: false, error: 'auth.invitation.errors.servicio_cuentas_no_disponible' }
+  const user = { user: lecturaUsuario.estado === 'ok' ? lecturaUsuario.user : null }
   if (!user?.user) return { ok: false, error: 'matricula.errors.no_autorizado' }
 
   const service = createServiceRoleClient()

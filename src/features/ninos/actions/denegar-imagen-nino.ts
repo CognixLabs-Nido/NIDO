@@ -9,6 +9,8 @@ import { logger } from '@/shared/lib/logger'
 
 import { respuestaImagenNinoSchema, type RespuestaImagenNinoInput } from '../schemas/imagen'
 import { fail, ok, type ActionResult } from '../../centros/types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 /**
  * El tutor LEGAL dice que no autoriza la imagen de su hijo, desde el portal de familia (fase 10,
@@ -19,32 +21,34 @@ import { fail, ok, type ActionResult } from '../../centros/types'
 export async function denegarImagenNino(
   input: RespuestaImagenNinoInput
 ): Promise<ActionResult<{ ok: true }>> {
-  const parsed = respuestaImagenNinoSchema.safeParse(input)
-  if (!parsed.success) return fail('nino.imagen.errors.fallo_denegar')
+  try {
+    const parsed = respuestaImagenNinoSchema.safeParse(input)
+    if (!parsed.success) return fail('nino.imagen.errors.fallo_denegar')
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return fail('nino.imagen.errors.no_autorizado_denegar')
+    const supabase = await createClient()
+    const user = await usuarioOLanza(supabase, 'ninos/actions/denegar-imagen-nino')
+    if (!user) return fail('nino.imagen.errors.no_autorizado_denegar')
 
-  const { ip, userAgent } = await getRequestContext()
-  const { error } = await supabase.rpc('denegar_consentimiento_imagen', {
-    p_nino_id: parsed.data.nino_id,
-    p_tutor: user.id,
-    p_version: CONSENT_VERSIONS.imagen_denegada,
-    p_ip: ip ?? undefined,
-    p_user_agent: userAgent ?? undefined,
-    p_metodo: 'checkbox',
-  })
-  if (error) {
-    logger.warn('denegarImagenNino', error.message)
-    if (error.code === '42501' || error.hint === 'no_es_tutor_legal')
-      return fail('nino.imagen.errors.no_autorizado_denegar')
-    return fail('nino.imagen.errors.fallo_denegar')
+    const { ip, userAgent } = await getRequestContext()
+    const { error } = await supabase.rpc('denegar_consentimiento_imagen', {
+      p_nino_id: parsed.data.nino_id,
+      p_tutor: user.id,
+      p_version: CONSENT_VERSIONS.imagen_denegada,
+      p_ip: ip ?? undefined,
+      p_user_agent: userAgent ?? undefined,
+      p_metodo: 'checkbox',
+    })
+    if (error) {
+      logger.warn('denegarImagenNino', error.message)
+      if (error.code === '42501' || error.hint === 'no_es_tutor_legal')
+        return fail('nino.imagen.errors.no_autorizado_denegar')
+      return fail('nino.imagen.errors.fallo_denegar')
+    }
+
+    revalidatePath('/[locale]/family/nino/[id]', 'page')
+    revalidatePath('/[locale]/admin/ninos/[id]', 'page')
+    return ok({ ok: true })
+  } catch (e) {
+    return falloDeLectura(e)
   }
-
-  revalidatePath('/[locale]/family/nino/[id]', 'page')
-  revalidatePath('/[locale]/admin/ninos/[id]', 'page')
-  return ok({ ok: true })
 }

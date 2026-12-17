@@ -6,6 +6,8 @@ import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { AuthShell } from '@/shared/components/AuthShell'
 
+import { Reintentar } from './Reintentar'
+
 interface PageProps {
   params: Promise<{ locale: string }>
 }
@@ -36,10 +38,11 @@ function Content({ locale }: { locale: string }) {
           <CardTitle className="text-center">{t('title')}</CardTitle>
           <CardDescription className="text-center">{t('description')}</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3">
+          <Reintentar />
           <Link
             href={`/${locale}`}
-            className={buttonVariants({ className: 'h-11 w-full text-base' })}
+            className={buttonVariants({ variant: 'outline', className: 'h-11 w-full text-base' })}
           >
             {t('back_to_home')}
           </Link>

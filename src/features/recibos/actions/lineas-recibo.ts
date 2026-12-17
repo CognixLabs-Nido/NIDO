@@ -157,125 +157,129 @@ export async function editarLineaRecibo(
 export async function crearReciboConLineaManual(
   input: z.input<typeof crearConLineaSchema>
 ): Promise<ActionResult<{ reciboId: string; aviso?: typeof AVISO_TOTAL }>> {
-  const parsed = crearConLineaSchema.safeParse(input)
-  if (!parsed.success) return fail('recibos_panel.errors.linea_invalida')
+  try {
+    const parsed = crearConLineaSchema.safeParse(input)
+    if (!parsed.success) return fail('recibos_panel.errors.linea_invalida')
 
-  const supabase = await createClient()
+    const supabase = await createClient()
 
-  // El centro es el DE LA FAMILIA (multicentro · Fase 1), con admin en él: el familiaId viaja
-  // desde el cliente y así no se crea un recibo de una familia de un centro donde no se dirige.
-  const { data: familia, error: errorLectura } = await supabase
-    .from('familias')
-    .select('id, centro_id, metodo_pago')
-    .eq('id', parsed.data.familiaId)
-    .is('deleted_at', null)
-    .maybeSingle()
-  if (errorLectura) return fail('common.lectura_fallida')
-  if (!familia || !(await usuarioAdminEn(supabase, familia.centro_id))) {
-    return fail('recibos_panel.errors.no_autorizado')
-  }
-  const centroId = familia.centro_id
-
-  // Un mes cerrado no admite recibos nuevos. El motor ya lo rechaza al regenerar; sin este
-  // chequeo se podría colar un recibo por la puerta de atrás en un mes ya liquidado.
-  // Si no se pudo saber, no se da por abierto (C, 2026-11-23).
-  const { data: cerrado, error: errorCerrado } = await supabase.rpc('mes_cerrado', {
-    p_centro_id: centroId,
-    p_anio: parsed.data.anio,
-    p_mes: parsed.data.mes,
-  })
-  if (errorCerrado) {
-    logger.warn('crearReciboConLineaManual mes_cerrado', errorCerrado.message)
-    return fail('recibos_panel.errors.linea_failed')
-  }
-  if (cerrado) return fail('recibos_panel.errors.mes_cerrado')
-
-  // Hay UNIQUE(familia_id, anio, mes) para regulares: si alguien regeneró entre que se pintó
-  // el panel y este clic, ya existe recibo y hay que editar ese, no crear otro.
-  const { data: yaExiste, error: errorYaExiste } = await supabase
-    .from('recibos')
-    .select('id')
-    .eq('familia_id', parsed.data.familiaId)
-    .eq('anio', parsed.data.anio)
-    .eq('mes', parsed.data.mes)
-    .eq('es_esporadico', false)
-    .is('devuelto_de_recibo_id', null)
-    .is('deleted_at', null)
-    .maybeSingle()
-  if (errorYaExiste) return fail('common.lectura_fallida')
-  if (yaExiste) return fail('recibos_panel.errors.recibo_ya_existe')
-
-  // Método CONGELADO, igual que hace el motor al crear la carcasa: la excepción del mes si la
-  // hay; si no, el de la ficha de la familia (PR-7).
-  const { data: pref, error: errorPref } = await supabase
-    .from('metodo_pago_familia')
-    .select('metodo')
-    .eq('familia_id', parsed.data.familiaId)
-    .eq('anio', parsed.data.anio)
-    .eq('mes', parsed.data.mes)
-    .is('deleted_at', null)
-    .maybeSingle()
-  // Sin leer la excepción del mes, el recibo nacería con el de la ficha: no se crea.
-  if (errorPref) {
-    logger.warn('crearReciboConLineaManual excepción del mes', errorPref.message)
-    return fail('recibos_panel.errors.linea_failed')
-  }
-
-  const { data: recibo, error: errorRecibo } = await supabase
-    .from('recibos')
-    .insert({
-      centro_id: centroId,
-      familia_id: parsed.data.familiaId,
-      nino_id: null,
-      anio: parsed.data.anio,
-      mes: parsed.data.mes,
-      metodo: pref?.metodo ?? familia.metodo_pago,
-      estado: 'borrador',
-      total_centimos: 0,
-      es_esporadico: false,
-    })
-    .select('id')
-    .single()
-
-  if (errorRecibo || !recibo) {
-    logger.warn('crearReciboConLineaManual recibo', errorRecibo?.message)
-    if (errorRecibo?.code === '42501') return fail('recibos_panel.errors.no_autorizado')
-    if (errorRecibo?.code === '23505') return fail('recibos_panel.errors.recibo_ya_existe')
-    return fail('recibos_panel.errors.linea_failed')
-  }
-
-  const importe = parsed.data.precioUnitarioCentimos * parsed.data.cantidad
-  const { error: errorLinea } = await supabase.from('lineas_recibo').insert({
-    centro_id: centroId,
-    recibo_id: recibo.id,
-    nino_id: parsed.data.ninoId ?? null,
-    concepto_id: null,
-    descripcion: parsed.data.descripcion,
-    cantidad: parsed.data.cantidad,
-    precio_unitario_centimos: parsed.data.precioUnitarioCentimos,
-    importe_centimos: importe,
-    origen: 'manual',
-  })
-
-  if (errorLinea) {
-    logger.warn('crearReciboConLineaManual linea', errorLinea.message)
-    // Sin la línea, la carcasa queda a 0 € y el panel volvería a decir "Sin cargos" con un
-    // recibo vacío detrás. Se retira para no dejar basura a medias.
-    const { error: errorRetirar } = await supabase.from('recibos').delete().eq('id', recibo.id)
-    // Censo C: si tampoco se retira, el recibo queda creado y sin líneas. Se dice, para que no se cree otro.
-    if (errorRetirar) {
-      logger.error('crearReciboConLineaManual: la carcasa no se retiró', {
-        code: errorRetirar.code,
-      })
-      return fail('recibos_panel.errors.recibo_vacio_creado')
+    // El centro es el DE LA FAMILIA (multicentro · Fase 1), con admin en él: el familiaId viaja
+    // desde el cliente y así no se crea un recibo de una familia de un centro donde no se dirige.
+    const { data: familia, error: errorLectura } = await supabase
+      .from('familias')
+      .select('id, centro_id, metodo_pago')
+      .eq('id', parsed.data.familiaId)
+      .is('deleted_at', null)
+      .maybeSingle()
+    if (errorLectura) return fail('common.lectura_fallida')
+    if (!familia || !(await usuarioAdminEn(supabase, familia.centro_id))) {
+      return fail('recibos_panel.errors.no_autorizado')
     }
-    if (errorLinea.code === '42501') return fail('recibos_panel.errors.no_autorizado')
-    return fail('recibos_panel.errors.linea_failed')
-  }
+    const centroId = familia.centro_id
 
-  const recalculado = await recalcularTotal(supabase, recibo.id)
-  revalidatePath(RUTA, 'page')
-  return ok({ reciboId: recibo.id, ...trasLinea(recalculado) })
+    // Un mes cerrado no admite recibos nuevos. El motor ya lo rechaza al regenerar; sin este
+    // chequeo se podría colar un recibo por la puerta de atrás en un mes ya liquidado.
+    // Si no se pudo saber, no se da por abierto (C, 2026-11-23).
+    const { data: cerrado, error: errorCerrado } = await supabase.rpc('mes_cerrado', {
+      p_centro_id: centroId,
+      p_anio: parsed.data.anio,
+      p_mes: parsed.data.mes,
+    })
+    if (errorCerrado) {
+      logger.warn('crearReciboConLineaManual mes_cerrado', errorCerrado.message)
+      return fail('recibos_panel.errors.linea_failed')
+    }
+    if (cerrado) return fail('recibos_panel.errors.mes_cerrado')
+
+    // Hay UNIQUE(familia_id, anio, mes) para regulares: si alguien regeneró entre que se pintó
+    // el panel y este clic, ya existe recibo y hay que editar ese, no crear otro.
+    const { data: yaExiste, error: errorYaExiste } = await supabase
+      .from('recibos')
+      .select('id')
+      .eq('familia_id', parsed.data.familiaId)
+      .eq('anio', parsed.data.anio)
+      .eq('mes', parsed.data.mes)
+      .eq('es_esporadico', false)
+      .is('devuelto_de_recibo_id', null)
+      .is('deleted_at', null)
+      .maybeSingle()
+    if (errorYaExiste) return fail('common.lectura_fallida')
+    if (yaExiste) return fail('recibos_panel.errors.recibo_ya_existe')
+
+    // Método CONGELADO, igual que hace el motor al crear la carcasa: la excepción del mes si la
+    // hay; si no, el de la ficha de la familia (PR-7).
+    const { data: pref, error: errorPref } = await supabase
+      .from('metodo_pago_familia')
+      .select('metodo')
+      .eq('familia_id', parsed.data.familiaId)
+      .eq('anio', parsed.data.anio)
+      .eq('mes', parsed.data.mes)
+      .is('deleted_at', null)
+      .maybeSingle()
+    // Sin leer la excepción del mes, el recibo nacería con el de la ficha: no se crea.
+    if (errorPref) {
+      logger.warn('crearReciboConLineaManual excepción del mes', errorPref.message)
+      return fail('recibos_panel.errors.linea_failed')
+    }
+
+    const { data: recibo, error: errorRecibo } = await supabase
+      .from('recibos')
+      .insert({
+        centro_id: centroId,
+        familia_id: parsed.data.familiaId,
+        nino_id: null,
+        anio: parsed.data.anio,
+        mes: parsed.data.mes,
+        metodo: pref?.metodo ?? familia.metodo_pago,
+        estado: 'borrador',
+        total_centimos: 0,
+        es_esporadico: false,
+      })
+      .select('id')
+      .single()
+
+    if (errorRecibo || !recibo) {
+      logger.warn('crearReciboConLineaManual recibo', errorRecibo?.message)
+      if (errorRecibo?.code === '42501') return fail('recibos_panel.errors.no_autorizado')
+      if (errorRecibo?.code === '23505') return fail('recibos_panel.errors.recibo_ya_existe')
+      return fail('recibos_panel.errors.linea_failed')
+    }
+
+    const importe = parsed.data.precioUnitarioCentimos * parsed.data.cantidad
+    const { error: errorLinea } = await supabase.from('lineas_recibo').insert({
+      centro_id: centroId,
+      recibo_id: recibo.id,
+      nino_id: parsed.data.ninoId ?? null,
+      concepto_id: null,
+      descripcion: parsed.data.descripcion,
+      cantidad: parsed.data.cantidad,
+      precio_unitario_centimos: parsed.data.precioUnitarioCentimos,
+      importe_centimos: importe,
+      origen: 'manual',
+    })
+
+    if (errorLinea) {
+      logger.warn('crearReciboConLineaManual linea', errorLinea.message)
+      // Sin la línea, la carcasa queda a 0 € y el panel volvería a decir "Sin cargos" con un
+      // recibo vacío detrás. Se retira para no dejar basura a medias.
+      const { error: errorRetirar } = await supabase.from('recibos').delete().eq('id', recibo.id)
+      // Censo C: si tampoco se retira, el recibo queda creado y sin líneas. Se dice, para que no se cree otro.
+      if (errorRetirar) {
+        logger.error('crearReciboConLineaManual: la carcasa no se retiró', {
+          code: errorRetirar.code,
+        })
+        return fail('recibos_panel.errors.recibo_vacio_creado')
+      }
+      if (errorLinea.code === '42501') return fail('recibos_panel.errors.no_autorizado')
+      return fail('recibos_panel.errors.linea_failed')
+    }
+
+    const recalculado = await recalcularTotal(supabase, recibo.id)
+    revalidatePath(RUTA, 'page')
+    return ok({ reciboId: recibo.id, ...trasLinea(recalculado) })
+  } catch (e) {
+    return falloDeLectura(e)
+  }
 }
 
 /** F-4-4: borra una línea de un recibo en BORRADOR. Recalcula `total_centimos`. */

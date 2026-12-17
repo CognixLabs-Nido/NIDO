@@ -9,6 +9,8 @@ import type { Database } from '@/types/db'
 import { revalidarAgenda } from '../lib/server-helpers'
 import { marcarAsistenciaExternoSchema, type MarcarAsistenciaExternoInput } from '../schemas/citas'
 import { fail, ok, type ActionResult } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 /**
  * El organizador/admin marca el RSVP de un invitado **externo** (sin cuenta, sin
@@ -18,14 +20,20 @@ import { fail, ok, type ActionResult } from '../types'
 export async function marcarAsistenciaExterno(
   input: MarcarAsistenciaExternoInput
 ): Promise<ActionResult<{ invitado_id: string }>> {
-  const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
-  const userId = userData.user?.id
-  if (!userId) return fail('citas.errors.no_autorizado')
+  try {
+    const supabase = await createClient()
+    const userData = {
+      user: await usuarioOLanza(supabase, 'agenda/actions/marcar-asistencia-externo'),
+    }
+    const userId = userData.user?.id
+    if (!userId) return fail('citas.errors.no_autorizado')
 
-  const result = await marcarAsistenciaExternoCore(supabase, userId, input)
-  if (result.success) revalidarAgenda()
-  return result
+    const result = await marcarAsistenciaExternoCore(supabase, userId, input)
+    if (result.success) revalidarAgenda()
+    return result
+  } catch (e) {
+    return falloDeLectura(e)
+  }
 }
 
 export async function marcarAsistenciaExternoCore(

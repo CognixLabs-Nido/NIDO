@@ -20,6 +20,8 @@ import {
 } from '../schemas/plantillas-informe'
 import type { EstructuraInforme } from '../types'
 import { fail, ok, type ActionResult } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 function revalidarInformes(): void {
   revalidatePath('/[locale]/admin/informes', 'page')
@@ -51,41 +53,43 @@ export async function crearPlantillaInforme(
   input: CrearPlantillaInformeInput,
   centroId: string
 ): Promise<ActionResult<{ plantilla_id: string }>> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return fail('informes.errors.no_autorizado')
+  try {
+    const supabase = await createClient()
+    const user = await usuarioOLanza(supabase, 'informes/actions/gestionar-plantilla-informe')
+    if (!user) return fail('informes.errors.no_autorizado')
 
-  const parsed = crearPlantillaInformeSchema.safeParse(input)
-  if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? 'informes.errors.creacion_fallo')
+    const parsed = crearPlantillaInformeSchema.safeParse(input)
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message ?? 'informes.errors.creacion_fallo')
+    }
+
+    // Centro de la página; solo admin de ese centro (la RLS lo vuelve a comprobar).
+    if (!(await usuarioAdminEn(supabase, centroId))) return fail('informes.errors.no_autorizado')
+
+    const estructura = normalizarEstructura(parsed.data.estructura as EstructuraInforme)
+
+    const { data: creada, error } = await supabase
+      .from('plantillas_informe')
+      .insert({
+        centro_id: centroId,
+        titulo: parsed.data.titulo,
+        estructura: estructuraToJson(estructura),
+        creado_por: user.id,
+      })
+      .select('id')
+      .maybeSingle()
+
+    if (error || !creada) {
+      logger.warn('crearPlantillaInforme: insert', error?.message)
+      if (error?.code === '42501') return fail('informes.errors.no_autorizado')
+      return fail('informes.errors.creacion_fallo')
+    }
+
+    revalidarInformes()
+    return ok({ plantilla_id: creada.id })
+  } catch (e) {
+    return falloDeLectura(e)
   }
-
-  // Centro de la página; solo admin de ese centro (la RLS lo vuelve a comprobar).
-  if (!(await usuarioAdminEn(supabase, centroId))) return fail('informes.errors.no_autorizado')
-
-  const estructura = normalizarEstructura(parsed.data.estructura as EstructuraInforme)
-
-  const { data: creada, error } = await supabase
-    .from('plantillas_informe')
-    .insert({
-      centro_id: centroId,
-      titulo: parsed.data.titulo,
-      estructura: estructuraToJson(estructura),
-      creado_por: user.id,
-    })
-    .select('id')
-    .maybeSingle()
-
-  if (error || !creada) {
-    logger.warn('crearPlantillaInforme: insert', error?.message)
-    if (error?.code === '42501') return fail('informes.errors.no_autorizado')
-    return fail('informes.errors.creacion_fallo')
-  }
-
-  revalidarInformes()
-  return ok({ plantilla_id: creada.id })
 }
 
 /**
@@ -96,38 +100,40 @@ export async function crearPlantillaInforme(
 export async function editarPlantillaInforme(
   input: EditarPlantillaInformeInput
 ): Promise<ActionResult<{ plantilla_id: string }>> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return fail('informes.errors.no_autorizado')
+  try {
+    const supabase = await createClient()
+    const user = await usuarioOLanza(supabase, 'informes/actions/gestionar-plantilla-informe')
+    if (!user) return fail('informes.errors.no_autorizado')
 
-  const parsed = editarPlantillaInformeSchema.safeParse(input)
-  if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? 'informes.errors.edicion_fallo')
+    const parsed = editarPlantillaInformeSchema.safeParse(input)
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message ?? 'informes.errors.edicion_fallo')
+    }
+
+    const estructura = normalizarEstructura(parsed.data.estructura as EstructuraInforme)
+
+    const { data: upd, error } = await supabase
+      .from('plantillas_informe')
+      .update({
+        titulo: parsed.data.titulo,
+        estructura: estructuraToJson(estructura),
+      })
+      .eq('id', parsed.data.plantilla_id)
+      .select('id')
+      .maybeSingle()
+
+    if (error) {
+      logger.warn('editarPlantillaInforme: update', error.message)
+      if (error.code === '42501') return fail('informes.errors.no_autorizado')
+      return fail('informes.errors.edicion_fallo')
+    }
+    if (!upd) return fail('informes.errors.no_autorizado')
+
+    revalidarInformes()
+    return ok({ plantilla_id: upd.id })
+  } catch (e) {
+    return falloDeLectura(e)
   }
-
-  const estructura = normalizarEstructura(parsed.data.estructura as EstructuraInforme)
-
-  const { data: upd, error } = await supabase
-    .from('plantillas_informe')
-    .update({
-      titulo: parsed.data.titulo,
-      estructura: estructuraToJson(estructura),
-    })
-    .eq('id', parsed.data.plantilla_id)
-    .select('id')
-    .maybeSingle()
-
-  if (error) {
-    logger.warn('editarPlantillaInforme: update', error.message)
-    if (error.code === '42501') return fail('informes.errors.no_autorizado')
-    return fail('informes.errors.edicion_fallo')
-  }
-  if (!upd) return fail('informes.errors.no_autorizado')
-
-  revalidarInformes()
-  return ok({ plantilla_id: upd.id })
 }
 
 /**
@@ -138,33 +144,35 @@ export async function editarPlantillaInforme(
 export async function archivarPlantillaInforme(
   input: ArchivarPlantillaInformeInput
 ): Promise<ActionResult<{ plantilla_id: string }>> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return fail('informes.errors.no_autorizado')
+  try {
+    const supabase = await createClient()
+    const user = await usuarioOLanza(supabase, 'informes/actions/gestionar-plantilla-informe')
+    if (!user) return fail('informes.errors.no_autorizado')
 
-  const parsed = archivarPlantillaInformeSchema.safeParse(input)
-  if (!parsed.success) return fail('informes.errors.archivar_fallo')
+    const parsed = archivarPlantillaInformeSchema.safeParse(input)
+    if (!parsed.success) return fail('informes.errors.archivar_fallo')
 
-  const { data: upd, error } = await supabase
-    .from('plantillas_informe')
-    .update({
-      estado: 'archivada',
-      archivada_at: new Date().toISOString(),
-      archivada_por: user.id,
-    })
-    .eq('id', parsed.data.plantilla_id)
-    .select('id')
-    .maybeSingle()
+    const { data: upd, error } = await supabase
+      .from('plantillas_informe')
+      .update({
+        estado: 'archivada',
+        archivada_at: new Date().toISOString(),
+        archivada_por: user.id,
+      })
+      .eq('id', parsed.data.plantilla_id)
+      .select('id')
+      .maybeSingle()
 
-  if (error) {
-    logger.warn('archivarPlantillaInforme: update', error.message)
-    if (error.code === '42501') return fail('informes.errors.no_autorizado')
-    return fail('informes.errors.archivar_fallo')
+    if (error) {
+      logger.warn('archivarPlantillaInforme: update', error.message)
+      if (error.code === '42501') return fail('informes.errors.no_autorizado')
+      return fail('informes.errors.archivar_fallo')
+    }
+    if (!upd) return fail('informes.errors.no_autorizado')
+
+    revalidarInformes()
+    return ok({ plantilla_id: upd.id })
+  } catch (e) {
+    return falloDeLectura(e)
   }
-  if (!upd) return fail('informes.errors.no_autorizado')
-
-  revalidarInformes()
-  return ok({ plantilla_id: upd.id })
 }

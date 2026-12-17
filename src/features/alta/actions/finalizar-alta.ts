@@ -11,6 +11,7 @@ import { comprobarAlta, faltanDeHint, type BloqueAlta } from '../lib/gate-alta'
 
 import { fail, ok } from '../../centros/types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /** Resultado de `finalizarAlta`: en fallo por completitud viaja `faltan` (bloques). */
 export type FinalizarAltaResult =
@@ -41,9 +42,7 @@ export async function finalizarAlta(ninoId: string): Promise<FinalizarAltaResult
     const id = parsed.data
 
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(supabase, 'alta/actions/finalizar-alta')
     if (!user) return fail('alta.errors.no_autorizado')
 
     const modo = await modoFirmaDocumento(supabase, id, user.id)

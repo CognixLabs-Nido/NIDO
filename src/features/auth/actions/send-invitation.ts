@@ -5,12 +5,12 @@ import { esAdminEn, esResponsableEn } from '@/features/centros/contexto/roles-de
 import { createClient } from '@/lib/supabase/server'
 
 import { enviarCorreoInvitacion } from '../lib/correo-invitacion'
-import { llamarGoTrue } from '../lib/llamar-gotrue'
 import { sendInvitationSchema, type SendInvitationInput } from '../schemas/invitation'
 
 import { fail, ok, type ActionResult } from './types'
 import { createServiceRoleClient } from '@/lib/supabase/admin'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { leerUsuario } from '@/features/auth/lib/leer-usuario'
 
 const INVITATION_TTL_DAYS = 7
 
@@ -35,10 +35,12 @@ export async function sendInvitation(
 
     // Validar usuario autenticado y que sea admin del centro objetivo.
     const supabase = await createClient()
-    const { data: user, indisponible: authIndisponible } = await llamarGoTrue('getUser', () =>
-      supabase.auth.getUser()
-    )
-    if (authIndisponible) return fail('auth.invitation.errors.servicio_cuentas_no_disponible')
+    // Auth sin contestar: «servicio no disponible», no «debes iniciar sesión» (2026-12-17). Con `llamarGoTrue`
+    // esta rama no corría nunca: `getUser` devuelve el fallo, no lo lanza (medido: auth-caido-getuser.test.ts).
+    const lecturaUsuario = await leerUsuario(supabase)
+    if (lecturaUsuario.estado === 'auth_no_contesta')
+      return fail('auth.invitation.errors.servicio_cuentas_no_disponible')
+    const user = { user: lecturaUsuario.estado === 'ok' ? lecturaUsuario.user : null }
     if (!user?.user) return fail('auth.invitation.errors.unauthenticated')
 
     if (!(await esAdminEn(supabase, user.user.id, parsed.data.centroId))) {

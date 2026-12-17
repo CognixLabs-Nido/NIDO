@@ -35,6 +35,7 @@ import type {
 import { conDatosDeFirmas } from '../lib/contenido-firmas'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import { nombreCompleto } from '@/shared/lib/nombre-completo'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Detalle de una autorización + su **roster por niño** (estado de firma calculado
@@ -47,9 +48,7 @@ export async function getAutorizacionDetalle(
   autorizacionId: string
 ): Promise<AutorizacionDetalle | null> {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'autorizaciones/queries/get-autorizacion-detalle')
 
   const { data: aut, error } = await supabase
     .from('autorizaciones')

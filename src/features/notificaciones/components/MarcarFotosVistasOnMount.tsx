@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from 'react'
 
+import { registrarSiFalla } from '@/shared/lib/registrar-si-falla'
+
 import { marcarFotosVistas } from '../actions/marcar-fotos-vistas'
 
 /**
@@ -17,7 +19,7 @@ export function MarcarFotosVistasOnMount({ ids }: { ids: string[] }) {
   useEffect(() => {
     if (ids.length === 0 || hecho.current === clave) return
     hecho.current = clave
-    void marcarFotosVistas(ids)
+    registrarSiFalla('marcarFotosVistas', marcarFotosVistas(ids))
   }, [clave, ids])
   return null
 }

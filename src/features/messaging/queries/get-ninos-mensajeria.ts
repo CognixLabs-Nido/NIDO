@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import { nombreCompleto } from '@/shared/lib/nombre-completo'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export interface NinoMensajeriaItem {
   /** id del niño (no de la conversación). */
@@ -48,7 +49,7 @@ export async function getNinosMensajeriaParaUsuario(
   rol: 'admin' | 'profe' | 'tutor_legal' | 'autorizado'
 ): Promise<NinoMensajeriaItem[]> {
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = { user: await usuarioOLanza(supabase, 'messaging/queries/get-ninos-mensajeria') }
   const userId = userData.user?.id
   if (!userId) return []
 

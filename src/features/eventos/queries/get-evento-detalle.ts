@@ -7,6 +7,7 @@ import { logger } from '@/shared/lib/logger'
 import type { EventoCalendario, EventoDetalle, RosterConfirmacion } from '../types'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import { nombreCompleto } from '@/shared/lib/nombre-completo'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 const COLS =
   'id, ambito, tipo, titulo, descripcion, lugar, fecha, fecha_fin, hora_inicio, hora_fin, requiere_confirmacion, estado, aula_id, nino_id, centro_id, creado_por'
@@ -26,9 +27,7 @@ const COLS =
  */
 export async function getEventoDetalle(eventoId: string): Promise<EventoDetalle | null> {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'eventos/queries/get-evento-detalle')
 
   const { data: ev, error } = await supabase
     .from('eventos')

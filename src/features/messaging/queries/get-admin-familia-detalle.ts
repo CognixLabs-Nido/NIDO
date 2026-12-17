@@ -5,6 +5,7 @@ import { logger } from '@/shared/lib/logger'
 
 import type { ConversacionAdminFamiliaHeader, MensajeView } from '../types'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 interface ConversacionAdminFamiliaDetalle {
   header: ConversacionAdminFamiliaHeader
@@ -32,7 +33,9 @@ export async function getAdminFamiliaDetalle(
   centroId: string
 ): Promise<ConversacionAdminFamiliaDetalle | null> {
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = {
+    user: await usuarioOLanza(supabase, 'messaging/queries/get-admin-familia-detalle'),
+  }
   const userId = userData.user?.id
   if (!userId) return null
 

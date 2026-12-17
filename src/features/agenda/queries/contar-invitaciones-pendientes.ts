@@ -3,6 +3,7 @@ import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Cuenta las invitaciones PENDIENTES del usuario actual (RSVP sin responder de
@@ -14,7 +15,9 @@ import { LecturaFallida } from '@/shared/lib/lectura-fallida'
  */
 export async function contarInvitacionesPendientes(centroId: string): Promise<number> {
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = {
+    user: await usuarioOLanza(supabase, 'agenda/queries/contar-invitaciones-pendientes'),
+  }
   if (!userData.user) return 0
 
   const { data, error } = await supabase.rpc('contar_invitaciones_pendientes', {

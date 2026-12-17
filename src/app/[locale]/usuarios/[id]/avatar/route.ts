@@ -12,6 +12,7 @@ import {
   rutaThumbDe,
 } from '@/shared/lib/adjuntos/storage'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -50,9 +51,7 @@ export async function POST(
   if (!/^[0-9a-f-]{36}$/i.test(usuarioId)) return err('fotos.errors.subida_fallo')
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'app/usuarios/[id]/avatar/route')
   if (!user) return err('fotos.errors.no_autorizado', 401)
 
   // Avatar de otro: admin de un centro donde el destino tiene rol. La RLS de Storage sigue

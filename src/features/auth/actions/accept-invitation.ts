@@ -31,6 +31,8 @@ import { acceptInvitationSchema, type AcceptInvitationInput } from '../schemas/i
 
 import { fail, ok, type ActionResult } from './types'
 import { createServiceRoleClient } from '@/lib/supabase/admin'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 type ServiceClient = SupabaseClient<Database>
 
@@ -575,16 +577,20 @@ export async function acceptPendingInvitation(
   invitationId: string,
   vinculo?: { parentesco?: string; descripcionParentesco?: string | null }
 ): Promise<ActionResult<{ rol: string }>> {
-  const supabase = await createClient()
-  const { data: user } = await supabase.auth.getUser()
-  if (!user.user?.email) return fail('auth.invitation.errors.unauthenticated')
+  try {
+    const supabase = await createClient()
+    const user = { user: await usuarioOLanza(supabase, 'auth/actions/accept-invitation') }
+    if (!user.user?.email) return fail('auth.invitation.errors.unauthenticated')
 
-  const service = createServiceRoleClient()
-  return acceptPendingInvitationCore(
-    { serviceClient: service, user: { id: user.user.id, email: user.user.email } },
-    invitationId,
-    vinculo
-  )
+    const service = createServiceRoleClient()
+    return await acceptPendingInvitationCore(
+      { serviceClient: service, user: { id: user.user.id, email: user.user.email } },
+      invitationId,
+      vinculo
+    )
+  } catch (e) {
+    return falloDeLectura(e)
+  }
 }
 
 interface AcceptPendingDeps {
@@ -743,31 +749,35 @@ export async function acceptPendingInvitationCore(
 }
 
 export async function rejectPendingInvitation(invitationId: string): Promise<ActionResult<void>> {
-  const supabase = await createClient()
-  const { data: user } = await supabase.auth.getUser()
-  if (!user.user?.email) return fail('auth.invitation.errors.unauthenticated')
+  try {
+    const supabase = await createClient()
+    const user = { user: await usuarioOLanza(supabase, 'auth/actions/accept-invitation') }
+    if (!user.user?.email) return fail('auth.invitation.errors.unauthenticated')
 
-  const service = createServiceRoleClient()
-  const { data: invitation, error } = await service
-    .from('invitaciones')
-    .select('id, email, accepted_at, rejected_at')
-    .eq('id', invitationId)
-    .maybeSingle()
-  if (error) return fail('common.lectura_fallida')
+    const service = createServiceRoleClient()
+    const { data: invitation, error } = await service
+      .from('invitaciones')
+      .select('id, email, accepted_at, rejected_at')
+      .eq('id', invitationId)
+      .maybeSingle()
+    if (error) return fail('common.lectura_fallida')
 
-  if (!invitation) return fail('auth.invitation.errors.invalid')
-  if (invitation.email.toLowerCase() !== user.user.email.toLowerCase()) {
-    return fail('auth.invitation.errors.email_mismatch')
+    if (!invitation) return fail('auth.invitation.errors.invalid')
+    if (invitation.email.toLowerCase() !== user.user.email.toLowerCase()) {
+      return fail('auth.invitation.errors.email_mismatch')
+    }
+    if (invitation.accepted_at || invitation.rejected_at)
+      return fail('auth.invitation.errors.invalid')
+
+    // Censo C: si no se marca, no está rechazada (antes contestaba ok igual).
+    const { error: rechazoErr } = await service
+      .from('invitaciones')
+      .update({ rejected_at: new Date().toISOString() })
+      .eq('id', invitation.id)
+    if (rechazoErr) return fail('auth.invitation.errors.update_failed')
+
+    return ok(undefined)
+  } catch (e) {
+    return falloDeLectura(e)
   }
-  if (invitation.accepted_at || invitation.rejected_at)
-    return fail('auth.invitation.errors.invalid')
-
-  // Censo C: si no se marca, no está rechazada (antes contestaba ok igual).
-  const { error: rechazoErr } = await service
-    .from('invitaciones')
-    .update({ rejected_at: new Date().toISOString() })
-    .eq('id', invitation.id)
-  if (rechazoErr) return fail('auth.invitation.errors.update_failed')
-
-  return ok(undefined)
 }

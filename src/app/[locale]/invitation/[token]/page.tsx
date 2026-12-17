@@ -10,6 +10,7 @@ import { AcceptInvitationForm } from '@/features/auth/components/AcceptInvitatio
 import { createServiceRoleClient } from '@/lib/supabase/admin'
 import { debeMostrarB8 } from '@/features/auth/lib/clasificar-cuenta'
 import { detectarCuentaPorEmail } from '@/features/auth/lib/detectar-cuenta-email'
+import { leerUsuario } from '@/features/auth/lib/leer-usuario'
 import { createClient } from '@/lib/supabase/server'
 import { AuthShell } from '@/shared/components/AuthShell'
 import { centroOfreceServicios } from '@/features/peticion-servicios/queries/leer-peticion-servicios'
@@ -45,20 +46,23 @@ export default async function InvitationPage({ params }: PageProps) {
   const yaUsada = Boolean(invitation.accepted_at || invitation.rejected_at)
 
   if (yaUsada || caducada) {
-    // Defensivo (C): si el enlace YA se usó (aceptado, no caducado) y quien lo re-pulsa es
-    // el PROPIO invitado con sesión válida (email de sesión == email de la invitación),
-    // mándalo a su panel en vez de a "enlace inválido" —que confunde al usuario legítimo
-    // que vuelve a clicar el correo—. Cualquier otro caso (caducado, rechazado, sin sesión
-    // o sesión de otra cuenta) sigue yendo a /expired.
-    if (invitation.accepted_at && !caducada) {
-      const userClient = await createClient()
-      const {
-        data: { user },
-      } = await userClient.auth.getUser()
-      if (user?.email && user.email.toLowerCase() === invitation.email.toLowerCase()) {
-        redirect(dashboardPorRol(locale, invitation.rol_objetivo))
+    // Aceptada: lo que pasa es que YA SE ACEPTÓ, no que haya caducado (2026-12-17). Antes, quien la
+    // re-abría sin sesión, con otra cuenta o con Auth caído leía «ya no es válido… pide una nueva
+    // invitación», y la pedía sin necesitarla. Ahora lo dice tal cual y la manda a entrar con su cuenta.
+    // Defensivo (C): si quien la re-pulsa es el PROPIO invitado con sesión (email de sesión == email de
+    // la invitación), a su panel. Si Auth no contesta no se sabe quién es, pero «ya se aceptó» sigue
+    // siendo verdad: esa página, no «no se ha podido leer».
+    if (invitation.accepted_at) {
+      if (!caducada) {
+        const lectura = await leerUsuario(await createClient())
+        const email = lectura.estado === 'ok' ? lectura.user.email : undefined
+        if (email && email.toLowerCase() === invitation.email.toLowerCase()) {
+          redirect(dashboardPorRol(locale, invitation.rol_objetivo))
+        }
       }
+      redirect(`/${locale}/invitation/expired?motivo=aceptada`)
     }
+    // Caducada o rechazada: el enlace ya no vale.
     redirect(`/${locale}/invitation/expired`)
   }
 

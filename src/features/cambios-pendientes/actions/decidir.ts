@@ -22,6 +22,8 @@ import {
   type InvitacionAlAprobar,
 } from '../lib/invitar-tutor2-al-aprobar'
 import { escrituraSecundariaFallida } from '@/shared/lib/tras-escritura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 const idSchema = z.string().uuid()
 
@@ -108,113 +110,115 @@ type Sesion = Awaited<ReturnType<typeof createClient>>
 export async function aprobarCambio(
   cambioId: string
 ): Promise<ActionResult<{ id: string; tutor2: InvitacionAlAprobar }>> {
-  const parsed = idSchema.safeParse(cambioId)
-  if (!parsed.success) return fail('admin.pendientes.errors.invalido')
-
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return fail('alta.errors.no_autorizado')
-
-  let reserva: Reserva
   try {
-    reserva = await reservar(supabase, parsed.data)
-  } catch (e) {
-    logger.warn('aprobarCambio: reservar', e instanceof Error ? e.message : 'desconocido')
-    return fail('admin.pendientes.errors.decidir')
-  }
-  if (reserva.estado !== 'reservado') return falloDeReserva(reserva)
-  const fila = reserva.fila
-  const desde = fila.aplicando_desde
+    const parsed = idSchema.safeParse(cambioId)
+    if (!parsed.success) return fail('admin.pendientes.errors.invalido')
 
-  const service = createServiceRoleClient()
+    const supabase = await createClient()
+    const user = await usuarioOLanza(supabase, 'cambios-pendientes/actions/decidir')
+    if (!user) return fail('alta.errors.no_autorizado')
 
-  // 2. La decisión de invitar al segundo tutor, una sola vez y guardada antes de aplicar.
-  let invita = fila.invita_tutor2 === true
-  if (fila.invita_tutor2 === null) {
-    let decision
+    let reserva: Reserva
     try {
-      decision = await decidirInvitacionTutor2(service, fila)
+      reserva = await reservar(supabase, parsed.data)
     } catch (e) {
-      logger.warn(
-        'aprobarCambio: leer el segundo tutor',
-        e instanceof Error ? e.message : 'desconocido'
-      )
-      await marcarFallo(supabase, fila.id, desde, 'lectura_tutor2')
-      return fail('admin.pendientes.errors.aplicar')
+      logger.warn('aprobarCambio: reservar', e instanceof Error ? e.message : 'desconocido')
+      return fail('admin.pendientes.errors.decidir')
     }
-    if (decision.aplica) {
-      const { data: guardada, error } = await supabase
-        .from('cambios_pendientes')
-        .update({ invita_tutor2: decision.invita })
-        .eq('id', fila.id)
-        .eq('aplicando_desde', desde)
-        .is('invita_tutor2', null)
-        .select('id')
-        .maybeSingle()
-      if (error || !guardada) {
+    if (reserva.estado !== 'reservado') return await falloDeReserva(reserva)
+    const fila = reserva.fila
+    const desde = fila.aplicando_desde
+
+    const service = createServiceRoleClient()
+
+    // 2. La decisión de invitar al segundo tutor, una sola vez y guardada antes de aplicar.
+    let invita = fila.invita_tutor2 === true
+    if (fila.invita_tutor2 === null) {
+      let decision
+      try {
+        decision = await decidirInvitacionTutor2(service, fila)
+      } catch (e) {
         logger.warn(
-          'aprobarCambio: guardar la decisión del segundo tutor',
-          error?.code ?? '0 filas'
+          'aprobarCambio: leer el segundo tutor',
+          e instanceof Error ? e.message : 'desconocido'
         )
-        await marcarFallo(supabase, fila.id, desde, 'decision_tutor2')
+        await marcarFallo(supabase, fila.id, desde, 'lectura_tutor2')
         return fail('admin.pendientes.errors.aplicar')
       }
-      invita = decision.invita
+      if (decision.aplica) {
+        const { data: guardada, error } = await supabase
+          .from('cambios_pendientes')
+          .update({ invita_tutor2: decision.invita })
+          .eq('id', fila.id)
+          .eq('aplicando_desde', desde)
+          .is('invita_tutor2', null)
+          .select('id')
+          .maybeSingle()
+        if (error || !guardada) {
+          logger.warn(
+            'aprobarCambio: guardar la decisión del segundo tutor',
+            error?.code ?? '0 filas'
+          )
+          await marcarFallo(supabase, fila.id, desde, 'decision_tutor2')
+          return fail('admin.pendientes.errors.aplicar')
+        }
+        invita = decision.invita
+      }
     }
-  }
 
-  // 3. Aplicar.
-  try {
-    await aplicarCambioPendiente(supabase, service, fila)
+    // 3. Aplicar.
+    try {
+      await aplicarCambioPendiente(supabase, service, fila)
+    } catch (e) {
+      logger.warn('aprobarCambio: aplicar', e instanceof Error ? e.message : 'desconocido')
+      // R1b: la ruta del documento no es del niño de la fila → no se escribe ni se reintentará.
+      if (e instanceof RutaDocumentoInvalidaError) {
+        await marcarFallo(supabase, fila.id, desde, 'ruta_invalida')
+        return fail('admin.pendientes.errors.ruta_invalida')
+      }
+      await marcarFallo(supabase, fila.id, desde, 'aplicar')
+      return fail('admin.pendientes.errors.aplicar')
+    }
+
+    // 4. Aplicado: lo que pase con la invitación ya no lo deshace.
+    const tutor2 = await invitarTutor2SiCambioElEmail(service, fila, invita, user.id)
+
+    // 5. Marcar 'aprobado' y quitar la reserva. El mandato ya lo cerró la base al decidirlo
+    // (`decidir_mandato_propuesto`, `WHERE estado = 'pendiente'`): ahí solo queda quitar la reserva.
+    const marca =
+      fila.entidad === 'mandato_sepa'
+        ? await supabase
+            .from('cambios_pendientes')
+            .update({ aplicando_desde: null })
+            .eq('id', fila.id)
+            .eq('aplicando_desde', desde)
+        : await supabase
+            .from('cambios_pendientes')
+            .update({
+              estado: 'aprobado',
+              revisado_por: user.id,
+              decided_at: new Date().toISOString(),
+              aplicando_desde: null,
+            })
+            .eq('id', fila.id)
+            .eq('estado', 'pendiente')
+            .eq('aplicando_desde', desde)
+    if (marca.error && fila.entidad === 'mandato_sepa') {
+      // La base ya cerró la entrada al decidir el mandato: la reserva en una fila cerrada no la ve nadie.
+      escrituraSecundariaFallida('aprobarCambio: quitar la reserva del mandato', marca.error)
+    } else if (marca.error) {
+      // Aplicado y sin cerrar: la fila sigue pendiente y reservada. A los 2 minutos sale «no consta que
+      // se haya aplicado» y aprobarlo otra vez reaplica, que es inofensivo. Se dice tal cual.
+      escrituraSecundariaFallida('aprobarCambio: marcar aprobado', marca.error)
+      return fail('admin.pendientes.errors.aplicado_sin_cerrar')
+    }
+
+    revalidatePath('/[locale]/admin/pendientes', 'page')
+    if (tutor2 !== 'no_aplica') revalidatePath('/[locale]/admin/altas', 'page')
+    return ok({ id: fila.id, tutor2 })
   } catch (e) {
-    logger.warn('aprobarCambio: aplicar', e instanceof Error ? e.message : 'desconocido')
-    // R1b: la ruta del documento no es del niño de la fila → no se escribe ni se reintentará.
-    if (e instanceof RutaDocumentoInvalidaError) {
-      await marcarFallo(supabase, fila.id, desde, 'ruta_invalida')
-      return fail('admin.pendientes.errors.ruta_invalida')
-    }
-    await marcarFallo(supabase, fila.id, desde, 'aplicar')
-    return fail('admin.pendientes.errors.aplicar')
+    return falloDeLectura(e)
   }
-
-  // 4. Aplicado: lo que pase con la invitación ya no lo deshace.
-  const tutor2 = await invitarTutor2SiCambioElEmail(service, fila, invita, user.id)
-
-  // 5. Marcar 'aprobado' y quitar la reserva. El mandato ya lo cerró la base al decidirlo
-  // (`decidir_mandato_propuesto`, `WHERE estado = 'pendiente'`): ahí solo queda quitar la reserva.
-  const marca =
-    fila.entidad === 'mandato_sepa'
-      ? await supabase
-          .from('cambios_pendientes')
-          .update({ aplicando_desde: null })
-          .eq('id', fila.id)
-          .eq('aplicando_desde', desde)
-      : await supabase
-          .from('cambios_pendientes')
-          .update({
-            estado: 'aprobado',
-            revisado_por: user.id,
-            decided_at: new Date().toISOString(),
-            aplicando_desde: null,
-          })
-          .eq('id', fila.id)
-          .eq('estado', 'pendiente')
-          .eq('aplicando_desde', desde)
-  if (marca.error && fila.entidad === 'mandato_sepa') {
-    // La base ya cerró la entrada al decidir el mandato: la reserva en una fila cerrada no la ve nadie.
-    escrituraSecundariaFallida('aprobarCambio: quitar la reserva del mandato', marca.error)
-  } else if (marca.error) {
-    // Aplicado y sin cerrar: la fila sigue pendiente y reservada. A los 2 minutos sale «no consta que
-    // se haya aplicado» y aprobarlo otra vez reaplica, que es inofensivo. Se dice tal cual.
-    escrituraSecundariaFallida('aprobarCambio: marcar aprobado', marca.error)
-    return fail('admin.pendientes.errors.aplicado_sin_cerrar')
-  }
-
-  revalidatePath('/[locale]/admin/pendientes', 'page')
-  if (tutor2 !== 'no_aplica') revalidatePath('/[locale]/admin/altas', 'page')
-  return ok({ id: fila.id, tutor2 })
 }
 
 /**
@@ -229,68 +233,70 @@ export async function aprobarCambio(
  * el censo C mandó a B2).
  */
 export async function rechazarCambio(cambioId: string): Promise<ActionResult<{ id: string }>> {
-  const parsed = idSchema.safeParse(cambioId)
-  if (!parsed.success) return fail('admin.pendientes.errors.invalido')
-
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return fail('alta.errors.no_autorizado')
-
-  let reserva: Reserva
   try {
-    reserva = await reservar(supabase, parsed.data)
-  } catch (e) {
-    logger.warn('rechazarCambio: reservar', e instanceof Error ? e.message : 'desconocido')
-    return fail('admin.pendientes.errors.decidir')
-  }
-  if (reserva.estado !== 'reservado') return falloDeReserva(reserva)
-  const fila = reserva.fila
-  const desde = fila.aplicando_desde
+    const parsed = idSchema.safeParse(cambioId)
+    if (!parsed.success) return fail('admin.pendientes.errors.invalido')
 
-  if (fila.entidad === 'mandato_sepa') {
+    const supabase = await createClient()
+    const user = await usuarioOLanza(supabase, 'cambios-pendientes/actions/decidir')
+    if (!user) return fail('alta.errors.no_autorizado')
+
+    let reserva: Reserva
     try {
-      const { mandato_id } = payloadMandatoSepaSchema.parse(fila.payload)
-      await decidirMandato(supabase, mandato_id, false)
+      reserva = await reservar(supabase, parsed.data)
     } catch (e) {
-      logger.warn('rechazarCambio: mandato', e instanceof Error ? e.message : 'desconocido')
-      await marcarFallo(supabase, fila.id, desde, 'rechazar_mandato')
+      logger.warn('rechazarCambio: reservar', e instanceof Error ? e.message : 'desconocido')
       return fail('admin.pendientes.errors.decidir')
     }
-    const { error } = await supabase
-      .from('cambios_pendientes')
-      .update({ aplicando_desde: null })
-      .eq('id', fila.id)
-      .eq('aplicando_desde', desde)
-    // Rechazado y cerrado por la base: la reserva que queda en una fila cerrada no la ve nadie.
-    // basta-sentry: el mandato ya está rechazado y la entrada cerrada por la base; la reserva que queda en
-    // una fila cerrada no la lee nadie.
-    if (error) escrituraSecundariaFallida('rechazarCambio: quitar la reserva', error)
-  } else {
-    const { data: marcada, error } = await supabase
-      .from('cambios_pendientes')
-      .update({
-        estado: 'rechazado',
-        revisado_por: user.id,
-        decided_at: new Date().toISOString(),
-        aplicando_desde: null,
-      })
-      .eq('id', fila.id)
-      .eq('estado', 'pendiente')
-      .eq('aplicando_desde', desde)
-      .select('id')
-      .maybeSingle()
-    if (error || !marcada) {
-      // No se rechazó: sigue pendiente (y reservada hasta 2 minutos). Nada que descartar.
-      logger.warn('rechazarCambio: marcar rechazado', error?.code ?? '0 filas')
-      return fail('admin.pendientes.errors.decidir')
+    if (reserva.estado !== 'reservado') return await falloDeReserva(reserva)
+    const fila = reserva.fila
+    const desde = fila.aplicando_desde
+
+    if (fila.entidad === 'mandato_sepa') {
+      try {
+        const { mandato_id } = payloadMandatoSepaSchema.parse(fila.payload)
+        await decidirMandato(supabase, mandato_id, false)
+      } catch (e) {
+        logger.warn('rechazarCambio: mandato', e instanceof Error ? e.message : 'desconocido')
+        await marcarFallo(supabase, fila.id, desde, 'rechazar_mandato')
+        return fail('admin.pendientes.errors.decidir')
+      }
+      const { error } = await supabase
+        .from('cambios_pendientes')
+        .update({ aplicando_desde: null })
+        .eq('id', fila.id)
+        .eq('aplicando_desde', desde)
+      // Rechazado y cerrado por la base: la reserva que queda en una fila cerrada no la ve nadie.
+      // basta-sentry: el mandato ya está rechazado y la entrada cerrada por la base; la reserva que queda en
+      // una fila cerrada no la lee nadie.
+      if (error) escrituraSecundariaFallida('rechazarCambio: quitar la reserva', error)
+    } else {
+      const { data: marcada, error } = await supabase
+        .from('cambios_pendientes')
+        .update({
+          estado: 'rechazado',
+          revisado_por: user.id,
+          decided_at: new Date().toISOString(),
+          aplicando_desde: null,
+        })
+        .eq('id', fila.id)
+        .eq('estado', 'pendiente')
+        .eq('aplicando_desde', desde)
+        .select('id')
+        .maybeSingle()
+      if (error || !marcada) {
+        // No se rechazó: sigue pendiente (y reservada hasta 2 minutos). Nada que descartar.
+        logger.warn('rechazarCambio: marcar rechazado', error?.code ?? '0 filas')
+        return fail('admin.pendientes.errors.decidir')
+      }
     }
+
+    const service = createServiceRoleClient()
+    await descartarCambioPendiente(service, fila).catch(() => undefined)
+
+    revalidatePath('/[locale]/admin/pendientes', 'page')
+    return ok({ id: fila.id })
+  } catch (e) {
+    return falloDeLectura(e)
   }
-
-  const service = createServiceRoleClient()
-  await descartarCambioPendiente(service, fila).catch(() => undefined)
-
-  revalidatePath('/[locale]/admin/pendientes', 'page')
-  return ok({ id: fila.id })
 }

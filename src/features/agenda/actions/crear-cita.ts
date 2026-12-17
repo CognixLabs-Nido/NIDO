@@ -12,6 +12,7 @@ import { puedeOrganizarCita, resolverCentroIdCita, revalidarAgenda } from '../li
 import { crearCitaSchema, type CrearCitaInput } from '../schemas/citas'
 import { fail, ok, type ActionResult, type CitaInvitadoInsert } from '../types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Crea una cita de la Agenda (F7b) e **invita** (materializa la lista nominal).
@@ -26,7 +27,7 @@ import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 export async function crearCita(input: CrearCitaInput): Promise<ActionResult<{ cita_id: string }>> {
   try {
     const supabase = await createClient()
-    const { data: userData } = await supabase.auth.getUser()
+    const userData = { user: await usuarioOLanza(supabase, 'agenda/actions/crear-cita') }
     const userId = userData.user?.id
     if (!userId) return fail('citas.errors.no_autorizado')
 

@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 
 import { fail, ok, PREF_FOTOS_VISTAS, type ActionResult } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 /**
  * Marca como VISTAS por la familia actual las publicaciones indicadas (F10-2): sella
@@ -14,45 +16,47 @@ import { fail, ok, PREF_FOTOS_VISTAS, type ActionResult } from '../types'
  * (solo importa la presencia de la clave).
  */
 export async function marcarFotosVistas(ids: string[]): Promise<ActionResult<void>> {
-  if (ids.length === 0) return ok(undefined)
+  try {
+    if (ids.length === 0) return ok(undefined)
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return fail('notificaciones.errors.no_autorizado')
+    const supabase = await createClient()
+    const user = await usuarioOLanza(supabase, 'notificaciones/actions/marcar-fotos-vistas')
+    if (!user) return fail('notificaciones.errors.no_autorizado')
 
-  const { data: pref, error: errorLectura } = await supabase
-    .from('preferencias_usuario')
-    .select('valor')
-    .eq('clave', PREF_FOTOS_VISTAS)
-    .maybeSingle()
-  if (errorLectura) return fail('common.lectura_fallida')
+    const { data: pref, error: errorLectura } = await supabase
+      .from('preferencias_usuario')
+      .select('valor')
+      .eq('clave', PREF_FOTOS_VISTAS)
+      .maybeSingle()
+    if (errorLectura) return fail('common.lectura_fallida')
 
-  let mapa: Record<string, string> = {}
-  if (pref?.valor) {
-    try {
-      const parsed = JSON.parse(pref.valor)
-      if (parsed && typeof parsed === 'object') mapa = parsed as Record<string, string>
-    } catch {
-      mapa = {}
+    let mapa: Record<string, string> = {}
+    if (pref?.valor) {
+      try {
+        const parsed = JSON.parse(pref.valor)
+        if (parsed && typeof parsed === 'object') mapa = parsed as Record<string, string>
+      } catch {
+        mapa = {}
+      }
     }
-  }
-  const ahora = new Date().toISOString()
-  for (const id of ids) {
-    if (!mapa[id]) mapa[id] = ahora
-  }
+    const ahora = new Date().toISOString()
+    for (const id of ids) {
+      if (!mapa[id]) mapa[id] = ahora
+    }
 
-  const { error } = await supabase
-    .from('preferencias_usuario')
-    .upsert(
-      { usuario_id: user.id, clave: PREF_FOTOS_VISTAS, valor: JSON.stringify(mapa) },
-      { onConflict: 'usuario_id,clave' }
-    )
+    const { error } = await supabase
+      .from('preferencias_usuario')
+      .upsert(
+        { usuario_id: user.id, clave: PREF_FOTOS_VISTAS, valor: JSON.stringify(mapa) },
+        { onConflict: 'usuario_id,clave' }
+      )
 
-  if (error) {
-    logger.warn('marcarFotosVistas: upsert', error.message)
-    return fail('notificaciones.errors.marcar_fallo')
+    if (error) {
+      logger.warn('marcarFotosVistas: upsert', error.message)
+      return fail('notificaciones.errors.marcar_fallo')
+    }
+    return ok(undefined)
+  } catch (e) {
+    return falloDeLectura(e)
   }
-  return ok(undefined)
 }

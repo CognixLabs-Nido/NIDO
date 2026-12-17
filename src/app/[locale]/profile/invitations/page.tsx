@@ -6,6 +6,7 @@ import { createServiceRoleClient } from '@/lib/supabase/admin'
 import { PendingInvitationsList } from '@/features/auth/components/PendingInvitationsList'
 import { createClient } from '@/lib/supabase/server'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 interface PageProps {
   params: Promise<{ locale: string }>
@@ -16,7 +17,7 @@ export default async function PendingInvitationsPage({ params }: PageProps) {
   const t = await getTranslations('auth.invitation.pending')
 
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = { user: await usuarioOLanza(supabase, 'app/profile/invitations/page') }
   if (!userData.user?.email) redirect(`/${locale}/login`)
 
   // Buscamos invitaciones pendientes para el email del usuario usando service role

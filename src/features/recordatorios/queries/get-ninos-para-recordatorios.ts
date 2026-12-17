@@ -3,6 +3,7 @@ import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export interface NinoParaRecordatorio {
   id: string
@@ -19,7 +20,9 @@ export interface NinoParaRecordatorio {
  */
 export async function getNinosParaRecordatorios(centroId: string): Promise<NinoParaRecordatorio[]> {
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = {
+    user: await usuarioOLanza(supabase, 'recordatorios/queries/get-ninos-para-recordatorios'),
+  }
   if (!userData.user) return []
 
   const { data, error } = await supabase

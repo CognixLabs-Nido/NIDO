@@ -52,8 +52,11 @@ tester.run('lectura-mira-el-error', regla, {
     `async function f(s, id) { const { data, error } = await s.auth.admin.getUserById(id); if (error) return null; return data.user }`,
     `async function f(s, id) { const { data, error } = await llamarGoTrue('x', () => s.auth.admin.getUserById(id)); if (error) throw error; return data }`,
     `async function f(s) { const { error } = await s.auth.signOut(); if (error) throw error }`,
-    // Fuera A PROPÓSITO y nombrado (2026-12-17, sin decidir): `getUser` y `getSession`.
-    `async function f(s) { const { data: { user } } = await s.auth.getUser(); return user }`,
+    // `getUser`/`getSession` con el error mirado (2026-12-17, la regla ampliada): así lo hace `leerUsuario`.
+    `async function f(s) { const { data, error } = await s.auth.getUser(); if (error) throw error; return data.user }`,
+    `async function f(s) { const { data, error } = await s.auth.getSession(); return error ? null : data.session }`,
+    // Fuera, y nombrado: `onAuthStateChange` (una suscripción, no una lectura).
+    `function f(s) { const { data } = s.auth.onAuthStateChange(() => {}); return data }`,
     // `llamarGoTrue` con un cuerpo de bloque: no se mira dentro (lo que devuelve es de quien lo escribe).
     `async function f(s) { const { data } = await llamarGoTrue('x', () => { return otra() }); return data }`,
     // --- 2026-12-03 (5, 6 y 7) ---
@@ -169,6 +172,19 @@ tester.run('lectura-mira-el-error', regla, {
     },
     {
       code: `async function f(s, id) { const { data } = await llamarGoTrue('x', () => s.auth.admin.getUserById(id)); return data }`,
+      errors: [{ messageId: 'sinError' }],
+    },
+    // 2026-12-17 (la regla ampliada a getUser): las dos formas de los 168, «Auth no contestó» leído como «sin sesión».
+    {
+      code: `async function f(s) { const { data: { user } } = await s.auth.getUser(); if (!user) return fail('no_autorizado'); return user }`,
+      errors: [{ messageId: 'sinError' }],
+    },
+    {
+      code: `async function f(s) { const { data: userData } = await s.auth.getUser(); return userData.user?.id ?? null }`,
+      errors: [{ messageId: 'sinError' }],
+    },
+    {
+      code: `async function f(s) { const { data } = await s.auth.getSession(); return data.session?.access_token ?? null }`,
       errors: [{ messageId: 'sinError' }],
     },
     // Cerrar la sesión, esperado y tirado.

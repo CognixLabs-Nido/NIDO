@@ -13,6 +13,7 @@ import { titularRespuestaImagen } from '../lib/titular-respuesta-imagen'
 
 import { fail, ok, type ActionResult } from '../../centros/types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Vía B (IU-2) — el checkbox "autorizo imagen" del alta OTORGA el consentimiento de
@@ -41,9 +42,7 @@ export async function otorgarConsentimientoImagenAlta(
     if (!parsed.success) return fail('alta.errors.acuse_fallo')
 
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(supabase, 'alta/actions/otorgar-imagen-alta')
     if (!user) return fail('alta.errors.no_autorizado')
 
     const titular = await titularRespuestaImagen(

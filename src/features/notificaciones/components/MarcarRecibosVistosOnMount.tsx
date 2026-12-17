@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from 'react'
 
+import { registrarSiFalla } from '@/shared/lib/registrar-si-falla'
+
 import { marcarRecibosVistos } from '../actions/marcar-recibos-vistos'
 
 /**
@@ -17,7 +19,7 @@ export function MarcarRecibosVistosOnMount({ reciboIds }: { reciboIds: string[] 
   useEffect(() => {
     if (hecho.current || clave === '') return
     hecho.current = true
-    void marcarRecibosVistos(clave.split(','))
+    registrarSiFalla('marcarRecibosVistos', marcarRecibosVistos(clave.split(',')))
   }, [clave])
   return null
 }

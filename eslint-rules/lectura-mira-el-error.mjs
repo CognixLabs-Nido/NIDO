@@ -28,6 +28,11 @@
 // `x.auth.admin.m(…)` y `llamarGoTrue('…', () => x.auth.…)`. La regla no los veía: `getUserById` sin `error`
 // dejaba a una persona sin el correo del olvido, sin rastro, y la purga seguía. Medido: 7 sitios exactos.
 //
+// Y (decisión del usuario del 2026-12-17, «la regla se amplía a getUser»): `auth.getUser()` y `auth.getSession()`
+// entran en la (d). Medido: de 168 `getUser`, 162 leían «Auth no contestó» como «sin sesión» y hacían otra cosa
+// que mandar al login («no tienes permiso», una lista vacía, un 404, una escritura con el autor a NULL). Se lee
+// con `leerUsuario`/`usuarioOLanza` (src/features/auth/lib/leer-usuario.ts), que es quien mira el `error`.
+//
 // Lo que NO ve:
 //   - un `if (error) return null` (V2: la convención del #551; decisión del 2026-12-03);
 //   - una cadena que acaba en `.then(fn)`/`.catch(fn)`: el resultado es de quien escribe `fn` (falso positivo
@@ -37,9 +42,7 @@
 //     trata como una cadena; si mira su propio error, quien lo llama no tiene `error` que mirar y la regla
 //     lo marca. Se resuelve en el helper, no con una excepción aquí;
 //   - una consulta guardada en una variable de OTRA función, o en una propiedad de un objeto;
-//   - (2026-12-17) `auth.getUser()` y `auth.getSession()`, A PROPÓSITO y sin decidir: 168 + 1 sitios leen su
-//     fallo como «sin sesión» (las acciones dicen «no autorizado», los contadores dan 0). Lo demás de Auth, sí
-//     (la (d));
+//   - `auth.onAuthStateChange()`: no devuelve `{ data, error }` de una lectura (es una suscripción);
 //   - `llamarGoTrue` con un cuerpo de bloque, y cualquier otro envoltorio que reciba una función en vez del builder;
 //   - lo que no es de Supabase: un envío (correo, push) que contesta «no salió» y nadie lo mira. La regla solo
 //     conoce `{ data, error }`.
@@ -85,7 +88,7 @@ function esAuth(o) {
     o.object.property.name === 'auth'
   )
 }
-const AUTH_FUERA = /^(getUser|getSession|onAuthStateChange)$/
+const AUTH_FUERA = /^(onAuthStateChange)$/
 
 /** ¿Esta expresión es (o termina en) una cadena de Supabase? */
 function esCadenaSupabase(n) {
@@ -113,7 +116,7 @@ function esCadenaSupabase(n) {
       if (m === 'rpc') return true
       // (d) Auth (2026-12-17, el correo del olvido): `x.auth.m(…)` y `x.auth.admin.m(…)` devuelven también
       // `{ data, error }`, y la regla no los veía: `getUserById` sin `error` dejaba fuera de un aviso a una
-      // persona sin rastro. Fuera, A PROPÓSITO y nombrados: `getUser` y `getSession` (ver «Lo que NO ve»).
+      // persona sin rastro. Desde el 2026-12-17 también `getUser` y `getSession`; fuera, `onAuthStateChange`.
       if (esAuth(obj) && !AUTH_FUERA.test(m)) return true
       if (m === 'from') {
         const nombre =

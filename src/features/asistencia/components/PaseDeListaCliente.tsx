@@ -39,6 +39,9 @@ interface Props {
 
 export function PaseDeListaCliente({ aulaId, locale, fecha, filas }: Props) {
   const t = useTranslations('asistencia')
+  // La acción contesta una CLAVE (`asistencia.errors.*`, `common.lectura_fallida`); la tabla pinta el texto
+  // que recibe. Sin traducirla aquí, la profe leía la clave cruda (medido, 2026-12-17).
+  const tRaiz = useTranslations()
   const router = useRouter()
   const hoy = hoyMadrid()
   const modo = modoDeFecha(fecha)
@@ -165,7 +168,7 @@ export function PaseDeListaCliente({ aulaId, locale, fecha, filas }: Props) {
       router.refresh()
       return { success: true }
     }
-    return { success: false, error: result.error }
+    return { success: false, error: tRaiz(result.error) }
   }
 
   return (

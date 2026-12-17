@@ -10,6 +10,7 @@ import { esAdminDeCentroDeNino } from '../lib/authz-tutor'
 
 import { fail, ok, type ActionResult } from '../../centros/types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Pieza 3b-2a — el TUTOR registra su acuse dentro del wizard de alta. Hoy solo
@@ -57,9 +58,7 @@ export async function registrarConsentimientoTutor(
     if (!parsed.success) return fail('alta.errors.consentimiento_fallo')
 
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(supabase, 'alta/actions/registrar-consentimiento-tutor')
     if (!user) return fail('alta.errors.no_autorizado')
 
     const esDireccion = await esAdminDeCentroDeNino(supabase, parsed.data.nino_id, user.id)

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from 'react'
 
+import { registrarSiFalla } from '@/shared/lib/registrar-si-falla'
+
 import { marcarDomiciliacionVista } from '../actions/marcar-domiciliacion-vista'
 
 /**
@@ -14,7 +16,7 @@ export function MarcarDomiciliacionVistaOnMount({ familiaId }: { familiaId: stri
   useEffect(() => {
     if (hecho.current) return
     hecho.current = true
-    void marcarDomiciliacionVista(familiaId)
+    registrarSiFalla('marcarDomiciliacionVista', marcarDomiciliacionVista(familiaId))
   }, [familiaId])
   return null
 }

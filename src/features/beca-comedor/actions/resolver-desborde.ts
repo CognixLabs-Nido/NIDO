@@ -12,6 +12,7 @@ import type { Database } from '@/types/db'
 import { origenExceso } from '../lib/origen-exceso'
 import { mesSiguiente, repartirExceso, type BecaNino } from '../lib/reparto-desborde'
 import { resolverDesbordeSchema, type ResolverDesbordeInput } from '../schemas/beca-comedor'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 const RUTA = '/[locale]/admin/cuotas'
 const ERR = 'admin.cuotas.beca_comedor.desborde.errors'
@@ -79,33 +80,37 @@ async function mesEstaCerrado(
 export async function resolverDesborde(
   input: ResolverDesbordeInput
 ): Promise<ActionResult<{ via: 'diferir' | 'transferencia'; n: number }>> {
-  const parsed = resolverDesbordeSchema.safeParse(input)
-  if (!parsed.success) return fail(`${ERR}.invalid`)
-  const { recibo_id, via, origen } = parsed.data
+  try {
+    const parsed = resolverDesbordeSchema.safeParse(input)
+    if (!parsed.success) return fail(`${ERR}.invalid`)
+    const { recibo_id, via, origen } = parsed.data
 
-  const supabase = await createClient()
+    const supabase = await createClient()
 
-  // Desborde de este recibo y de ese origen (RLS ya restringe a admin del centro): un recibo puede
-  // tener el de su beca y el sobrante de su cheque (PR-1c). `*` para leer el origen también antes
-  // de que exista la columna. Su centro es el de la acción (multicentro · Fase 1), no el centro
-  // activo, y se exige ser admin en él.
-  const { data: desbordes, error: errDesbordes } = await supabase
-    .from('beca_comedor_desborde')
-    .select('*')
-    .eq('recibo_id', recibo_id)
-  // Censo C: una lectura caída no es «no hay un desborde pendiente».
-  if (errDesbordes) return fail('common.lectura_fallida')
-  const desborde = (desbordes ?? []).find((d) => origenExceso(d) === origen)
-  if (!desborde) return fail(`${ERR}.no_existe`)
-  const centroId = desborde.centro_id
-  if (!(await usuarioAdminEn(supabase, centroId))) return fail(`${ERR}.no_autorizado`)
-  if (desborde.estado !== 'pendiente') return fail(`${ERR}.ya_resuelto`)
+    // Desborde de este recibo y de ese origen (RLS ya restringe a admin del centro): un recibo puede
+    // tener el de su beca y el sobrante de su cheque (PR-1c). `*` para leer el origen también antes
+    // de que exista la columna. Su centro es el de la acción (multicentro · Fase 1), no el centro
+    // activo, y se exige ser admin en él.
+    const { data: desbordes, error: errDesbordes } = await supabase
+      .from('beca_comedor_desborde')
+      .select('*')
+      .eq('recibo_id', recibo_id)
+    // Censo C: una lectura caída no es «no hay un desborde pendiente».
+    if (errDesbordes) return fail('common.lectura_fallida')
+    const desborde = (desbordes ?? []).find((d) => origenExceso(d) === origen)
+    if (!desborde) return fail(`${ERR}.no_existe`)
+    const centroId = desborde.centro_id
+    if (!(await usuarioAdminEn(supabase, centroId))) return fail(`${ERR}.no_autorizado`)
+    if (desborde.estado !== 'pendiente') return fail(`${ERR}.ya_resuelto`)
 
-  // Dos caminos, cada uno en su función, y el de la beca escrito PRIMERO: el del cheque escribe (la BD
-  // lo resuelve entero) y las lecturas de la beca no pueden quedar «detrás» de esa escritura en el texto.
-  // `nido/parada-tras-escritura` y el escáner de cadena leen en orden, no por caminos (run 45906436408).
-  if (origen !== 'cheque') return resolverDesbordeBeca(supabase, desborde, centroId, via)
-  return resolverSobranteCheque(supabase, recibo_id, via)
+    // Dos caminos, cada uno en su función, y el de la beca escrito PRIMERO: el del cheque escribe (la BD
+    // lo resuelve entero) y las lecturas de la beca no pueden quedar «detrás» de esa escritura en el texto.
+    // `nido/parada-tras-escritura` y el escáner de cadena leen en orden, no por caminos (run 45906436408).
+    if (origen !== 'cheque') return await resolverDesbordeBeca(supabase, desborde, centroId, via)
+    return await resolverSobranteCheque(supabase, recibo_id, via)
+  } catch (e) {
+    return falloDeLectura(e)
+  }
 }
 
 /** El desborde de una beca: preparar el efecto, reclamarlo (pendiente → resuelto) y aplicarlo. */

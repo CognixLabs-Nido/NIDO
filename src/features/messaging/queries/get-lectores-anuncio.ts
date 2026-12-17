@@ -5,6 +5,7 @@ import { logger } from '@/shared/lib/logger'
 
 import { audienciaAnuncio } from './audiencia-anuncio'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export interface LectorAnuncioItem {
   usuario_id: string
@@ -35,7 +36,7 @@ export interface LectorAnuncioItem {
 export async function getLectoresAnuncio(anuncioId: string): Promise<LectorAnuncioItem[]> {
   const supabase = await createClient()
 
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = { user: await usuarioOLanza(supabase, 'messaging/queries/get-lectores-anuncio') }
   const userId = userData.user?.id
   if (!userId) return []
 

@@ -9,6 +9,7 @@ import type { Database } from '@/types/db'
 import type { TutorDireccionItem } from '../types'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import { nombreCompleto } from '@/shared/lib/nombre-completo'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * F5B-Items1+2 — Lista de tutores del centro para el split-view del admin
@@ -46,7 +47,9 @@ export async function getTutoresParaAdminDireccion(
   centroId: string
 ): Promise<TutorDireccionItem[]> {
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = {
+    user: await usuarioOLanza(supabase, 'messaging/queries/get-tutores-para-admin-direccion'),
+  }
   const userId = userData.user?.id
   if (!userId) return []
   return getTutoresParaAdminDireccionCore(supabase, userId, centroId)

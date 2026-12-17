@@ -10,6 +10,7 @@ import { declararGastosSchema, type DeclararGastosInput } from '../schemas'
 
 import { fail, ok, type ActionResult } from '../../centros/types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Fase 9 — cómo paga la familia los gastos de gestión, sin justificante (efectivo, o transferencia
@@ -27,9 +28,7 @@ export async function declararGastosGestion(
     const { nino_id, curso_academico_id, forma } = parsed.data
 
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(supabase, 'gastos-gestion/actions/declarar-gastos-gestion')
     if (!user) return fail('alta.errors.no_autorizado')
 
     const { error } = await supabase.rpc('declarar_gastos_gestion', {

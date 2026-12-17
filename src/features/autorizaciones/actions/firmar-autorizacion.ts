@@ -32,6 +32,7 @@ import {
   type PersonaAutorizada,
 } from '../types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /** Compara nombres de forma laxa: minúsculas, sin acentos, espacios colapsados. */
 function normalizarNombre(s: string): string {
@@ -216,9 +217,7 @@ export async function firmarAutorizacion(
 ): Promise<ActionResult<{ firma_id: string }>> {
   try {
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(supabase, 'autorizaciones/actions/firmar-autorizacion')
     if (!user) return fail('autorizaciones.errors.no_autorizado')
 
     const parsed = firmarAutorizacionSchema.safeParse(input)
@@ -280,9 +279,7 @@ export async function rechazarAutorizacion(
 ): Promise<ActionResult<{ firma_id: string }>> {
   try {
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(supabase, 'autorizaciones/actions/firmar-autorizacion')
     if (!user) return fail('autorizaciones.errors.no_autorizado')
 
     const parsed = rechazarAutorizacionSchema.safeParse(input)
@@ -329,9 +326,7 @@ export async function revocarFirma(
 ): Promise<ActionResult<{ firma_id: string }>> {
   try {
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(supabase, 'autorizaciones/actions/firmar-autorizacion')
     if (!user) return fail('autorizaciones.errors.no_autorizado')
 
     const parsed = revocarFirmaSchema.safeParse(input)

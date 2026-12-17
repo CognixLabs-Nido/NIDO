@@ -15,6 +15,7 @@ import {
 
 import { fail, ok, type ActionResult } from '../../centros/types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * F11-G — el TUTOR LEGAL escribe la dirección del menor + el estado civil de la familia
@@ -36,9 +37,7 @@ export async function actualizarNinoFamilia(
     if (!parsed.success) return fail('alta.documentos.errors.datos_invalidos')
 
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(supabase, 'alta/actions/actualizar-nino-familia')
     if (!user) return fail('alta.errors.no_autorizado')
 
     // Modo Dirección (B2): la Directora del centro del niño también carga estos datos (papel).

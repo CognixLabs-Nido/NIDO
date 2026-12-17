@@ -41,6 +41,8 @@ interface Props {
 
 export function AusenciasFamiliaSection({ ninoId, ausencias, puedeReportar }: Props) {
   const t = useTranslations('ausencia')
+  // La acción contesta una CLAVE; sin traducirla, el diálogo pintaba la clave cruda (medido, 2026-12-17).
+  const tRaiz = useTranslations()
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -76,7 +78,7 @@ export function AusenciasFamiliaSection({ ninoId, ausencias, puedeReportar }: Pr
       setForm({ fecha_inicio: hoy, fecha_fin: hoy, motivo: 'enfermedad', descripcion: '' })
       router.refresh()
     } else {
-      setError(result.error)
+      setError(tRaiz(result.error))
     }
   }
 

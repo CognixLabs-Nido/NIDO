@@ -26,8 +26,9 @@ export async function signOut(locale: string = 'es'): Promise<never> {
   const supabase = await createClient()
   const almacen = await cookies()
   // El token para reintentar, leído ANTES de salir: después ya no hay cookie de donde leerlo.
-  const { data: sesion } = await supabase.auth.getSession()
-  const token = sesion.session?.access_token ?? null
+  // Sin poder leerla (2026-12-17), no hay token para reintentar: se sale igual, como sin sesión.
+  const { data: sesion, error: errSesion } = await supabase.auth.getSession()
+  const token = errSesion ? null : (sesion.session?.access_token ?? null)
 
   const { error } = await supabase.auth.signOut()
   if (error) {

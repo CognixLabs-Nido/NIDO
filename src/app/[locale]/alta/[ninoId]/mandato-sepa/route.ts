@@ -17,6 +17,7 @@ import {
 import { registrarOSustituirMandatoSepa } from '@/features/alta/lib/registrar-mandato-sepa'
 import { familiaAltaValidada } from '@/features/cambios-pendientes/lib/gate'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -65,9 +66,7 @@ export async function POST(
   const { locale, ninoId } = await params
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'app/alta/[ninoId]/mandato-sepa/route')
   if (!user) return err('alta.errors.no_autorizado', 401)
 
   const { data: nino, error: errorLectura } = await supabase
