@@ -1215,7 +1215,7 @@ Sin tocar BD. `/admin/cuotas` pasa a **Tabs**: Conceptos (B-1) · Asignación me
 - ⚠️ **Hueco para B-4 (en follow-ups):** `conceptos_cobro` tiene un solo `precio_centimos`, pero
   mensual vs diario necesitan dos precios → decisión de esquema antes del motor de cierre.
 
-### B-3 — Parte de servicio diario (este PR)
+### B-3 — Parte de servicios (este PR)
 
 Sin tocar BD (esquema en B-0). Feature nuevo `parte-servicio`; pase de lista para que las profes
 apunten cada día quién se queda a **comedor / matinera / vespertina**.
@@ -1323,7 +1323,7 @@ Sin migración (el esquema B-0..B-6 lo cubre). Tres piezas:
 ### Cierre
 
 **F12-B cerrada (B-0..B-8):** ciclo completo de cobros — catálogo de conceptos, asignación por niño/mes,
-parte de servicio diario, motor de cierre atómico (recibos + líneas congeladas + becas + saldo), remesa
+parte de servicios, motor de cierre atómico (recibos + líneas congeladas + becas + saldo), remesa
 SEPA pain.008 bajo demanda con IBAN cifrado descifrado solo server-side, devoluciones/re-giros, vistas
 admin (pivote + CSV) y familia (recibos + desglose), y aviso in-app derivado del cierre. Todas las
 migraciones aplicadas; gated RLS contando en CI. Follow-ups en `docs/follow-ups.md`.

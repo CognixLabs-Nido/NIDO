@@ -146,7 +146,7 @@ Notas:
   - **Lo de un tutor purgado** (sus firmas, sus acuses, sus consentimientos), en el centro donde se
     purgó; con su cuenta purgada entera, en todos.
   - **Nada fiscal ni financiero se oculta ni se modifica**: recibos y líneas (con el nombre del
-    niño y de la familia), remesas, mandatos, método de pago, parte de servicio, conceptos
+    niño y de la familia), remesas, mandatos, método de pago, parte de servicios, conceptos
     asignados y becas. Son la base de lo que se cobró: sin ellos un recibo no se justifica ante
     Hacienda.
   - **Verlo cuando hay un requerimiento** (Hacienda, un juez, la autoridad de protección de datos,
@@ -215,7 +215,7 @@ Notas:
   baja de su último hijo (el criterio de la operativa). «Se destruye todo», sin esqueletos para
   siempre y sin copia en `audit_log`: los recibos con sus líneas, su parte de las remesas (una remesa
   que se queda vacía se borra; la compartida se queda con lo de las otras familias), los mandatos y
-  su documento firmado, el método de pago, las asignaciones, el parte de servicio, las becas, los
+  su documento firmado, el método de pago, las asignaciones, el parte de servicios, las becas, los
   tutores (también el DNI de uno sin cuenta), la familia y las fichas ya anónimas de sus niños.
   - Espera al dinero vivo (ver «El último recibo pagado»).
   - Espera a que termine todo lo anterior: sus niños purgados y sin nada conservado ni registro que

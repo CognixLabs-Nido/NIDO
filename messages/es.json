@@ -292,7 +292,7 @@
       "familias": "Familias",
       "fotosRevocadas": "Fotos revocadas",
       "direccion": "Dirección del centro",
-      "servicios": "Servicios",
+      "servicios": "Parte de servicios",
       "recibos": "Recibos",
       "olvido": "Peticiones de borrado",
       "datos_bloqueados": "Datos bloqueados",
@@ -684,7 +684,7 @@
         "automatico": "Al pulsar «Proponer asignaciones» se asigna solo: ámbito Niño → a todos los alumnos activos; Familia → a todas las familias; si es descuento → solo a familias con 2 o más hijos.",
         "manual": "No se propone. Lo asignas tú a mano en «Asignación permanente»."
       },
-      "aplicacion_diario": "Automático: el día suelto lo tienen todos los niños. Se cobran los días apuntados en el parte, salvo a quien tiene la cuota mensual del mismo servicio.",
+      "aplicacion_diario": "Automático: el día suelto lo tienen todos los niños. Se cobran los días apuntados en el parte de servicios, salvo a quien tiene la cuota mensual del mismo servicio.",
       "asignar_title": "Conceptos · {nombre}",
       "conceptos_asignados": "{n} asignados",
       "sin_conceptos_manuales": "No hay conceptos de asignación manual activos. Créalos en la pestaña Conceptos.",
@@ -1766,7 +1766,7 @@
       "autorizaciones": "Autorizaciones",
       "notificaciones": "Notificaciones",
       "informes": "Informes",
-      "servicios": "Servicios",
+      "servicios": "Parte de servicios",
       "agenda_diaria": "Agenda diaria",
       "menu": "Menú",
       "centro": "Centro",
@@ -3064,9 +3064,9 @@
     "no_leido": "No hemos podido leer la lista de hoy (las asistencias o las ausencias avisadas), así que ahora no se puede pasar lista: con la lista a medias se apuntaría a un niño como presente aunque su familia haya avisado de que no viene, o se borraría lo ya apuntado. Vuelve a cargar la página; si sigue igual, avisa a Dirección."
   },
   "parte_servicio": {
-    "title": "Parte de servicio",
+    "title": "Parte de servicios",
     "subtitle": "Todos los niños del centro: marca quién se queda por la mañana, a comer y por la tarde.",
-    "ver": "Parte de servicio",
+    "ver": "Parte de servicios",
     "guardar": "Guardar parte",
     "selector": {
       "anterior": "Día anterior",
@@ -3080,7 +3080,7 @@
     "errors": {
       "sin_permiso": "No tienes permiso para editar este parte.",
       "guardar_fallo": "No se pudo guardar. Inténtalo de nuevo.",
-      "mes_cerrado": "Ese mes ya está cerrado: su parte de servicio no se puede cambiar."
+      "mes_cerrado": "Ese mes ya está cerrado: su parte de servicios no se puede cambiar."
     },
     "listado": {
       "ayuda": "Marca a todos los que se quedan, tengan cuota mensual o no: al hacer los recibos se cobra solo a quien corresponde.",
@@ -4548,7 +4548,7 @@
         "recordatorios_nino": "Recordatorios",
         "conceptos_asignados": "Conceptos asignados",
         "lineas_recibo": "Cobros del niño",
-        "servicios_diarios": "Servicios diarios",
+        "servicios_diarios": "Parte de servicios",
         "beca_comedor_elegibilidad": "Beca de comedor",
         "beca_comedor_tramos": "Tramos de beca de comedor",
         "lecturas_ficha_medica": "Quién ha leído la ficha médica",

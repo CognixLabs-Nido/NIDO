@@ -22,7 +22,7 @@ import { cursoDeTest } from './curso-de-test'
 import { comoSesionSinCentroCoherente, hayCentroCoherente } from './defensa-sin-centro-coherente'
 
 /**
- * PR-12 — el listado único del pase de servicios (`20261115120000`), contra la BD real.
+ * PR-12 — el listado único del parte de servicios (`20261115120000`), contra la BD real.
  *
  *  - Cualquier profe del centro (la del aula, la ayudante de otra, una sin aula) lee el listado de
  *    TODOS los niños del centro y apunta el parte de cualquiera, también de otra aula.
@@ -36,7 +36,7 @@ import { comoSesionSinCentroCoherente, hayCentroCoherente } from './defensa-sin-
 
 const FECHA = '2026-10-26'
 
-describe('PR-12 — pase de servicios, listado único', () => {
+describe('PR-12 — parte de servicios, listado único', () => {
   let centroA: { id: string }
   let centroB: { id: string }
   let cursoA: { id: string }

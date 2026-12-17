@@ -1165,7 +1165,7 @@ export function fichaMedicaBloqueadaEnExport(
  * Lo que se conserva por obligación legal y está bloqueado tras la purga (20261205120000), con la
  * etiqueta de cada código de `privado.datos_bloqueados`. Un test comprueba que cubre los de la
  * migración; uno que faltara saldría con su código, nunca callado. Lo fiscal (recibos, mandatos,
- * parte de servicio, conceptos, becas) no se bloquea: sale en el export como siempre.
+ * parte de servicios, conceptos, becas) no se bloquea: sale en el export como siempre.
  */
 export const DATOS_BLOQUEADOS: Record<string, string> = {
   firmas: 'firmas de autorizaciones',

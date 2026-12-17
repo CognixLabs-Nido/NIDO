@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
  * Forma 4 del censo C (PR del 2026-12-03): marcar un rango de días en el calendario del centro arrancaba en
- * «lectivo», y ese tipo abre o cierra el centro en el pase de servicios. Ahora sale sin tipo: hasta que
+ * «lectivo», y ese tipo abre o cierra el centro en el parte de servicios. Ahora sale sin tipo: hasta que
  * Dirección lo elige, no se aplica.
  */
 const h = vi.hoisted(() => ({ aplicar: vi.fn() }))

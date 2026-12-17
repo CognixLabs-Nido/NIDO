@@ -34,7 +34,7 @@ export interface ResultadoFiscal {
  * Destruye lo fiscal de las familias a los N años (`ANIOS_FISCAL`) de su último recibo pagado o,
  * sin ninguno, del final del curso de la baja de su último hijo (20261208120000): los recibos con
  * sus líneas y su parte de las remesas, los mandatos y su documento, el método de pago, las
- * asignaciones, el parte de servicio, las becas, los tutores, la familia y las fichas ya anónimas de
+ * asignaciones, el parte de servicios, las becas, los tutores, la familia y las fichas ya anónimas de
  * los niños. La BD espera al dinero vivo, a la retención y a que todo lo anterior esté purgado.
  * Respeta la simulación del cron. Un fallo no tumba el resto: se registra y se cuenta.
  */

@@ -168,7 +168,7 @@ Restricciones:
 - **El congelado de los recibos regulares y sus líneas va por estado.**
   - `borrador`: editable.
   - Al salir de borrador: inmutable salvo el avance de estado y de `fecha_envio_banco`.
-  - El parte de servicio sigue congelándose por mes cerrado.
+  - El parte de servicios sigue congelándose por mes cerrado.
   - `service_role` está exento: es el backend de confianza.
 - **`confirmar_recibo`** confirma un recibo. Cuando ya no queda ningún borrador regular en el mes,
   ancla `cierre_mensual` (R8).

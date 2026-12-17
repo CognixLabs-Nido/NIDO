@@ -103,7 +103,7 @@ export async function buildSidebarItems(
         trailing: agendaBadge,
       },
       { href: `/${locale}/admin/menus`, label: t('menus'), icon: <UtensilsIcon /> },
-      // PR-12: el pase de servicios es uno para todo el centro; Dirección también lo rellena.
+      // PR-12: el parte de servicios es uno para todo el centro; Dirección también lo rellena.
       { href: `/${locale}/teacher/servicios`, label: t('servicios'), icon: <SoupIcon /> },
       { href: `/${locale}/admin/cuotas`, label: t('cuotas'), icon: <CoinsIcon /> },
       // F-6: el histórico general de recibos, con sus filtros por mes, familia y niño.

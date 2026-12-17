@@ -12,7 +12,7 @@ export interface PaseServiciosData {
   error: boolean
 }
 
-/** PR-12 — el listado único del pase de servicios de un día, para el centro de la página. */
+/** PR-12 — el listado único del parte de servicios de un día, para el centro de la página. */
 export async function getPaseServicios(
   centroId: string,
   fecha: string

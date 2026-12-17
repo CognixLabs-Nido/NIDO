@@ -393,7 +393,7 @@ criterio:
     a **cualquier profe del centro, nadie más**, la autorización de recogida y su lista (personas y
     DNI escrito), con el mismo motivo escrito en la spec, en `rls-policies.md` y en el `COMMENT` de
     cada política o función, y un test que la fija. Solo la recogida: la medicación no.
-    **Diseño aprobado el 2026-11-21**, con su condición medida antes (en el pase de servicios, una
+    **Diseño aprobado el 2026-11-21**, con su condición medida antes (en el parte de servicios, una
     profe sin aula y una de otra aula ya ven el nombre de todos los niños con matrícula activa):
     el nombre y los apellidos del niño llegan SOLO a través de su recogida, «sin abrir la ficha ni
     los vínculos. Que la función no sirva para listar niños por otro camino»; el listado de la
