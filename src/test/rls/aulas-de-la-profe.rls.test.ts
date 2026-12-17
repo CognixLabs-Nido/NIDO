@@ -25,7 +25,8 @@ import {
  * `fecha_fin`, sin `deleted_at`), el aula viva y del centro pedido (`aula.centro_id`), y la RLS.
  *
  *   X: curso C1 activo y C2 planificado. P es profe: A1 (en C1 y también en C2), A6 vivas; A3 cerrada
- *      (fecha_fin); A4 con el aula borrada; A5 con la asignación borrada. P2 es profe de A2.
+ *      (fecha_fin); A4 con el aula borrada; A5 con la asignación borrada. P2 es profe de A2 y P3 de A7, las
+ *      dos solo profes. PA es ADMIN y profe de X, de A8.
  *   Y: curso CY. P es ADMIN y profe de AY; PY es profe de AY2. Como admin de Y, la RLS le deja leer
  *      la asignación de PY: lo que la deja fuera es el `profe_id` de la consulta, no la RLS.
  *
@@ -52,11 +53,14 @@ describe('getAulasDeLaProfe: sus aulas, las mismas, y ninguna ajena ni de otro c
   const aula: Record<string, string> = {}
   let p: TestUser
   let p2: TestUser
+  let p3: TestUser
+  let pa: TestUser
   let py: TestUser
   let cP: Cliente
+  let cPA: Cliente
 
-  const ids = async (centro: string) => {
-    sesion.actual = cP
+  const ids = async (centro: string, quien?: Cliente) => {
+    sesion.actual = quien ?? cP
     return (await getAulasDeLaProfe(centro)).map((a) => a.id).sort()
   }
   const ordenadas = (...k: string[]) => k.map((n) => aula[n]!).sort()
@@ -67,7 +71,7 @@ describe('getAulasDeLaProfe: sus aulas, las mismas, y ninguna ajena ni de otro c
     const c1 = await createTestCurso(x.id)
     const c2 = await createTestCurso(x.id, 'planificado')
     const cy = await createTestCurso(y.id)
-    for (const n of ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'])
+    for (const n of ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'])
       aula[n] = (await createTestAula(x.id, c1.id, `Aula Demo ${n}`)).id
     for (const n of ['AY', 'AY2'])
       aula[n] = (await createTestAula(y.id, cy.id, `Aula Demo ${n}`)).id
@@ -75,11 +79,16 @@ describe('getAulasDeLaProfe: sus aulas, las mismas, y ninguna ajena ni de otro c
       .from('aulas_curso')
       .insert({ centro_id: x.id, aula_id: aula.A1!, curso_academico_id: c2.id, tramo_edad: [2025] })
     if (ac.error) throw new Error(ac.error.message)
-    ;[p, p2, py] = await Promise.all(
-      ['Profe P', 'Profe P2', 'Profe PY'].map((n) => createTestUser({ nombre: `${n} Demo Aulas` }))
+    ;[p, p2, p3, pa, py] = await Promise.all(
+      ['Profe P', 'Profe P2', 'Profe P3', 'Profe PA', 'Profe PY'].map((n) =>
+        createTestUser({ nombre: `${n} Demo Aulas` })
+      )
     )
     await asignarRol(p.id, x.id, 'profe')
     await asignarRol(p2.id, x.id, 'profe')
+    await asignarRol(p3.id, x.id, 'profe')
+    await asignarRol(pa.id, x.id, 'admin')
+    await asignarRol(pa.id, x.id, 'profe')
     await asignarRol(p.id, y.id, 'admin')
     await asignarRol(p.id, y.id, 'profe')
     await asignarRol(py.id, y.id, 'profe')
@@ -87,6 +96,8 @@ describe('getAulasDeLaProfe: sus aulas, las mismas, y ninguna ajena ni de otro c
     for (const n of ['A1', 'A3', 'A4', 'A5', 'A6']) await asignarProfeAula(p.id, aula[n]!, c1.id)
     await asignarProfeAula(p.id, aula.A1!, c2.id)
     await asignarProfeAula(p2.id, aula.A2!, c1.id)
+    await asignarProfeAula(p3.id, aula.A7!, c1.id)
+    await asignarProfeAula(pa.id, aula.A8!, c1.id)
     await asignarProfeAula(p.id, aula.AY!, cy.id)
     await asignarProfeAula(py.id, aula.AY2!, cy.id)
 
@@ -109,13 +120,14 @@ describe('getAulasDeLaProfe: sus aulas, las mismas, y ninguna ajena ni de otro c
     if (borrarAula.error) throw new Error(borrarAula.error.message)
 
     cP = await clientFor(p)
+    cPA = await clientFor(pa)
   })
 
   afterAll(async () => {
     sesion.actual = null
     await deleteTestCentro(x.id)
     await deleteTestCentro(y.id)
-    for (const u of [p, p2, py]) if (u) await deleteTestUser(u.id)
+    for (const u of [p, p2, p3, pa, py]) if (u) await deleteTestUser(u.id)
   })
 
   it('ve SUS aulas del centro: las de su asignación viva y abierta, cada una una vez', async () => {
@@ -179,5 +191,46 @@ describe('getAulasDeLaProfe: sus aulas, las mismas, y ninguna ajena ni de otro c
     expect(enX).not.toContain(aula.AY)
     expect(enY).not.toContain(aula.A1)
     expect(enY).not.toContain(aula.A6)
+  })
+
+  it('sonda: en X, donde P es solo profe, la RLS ya le esconde las filas de las otras profesoras', async () => {
+    // Premisa: P2 y P3 TIENEN asignación viva en X. Sin ellas, «P no las lee» no probaría nada.
+    const { data: ajenas, error } = await serviceClient
+      .from('profes_aulas')
+      .select('profe_id, aula_id')
+      .in('profe_id', [p2.id, p3.id])
+      .is('fecha_fin', null)
+      .is('deleted_at', null)
+    expect(error).toBeNull()
+    expect((ajenas ?? []).map((r) => `${r.profe_id}:${r.aula_id}`).sort()).toEqual(
+      [`${p2.id}:${aula.A2}`, `${p3.id}:${aula.A7}`].sort()
+    )
+
+    // La lectura de getAulasDeLaProfe SIN `.eq('profe_id')`, con la sesión de P. Ancla: devuelve las suyas.
+    const { data, error: e2 } = await cP
+      .from('profes_aulas')
+      .select('profe_id, aula_id, aula:aulas!inner(id)')
+      .eq('aula.centro_id', x.id)
+      .is('fecha_fin', null)
+      .is('deleted_at', null)
+    expect(e2).toBeNull()
+    const filas = data ?? []
+    expect(filas.map((r) => r.aula_id)).toEqual(expect.arrayContaining([aula.A1, aula.A6]))
+    // Lo que mide: ni una fila de otra profesora. En X el `.eq('profe_id')` del código es hoy redundante.
+    expect([...new Set(filas.map((r) => r.profe_id))]).toEqual([p.id])
+  })
+
+  it('el filtro profe_id donde la RLS no lo tapa: PA, admin y profe de X, ve solo SU aula de X', async () => {
+    // Premisa: como admin de X, PA LEE las asignaciones de P, P2 y P3 en X. Lo que las deja fuera es la consulta.
+    const { data, error } = await cPA
+      .from('profes_aulas')
+      .select('profe_id, aula:aulas!inner(id)')
+      .eq('aula.centro_id', x.id)
+    expect(error).toBeNull()
+    expect((data ?? []).map((r) => r.profe_id)).toEqual(
+      expect.arrayContaining([p.id, p2.id, p3.id])
+    )
+
+    expect(await ids(x.id, cPA)).toEqual(ordenadas('A8'))
   })
 })
