@@ -32,4 +32,25 @@ llamada.
 
 Es público y ninguna de las tres da acceso ni lectura de lo ajeno, así que se pushea normal.»
 
-## Hecho (pendiente)
+## Hecho (2026-12-17)
+
+- Subida la rama y abierto el PR #578 contra main. El cuerpo dice que no era el mismo «Nombre
+  null» (PDF que imprimía «null» en el #577; aquí React, y el fallo era el orden) y lleva los dos
+  números fallados con su predicción: 12 (predije 10) y 25 (predije 23).
+- 1 · Los «apellidos: string» escritos a mano eran 35 al medirlos (34 en src + 1 fixture), no 37.
+  17 mentían (NULL alcanzable) → `string | null`; 1 literal de tipo → `string | null`; 17 decían
+  verdad (`?? ''` en la frontera, comprobada en cada una). Qué salía con un NULL: impreso «… null»
+  en 9 sitios, la tarjeta de la agenda se CAÍA (`.charAt`, M6), filtros de búsqueda con «null»,
+  y nada en los coercidos. En producción hoy 0 de 4 niños sin apellidos. Cerrado todo en
+  `136083b1`: helper único `nombreCompleto`/`iniciales`, y el guard `check-apellidos-null` en la
+  CI (0 problemas; 7 protegidos, 4 usos con su motivo; M7 rojo).
+- 2 · La forma (1) del censo C: barrido src/ entero, 7 lecturas exactas cuyo error no se miraba
+  (6 por el helper `aplicarMatriculaActiva`, 1 por la consulta guardada en una variable). La regla
+  no las cazaba porque reconocía la lectura solo por la forma de la cadena (`.from()` en su raíz),
+  y el helper, la variable y el ternario la ocultaban. La regla ahora los ve (M5: 3 rojos con la
+  regla vieja), y las 7 lanzan `LecturaFallida` (`eef510f8`). Un 9.º sitio fuera de la forma
+  (`auth.admin.getUserById` en olvido/lib/avisar.ts:93) quedó nombrado en el PR, sin tocar.
+- 3 · La ventana de 6 líneas: hay 1 marca `lectura-unknown` y en su ventana solo está su llamada.
+  Ningún caso; no se ató nada.
+- CI en `136083b1`: 9/9 verde; en el log, el guard nuevo (0 problemas) y los tests nuevos nombrados
+  con su ✓; unit 471 ficheros / 10515 tests; `scripts/listo.sh 578` → LISTO; censo mut/sonda/ensayo: 0.

@@ -52,9 +52,14 @@ export async function prepararIdiomaInvitacion(
   const actual = (usuario?.idioma_preferido ?? 'es') as IdiomaCorreo
   if (!elegido || elegido === actual) return elegido ?? actual
 
-  const { data: auth } = await llamarGoTrue('getUserById', () =>
+  const { data: auth, error: errCuenta } = await llamarGoTrue('getUserById', () =>
     service.auth.admin.getUserById(cuenta.id)
   )
+  // 2026-12-17 (forma 3 del censo C): una cuenta que no se pudo leer ya no deja el idioma sin cambiar en silencio.
+  // basta-sentry: cosmético; el correo de invitación sale en el idioma anterior de la cuenta y al aceptar se guarda
+  // el elegido.
+  if (errCuenta)
+    lecturaFallidaTrasEscritura('idioma de la invitación: la cuenta de Auth', errCuenta)
   // Cuenta real (confirmada) o no legible: no se cambia su idioma.
   if (!auth?.user || auth.user.email_confirmed_at) return elegido
 

@@ -530,9 +530,10 @@ export async function acceptInvitationCore(
     email: invitation.email,
     password: parsed.data.password,
   })
-  if (signInErr) {
-    logger.warn('signIn tras accept-invitation falló', signInErr.message)
-  }
+  // aviso: la cuenta ya está creada; sin el login automático la persona llega a /login y entra con la contraseña
+  // que acaba de poner. El fallo va a Sentry (2026-12-17; antes, un `warn` que no lee nadie).
+  if (signInErr)
+    escrituraSecundariaFallida('accept: login automático tras crear la cuenta', signInErr)
 
   return ok({ rol: invitation.rol_objetivo, usuarioId: userId })
 }

@@ -49,8 +49,9 @@ export interface CorreoAviso {
  *
  * No nombra al niño ni a nadie: dice el centro y lleva al perfil, donde está el detalle. Solo los
  * redacta: la purga los prepara antes de borrar, mientras aún se conoce la dirección, y los envía
- * después. Nunca lanza. `null` si no se pudo saber a quién avisar (la lectura de los destinatarios, o
- * cualquier fallo al redactar): no es «nadie» (2026-12-03, regla `nido/lectura-mira-el-error`, forma 5).
+ * después. Nunca lanza. `null` si no se pudo saber a quién avisar (la lectura de los destinatarios, la de la
+ * cuenta de uno de ellos desde el 2026-12-17, o cualquier fallo al redactar): no es «nadie» (2026-12-03, regla
+ * `nido/lectura-mira-el-error`, forma 5). Con una cuenta sin leer no sale ninguno: no se sabe a quién falta.
  * Quien llama decide: la purga del cron no purga y lo reintenta; tras pedir o confirmar, ya escrito, no para.
  */
 export async function prepararAvisoFamilia(
@@ -90,7 +91,14 @@ export async function prepararAvisoFamilia(
 
     const correos: CorreoAviso[] = []
     for (const id of ids) {
-      const { data: cuenta } = await service.auth.admin.getUserById(id)
+      const { data: cuenta, error: errCuenta } = await service.auth.admin.getUserById(id)
+      // 2026-12-17 (forma 3 del censo C): sin leer la cuenta no se sabe a quién avisar. Antes era un `continue`
+      // sin rastro: el correo de esa persona no existía, nadie lo sabía y la purga seguía, y después ya no hay
+      // dirección. Ahora es `null`, como la lectura de los destinatarios: la purga no corre y se reintenta.
+      if (errCuenta) {
+        lecturaFallidaTrasEscritura('olvido: cuenta del destinatario del aviso', errCuenta)
+        return null
+      }
       const email = cuenta?.user?.email
       if (!email) continue
       const idioma = idiomas.get(id) ?? IDIOMA_POR_DEFECTO
@@ -113,15 +121,23 @@ export async function prepararAvisoFamilia(
   }
 }
 
-/** Envía los correos ya redactados. Nunca lanza: un correo que no sale no deshace nada. */
+/**
+ * Envía los correos ya redactados. Nunca lanza: un correo que no sale no deshace nada. Pero no se pierde sin
+ * rastro (2026-12-17, forma 3 del censo C): antes un envío fallido era un `warn` que no lee nadie, y tras la purga
+ * la dirección ya no existe. Ahora cada uno que no sale va a Sentry (`logger.error`), sin la dirección.
+ */
 export async function enviarAvisos(correos: CorreoAviso[]): Promise<number> {
   let enviados = 0
   for (const correo of correos) {
     try {
       const r = await enviarCorreo(correo)
       if (r.enviado) enviados++
+      else logger.error('olvido: el aviso a la familia no salió', r.motivo)
     } catch (err) {
-      logger.warn('olvido: aviso a la familia', err instanceof Error ? err.message : String(err))
+      logger.error(
+        'olvido: el aviso a la familia no salió',
+        err instanceof Error ? err.message : String(err)
+      )
     }
   }
   return enviados

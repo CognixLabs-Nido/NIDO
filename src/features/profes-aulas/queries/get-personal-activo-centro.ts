@@ -11,6 +11,7 @@ import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 import type { Database } from '@/types/db'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { lecturaFallidaTrasEscritura } from '@/shared/lib/tras-escritura'
 
 /**
  * Personal ACTIVO del centro para `/admin/personal` (Fallo 1 — el listado de
@@ -63,7 +64,9 @@ export async function resolverEmailsPorId(
       const { data, error } = await llamarGoTrue('getUserById', () =>
         service.auth.admin.getUserById(id)
       )
-      if (error) logger.warn('resolverEmailsPorId getUserById', error.message)
+      // 2026-12-17: antes un `warn` que no lee nadie.
+      // basta-sentry: cosmético; la persona sale en el listado con su nombre y sin la línea del email.
+      if (error) lecturaFallidaTrasEscritura('personal del centro: el email de la cuenta', error)
       return { id, email: data?.user?.email ?? null }
     })
   )

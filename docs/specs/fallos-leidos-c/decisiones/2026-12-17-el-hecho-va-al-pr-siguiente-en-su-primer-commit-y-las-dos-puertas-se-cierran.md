@@ -22,4 +22,15 @@ Después, los puntos 2 y 3 que siguen sin empezar: Cohorte fuera de las pantalla
 profesora y renombrado a «Años de nacimiento» en Dirección, y el nombre único «Parte de
 servicios».»
 
-## Hecho (pendiente)
+## Hecho (2026-12-17, salvo lo último)
+
+- El «Hecho» del #577 va en el PRIMER commit del PR #578 (`dcf7fcc5`), junto a esta decisión.
+- 1 · Medido antes de arreglar (N1, test con el código viejo): no era el mismo «Nombre null». En
+  React el `null` no se pinta («Ana »); lo que fallaba era el ORDEN: la clave «Ana null» ponía al
+  niño sin primer apellido entre Martínez y Zapata. Cerrado en `b9d40c5f` con su test.
+- 2 · La puerta `unknown` + `as T`: 6 funciones receptoras; la que borraba un tipo era `leido`
+  (10 lecturas con select literal). El guard ampliado (`16cd9914`) dio 12 problemas (predicción 10) y 25 dinámicas (predicción 23); `leido` tipado en `960eaf2b`: 0 problemas, 25 dinámicas,
+  1 marca, 17 `as` que afirman sobre un `unknown`. Mutaciones M3/M4 rojas donde se predijo.
+- CI del PR #578 en `136083b1`: 9/9 verde (typecheck incluido), `scripts/listo.sh 578` → LISTO.
+- PENDIENTE, en su propio PR: Cohorte fuera de las pantallas de la profesora y «Años de
+  nacimiento» en Dirección; el nombre único «Parte de servicios».

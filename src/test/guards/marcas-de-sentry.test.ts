@@ -26,11 +26,14 @@ const ESPERADAS: Record<string, { aviso: number; bastaSentry: number }> = {
   'src/app/[locale]/export/me/route.ts': { aviso: 1, bastaSentry: 0 },
   'src/app/api/cron/retencion/route.ts': { aviso: 1, bastaSentry: 0 },
   'src/features/alta/lib/mandato-v3-servidor.ts': { aviso: 0, bastaSentry: 1 },
-  'src/features/auth/actions/accept-invitation.ts': { aviso: 2, bastaSentry: 0 },
+  'src/features/auth/actions/accept-invitation.ts': { aviso: 3, bastaSentry: 0 },
+  'src/features/auth/actions/request-password-reset.ts': { aviso: 0, bastaSentry: 1 },
+  'src/features/auth/actions/reset-password.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/auth/actions/sign-in.ts': { aviso: 1, bastaSentry: 0 },
+  'src/features/auth/actions/sign-out.ts': { aviso: 2, bastaSentry: 0 },
   'src/features/auth/lib/correo-invitacion.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/auth/lib/crear-tutor-directo.ts': { aviso: 0, bastaSentry: 1 },
-  'src/features/auth/lib/idioma-invitacion.ts': { aviso: 0, bastaSentry: 4 },
+  'src/features/auth/lib/idioma-invitacion.ts': { aviso: 0, bastaSentry: 5 },
   'src/features/autorizaciones/lib/avisar-recogida.ts': { aviso: 1, bastaSentry: 0 },
   'src/features/cambios-pendientes/actions/decidir.ts': { aviso: 1, bastaSentry: 1 },
   'src/features/lista-espera/lib/vincular-hijo-tutor-existente.ts': { aviso: 0, bastaSentry: 1 },
@@ -39,6 +42,7 @@ const ESPERADAS: Record<string, { aviso: number; bastaSentry: number }> = {
   'src/features/ninos/actions/otorgar-imagen-nino.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/olvido/actions/peticiones.ts': { aviso: 1, bastaSentry: 0 },
   'src/features/olvido/lib/avisar.ts': { aviso: 2, bastaSentry: 2 },
+  'src/features/profes-aulas/queries/get-personal-activo-centro.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/plataforma/actions/invitar-admin.ts': { aviso: 1, bastaSentry: 1 },
   'src/features/plataforma/lib/avisos.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/push/lib/audiencia.ts': { aviso: 1, bastaSentry: 1 },
@@ -75,12 +79,12 @@ describe('las marcas aviso: / basta-sentry:', () => {
     expect(vistas).toEqual(ESPERADAS)
   })
 
-  it('el total: 17 aviso: y 16 basta-sentry:', () => {
+  it('el total: 20 aviso: y 20 basta-sentry:', () => {
     const total = Object.values(ESPERADAS).reduce(
       (a, v) => ({ aviso: a.aviso + v.aviso, bastaSentry: a.bastaSentry + v.bastaSentry }),
       { aviso: 0, bastaSentry: 0 }
     )
-    expect(total).toEqual({ aviso: 17, bastaSentry: 16 })
+    expect(total).toEqual({ aviso: 20, bastaSentry: 20 })
   })
 
   it('la forma 7 está ENCENDIDA en la configuración del lint (PR 2): apagarla no deja pasar un sitio sin marca', () => {
