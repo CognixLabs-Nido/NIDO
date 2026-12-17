@@ -66,6 +66,15 @@
       "success": "Password updated. Please sign in.",
       "errors": {
         "update_failed": "We could not update your password."
+      },
+      "no_sirve": {
+        "title": "This link no longer works",
+        "description": "It has expired, has already been used, or was opened in a different browser from the one that requested the change. Request a new one.",
+        "pedir_otro": "Request a new link"
+      },
+      "no_comprobado": {
+        "title": "We couldn't check the link",
+        "description": "The server didn't respond while checking it, and this link can't be used again. Request a new one in a moment."
       }
     },
     "invitation": {

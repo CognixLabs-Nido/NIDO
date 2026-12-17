@@ -66,6 +66,15 @@
       "success": "Contrasenya actualitzada. Inicia sessió.",
       "errors": {
         "update_failed": "No s'ha pogut actualitzar la contrasenya."
+      },
+      "no_sirve": {
+        "title": "Aquest enllaç ja no servix",
+        "description": "Ha caducat, ja s'ha usat o s'ha obert en un navegador diferent del que va demanar el canvi. Demana'n un de nou.",
+        "pedir_otro": "Demanar un enllaç nou"
+      },
+      "no_comprobado": {
+        "title": "No s'ha pogut comprovar l'enllaç",
+        "description": "No hi ha hagut resposta del servidor en comprovar-lo, i aquest enllaç ja no es pot tornar a usar. Demana'n un de nou d'ací a un moment."
       }
     },
     "invitation": {

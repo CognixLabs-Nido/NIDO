@@ -66,6 +66,15 @@
       "success": "Contraseña actualizada. Inicia sesión.",
       "errors": {
         "update_failed": "No se ha podido actualizar la contraseña."
+      },
+      "no_sirve": {
+        "title": "Este enlace ya no sirve",
+        "description": "Ha caducado, ya se ha usado o se ha abierto en un navegador distinto del que pidió el cambio. Pide uno nuevo.",
+        "pedir_otro": "Pedir un enlace nuevo"
+      },
+      "no_comprobado": {
+        "title": "No se ha podido comprobar el enlace",
+        "description": "No ha habido respuesta del servidor al comprobarlo, y este enlace ya no se puede volver a usar. Pide uno nuevo en un momento."
       }
     },
     "invitation": {
