@@ -37,7 +37,7 @@
 //     trata como una cadena; si mira su propio error, quien lo llama no tiene `error` que mirar y la regla
 //     lo marca. Se resuelve en el helper, no con una excepción aquí;
 //   - una consulta guardada en una variable de OTRA función, o en una propiedad de un objeto;
-//   - (2026-12-17) `auth.getUser()` y `auth.getSession()`, A PROPÓSITO y sin decidir: 165 + 1 sitios leen su
+//   - (2026-12-17) `auth.getUser()` y `auth.getSession()`, A PROPÓSITO y sin decidir: 168 + 1 sitios leen su
 //     fallo como «sin sesión» (las acciones dicen «no autorizado», los contadores dan 0). Lo demás de Auth, sí
 //     (la (d));
 //   - `llamarGoTrue` con un cuerpo de bloque, y cualquier otro envoltorio que reciba una función en vez del builder;
