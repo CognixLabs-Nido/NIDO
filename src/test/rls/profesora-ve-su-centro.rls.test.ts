@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { leerAulasDelNino } from '@/features/profe-centro/lib/aulas-del-nino'
 import type { Database } from '@/types/db'
 
 import { consultaBase } from './columnas-vivas'
@@ -211,6 +212,12 @@ describe('La profesora ve su centro: lo que abre y sus límites', () => {
       hermanos_total: 2,
       hermanos_lugar: 1,
     })
+  })
+
+  it('la ficha: el aula de K1 sale por su nombre, con la lectura de la página (2026-12-17)', async () => {
+    // La lectura que tiraba la ficha en producción: un embed a `aulas` que `matriculas` no tiene (PGRST200).
+    expect(await esProfe(cli.p1!, k1.id)).toBe(true)
+    expect(await leerAulasDelNino(cli.p1!, k1.id)).toEqual(['Aula Demo A1'])
   })
 
   it('los tutores: teléfono y dirección de la tutora; el autorizado, con nombre y sin teléfono (L9)', async () => {
