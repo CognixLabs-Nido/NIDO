@@ -48,6 +48,14 @@ tester.run('lectura-mira-el-error', regla, {
     `async function f(s) { const { data } = await tratar(await s.from('a').select('id')); return data }`,
     // Una variable que no es una consulta.
     `async function f(x) { let q = Array.from(x); const { data } = await q; return data }`,
+    // --- 2026-12-17 (d): Auth, con el error mirado ---
+    `async function f(s, id) { const { data, error } = await s.auth.admin.getUserById(id); if (error) return null; return data.user }`,
+    `async function f(s, id) { const { data, error } = await llamarGoTrue('x', () => s.auth.admin.getUserById(id)); if (error) throw error; return data }`,
+    `async function f(s) { const { error } = await s.auth.signOut(); if (error) throw error }`,
+    // Fuera A PROPÓSITO y nombrado (2026-12-17, sin decidir): `getUser` y `getSession`.
+    `async function f(s) { const { data: { user } } = await s.auth.getUser(); return user }`,
+    // `llamarGoTrue` con un cuerpo de bloque: no se mira dentro (lo que devuelve es de quien lo escribe).
+    `async function f(s) { const { data } = await llamarGoTrue('x', () => { return otra() }); return data }`,
     // --- 2026-12-03 (5, 6 y 7) ---
     // 5 · `return null` con el error: la convención del #551 (V2 fuera, decisión de Jose del 2026-12-03).
     `async function f(s) { const { data, error } = await s.from('a').select('id'); if (error) { logger.warn('f'); return null } return data }`,
@@ -152,6 +160,26 @@ tester.run('lectura-mira-el-error', regla, {
     {
       code: `async function f(s, c) { const { data } = await (c ? s.from('a').select('id') : Promise.resolve({ data: [], error: null })); return data }`,
       errors: [{ messageId: 'sinError' }],
+    },
+    // --- 2026-12-17 (d): Auth (`x.auth.m`, `x.auth.admin.m` y por `llamarGoTrue`), formas 1, 2 y 4 ---
+    // El correo del olvido: getUserById sin `error`, y la persona se quedaba sin aviso sin rastro.
+    {
+      code: `async function f(s, id) { const { data: cuenta } = await s.auth.admin.getUserById(id); return cuenta?.user?.email }`,
+      errors: [{ messageId: 'sinError' }],
+    },
+    {
+      code: `async function f(s, id) { const { data } = await llamarGoTrue('x', () => s.auth.admin.getUserById(id)); return data }`,
+      errors: [{ messageId: 'sinError' }],
+    },
+    // Cerrar la sesión, esperado y tirado.
+    {
+      code: `async function f(s) { await s.auth.signOut(); redirect('/login') }`,
+      errors: [{ messageId: 'tirada' }],
+    },
+    // El correo de recuperación que no sale, solo con un warn.
+    {
+      code: `async function f(s, e) { const { error } = await s.auth.resetPasswordForEmail(e); if (error) { logger.warn('x', error.message) } return ok() }`,
+      errors: [{ messageId: 'soloLog' }],
     },
     // --- 6: el null de un helper convertido por quien lo llama ---
     {

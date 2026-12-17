@@ -2,7 +2,6 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { getAppUrl } from '@/shared/lib/app-url'
-import { logger } from '@/shared/lib/logger'
 
 import {
   requestPasswordResetSchema,
@@ -10,6 +9,7 @@ import {
 } from '../schemas/reset-password'
 
 import { fail, ok, type ActionResult } from './types'
+import { escrituraSecundariaFallida } from '@/shared/lib/tras-escritura'
 
 export async function requestPasswordReset(
   input: RequestPasswordResetInput,
@@ -24,10 +24,11 @@ export async function requestPasswordReset(
     redirectTo: `${getAppUrl()}/${locale}/reset-password`,
   })
 
-  if (error) {
-    logger.warn('requestPasswordReset error', error.message)
-  }
-  // Política: respuesta uniforme aunque falle.
+  // Política: respuesta uniforme aunque falle (no dice si la cuenta existe). Pero el correo que no sale no se
+  // pierde sin rastro (2026-12-17, forma 3 del censo C: antes era un `warn` que no lee nadie).
+  // basta-sentry: la persona no recibe el correo y lo vuelve a pedir; quien opera ve en Sentry que GoTrue no lo
+  // mandó, y la respuesta no puede decirlo sin cambiar la política de respuesta uniforme.
+  if (error) escrituraSecundariaFallida('recuperar contraseña: el correo no salió', error)
   return ok(undefined)
 }
 

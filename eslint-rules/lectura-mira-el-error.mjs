@@ -64,6 +64,19 @@ function esBuilder(a) {
   return esCadenaSupabase(a)
 }
 
+/** `x.auth` o `x.auth.admin` (el cliente de Auth de Supabase). */
+function esAuth(o) {
+  if (o.type !== 'MemberExpression' || o.computed) return false
+  if (o.property.name === 'auth') return true
+  return (
+    o.property.name === 'admin' &&
+    o.object.type === 'MemberExpression' &&
+    !o.object.computed &&
+    o.object.property.name === 'auth'
+  )
+}
+const AUTH_FUERA = /^(getUser|getSession|onAuthStateChange)$/
+
 /** ¿Esta expresión es (o termina en) una cadena de Supabase? */
 function esCadenaSupabase(n) {
   // `cadena.then((r) => leido(r))`: quien escribe la función recibe el `{ data, error }` y responde de él; lo
@@ -88,6 +101,10 @@ function esCadenaSupabase(n) {
       const m = cur.callee.property.name
       const obj = cur.callee.object
       if (m === 'rpc') return true
+      // (d) Auth (2026-12-17, el correo del olvido): `x.auth.m(…)` y `x.auth.admin.m(…)` devuelven también
+      // `{ data, error }`, y la regla no los veía: `getUserById` sin `error` dejaba fuera de un aviso a una
+      // persona sin rastro. Fuera, A PROPÓSITO y nombrados: `getUser` y `getSession` (ver «Lo que NO ve»).
+      if (esAuth(obj) && !AUTH_FUERA.test(m)) return true
       if (m === 'from') {
         const nombre =
           obj.type === 'Identifier'
@@ -114,6 +131,17 @@ function esCadenaSupabase(n) {
       cur.arguments.some(esBuilder)
     )
       return true
+    // (d) Auth por su envoltorio: `llamarGoTrue('…', () => s.auth.admin.m(…))` devuelve el mismo `{ data, error }`
+    // (más `indisponible`), y es como se llama a GoTrue en el flujo de altas.
+    if (
+      cur.type === 'CallExpression' &&
+      cur.callee.type === 'Identifier' &&
+      cur.callee.name === 'llamarGoTrue' &&
+      cur.arguments[1] &&
+      /ArrowFunctionExpression/.test(cur.arguments[1].type) &&
+      cur.arguments[1].body.type !== 'BlockStatement'
+    )
+      return esCadenaSupabase(cur.arguments[1].body)
     // (b) la consulta armada en una variable y esperada después.
     if (cur.type === 'Identifier') return esConsultaEnVariable(cur)
     // (a) un ternario con una lectura en alguna rama (`c ? Promise.resolve(…) : s.from(…)`).
