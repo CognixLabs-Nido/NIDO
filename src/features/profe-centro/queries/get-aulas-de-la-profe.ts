@@ -32,13 +32,7 @@ export async function getAulasDeLaProfe(centroId: string): Promise<AulaDeLaProfe
     .is('deleted_at', null)
   if (error) throw new LecturaFallida('getAulasDeLaProfe', error)
 
-  const activos = (
-    (data ?? []) as unknown as Array<{
-      aula_id: string
-      curso_academico_id: string
-      aula: { id: string; nombre: string; deleted_at: string | null } | null
-    }>
-  ).filter((r) => r.aula && r.aula.deleted_at === null)
+  const activos = (data ?? []).filter((r) => r.aula && r.aula.deleted_at === null)
 
   const aulaIds = activos.map((r) => r.aula_id)
   const tramoPorAulaCurso = new Map<string, number[]>()

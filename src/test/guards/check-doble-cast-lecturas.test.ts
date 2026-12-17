@@ -25,8 +25,9 @@ describe('el árbol real cumple', () => {
     expect(recuento.lecturas).toBeGreaterThan(500)
     expect(problemas).toEqual([])
     // Los dobles casts sobre lectura que son legítimos, con su `// doble-cast: <motivo>`. Uno nuevo
-    // sube este número a propósito y dice por qué. 0 desde el 2026-12-17: los 20 que había se quitaron.
-    expect(recuento.marcadas).toBe(0)
+    // sube este número a propósito y dice por qué. 1 desde el 2026-12-17 (de los 20 que había, 19 se
+    // quitaron): `rolesDelSujetoParaExport`, cuyo select lo arma el catálogo del export en ejecución.
+    expect(recuento.marcadas).toBe(1)
     // Los `as unknown as` que el guard NO clasifica como lectura (formularios, `Json`, argumentos de
     // rpc, el export, que lee por `Lectura.data: unknown`). El guard sigue las formas de su cabecera;
     // una lectura que llega por otra (un parámetro, una forma nueva) cae aquí. Por eso el número es

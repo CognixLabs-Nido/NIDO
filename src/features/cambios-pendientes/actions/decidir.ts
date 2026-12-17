@@ -54,7 +54,7 @@ export type MotivoFalloAplicar =
 async function reservar(supabase: Sesion, id: string): Promise<Reserva> {
   const { data, error } = await supabase.rpc('reclamar_cambio_pendiente', { p_cambio: id })
   if (error) throw Object.assign(new Error(error.message), { code: error.code })
-  return data as unknown as Reserva
+  return data as Reserva
 }
 
 /**

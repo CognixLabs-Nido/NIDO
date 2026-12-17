@@ -65,14 +65,7 @@ export async function getEstadoRolloverCore(
     .eq('curso_academico_id', cursoDestinoId)
   if (errAulas) throw new LecturaFallida('getEstadoRollover: aulas del destino', errAulas)
 
-  const aulasDestino: AulaDestinoRollover[] = (
-    (aulasRaw ?? []) as unknown as Array<{
-      aula_id: string
-      tramo_edad: number[]
-      capacidad: number
-      aula: { nombre: string; deleted_at: string | null } | null
-    }>
-  )
+  const aulasDestino: AulaDestinoRollover[] = (aulasRaw ?? [])
     .filter((r) => r.aula && r.aula.deleted_at === null)
     .map((r) => ({
       aula_id: r.aula_id,

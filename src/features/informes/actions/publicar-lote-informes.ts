@@ -75,12 +75,7 @@ export async function publicarLoteInformes(
       .select('aula_id, aula:aulas!inner(deleted_at)')
       .eq('curso_academico_id', campana.curso_academico_id)
     if (error) return fail('common.lectura_fallida')
-    aulaIds = (
-      (aulas ?? []) as unknown as Array<{
-        aula_id: string
-        aula: { deleted_at: string | null } | null
-      }>
-    )
+    aulaIds = (aulas ?? [])
       .filter((r) => r.aula && r.aula.deleted_at === null)
       .map((r) => r.aula_id)
   }

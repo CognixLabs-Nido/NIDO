@@ -46,17 +46,6 @@ export interface PersonalActivoItem {
 /** Resuelve email por id de usuario (auth.users). Inyectable para test. */
 export type EmailResolver = (profeIds: string[]) => Promise<Map<string, string>>
 
-interface ProfeRow {
-  aula_id: string
-  tipo_personal_aula: TipoPersonalAula
-  profe: { id: string; nombre_completo: string; foto_url: string | null } | null
-}
-
-interface AulaCursoNombreRow {
-  aula_id: string
-  aula: { nombre: string; deleted_at: string | null } | null
-}
-
 /**
  * Email de cada id en `auth.users`, con una lectura EXACTA por id (`getUserById`). Antes era
  * `listUsers({ page: 1, perPage: 1000 })`: con más de 1000 cuentas en `auth.users`, el
@@ -98,7 +87,7 @@ export async function getPersonalActivoCentroCore(
     logger.warn('getPersonalActivoCentro: aulas', aulasErr.message)
     throw new LecturaFallida('getPersonalActivoCentroCore', aulasErr)
   }
-  const aulasList = ((aulasCurso ?? []) as unknown as AulaCursoNombreRow[])
+  const aulasList = (aulasCurso ?? [])
     .filter((r) => r.aula && r.aula.deleted_at === null)
     .map((r) => ({ id: r.aula_id, nombre: r.aula!.nombre }))
   if (aulasList.length === 0) return []
@@ -120,7 +109,7 @@ export async function getPersonalActivoCentroCore(
 
   // Agrupar por profe_id → una fila por persona, varias asignaciones posibles.
   const porProfe = new Map<string, PersonalActivoItem>()
-  for (const p of (profes ?? []) as unknown as ProfeRow[]) {
+  for (const p of profes ?? []) {
     if (!p.profe) continue
     const item =
       porProfe.get(p.profe.id) ??

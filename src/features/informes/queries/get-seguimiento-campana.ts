@@ -35,12 +35,7 @@ export async function getSeguimientoCampana(
     .eq('curso_academico_id', cursoId)
   if (error) throw new LecturaFallida('getSeguimientoCampana', error)
 
-  const aulas = (
-    (aulasData ?? []) as unknown as Array<{
-      aula_id: string
-      aula: { nombre: string; deleted_at: string | null } | null
-    }>
-  )
+  const aulas = (aulasData ?? [])
     .filter((r) => r.aula && r.aula.deleted_at === null)
     .map((r) => ({ id: r.aula_id, nombre: r.aula!.nombre }) satisfies AulaSeed)
   if (aulas.length === 0) return []

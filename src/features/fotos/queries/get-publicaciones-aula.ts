@@ -11,15 +11,6 @@ import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 /** Tope de publicaciones por carga (paginación simple del blog — Performance spec). */
 const LIMITE_PUBLICACIONES = 20
 
-interface PublicacionRow {
-  id: string
-  texto: string | null
-  autor_id: string
-  created_at: string
-  updated_at: string
-  autor: { nombre_completo: string | null } | null
-}
-
 interface MediaRow {
   id: string
   publicacion_id: string
@@ -57,7 +48,7 @@ export async function getPublicacionesAula(
     .limit(LIMITE_PUBLICACIONES)
   if (error) throw new LecturaFallida('getPublicacionesAula', error)
 
-  const publicaciones = (pubs ?? []) as unknown as PublicacionRow[]
+  const publicaciones = pubs ?? []
   if (publicaciones.length === 0) return []
 
   const pubIds = publicaciones.map((p) => p.id)
