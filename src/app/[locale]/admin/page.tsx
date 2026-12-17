@@ -118,7 +118,7 @@ export default async function AdminDashboard({ params }: PageProps) {
       {esResponsable && <AvisoPeticionesOlvido centroId={centroId} locale={locale} />}
       <ResumenSemanaWidget
         centroId={centroId}
-        agendaHref={`/${locale}/agenda`}
+        agendaHref={`/${locale}/citas`}
         calendarioHref={`/${locale}/admin/calendario`}
       />
       <section

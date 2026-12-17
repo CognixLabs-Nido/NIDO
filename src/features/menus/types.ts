@@ -68,6 +68,16 @@ export interface PaseDeListaComidaFila {
   sinDatosPedagogicos: boolean
 }
 
+/**
+ * Lo que hay que decir del menú de un día (2026-12-16). `menu_del_dia` devuelve NULL en dos casos distintos, y
+ * el widget los juntaba: decía «no se ha publicado el menú de este mes» también cuando sí se había publicado y
+ * ese día no tenía menú, que es falso. Un fallo de lectura no es ninguno de los tres: lanza.
+ */
+export type MenuDelDiaResultado =
+  | { kind: 'menu'; menu: MenuDelDiaParaFamilia }
+  | { kind: 'sin_plantilla_publicada' }
+  | { kind: 'dia_sin_menu' }
+
 /** Resumen del menú del día para el widget familia (B56). */
 export interface MenuDelDiaParaFamilia {
   fecha: string

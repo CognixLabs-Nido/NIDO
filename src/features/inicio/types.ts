@@ -5,7 +5,7 @@ export type ResumenKind = 'evento' | 'cita' | 'cierre'
  * Ítem normalizado del resumen de la semana. Une eventos (Calendario Escolar),
  * citas (Agenda) y cierres del centro (`dias_centro`) en una forma común,
  * ordenable por fecha/hora. El enlace al detalle lo resuelve la UI a partir de
- * `kind` (eventos/cierres → `/calendario`; citas → `/agenda`).
+ * `kind` (eventos/cierres → `/calendario`; citas → `/citas`).
  */
 export interface ResumenItem {
   kind: ResumenKind

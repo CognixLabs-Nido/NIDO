@@ -277,25 +277,45 @@ describe('baja temporal y salida del centro del personal', () => {
       expect(r.data).toBeNull()
     })
 
-    it('la garantía: con el rol retirado y su aula reabierta, sigue sin ver al niño', async () => {
+    it('la garantía: con el rol retirado, su aula reabierta y otro rol vivo en el centro, sigue sin ver al niño', async () => {
+      // Sigue en el centro con otro rol vivo (la profesora que además es madre en el centro). Sin él,
+      // `curso_activo_de_centro` ya le da NULL por no pertenecer al centro y el test pasaba aunque los
+      // helpers no miraran el rol de profesora: la mutación que quitaba esa línea salió verde (M3, 2026-12-16).
+      const otroRol = await serviceClient
+        .from('roles_usuario')
+        .insert({ usuario_id: profe.id, centro_id: centroA.id, rol: 'tutor_legal' })
+        .select('id')
+        .single()
+      expect(otroRol.error).toBeNull()
       // Lo que haría un camino que solo tocara el rol: la asignación se queda abierta.
       const { error } = await serviceClient
         .from('profes_aulas')
         .update({ fecha_fin: null, tipo_personal_aula: 'profesora' })
         .eq('profe_id', profe.id)
         .eq('aula_id', aula.id)
-      expect(error).toBeNull()
-      expect(await aulasAbiertas(profe.id)).toBe(1)
-      const ve = await loQueVe(profe)
-      expect(ve.ninos).toBe(0)
-      expect(ve.deAula).toBe(false)
-      expect(ve.deNino).toBe(false)
-      const cierre = await serviceClient
-        .from('profes_aulas')
-        .update({ fecha_fin: cursoDeTest().fin })
-        .eq('profe_id', profe.id)
-        .eq('aula_id', aula.id)
-      expect(cierre.error).toBeNull()
+      try {
+        expect(error).toBeNull()
+        expect(await aulasAbiertas(profe.id)).toBe(1)
+        // Premisa: pertenece al centro y su asignación está en el curso activo; solo no es profesora.
+        const c = await clientFor(profe)
+        expect((await c.rpc('pertenece_a_centro', { p_centro_id: centroA.id })).data).toBe(true)
+        expect((await c.rpc('es_profe_en_centro', { p_centro_id: centroA.id })).data).toBe(false)
+        expect((await c.rpc('curso_activo_de_centro', { p_centro_id: centroA.id })).data).toBe(
+          aula.curso_academico_id
+        )
+        const ve = await loQueVe(profe)
+        expect(ve.ninos).toBe(0)
+        expect(ve.deAula).toBe(false)
+        expect(ve.deNino).toBe(false)
+      } finally {
+        await serviceClient
+          .from('profes_aulas')
+          .update({ fecha_fin: cursoDeTest().fin })
+          .eq('profe_id', profe.id)
+          .eq('aula_id', aula.id)
+        if (otroRol.data)
+          await serviceClient.from('roles_usuario').delete().eq('id', otroRol.data.id)
+      }
       expect(await aulasAbiertas(profe.id)).toBe(0)
     })
 

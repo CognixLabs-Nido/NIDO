@@ -14,6 +14,7 @@ import { asignarAulaPropuestaCore } from '../mutaciones-rollover'
 const estado = {
   matricula: null as { id: string; estado: string } | null,
   matriculaCaida: false,
+  sinCursoActivo: false,
   escrituras: [] as string[],
 }
 
@@ -21,8 +22,10 @@ function cliente() {
   return {
     from: (tabla: string) => {
       let op = 'select'
+      let estadoPedido: unknown = null
       const c: Record<string, unknown> = {}
-      for (const m of ['select', 'eq', 'is']) c[m] = () => c
+      for (const m of ['select', 'is', 'limit']) c[m] = () => c
+      c.eq = (col: string, v: unknown) => (col === 'estado' && (estadoPedido = v), c)
       c.delete = () => ((op = 'delete'), c)
       c.update = () => ((op = 'update'), c)
       c.insert = () => ((op = 'insert'), c)
@@ -31,6 +34,8 @@ function cliente() {
           estado.escrituras.push(`${op} ${tabla}`)
           return { data: { id: 'm-nueva' }, error: null }
         }
+        if (tabla === 'cursos_academicos' && estadoPedido === 'activo')
+          return { data: estado.sinCursoActivo ? null : { id: 'curso-1' }, error: null }
         if (tabla === 'cursos_academicos')
           return { data: { estado: 'planificado', centro_id: 'c-1' }, error: null }
         if (tabla === 'aulas_curso') return { data: { aula_id: 'a-1' }, error: null }
@@ -54,6 +59,7 @@ const asignar = () => asignarAulaPropuestaCore(cliente(), 'curso-2', 'n-1', 'a-1
 beforeEach(() => {
   estado.matricula = null
   estado.matriculaCaida = false
+  estado.sinCursoActivo = false
   estado.escrituras = []
 })
 
@@ -76,6 +82,17 @@ describe('asignarAulaPropuestaCore', () => {
   it('con una matrícula que ya no está pendiente: lo dice sin sacarlo de «Finaliza»', async () => {
     estado.matricula = { id: 'm-1', estado: 'activa' }
     expect(await asignar()).toEqual({ success: false, error: 'rollover.errors.no_pendiente' })
+    expect(estado.escrituras).toEqual([])
+  })
+
+  // Decisión del 2026-12-17: en un centro sin curso activo la base rechaza la pendiente (23514). La pantalla
+  // dice que primero hay que activar el curso, y lo dice antes de sacar al niño de «Finaliza».
+  it('en un centro sin curso activo: dice que primero hay que activar el curso, sin escribir nada', async () => {
+    estado.sinCursoActivo = true
+    expect(await asignar()).toEqual({
+      success: false,
+      error: 'rollover.errors.activar_curso_primero',
+    })
     expect(estado.escrituras).toEqual([])
   })
 })

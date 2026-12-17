@@ -22,7 +22,7 @@ interface LayoutProps {
 }
 
 /**
- * Layout transversal de la Agenda (F7b). Accesible para los 4 roles:
+ * Layout transversal de las Citas (F7b; antes «Agenda», en `/agenda`). Accesible para los 4 roles:
  * admin/profe organizan; tutor_legal/autorizado solo ven sus invitaciones y
  * responden. Sidebar idéntica al resto de módulos (patrón /reminders).
  */

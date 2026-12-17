@@ -6025,6 +6025,15 @@ export type Database = {
         }
         Returns: Json
       }
+      estructura_del_centro: {
+        Args: { p_centro_id: string }
+        Returns: {
+          aula_id: string
+          aula_nombre: string
+          persona_nombre: string
+          tipo_personal_aula: Database["public"]["Enums"]["tipo_personal_aula"]
+        }[]
+      }
       existe_consentimiento_imagen: {
         Args: { p_nino_id: string }
         Returns: boolean
@@ -6046,6 +6055,19 @@ export type Database = {
       }
       familia_de_nino: { Args: { p_nino_id: string }; Returns: string }
       familia_ve_aula: { Args: { p_aula_id: string }; Returns: boolean }
+      familias_de_mis_aulas: {
+        Args: { p_centro_id: string }
+        Returns: {
+          aula_id: string
+          aula_nombre: string
+          nino_apellidos: string
+          nino_id: string
+          nino_nombre: string
+          parentesco: Database["public"]["Enums"]["parentesco"]
+          telefono: string
+          tutor_nombre: string
+        }[]
+      }
       familias_fiscal_vencidas: {
         Args: { p_anios: number }
         Returns: {
@@ -6073,6 +6095,19 @@ export type Database = {
           nino_id: string
           notas_admin: string
           observaciones_familia: string
+        }[]
+      }
+      ficha_nino_de_mi_aula: {
+        Args: { p_nino_id: string }
+        Returns: {
+          direccion_calle: string
+          direccion_ciudad: string
+          direccion_cp: string
+          direccion_numero: string
+          direccion_provincia: string
+          estado_civil_familia: Database["public"]["Enums"]["estado_civil"]
+          hermanos_lugar: number
+          hermanos_total: number
         }[]
       }
       ficha_para_firmar: { Args: { p_nino_id: string }; Returns: Json }
@@ -7010,6 +7045,20 @@ export type Database = {
           tiene_cuenta: boolean
           ve_personales: boolean
           ve_telefono: boolean
+        }[]
+      }
+      tutores_de_nino_de_mi_aula: {
+        Args: { p_nino_id: string }
+        Returns: {
+          descripcion_parentesco: string
+          direccion_calle: string
+          direccion_ciudad: string
+          direccion_cp: string
+          direccion_numero: string
+          nombre: string
+          parentesco: Database["public"]["Enums"]["parentesco"]
+          telefono: string
+          tipo_vinculo: Database["public"]["Enums"]["tipo_vinculo"]
         }[]
       }
       usuario_actual: { Args: never; Returns: string }

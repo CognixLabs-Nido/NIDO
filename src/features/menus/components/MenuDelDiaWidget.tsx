@@ -17,14 +17,17 @@ interface Props {
  * Muestra el menú estándar del centro para la fecha consultada (NO los
  * overrides individuales por niño — eso ya se ve en la sección Comidas).
  *
- * Empty state amable si no hay plantilla publicada para el mes o si la
- * plantilla no tiene fila para esa fecha (B56).
+ * Sin menú, dice por qué, y cada caso con su texto (2026-12-16): el mes sin plantilla publicada, o con
+ * plantilla pero ese día sin menú. Antes los dos decían lo primero, que en el segundo caso es falso. Si la
+ * lectura falla, la sección lo dice (`LimiteSeccion`), nunca «no hay menú».
+ *
+ * Lo reutiliza la pantalla «Menú» de la profesora (`/teacher/menu?fecha=`), con el centro y la fecha por props.
  */
 async function MenuDelDiaWidgetContenido({ centroId, fecha }: Props) {
   const t = await getTranslations('menus.widget_familia')
   const tEmpty = await getTranslations('menus.empty')
 
-  const menu = await getMenuDelDia(centroId, fecha)
+  const resultado = await getMenuDelDia(centroId, fecha)
 
   return (
     <Card data-testid="widget-menu-del-dia">
@@ -33,23 +36,27 @@ async function MenuDelDiaWidgetContenido({ centroId, fecha }: Props) {
           <UtensilsIcon className="text-primary-600 size-5" />
           <h3 className="text-foreground font-semibold">{t('title')}</h3>
         </header>
-        {!menu ? (
+        {resultado.kind === 'sin_plantilla_publicada' ? (
           <p className="text-muted-foreground text-sm" data-testid="widget-menu-vacio">
             {tEmpty('sin_plantilla_publicada.descripcion')}
           </p>
+        ) : resultado.kind === 'dia_sin_menu' ? (
+          <p className="text-muted-foreground text-sm" data-testid="widget-menu-dia-sin-menu">
+            {t('dia_sin_menu')}
+          </p>
         ) : (
           <div className="grid gap-2 text-sm">
-            <Linea label={t('campos.desayuno')} valor={menu.desayuno} />
-            <Linea label={t('campos.media_manana')} valor={menu.media_manana} />
+            <Linea label={t('campos.desayuno')} valor={resultado.menu.desayuno} />
+            <Linea label={t('campos.media_manana')} valor={resultado.menu.media_manana} />
             <ComidaLinea
               labelPrimero={t('campos.comida_primero')}
               labelSegundo={t('campos.comida_segundo')}
               labelPostre={t('campos.comida_postre')}
-              primero={menu.comida_primero}
-              segundo={menu.comida_segundo}
-              postre={menu.comida_postre}
+              primero={resultado.menu.comida_primero}
+              segundo={resultado.menu.comida_segundo}
+              postre={resultado.menu.comida_postre}
             />
-            <Linea label={t('campos.merienda')} valor={menu.merienda} />
+            <Linea label={t('campos.merienda')} valor={resultado.menu.merienda} />
           </div>
         )}
       </CardContent>

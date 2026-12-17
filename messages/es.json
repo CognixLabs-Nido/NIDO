@@ -33,7 +33,6 @@
   },
   "nav": {
     "home": "Inicio",
-    "agenda": "Agenda",
     "messages": "Mensajes",
     "children": "Niños",
     "settings": "Ajustes",
@@ -248,6 +247,7 @@
       "destino_no_encontrado": "Curso destino no encontrado.",
       "destino_no_planificado": "El curso destino no está planificado.",
       "sin_curso_activo": "El centro no tiene un curso activo del que pasar.",
+      "activar_curso_primero": "El centro aún no tiene curso activo. Primero hay que activar el curso, en Cursos.",
       "sin_aulas_destino": "Configura primero las aulas del curso destino.",
       "aula_no_en_destino": "Esa aula no está configurada en el curso destino.",
       "no_pendiente": "Esa matrícula no es una propuesta editable.",
@@ -281,7 +281,7 @@
       "cuotas": "Cuotas",
       "mensajeria": "Mensajería",
       "recordatorios": "Recordatorios",
-      "agenda": "Agenda",
+      "agenda": "Citas",
       "autorizaciones": "Autorizaciones",
       "notificaciones": "Notificaciones",
       "informes": "Informes",
@@ -407,7 +407,8 @@
         "activo": "Activo",
         "cerrado": "Cerrado"
       },
-      "activar_solo_admin": "Con un curso activo, cambiarlo lo hace el administrador del centro."
+      "cambiar_es_pasar_de_curso": "Para cambiar de curso hay que pasar de curso.",
+      "ir_a_pasar_de_curso": "Ir a pasar de curso"
     },
     "cuotas": {
       "title": "Cuotas",
@@ -1762,11 +1763,15 @@
       "calendario": "Calendario Escolar",
       "mensajeria": "Mensajería",
       "recordatorios": "Recordatorios",
-      "agenda": "Agenda",
+      "agenda": "Citas",
       "autorizaciones": "Autorizaciones",
       "notificaciones": "Notificaciones",
       "informes": "Informes",
-      "servicios": "Servicios"
+      "servicios": "Servicios",
+      "agenda_diaria": "Agenda diaria",
+      "menu": "Menú",
+      "centro": "Centro",
+      "familias": "Familias"
     },
     "dashboard": {
       "title": "Mis aulas",
@@ -1783,6 +1788,51 @@
         "apellidos": "Apellidos",
         "fecha_nacimiento": "Fecha de nacimiento"
       }
+    },
+    "agenda_diaria": {
+      "title": "Agenda diaria",
+      "subtitle": "Elige el aula.",
+      "ningun_aula": "No tienes aulas asignadas todavía.",
+      "ningun_aula_descripcion": "Cuando la Dirección te asigne un aula, su agenda diaria aparecerá aquí."
+    },
+    "menu": {
+      "title": "Menú",
+      "subtitle": "El menú del centro para ese día.",
+      "dia_anterior": "Día anterior",
+      "dia_siguiente": "Día siguiente",
+      "hoy": "Hoy"
+    },
+    "centro": {
+      "title": "Centro",
+      "subtitle": "Las aulas de este curso y quién está en cada una.",
+      "aula_sin_nadie": "Esta aula no tiene a nadie asignado.",
+      "sin_aulas": "El curso activo no tiene aulas."
+    },
+    "familias": {
+      "title": "Familias",
+      "subtitle": "Los niños de tus aulas y sus tutores legales.",
+      "sin_ninos": "No tienes niños en tus aulas.",
+      "sin_tutores": "Sin tutores legales registrados.",
+      "sin_telefono": "Sin teléfono",
+      "ver_ficha": "Ver la ficha de {nombre}"
+    },
+    "ficha_nino": {
+      "volver": "Familias",
+      "identidad": "Datos del niño",
+      "domicilio": "Domicilio y familia",
+      "salud": "Salud",
+      "pedagogico": "Pedagógico",
+      "vinculos": "Tutores y autorizados",
+      "aula": "Aula",
+      "sin_aula": "Sin aula en este curso.",
+      "direccion": "Dirección",
+      "estado_civil": "Estado civil de la familia",
+      "telefono": "Teléfono",
+      "sin_vinculos": "No tiene tutores ni autorizados registrados.",
+      "medica_no_leida": "No se ha podido leer la ficha médica.",
+      "medica_vacia": "Sin datos médicos registrados.",
+      "pedagogico_no_leidos": "No se han podido leer los datos pedagógicos.",
+      "abrir": "Ficha"
     }
   },
   "family": {
@@ -1824,7 +1874,7 @@
       "calendario": "Calendario Escolar",
       "mensajeria": "Mensajería",
       "recordatorios": "Recordatorios",
-      "agenda": "Agenda",
+      "agenda": "Citas",
       "autorizaciones": "Autorizaciones",
       "informes": "Informes",
       "fotos": "Fotos",
@@ -2062,7 +2112,7 @@
       "activate_failed": "No se pudo marcar como activo.",
       "no_encontrado": "Curso no encontrado.",
       "no_reabrir_cerrado": "Un curso cerrado no puede reabrirse.",
-      "cambiar_activo_solo_admin": "Ya hay un curso activo. Cambiar el curso activo lo hace el administrador del centro."
+      "cambiar_activo_pasar_de_curso": "Ya hay un curso activo. Para cambiar de curso hay que pasar de curso: te llevamos ahí."
     },
     "error": {
       "no_reabrir_cerrado": "Un curso cerrado no puede reabrirse."
@@ -3247,7 +3297,8 @@
         "comida_segundo": "2do plato",
         "comida_postre": "Postre",
         "merienda": "Merienda"
-      }
+      },
+      "dia_sin_menu": "Este día no tiene menú."
     },
     "empty": {
       "centro_cerrado": {
@@ -3653,7 +3704,7 @@
     "empty_solo_lectura": "No tienes recordatorios. Aquí verás los que te envíen."
   },
   "citas": {
-    "titulo": "Agenda",
+    "titulo": "Citas",
     "vacio": "No hay citas en este periodo.",
     "soy_organizador": "Organizas",
     "tipos": {
@@ -3781,7 +3832,7 @@
     "vacio_hoy": "Nada para hoy.",
     "vacio_semana": "Nada más esta semana.",
     "vacio_total": "Sin eventos ni citas esta semana.",
-    "ver_agenda": "Ver agenda",
+    "ver_agenda": "Ver citas",
     "ver_calendario": "Ver calendario",
     "todo_el_dia": "Todo el día"
   },

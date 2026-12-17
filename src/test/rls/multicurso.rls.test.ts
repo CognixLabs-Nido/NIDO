@@ -393,24 +393,23 @@ describe('F11-H-4 · pasar de curso end-to-end', () => {
     expect(error?.code).toBe('23505') // unique_violation: 1 activo por centro
   })
 
-  it('activar curso: cerrar el saliente y activar el entrante → matrícula queda activa', async () => {
-    // Orden de activarCurso: primero cerrar el activo, luego activar el siguiente.
-    await serviceClient
+  // 2026-12-16: el orden viejo de activarCurso (cerrar el activo por UPDATE y activar el siguiente) ya no
+  // existe: un curso solo deja de ser el activo por cerrar_curso (la puerta del curso activo,
+  // 20270228120000), que es pasar de curso (cerrar-curso.rls.test.ts). Tampoco con la clave de servicio.
+  it('cerrar el curso activo por UPDATE lo para la puerta, también con la clave de servicio', async () => {
+    const { data: antes } = await serviceClient.rpc('curso_activo_de_centro', {
+      p_centro_id: centro.id,
+    })
+    expect(antes).toBe(cursoActivo.id)
+    const { error } = await serviceClient
       .from('cursos_academicos')
       .update({ estado: 'cerrado' })
       .eq('id', cursoActivo.id)
-    const { error } = await serviceClient
-      .from('cursos_academicos')
-      .update({ estado: 'activo' })
-      .eq('id', cursoSiguiente.id)
-    expect(error).toBeNull()
-
-    expect(await estadoCurso(cursoActivo.id)).toBe('cerrado')
-    expect(await estadoCurso(cursoSiguiente.id)).toBe('activo')
-    expect(await estadoMatricula(matPendiente)).toBe('activa')
-
-    // El curso entrante es ahora el activo del centro.
+    expect(error?.code).toBe('42501')
+    expect(error?.hint).toBe('pasar_de_curso')
+    expect(await estadoCurso(cursoActivo.id)).toBe('activo')
+    expect(await estadoCurso(cursoSiguiente.id)).toBe('planificado')
     const { data } = await serviceClient.rpc('curso_activo_de_centro', { p_centro_id: centro.id })
-    expect(data).toBe(cursoSiguiente.id)
+    expect(data).toBe(cursoActivo.id)
   })
 })

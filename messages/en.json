@@ -33,7 +33,6 @@
   },
   "nav": {
     "home": "Home",
-    "agenda": "Agenda",
     "messages": "Messages",
     "children": "Children",
     "settings": "Settings",
@@ -248,6 +247,7 @@
       "destino_no_encontrado": "Target course not found.",
       "destino_no_planificado": "The target course is not planned.",
       "sin_curso_activo": "The centre has no active course to advance from.",
+      "activar_curso_primero": "The centre has no active year yet. First activate the year, in Years.",
       "sin_aulas_destino": "Configure the target course's classrooms first.",
       "aula_no_en_destino": "That classroom is not configured in the target course.",
       "no_pendiente": "That enrolment is not an editable proposal.",
@@ -281,7 +281,7 @@
       "cuotas": "Fees",
       "mensajeria": "Messages",
       "recordatorios": "Reminders",
-      "agenda": "Agenda",
+      "agenda": "Appointments",
       "autorizaciones": "Authorisations",
       "notificaciones": "Notifications",
       "informes": "Reports",
@@ -407,7 +407,8 @@
         "activo": "Active",
         "cerrado": "Closed"
       },
-      "activar_solo_admin": "While a year is active, only the centre administrator can change it."
+      "cambiar_es_pasar_de_curso": "To change the school year, advance the year.",
+      "ir_a_pasar_de_curso": "Go to advance year"
     },
     "cuotas": {
       "title": "Fees",
@@ -1762,11 +1763,15 @@
       "calendario": "School Calendar",
       "mensajeria": "Messages",
       "recordatorios": "Reminders",
-      "agenda": "Agenda",
+      "agenda": "Appointments",
       "autorizaciones": "Authorisations",
       "notificaciones": "Notifications",
       "informes": "Reports",
-      "servicios": "Services"
+      "servicios": "Services",
+      "agenda_diaria": "Daily agenda",
+      "menu": "Menu",
+      "centro": "Centre",
+      "familias": "Families"
     },
     "dashboard": {
       "title": "My classrooms",
@@ -1783,6 +1788,51 @@
         "apellidos": "Surname",
         "fecha_nacimiento": "Date of birth"
       }
+    },
+    "agenda_diaria": {
+      "title": "Daily agenda",
+      "subtitle": "Choose the classroom.",
+      "ningun_aula": "You have no classrooms assigned yet.",
+      "ningun_aula_descripcion": "When the management team assigns you a classroom, its daily agenda will appear here."
+    },
+    "menu": {
+      "title": "Menu",
+      "subtitle": "The centre menu for that day.",
+      "dia_anterior": "Previous day",
+      "dia_siguiente": "Next day",
+      "hoy": "Today"
+    },
+    "centro": {
+      "title": "Centre",
+      "subtitle": "This year’s classrooms and who is in each one.",
+      "aula_sin_nadie": "Nobody is assigned to this classroom.",
+      "sin_aulas": "The active school year has no classrooms."
+    },
+    "familias": {
+      "title": "Families",
+      "subtitle": "The children in your classrooms and their legal guardians.",
+      "sin_ninos": "There are no children in your classrooms.",
+      "sin_tutores": "No legal guardians registered.",
+      "sin_telefono": "No phone",
+      "ver_ficha": "View {nombre}’s profile"
+    },
+    "ficha_nino": {
+      "volver": "Families",
+      "identidad": "Child details",
+      "domicilio": "Home and family",
+      "salud": "Health",
+      "pedagogico": "Educational",
+      "vinculos": "Guardians and authorised people",
+      "aula": "Classroom",
+      "sin_aula": "No classroom this school year.",
+      "direccion": "Address",
+      "estado_civil": "Family marital status",
+      "telefono": "Phone",
+      "sin_vinculos": "No guardians or authorised people registered.",
+      "medica_no_leida": "The medical record could not be read.",
+      "medica_vacia": "No medical data registered.",
+      "pedagogico_no_leidos": "The educational data could not be read.",
+      "abrir": "Profile"
     }
   },
   "family": {
@@ -1824,7 +1874,7 @@
       "calendario": "School Calendar",
       "mensajeria": "Messages",
       "recordatorios": "Reminders",
-      "agenda": "Agenda",
+      "agenda": "Appointments",
       "autorizaciones": "Authorisations",
       "informes": "Reports",
       "fotos": "Photos",
@@ -2062,7 +2112,7 @@
       "activate_failed": "Could not mark as active.",
       "no_encontrado": "Year not found.",
       "no_reabrir_cerrado": "A closed year cannot be reopened.",
-      "cambiar_activo_solo_admin": "There is already an active year. Only the centre administrator can change the active year."
+      "cambiar_activo_pasar_de_curso": "There is already an active year. To change the school year, advance the year: we'll take you there."
     },
     "error": {
       "no_reabrir_cerrado": "A closed year cannot be reopened."
@@ -3247,7 +3297,8 @@
         "comida_segundo": "2nd course",
         "comida_postre": "Dessert",
         "merienda": "Snack"
-      }
+      },
+      "dia_sin_menu": "There is no menu for this day."
     },
     "empty": {
       "centro_cerrado": {
@@ -3653,7 +3704,7 @@
     "empty_solo_lectura": "You have no reminders. Those sent to you will appear here."
   },
   "citas": {
-    "titulo": "Agenda",
+    "titulo": "Appointments",
     "vacio": "No appointments in this period.",
     "soy_organizador": "Organiser",
     "tipos": {
@@ -3781,7 +3832,7 @@
     "vacio_hoy": "Nothing for today.",
     "vacio_semana": "Nothing else this week.",
     "vacio_total": "No events or appointments this week.",
-    "ver_agenda": "View agenda",
+    "ver_agenda": "View appointments",
     "ver_calendario": "View calendar",
     "todo_el_dia": "All day"
   },

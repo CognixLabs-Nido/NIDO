@@ -45,7 +45,7 @@ export default async function FamilyDashboard({ params }: PageProps) {
       {centroId && (
         <ResumenSemanaWidget
           centroId={centroId}
-          agendaHref={`/${locale}/agenda`}
+          agendaHref={`/${locale}/citas`}
           calendarioHref={`/${locale}/family/calendario`}
         />
       )}

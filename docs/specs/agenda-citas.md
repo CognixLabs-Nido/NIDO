@@ -11,6 +11,8 @@ supersedes: f7a-calendario-agenda.md (PR #50 — su Dominio B; ver Contexto y Re
 
 # Spec — Agenda (citas con invitados nominales y RSVP) — LEAN
 
+> **Sustituida en el nombre y la ruta el 2026-12-16 (AG-08):** «Agenda» pasa a llamarse «Citas» y su ruta a `/citas` (`/agenda` redirige conservando la query): decisión del 2026-12-16, `docs/specs/profesora-ve-su-centro.md` y `docs/specs/fallos-leidos-c/decisiones/2026-12-16-agenda-pasa-a-llamarse-citas-para-todos.md`. Donde esta spec dice «Agenda» o `/agenda` para las citas, hoy es «Citas» y `/citas`.
+
 > **Checkpoint A cerrado** (responsable, 2026-06-02). Todas las decisiones de
 > diseño están **fijadas** (tabla de decisiones al final). El siguiente paso es el
 > **Checkpoint B** por sub-pasos reviewables (ver "Plan de Checkpoint B").
@@ -540,7 +542,8 @@ Trilingüe obligatorio (Regla #7).
 - El **Calendario escolar** (ruta `/calendario`, eventos F7) cambia su etiqueta
   visible/nav de "Calendario" → **"Calendario Escolar"** (`Calendari Escolar` /
   `School Calendar`). La **ruta `/calendario` no cambia**, solo el label.
-- El **nuevo módulo** (ruta `/agenda`) usa label visible **"Agenda"** (nav + título).
+- ~~El **nuevo módulo** (ruta `/agenda`) usa label visible **"Agenda"** (nav + título).~~ Sustituida el
+  2026-12-16: «Citas», en `/citas`.
 - La **agenda diaria del niño (F3)** **no se toca**: sus textos y la pestaña de la
   ficha del niño quedan exactamente como están.
 
@@ -720,7 +723,7 @@ enlace lleva a `/agenda`.
 | AG-05    | Organizan **admin y profe** (matriz); tutor/autorizado **solo reciben + RSVP**.                                                                                                                                                                                                   | D-B5                |
 | AG-06    | Vista **mes reusa `<CalendarioMensual/>`**; **día/semana = componente horario nuevo** (lista por hora, lean).                                                                                                                                                                     | D-B6                |
 | AG-07    | **Cerrado:** preferencia de vista en tabla genérica **`preferencias_usuario (usuario_id, clave, valor)`**.                                                                                                                                                                        | D-B7                |
-| AG-08    | **Cerrado:** ruta **`/agenda`** label "Agenda"; renombrar Calendario (F7) → **"Calendario Escolar"** (ruta `/calendario` igual); i18n `citas`; **F3 agenda diaria intacta**.                                                                                                      | D-B8 + cierre       |
+| AG-08    | **Cerrado:** ~~ruta **`/agenda`** label "Agenda"~~ ruta `/citas`, label «Citas» (sustituida el 2026-12-16); renombrar Calendario (F7) → **"Calendario Escolar"** (ruta `/calendario` igual); i18n `citas`; **F3 agenda diaria intacta**.                                          | D-B8 + cierre       |
 | AG-09    | **Cerrado:** alta con **patrón Calendario** ("+ Nueva cita" **y** `onClickDia` → fecha prefijada). Se comparte **patrón** de alta/vista, **no el modelo** (`citas`≠`eventos`).                                                                                                    | cierre              |
 | AG-11    | RSVP/edición hasta **hora de inicio**; editar/cancelar **solo organizador o admin**; cancelar = `estado`.                                                                                                                                                                         | D-B11               |
 | AG-12    | **Cerrado:** auditar `citas` y `cita_invitados` como **registro administrativo** (quién/cuándo del RSVP), **no** legal (≠ F8). Estado actual + quién/cuándo; **sin change-log** dedicado. `preferencias_usuario` no.                                                              | D-T2 + cierre       |

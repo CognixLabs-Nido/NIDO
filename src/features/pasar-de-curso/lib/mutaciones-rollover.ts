@@ -39,6 +39,25 @@ async function destinoPlanificado(
 }
 
 /**
+ * ¿El centro tiene su curso activo? Sin él no se propone a nadie (decisión del 2026-12-17): la base rechaza
+ * una matrícula viva en un centro sin curso activo (`matriculas_viva_exige_curso_activo`, 23514), y la
+ * pantalla dice que primero hay que activar el curso en vez de un error técnico. Se pregunta ANTES de
+ * escribir nada. Una lectura caída lanza: no es «no hay».
+ */
+async function hayCursoActivo(supabase: DB, centroId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('cursos_academicos')
+    .select('id')
+    .eq('centro_id', centroId)
+    .eq('estado', 'activo')
+    .is('deleted_at', null)
+    .limit(1)
+    .maybeSingle()
+  if (error) throw new LecturaFallida('hayCursoActivo', error)
+  return data !== null
+}
+
+/**
  * Marca a un niño como "Finaliza" en el curso destino: borra su matrícula `pendiente`
  * (exclusión mutua) y registra la fila `rollover_finaliza` (idempotente por UNIQUE).
  */
@@ -89,6 +108,8 @@ export async function asignarAulaPropuestaCore(
 ): Promise<ActionResult<{ id: string }>> {
   const g = await destinoPlanificado(supabase, cursoDestinoId)
   if (!g.success) return fail(g.error)
+  if (!(await hayCursoActivo(supabase, g.data.centroId)))
+    return fail('rollover.errors.activar_curso_primero')
 
   // La sala debe estar configurada en el curso destino (error claro; la FK lo exigiría).
   const { data: aulaCfg, error: errorLectura } = await supabase

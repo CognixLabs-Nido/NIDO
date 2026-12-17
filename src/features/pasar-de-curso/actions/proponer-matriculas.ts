@@ -35,7 +35,8 @@ export async function proponerMatriculas(
     if (!estado) return fail('rollover.errors.destino_no_encontrado')
     if (estado.cursoDestino.estado !== 'planificado')
       return fail('rollover.errors.destino_no_planificado')
-    if (!estado.cursoOrigen) return fail('rollover.errors.sin_curso_activo')
+    // Sin curso activo no se propone a nadie (decisión del 2026-12-17; la base lo rechaza con 23514).
+    if (!estado.cursoOrigen) return fail('rollover.errors.activar_curso_primero')
     if (estado.aulasDestino.length === 0) return fail('rollover.errors.sin_aulas_destino')
 
     // F-3-A: los ya decididos = con matrícula pendiente (aula) O marcados "Finaliza".

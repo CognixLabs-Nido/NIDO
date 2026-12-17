@@ -2,7 +2,9 @@
 
 ## Estado
 
-`accepted`
+`accepted` (AG-08, el nombre y la ruta, sustituida el 2026-12-16)
+
+> «Agenda» pasa a llamarse «Citas» y su ruta a `/citas` (`/agenda` redirige conservando la query): decisión del 2026-12-16, `docs/specs/profesora-ve-su-centro.md` y `docs/specs/fallos-leidos-c/decisiones/2026-12-16-agenda-pasa-a-llamarse-citas-para-todos.md`.
 
 **Fecha:** 2026-06-02
 **Autores:** responsable + claude-code
@@ -149,7 +151,7 @@ cita_id)` no re-lee `citas`; consulta `cita_invitados` (otra tabla) → el gotch
 
 **Re-encuadre Calendario / Agenda (AG-08):** la etiqueta visible del Calendario
 escolar (eventos F7, ruta `/calendario`) pasa a **"Calendario Escolar"**; el módulo
-nuevo es **"Agenda"** (ruta `/agenda`). La **agenda diaria del niño (F3)** no se
+nuevo es ~~**"Agenda"** (ruta `/agenda`)~~ **«Citas»** (ruta `/citas`; sustituida el 2026-12-16). La **agenda diaria del niño (F3)** no se
 toca. El namespace i18n nuevo es `citas` (evita colisión con `agenda` de F3).
 
 ## Consecuencias

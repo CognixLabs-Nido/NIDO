@@ -54,9 +54,13 @@ export const FUNCIONES_RETURNS_TABLE = [
   'cuentas_vencidas',
   'documentos_firma_centro',
   'documentos_firma_nino',
+  'estructura_del_centro',
   'expedientes_vencidos',
+  // 20270228120000: lo que lee la profesora de su centro y de los niños de sus aulas. Todo `| null`.
+  'familias_de_mis_aulas',
   'familias_fiscal_vencidas',
   'ficha_gestion_ninos',
+  'ficha_nino_de_mi_aula',
   // 2026-11-20 (el 14): las fichas firmadas de altas validadas que ya no valen, para Dirección.
   'fichas_firmadas_sin_validez',
   'fichero_remesa_vigente',
@@ -97,6 +101,7 @@ export const FUNCIONES_RETURNS_TABLE = [
   'telefonos_familia_de_nino',
   'titular_mandatos',
   'tutores_de_familia',
+  'tutores_de_nino_de_mi_aula',
 ] as const satisfies readonly (keyof FG)[]
 
 type FuncionTabla = (typeof FUNCIONES_RETURNS_TABLE)[number]

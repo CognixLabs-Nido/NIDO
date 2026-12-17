@@ -625,6 +625,18 @@ cruzarse en ningun momento»).
 - La guarda de entrada exige 0 matrículas de un curso de otro centro que el del niño (0 en producción).
 - Test: `nino-cambia-de-centro.rls.test.ts`.
 
+### Ninguna matrícula viva en un centro sin curso activo (2026-12-17)
+
+Migración `20270228120000_feat_la_profesora_ve_su_centro` (punto 4); decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-12-17-regla-matricula-viva-solo-con-curso-activo-y-antes-el-numero.md` y
+`…-adelante-con-los-siete-pasos-de-la-regla.md`. El trigger `matriculas_viva_exige_curso_activo`
+(`privado.matricula_viva_exige_curso_activo`, `SECURITY DEFINER`) rechaza con 23514 HINT `sin_curso_activo` que una
+matrícula quede viva si el centro de su curso no tiene curso activo, para cualquier escritor. Antes, una sesión de
+Dirección creaba por la API un niño y su propuesta en un centro sin curso activo, y el primer «Activar» lo dejaba fuera.
+Un centro solo está sin curso activo antes de su primer «Activar»; la puerta del curso activo impide que se quede sin
+él después. Guarda de entrada: 0 matrículas vivas en un centro sin curso activo (0 en producción el 2026-12-17). Test:
+`primer-activar.rls.test.ts`.
+
 ### El export de una persona es del centro desde el que se pide (2026-11-30)
 
 Migraciones `20270216120000_fix_export_de_una_persona_por_centro` y
@@ -2376,7 +2388,8 @@ la admin.
   - el centro: escribir `centros` (datos, logo y datos de acreedor SEPA), las 3 de escritura de
     `centro-assets` y `set_datos_acreedor`;
   - las cuotas: escribir `conceptos_cobro` y `tarifa_concepto_anio` (y `tipos_beca`, eliminada en el PR-9);
-  - el curso: ponerlo en `cerrado`, o tocar uno cerrado, en `cursos_academicos`, y `cerrar_curso`;
+  - el curso: ponerlo en `cerrado`, o tocar uno cerrado, en `cursos_academicos`, y `cerrar_curso`. Desde
+    `20270228120000`, sacar un curso de `activo` solo lo hace `cerrar_curso`, para todos (la puerta del curso activo);
   - la plantilla del consentimiento de imagen (`autorizaciones` con `es_plantilla`; y la de las
     normas internas hasta el 4b-3, `20270110120000`). Enviarla a un aula o al centro sigue siendo de
     Dirección;
@@ -2462,8 +2475,8 @@ que no es suyo y no escribe en su nombre lo que la BD no le dejaría escribir a 
   deje). En las páginas mixtas ve la página sin el botón exclusivo: el catálogo de conceptos, los
   tipos de beca y los datos de acreedor en Cuotas; la confirmación en Pasar de curso; crear,
   editar, publicar y anular las plantillas legales en Autorizaciones; los exports RGPD en la ficha
-  del niño. En Cursos, con un curso activo, en lugar de «Marcar como activo» se le dice que eso lo
-  hace la admin.
+  del niño. En Cursos, con un curso activo, nadie ve «Marcar como activo», tampoco la admin: se le dice
+  que cambiar de curso es pasar de curso, con el enlace (2026-12-16).
 - **Invitación aceptada:** quien acepta una invitación de `directora` llega a `/admin`.
 - Tests: `src/test/roles/directora-acciones.test.ts` (las guardas: hace el día a día, no hace lo
   exclusivo, no puede escalar; cada «no» con su ancla y la premisa de que la app la reconoce como

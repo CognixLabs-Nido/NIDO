@@ -33,7 +33,6 @@
   },
   "nav": {
     "home": "Inici",
-    "agenda": "Agenda",
     "messages": "Missatges",
     "children": "Xiquets",
     "settings": "Ajustos",
@@ -248,6 +247,7 @@
       "destino_no_encontrado": "Curs destí no trobat.",
       "destino_no_planificado": "El curs destí no està planificat.",
       "sin_curso_activo": "El centre no té un curs actiu del qual passar.",
+      "activar_curso_primero": "El centre encara no té curs actiu. Primer cal activar el curs, a Cursos.",
       "sin_aulas_destino": "Configura primer les aules del curs destí.",
       "aula_no_en_destino": "Eixa aula no està configurada en el curs destí.",
       "no_pendiente": "Eixa matrícula no és una proposta editable.",
@@ -281,7 +281,7 @@
       "cuotas": "Quotes",
       "mensajeria": "Missatgeria",
       "recordatorios": "Recordatoris",
-      "agenda": "Agenda",
+      "agenda": "Cites",
       "autorizaciones": "Autoritzacions",
       "notificaciones": "Notificacions",
       "informes": "Informes",
@@ -407,7 +407,8 @@
         "activo": "Actiu",
         "cerrado": "Tancat"
       },
-      "activar_solo_admin": "Amb un curs actiu, canviar-lo ho fa l'administrador del centre."
+      "cambiar_es_pasar_de_curso": "Per a canviar de curs cal passar de curs.",
+      "ir_a_pasar_de_curso": "Anar a passar de curs"
     },
     "cuotas": {
       "title": "Quotes",
@@ -1762,11 +1763,15 @@
       "calendario": "Calendari Escolar",
       "mensajeria": "Missatgeria",
       "recordatorios": "Recordatoris",
-      "agenda": "Agenda",
+      "agenda": "Cites",
       "autorizaciones": "Autoritzacions",
       "notificaciones": "Notificacions",
       "informes": "Informes",
-      "servicios": "Serveis"
+      "servicios": "Serveis",
+      "agenda_diaria": "Agenda diària",
+      "menu": "Menú",
+      "centro": "Centre",
+      "familias": "Famílies"
     },
     "dashboard": {
       "title": "Les meues aules",
@@ -1783,6 +1788,51 @@
         "apellidos": "Cognoms",
         "fecha_nacimiento": "Data de naixement"
       }
+    },
+    "agenda_diaria": {
+      "title": "Agenda diària",
+      "subtitle": "Tria l'aula.",
+      "ningun_aula": "Encara no tens aules assignades.",
+      "ningun_aula_descripcion": "Quan la Direcció t'assigne una aula, la seua agenda diària apareixerà ací."
+    },
+    "menu": {
+      "title": "Menú",
+      "subtitle": "El menú del centre per a eixe dia.",
+      "dia_anterior": "Dia anterior",
+      "dia_siguiente": "Dia següent",
+      "hoy": "Hui"
+    },
+    "centro": {
+      "title": "Centre",
+      "subtitle": "Les aules d’aquest curs i qui hi ha en cadascuna.",
+      "aula_sin_nadie": "Aquesta aula no té ningú assignat.",
+      "sin_aulas": "El curs actiu no té aules."
+    },
+    "familias": {
+      "title": "Famílies",
+      "subtitle": "Els xiquets de les teues aules i els seus tutors legals.",
+      "sin_ninos": "No tens xiquets a les teues aules.",
+      "sin_tutores": "Sense tutors legals registrats.",
+      "sin_telefono": "Sense telèfon",
+      "ver_ficha": "Veure la fitxa de {nombre}"
+    },
+    "ficha_nino": {
+      "volver": "Famílies",
+      "identidad": "Dades del xiquet",
+      "domicilio": "Domicili i família",
+      "salud": "Salut",
+      "pedagogico": "Pedagògic",
+      "vinculos": "Tutors i autoritzats",
+      "aula": "Aula",
+      "sin_aula": "Sense aula en aquest curs.",
+      "direccion": "Adreça",
+      "estado_civil": "Estat civil de la família",
+      "telefono": "Telèfon",
+      "sin_vinculos": "No té tutors ni autoritzats registrats.",
+      "medica_no_leida": "No s'ha pogut llegir la fitxa mèdica.",
+      "medica_vacia": "Sense dades mèdiques registrades.",
+      "pedagogico_no_leidos": "No s'han pogut llegir les dades pedagògiques.",
+      "abrir": "Fitxa"
     }
   },
   "family": {
@@ -1824,7 +1874,7 @@
       "calendario": "Calendari Escolar",
       "mensajeria": "Missatgeria",
       "recordatorios": "Recordatoris",
-      "agenda": "Agenda",
+      "agenda": "Cites",
       "autorizaciones": "Autoritzacions",
       "informes": "Informes",
       "fotos": "Fotos",
@@ -2062,7 +2112,7 @@
       "activate_failed": "No s'ha pogut marcar com a actiu.",
       "no_encontrado": "Curs no trobat.",
       "no_reabrir_cerrado": "Un curs tancat no pot reobrir-se.",
-      "cambiar_activo_solo_admin": "Ja hi ha un curs actiu. Canviar el curs actiu ho fa l'administrador del centre."
+      "cambiar_activo_pasar_de_curso": "Ja hi ha un curs actiu. Per a canviar de curs cal passar de curs: et portem allí."
     },
     "error": {
       "no_reabrir_cerrado": "Un curs tancat no pot reobrir-se."
@@ -3247,7 +3297,8 @@
         "comida_segundo": "2n plat",
         "comida_postre": "Postre",
         "merienda": "Berenar"
-      }
+      },
+      "dia_sin_menu": "Aquest dia no té menú."
     },
     "empty": {
       "centro_cerrado": {
@@ -3653,7 +3704,7 @@
     "empty_solo_lectura": "No tens recordatoris. Ací veuràs els que t’envien."
   },
   "citas": {
-    "titulo": "Agenda",
+    "titulo": "Cites",
     "vacio": "No hi ha cites en este període.",
     "soy_organizador": "Organitzes",
     "tipos": {
@@ -3781,7 +3832,7 @@
     "vacio_hoy": "Res per a hui.",
     "vacio_semana": "Res més esta setmana.",
     "vacio_total": "Sense esdeveniments ni cites esta setmana.",
-    "ver_agenda": "Veure agenda",
+    "ver_agenda": "Veure cites",
     "ver_calendario": "Veure calendari",
     "todo_el_dia": "Tot el dia"
   },

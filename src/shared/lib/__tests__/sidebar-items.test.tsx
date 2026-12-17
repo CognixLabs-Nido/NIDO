@@ -63,3 +63,30 @@ describe('menú de Dirección', () => {
     expect(sin).toEqual(conResponsable)
   })
 })
+
+describe('la profesora ve su centro y las citas se llaman Citas (2026-12-16)', () => {
+  const ACCESO = { esResponsable: false, esSuperusuario: false }
+
+  it('el menú de la profesora lleva las cuatro entradas nuevas', async () => {
+    const items = await buildSidebarItems('profe', 'es', ACCESO)
+    expect(items.map((i) => [i.href, i.label])).toEqual(
+      expect.arrayContaining([
+        ['/es/teacher/agenda-diaria', 'agenda_diaria'],
+        ['/es/teacher/menu', 'menu'],
+        ['/es/teacher/centro', 'centro'],
+        ['/es/teacher/familias', 'familias'],
+      ])
+    )
+  })
+
+  it.each([
+    ['admin', { esResponsable: true, esSuperusuario: false }],
+    ['profe', ACCESO],
+    ['tutor_legal', ACCESO],
+    ['autorizado', ACCESO],
+  ] as const)('el menú de %s lleva a /citas y a ningún /agenda', async (rol, acceso) => {
+    const hrefs = (await buildSidebarItems(rol, 'es', acceso)).map((i) => i.href)
+    expect(hrefs).toContain('/es/citas')
+    expect(hrefs.filter((h) => /\/agenda(\/|$)/.test(h))).toEqual([])
+  })
+})

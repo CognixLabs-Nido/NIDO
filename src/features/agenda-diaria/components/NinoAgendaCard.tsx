@@ -4,6 +4,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   HeartIcon,
+  IdCardIcon,
   MessageCircleIcon,
   PillIcon,
 } from 'lucide-react'
@@ -61,6 +62,7 @@ export function NinoAgendaCard({
 }: Props) {
   const t = useTranslations('agenda')
   const tFicha = useTranslations('messages.ficha_nino')
+  const tFichaProfe = useTranslations('teacher.ficha_nino')
   const initials =
     (resumen.nino.nombre.charAt(0) + (resumen.nino.apellidos.charAt(0) || '')).toUpperCase() || '?'
   // `null`: aún no ha llegado. 'no_leida': no se pudo leer (censo C), y no se enseñan los formularios.
@@ -144,6 +146,19 @@ export function NinoAgendaCard({
           >
             <MessageCircleIcon className="size-4" />
             <span className="hidden sm:inline">{tFicha('escribir_familia')}</span>
+          </Link>
+        )}
+        {/* La ficha del niño para su profesora (2026-12-16). Solo la profe: la base la decide por sus
+            asignaciones, y a Dirección sin aula le daría «no existe»; Dirección tiene la suya. */}
+        {rol === 'profe' && (
+          <Link
+            href={`/${locale}/teacher/ninos/${resumen.nino.id}`}
+            className="border-border text-muted-foreground hover:bg-muted hover:text-foreground flex shrink-0 items-center gap-1 border-l px-3 text-xs font-medium transition-colors"
+            aria-label={tFichaProfe('abrir')}
+            data-testid="ficha-profe-link"
+          >
+            <IdCardIcon className="size-4" />
+            <span className="hidden sm:inline">{tFichaProfe('abrir')}</span>
           </Link>
         )}
         {/* Fase 6: el teléfono de la familia, para la profe del aula y la Dirección (se lee al pulsar). */}
