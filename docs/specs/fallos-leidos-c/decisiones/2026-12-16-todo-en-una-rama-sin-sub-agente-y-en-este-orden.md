@@ -22,4 +22,13 @@ predicciones, como siempre.»
 
 ## Hecho
 
-(pendiente)
+Todo en feat/profesora-ve-su-centro, sin sub-agente, en el orden pedido:
+
+1. El menú lateral de una vez: d5241991 («Agenda» pasa a «Citas» en /citas, con su redirección, y las cuatro
+   entradas nuevas de la profesora); la spec de la Agenda barrida en 17505422 (regla 12).
+2. Las cuatro pantallas: 153e3cc6.
+3. El widget del menú de la familia: ea912308.
+
+Las mutaciones M1–M11 se contaron después de leer los logs y compararlos con la predicción
+(~/nido-logs/20/profe-centro/mut/RESULTADOS.md): diez iguales; M3 dio 0 rojos y no coincidió (causa medida y
+escrita allí; arreglada con L4 reforzado, c37e2e34, y comprobada con M3b).

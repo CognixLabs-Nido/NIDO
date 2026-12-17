@@ -21,4 +21,10 @@ meses nadie lo lea como un error.»
 
 ## Hecho
 
-(pendiente)
+- La rama subida y el #575 con su CI; mut/profe-p1 y mut/profe-p2 subidas con su suite RLS, leídas del log
+  (P2 IGUAL; P1 DISTINTA, 5 rojos en vez de 2, por estado compartido), y borradas del remoto: el censo del
+  2026-12-17 no las tiene. La descripción del PR al día.
+- El primer «Activar», medido (fb59bf95, run 49928752630): un centro nuevo nace con su curso activo (PA1), así que
+  el camino de ANAIA no pasa por «Activar»; pero «Activar» no activa las pendientes (PA3). Era un defecto y entró en
+  este PR como la regla «ninguna matrícula viva en un centro sin curso activo».
+- Escrito que ni postgres saca un curso de activo fuera de cerrar_curso, a propósito: 42f5af23.

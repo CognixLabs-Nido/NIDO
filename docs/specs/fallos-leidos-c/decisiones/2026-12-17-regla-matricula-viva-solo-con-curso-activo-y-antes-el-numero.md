@@ -26,4 +26,8 @@ a crear ANAIA no pasa por «Activar» y ese centro no puede nacer vacío.
 
 ## Hecho
 
-(pendiente)
+- El número, antes de escribir la regla: 1 (PA3). Producción: 0 de 4 matrículas vivas sin curso activo (solo
+  lectura, control 25006).
+- La regla: c69e75a4 (punto 4 de 20270228120000), con su comprobación previa; PA3 invertido y PA4 nuevo.
+- La pantalla: f472b595, «El centro aún no tiene curso activo. Primero hay que activar el curso, en Cursos.».
+- La frase de PA1 está en la spec y en esta decisión.

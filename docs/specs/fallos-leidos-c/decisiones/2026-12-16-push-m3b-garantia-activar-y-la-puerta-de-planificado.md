@@ -27,4 +27,12 @@ la autoría de cada commit. No reescribas historial por eso.»
 
 ## Hecho
 
-(pendiente)
+- Los commits subidos y el PR #575 abierto contra main.
+- mut/profe-m3b corrida (run 49918155068): IGUAL a la predicción, 2 rojos (L4 y baja-personal › la garantía),
+  premisas verdes, 0 fuera. Las 11 mut/profe-m1…m11 borradas del remoto; en el censo del 2026-12-17 ya no están.
+- 1 · baja-personal › la garantía, con el rol de profesora retirado y otro rol vivo en el centro: b0fde1d3. M3b la
+  pone roja («expected 1 to be +0»).
+- 2 · «Activar» medido (sonda/profe-activar, run 49918828021): las pendientes del curso nuevo NO pasan a activas;
+  el centro se queda con 0 activas y la directora ve el niño como pendiente en la lista.
+- 3 · activo→planificado medido con sesión real: la directora y la admin lo hacen (B2, B4); la profe no (B1). La
+  alcanza alguien, así que se cerró en este PR (decisión «cerrar las dos puertas»).

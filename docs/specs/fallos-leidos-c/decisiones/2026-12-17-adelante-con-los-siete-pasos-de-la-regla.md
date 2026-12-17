@@ -35,4 +35,13 @@ medido en PA3.
 
 ## Hecho
 
-(pendiente)
+Los siete pasos:
+
+1. La predicción, escrita antes (primer-activar/PREDICCIONES.md).
+2. y 3. c69e75a4: la regla con su comprobación previa, PA3 invertido y PA4.
+3. f472b595: la pantalla.
+4. La spec y rls-policies.md al día; md5 final ab7a61bb1d01d515d8337f8c5e25f73e.
+5. La rama subida; CI del #575 sobre c69e75a4: 9 checks en verde, y PA1, PA2, PA3 y PA4 «passed» por su nombre en
+   el informe del shard 3 (rls-shard-3.json, run 49934911605).
+6. Ensayo 3 contra producción sobre ese md5, terminado en RAISE, igual a la predicción (profe-centro/ensayo3); la
+   descripción del PR al día.

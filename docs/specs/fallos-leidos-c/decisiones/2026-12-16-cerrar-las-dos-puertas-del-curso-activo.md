@@ -17,4 +17,11 @@ nada.»
 
 ## Hecho
 
-(pendiente)
+- d299dfed: el trigger con marca (un curso solo deja de ser el activo por cerrar_curso) y cerrar_curso reescrita
+  desde su definición viva, con su guarda de md5.
+- La pantalla lo dice: «Activar» con otro curso activo avisa de que para cambiar de curso hay que pasar de curso y
+  lleva ahí. Controles negativos U1–U3 en local: los tres IGUALES a la predicción.
+- La puerta, mutada en la CI: P2 IGUAL (12 rojos); P1 dio 5 en vez de 2, por estado compartido (escrito en
+  mut/RESULTADOS.md), con los 2 predichos en rojo.
+- mut/profe-m3b y sonda/profe-activar borradas del remoto; en el censo del 2026-12-17 ya no están.
+- Md5 nuevo y ensayo nuevo: los vigentes son los de la regla (md5 ab7a61bb1d01d515d8337f8c5e25f73e, ensayo 3).
