@@ -26,4 +26,23 @@ tarjetas y el rediseño de la agenda diaria. No los empieces todavía.»
 
 ## Hecho
 
-- El «Hecho» del #580 (su CI), en el primer commit de esta rama.
+- El «Hecho» del #580 (su CI), en el primer commit de esta rama (`d60a69ec`).
+- Medido con el cliente real (`auth-caido-getuser.test.ts`, local 6/6, `0d4d32f4`): con GoTrue caído (red, 503, 500),
+  `getUser` devuelve `{ user: null, error }` sin lanzar; `llamarGoTrue` da `indisponible: false`; la sesión no se borra
+  (el contraste «sesión inexistente» sí la borra); y la consulta siguiente va a PostgREST con el token de la persona.
+- El número (leído sitio a sitio, `censo-168-getuser.md`): de 168, **6 acaban en el login**. Forma (2): **97**; forma
+  (1): **32**; forma (3): **8**; fuera de las tres, **19** dicen «Debes iniciar sesión» / «No autenticado» sin llevar
+  al login y **6 escriben con el autor a NULL** (asistencia ×2, ausencia, calendario ×2, plantilla de menú). Es
+  defecto. Lo que sale en pantalla, leído del código; sin medir en la app.
+- La forma (2), buscada a propósito: `usuarioAdminEn`/`usuarioResponsableEn` (un solo `getUser`, 36 llamadas) contestan
+  a la admin «No tienes permiso…», «Solo la admin del centro gestiona sus documentos», «lo hace el administrador del
+  centro»; la ficha del hijo sale sin lo del tutor legal; la autora de un evento o una autorización pierde sus
+  controles; un anuncio, una conversación, el alta del hijo y el blog del aula dan 404; una invitación aceptada dice
+  «caducada».
+- Con Auth caído DEL TODO, el proxy (`proxy.ts:96`) manda al login antes de llegar a ninguno: las ramas corren con el
+  proxy pasado y la llamada del sitio caída (intermitente, 429), en rutas públicas y en el cliente. Qué ve una server
+  action que recibe el redirect del proxy: sin medir.
+- getSession: son 2. `ResetPasswordForm.tsx:40` (cliente, ruta pública): sin sesión, «Cargando...» para siempre, sin
+  `.catch`; también con un enlace caducado de verdad. `sign-out.ts:29`: sin token no reintenta el revoke y acaba en
+  el login.
+- PENDIENTE: cerrar el defecto y ampliar la regla a getUser, con el diseño que decida el usuario.
