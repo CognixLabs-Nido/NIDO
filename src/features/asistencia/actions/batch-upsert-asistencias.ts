@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 
+import { leerUsuario } from '@/features/auth/lib/leer-usuario'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 
@@ -25,8 +26,12 @@ export async function batchUpsertAsistencias(
   }
 
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
-  const userId = userData.user?.id ?? null
+  // Sin saber quién es, NO se escribe (2026-12-17): con Auth caído, `getUser` daba `user: null` sin borrar la
+  // sesión, PostgREST aceptaba el token y la fila entraba con `registrada_por` a NULL (medido: autor-vacio.rls.test.ts).
+  const lectura = await leerUsuario(supabase)
+  if (lectura.estado === 'auth_no_contesta') return fail('common.lectura_fallida')
+  if (lectura.estado === 'sin_sesion') return fail('auth.invitation.errors.unauthenticated')
+  const userId = lectura.user.id
 
   const rows = parsed.data.items.map((it) => ({
     nino_id: it.nino_id,
