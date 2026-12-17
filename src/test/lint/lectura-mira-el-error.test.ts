@@ -41,6 +41,13 @@ tester.run('lectura-mira-el-error', regla, {
     // Promise.all de cadenas que acaban en `.then(fn)`: quien escribe `fn` mira el error (export/recolectar.ts,
     // falso positivo arreglado el 2026-11-26).
     `async function f(s) { const [a, b] = await Promise.all([s.from('a').select().then((r) => leido('a', r)), s.from('b').select().then((r) => leido('b', r))]); return a.filter((x) => b.includes(x)) }`,
+    // --- 2026-12-17: los tres ciegos, con el error mirado ---
+    `async function f(s) { const { data, error } = await aplicarMatriculaActiva(s.from('m').select('a')); if (error) throw new LecturaFallida('f', error); return data }`,
+    `async function f(s, x) { let q = s.from('a').select('id'); if (x) q = q.is('b', null); const { data, error } = await q.maybeSingle(); if (error) throw error; return data }`,
+    // Un helper que recibe un resultado YA esperado no es una cadena: quien lo recibe responde de él.
+    `async function f(s) { const { data } = await tratar(await s.from('a').select('id')); return data }`,
+    // Una variable que no es una consulta.
+    `async function f(x) { let q = Array.from(x); const { data } = await q; return data }`,
     // --- 2026-12-03 (5, 6 y 7) ---
     // 5 · `return null` con el error: la convención del #551 (V2 fuera, decisión de Jose del 2026-12-03).
     `async function f(s) { const { data, error } = await s.from('a').select('id'); if (error) { logger.warn('f'); return null } return data }`,
@@ -129,6 +136,22 @@ tester.run('lectura-mira-el-error', regla, {
     {
       code: `async function f(s) { let q = s.from('a').select('id'); q = q.limit(1); const { data, error } = await q; if (error) return 0; return data.length }`,
       errors: [{ messageId: 'convierte' }],
+    },
+    // --- 2026-12-17: la forma 1 a través de los tres ciegos que el B1 arregló a mano (se dejó 7) ---
+    // (c) un helper que recibe el builder y lo devuelve: el seguimiento de la campaña, «0 niños».
+    {
+      code: `async function f(s) { const { data } = await aplicarMatriculaActiva(s.from('m').select('a')); return data ?? [] }`,
+      errors: [{ messageId: 'sinError' }],
+    },
+    // (b) la consulta armada en una variable y esperada después: getNinoById, un fallo era un 404.
+    {
+      code: `async function f(s, x) { let q = s.from('a').select('id'); if (x) q = q.is('b', null); const { data } = await q.maybeSingle(); return data }`,
+      errors: [{ messageId: 'sinError' }],
+    },
+    // (a) un ternario con una lectura en una rama.
+    {
+      code: `async function f(s, c) { const { data } = await (c ? s.from('a').select('id') : Promise.resolve({ data: [], error: null })); return data }`,
+      errors: [{ messageId: 'sinError' }],
     },
     // --- 6: el null de un helper convertido por quien lo llama ---
     {

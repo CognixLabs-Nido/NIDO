@@ -72,9 +72,11 @@ export async function getPendientesCampanaProfe(
   if (aulaIds.length === 0) return null
 
   // 3. Niños con matrícula activa en esas aulas (Q3: bajas excluidas).
-  const { data: matData } = await aplicarMatriculaActiva(
+  const { data: matData, error: errorMat } = await aplicarMatriculaActiva(
     supabase.from('matriculas').select('ninos(id)').in('aula_id', aulaIds)
   )
+  // Sin las matrículas, «nada pendiente» (null) escondería el aviso de la campaña.
+  if (errorMat) throw new LecturaFallida('getPendientesCampanaProfe: matrículas', errorMat)
   const ninoIds = ((matData ?? []) as MatriculaNinoRow[])
     .map((m) => m.ninos?.id)
     .filter((id): id is string => typeof id === 'string')

@@ -18,18 +18,51 @@
 //      `// basta-sentry: <por qué ahí basta>`; el recuento exacto de cada marca, en
 //      `src/test/guards/marcas-de-sentry.test.ts`. No para: lo del 25-11 (no se para tras una escritura) sigue.
 //
+// Y (decisión de Jose del 2026-12-17, «si el censo tenía un hueco, que la regla lo cace»): las formas 1-4
+// ven también las tres que hasta entonces «se arreglaron a mano en el B1»: (a) la lectura dentro de un
+// ternario, (b) la consulta armada en una variable y esperada después, y (c) un helper que recibe el
+// builder sin esperar y lo devuelve (`aplicarMatriculaActiva(s.from(…))`). El B1 se dejó una de la (c):
+// el seguimiento de la campaña, `{ data }` sin `error`, que con la lectura caída decía «0 niños».
+//
 // Lo que NO ve:
 //   - un `if (error) return null` (V2: la convención del #551; decisión del 2026-12-03);
 //   - una cadena que acaba en `.then(fn)`/`.catch(fn)`: el resultado es de quien escribe `fn` (falso positivo
 //     de `export/recolectar.ts`, arreglado con su caso el 2026-11-26), y por eso tampoco un `.then((r) => r)`
 //     que lo pasa tal cual;
-//   - una lectura dentro de un ternario (`c ? Promise.resolve(…) : s.from(…)`), una consulta armada en una
-//     variable y esperada después, o un helper que devuelve el builder (`aplicarMatriculaActiva(s.from(…))`):
-//     los tres, vistos y arreglados a mano en el B1 del censo C (2026-11-26).
+//   - un helper que recibe el builder y lo espera dentro (devuelve filas, no `{ data, error }`): la regla lo
+//     trata como una cadena; si mira su propio error, quien lo llama no tiene `error` que mirar y la regla
+//     lo marca. Se resuelve en el helper, no con una excepción aquí;
+//   - una consulta guardada en una variable de OTRA función, o en una propiedad de un objeto.
 //
 // La lista blanca temporal (fichero → sitios) se vació y se retiró el 2026-11-26, al cerrar el B1 del
 // censo C: desde entonces, todo sitio con el patrón viejo es un error, en cualquier fichero.
 const NO_SUPABASE = /^(Array|Object|Buffer|Uint8Array|Int8Array|Float32Array|Set|Map|String|Date)$/
+
+// Las consultas armadas en una variable sin esperar (`let q = s.from('x').select(…)`), por función: el
+// `await q` de después es una cadena de Supabase (ciego (b) hasta el 2026-12-17). Las rellena el visitante
+// de `VariableDeclarator` en orden de fuente, antes de que se espere la variable.
+const consultasEnVariable = new WeakMap()
+function funcionDeNodo(nodo) {
+  let c = nodo.parent
+  while (c && !/Function/.test(c.type) && c.type !== 'Program') c = c.parent
+  return c
+}
+function esConsultaEnVariable(id) {
+  for (let f = funcionDeNodo(id); f; f = f.parent ? funcionDeNodo(f) : null) {
+    if (consultasEnVariable.get(f)?.has(id.name)) return true
+    if (f.type === 'Program') break
+  }
+  return false
+}
+/** ¿Es (sin esperar) una cadena de Supabase, la de una variable de consulta o un ternario con una? */
+function esBuilder(a) {
+  if (!a) return false
+  if (a.type === 'AwaitExpression') return false
+  if (a.type === 'ConditionalExpression') return esBuilder(a.consequent) || esBuilder(a.alternate)
+  if (a.type === 'TSAsExpression' || a.type === 'TSNonNullExpression')
+    return esBuilder(a.expression)
+  return esCadenaSupabase(a)
+}
 
 /** ¿Esta expresión es (o termina en) una cadena de Supabase? */
 function esCadenaSupabase(n) {
@@ -67,6 +100,24 @@ function esCadenaSupabase(n) {
       cur = obj
       continue
     }
+    // (c) un helper que recibe el builder sin esperar y lo devuelve: `aplicarMatriculaActiva(s.from(…))`
+    // (ciego hasta el 2026-12-17: el B1 lo arregló a mano y se dejó el seguimiento de la campaña). No
+    // `Promise.all`/`Promise.resolve` (tienen su caso), ni un `f(await s.from(…))` (esperada: ya es el
+    // resultado, y quien lo recibe responde de él).
+    if (
+      cur.type === 'CallExpression' &&
+      !(
+        cur.callee.type === 'MemberExpression' &&
+        cur.callee.object.type === 'Identifier' &&
+        cur.callee.object.name === 'Promise'
+      ) &&
+      cur.arguments.some(esBuilder)
+    )
+      return true
+    // (b) la consulta armada en una variable y esperada después.
+    if (cur.type === 'Identifier') return esConsultaEnVariable(cur)
+    // (a) un ternario con una lectura en alguna rama (`c ? Promise.resolve(…) : s.from(…)`).
+    if (cur.type === 'ConditionalExpression') return esBuilder(cur)
     if (cur.type === 'MemberExpression') {
       cur = cur.object
       continue
@@ -503,6 +554,17 @@ export default {
 
     return {
       VariableDeclarator(node) {
+        // (b) una consulta guardada sin esperar: se apunta para cuando se espere.
+        if (
+          node.id.type === 'Identifier' &&
+          node.init &&
+          esBuilder(desenvolver(node.init).expr) &&
+          !desenvolver(node.init).awaited
+        ) {
+          const f = funcionDeNodo(node)
+          if (!consultasEnVariable.has(f)) consultasEnVariable.set(f, new Set())
+          consultasEnVariable.get(f).add(node.id.name)
+        }
         const { expr, awaited } = desenvolver(node.init)
         if (!expr || !awaited) return
         if (esCadenaSupabase(expr)) {

@@ -245,9 +245,11 @@ async function ninosDeAula(
   supabase: Awaited<ReturnType<typeof createClient>>,
   aulaId: string
 ): Promise<string[]> {
-  const { data: mats } = await aplicarMatriculaActiva(
+  const { data: mats, error } = await aplicarMatriculaActiva(
     supabase.from('matriculas').select('nino_id').eq('aula_id', aulaId)
   )
+  // Sin los niños del aula, la autorización saldría con 0 destinatarios: no es «no hay».
+  if (error) throw new LecturaFallida('ninosDeAula', error)
   return (mats ?? []).map((m) => m.nino_id)
 }
 

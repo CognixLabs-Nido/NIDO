@@ -37,12 +37,14 @@ export async function getSeguimientoCampana(
   const aulaIds = aulas.map((a) => a.id)
 
   // 2. Matrículas activas (bajas excluidas; Q3) con el niño.
-  const { data: matData } = await aplicarMatriculaActiva(
+  const { data: matData, error: errorMat } = await aplicarMatriculaActiva(
     supabase
       .from('matriculas')
       .select('aula_id, ninos(id, nombre, apellidos)')
       .in('aula_id', aulaIds)
   )
+  // Sin las matrículas, cada aula saldría con 0 niños y 0 pendientes: no es «no hay».
+  if (errorMat) throw new LecturaFallida('getSeguimientoCampana: matrículas', errorMat)
 
   // Sin cast: el tipo sale de la consulta, y con él `apellidos: string | null` (columna generada,
   // NULL si el niño no tiene primer apellido; 20270112120000).

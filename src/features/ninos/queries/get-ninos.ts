@@ -260,7 +260,9 @@ export async function getNinoById(
     )
     .eq('id', ninoId)
   if (!opts?.incluirArchivado) query = query.is('deleted_at', null)
-  const { data } = await query.maybeSingle()
+  const { data, error } = await query.maybeSingle()
+  // Un fallo no es «no existe»: sin esto la ficha daba 404 (`notFound()`) en vez de error.
+  if (error) throw new LecturaFallida('getNinoById', error)
   return (data as NinoDetalle | null) ?? null
 }
 
