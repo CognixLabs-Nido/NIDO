@@ -40,4 +40,29 @@ Decisión del usuario, literal:
 
 ## Hecho
 
-- PENDIENTE.
+Resultados en `~/nido-logs/20/leer-usuario/RESULTADOS.md` (predicciones escritas antes, en `PREDICCIONES.md`).
+
+- **/reset-password, el primero.** Medido en producción (`app.nido03.es`, solo GET, chromium sin sesión): con el
+  enlace caducado (`otp_expired`, en query y en hash) y a secas, «Nueva contraseña Cargando...» a los 15 s, sin
+  formulario ni error (control: `/es/login` pinta sus 2 campos). Medido en la app (next dev, Auth interceptado en el
+  navegador): antes, los cuatro casos en «Cargando...»; después, «Este enlace ya no sirve» con «Pedir un enlace
+  nuevo», o «No se ha podido comprobar el enlace» si Auth no contesta; el camino bueno sigue pintando el
+  formulario. Reintentar no sirve tras un canje fallido por red (auth-js borra el verificador): medido, al recargar
+  sale «ya no sirve». Commit `a689e536`.
+- **El proxy.** Medido en la app (next dev contra un Supabase falso en 127.0.0.1, sesión en cookie, `/es/teacher`
+  con rol profe): antes, Auth 503 → `/es/login?returnTo=%2Fes%2Fteacher`; después, la misma dirección con «No se ha
+  podido leer» y «Reintentar», la cookie intacta, y con Auth de vuelta «Reintentar» la devuelve a su inicio. Test con
+  el proxy y el cliente reales: 503, red, 500 y 429 se quedan; sin sesión de verdad, al login. Control negativo con el
+  proxy de main: 5 rojos. Commit `a4db8fa1`.
+- **Los dos con nombre propio**, medidos en la BD efímera del CI (`autor-vacio.rls.test.ts`, visto ✓ en el log):
+  `batch-upsert-asistencias` con el autor a NULL BORRA el autor que ya estaba; `crear-ausencia` deja una ausencia que
+  la profe que la puso no puede cancelar (0 filas; con autor, sí). Los 6 se paran antes de escribir (`b0912d93`).
+  Hallado al medir y cerrado porque la medida lo obliga: el pase de lista y el diálogo de ausencias pintaban la CLAVE
+  del error, también hoy («asistencia.errors.fuera_de_ventana»).
+- **Los 8 de la forma (3).** Reparto: 8 en «no pasó nada», 0 en «da el guardado por hecho» (los 5 «marcar visto»
+  medidos con test; anuncio, conversación y agenda leídos). Cerrados quitando el `void` y registrando el fallo, sin
+  texto nuevo (`6cefb5b4`).
+- **La invitación aceptada** dice «Esta invitación ya se aceptó… no hace falta otra invitación» (`f7f168f6`).
+- **Los 168 por leerUsuario y la regla ampliada** (`9fb0fe54`): censo de la regla antes de migrar, 161 en 136 ficheros
+  (cuadra con 168 + 2 − 8 − 1); después, 0. 88 acciones con la frontera de la casa; escáner de cadena: 0 que escapan.
+- PENDIENTE: la CI de este último push y `listo.sh`.

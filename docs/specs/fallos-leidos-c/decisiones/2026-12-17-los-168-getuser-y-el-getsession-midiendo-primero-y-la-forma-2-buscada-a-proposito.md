@@ -45,4 +45,5 @@ tarjetas y el rediseño de la agenda diaria. No los empieces todavía.»
 - getSession: son 2. `ResetPasswordForm.tsx:40` (cliente, ruta pública): sin sesión, «Cargando...» para siempre, sin
   `.catch`; también con un enlace caducado de verdad. `sign-out.ts:29`: sin token no reintenta el revoke y acaba en
   el login.
-- PENDIENTE: cerrar el defecto y ampliar la regla a getUser, con el diseño que decida el usuario.
+- Cerrado en el mismo PR con el diseño que decidió el usuario: ver
+  `2026-12-17-leerusuario-con-tres-salidas-el-cargando-de-reset-password-primero-y-el-proxy-no-manda-al-login.md`.
