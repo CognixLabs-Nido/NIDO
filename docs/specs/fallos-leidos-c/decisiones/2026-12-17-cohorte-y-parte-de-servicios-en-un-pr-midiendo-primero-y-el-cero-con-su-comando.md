@@ -31,4 +31,9 @@ Nota del momento (comprobado antes de empezar, `gh pr view` y `git show origin/m
 ficheros tienen el «Hecho» escrito. Lo que colgaba son los dos «Hecho» del #579, que van en el primer commit de
 este PR. La decisión del #578 «el-hecho-va-al-pr-siguiente…» dice «salvo lo último», y lo último es este PR.
 
-## Hecho (pendiente)
+## Hecho (2026-12-17, salvo la CI)
+
+- Los dos «Hecho»: el del #578 ya estaba en main (primer commit del #579, `2543171c`); los dos del #579, en el primer
+  commit de esta rama (`3df657e5`).
+- Cohorte y «Parte de servicios»: ver el «Hecho» de sus dos decisiones. El cero, con su comando, en la del nombre único.
+- PENDIENTE: el verde de la CI del PR, en el primer commit del PR siguiente.

@@ -42,4 +42,11 @@ todo, que sea facil de rellenar». Quiere:
 1 (urgente, medir y arreglar con control negativo) → 2 (medir y contar, sin tocar) → 3 (censo y número, sin
 tocar) → 4 y 5 (qué hay hoy y qué faltaría, sin escribir código).
 
-## Hecho (pendiente)
+## Hecho (2026-12-17, salvo 4 y 5)
+
+- 1 · PR #576 (e73d0fc3): la ficha del niño se caía al leer su aula (embed a `aulas` sin FK desde `matriculas`).
+- 2 · Medido y decidido (`…-cohorte-fuera-de-la-profesora-y-anos-de-nacimiento-en-direccion.md`); hecho en el PR de
+  la rama `feat/anos-de-nacimiento-y-parte-de-servicios`.
+- 3 · Censo (8 claves × 3 idiomas + la del export) y decidido (`…-el-nombre-unico-es-parte-de-servicios.md`); hecho
+  en el mismo PR.
+- 4 y 5 · PENDIENTES: spec, después.
