@@ -64,3 +64,23 @@ describe('«Cohorte» fuera de las pantallas de la profesora', () => {
     expect(deLaProfe.filter(([k, v]) => /cohort/i.test(`${k} ${v}`))).toEqual([])
   })
 })
+
+describe('En Dirección, «Años de nacimiento»; y ningún texto dice «cohorte»', () => {
+  it.each([
+    ['es', es, 'Años de nacimiento'],
+    ['en', en, 'Birth years'],
+    ['va', va, 'Anys de naixement'],
+  ] as const)('%s: admin.aulas.fields.anio_nacimiento', (_, msgs, esperado) => {
+    expect(msgs.admin.aulas.fields.anio_nacimiento).toBe(esperado)
+  })
+
+  it.each([
+    ['es', es],
+    ['en', en],
+    ['va', va],
+  ] as const)('%s: ningún texto visible dice cohorte', (_, msgs) => {
+    const todos = textos(msgs)
+    expect(todos.length).toBeGreaterThan(1000)
+    expect(todos.filter(([, v]) => /cohort/i.test(v))).toEqual([])
+  })
+})

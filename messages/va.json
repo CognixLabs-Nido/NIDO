@@ -785,7 +785,7 @@
       "curso_label": "Curs",
       "fields": {
         "nombre": "Nom",
-        "anio_nacimiento": "Any naixement",
+        "anio_nacimiento": "Anys de naixement",
         "capacidad": "Capacitat màxima",
         "num_alumnos": "Nre alumnes",
         "profesoras": "Mestres",
@@ -901,7 +901,6 @@
         "fecha_alta": "Alta",
         "fecha_baja": "Baixa",
         "aula_actual": "Aula actual",
-        "confirmar_fuera_cohorte": "Confirme matricular encara que l'edat no coincidisca amb la cohort",
         "acciones": "Accions",
         "lugar_nacimiento": "Lloc de naixement",
         "dni": "DNI o NIE",
@@ -2682,7 +2681,7 @@
   "aula": {
     "validation": {
       "nombre_corto": "Nom massa curt",
-      "cohorte_vacia": "Selecciona almenys un any de cohort",
+      "cohorte_vacia": "Selecciona almenys un any de naixement",
       "cohorte_demasiados": "Màxim 5 anys per aula",
       "capacidad_min": "Capacitat mínima 1",
       "capacidad_max": "Capacitat màxima 40",

@@ -28,7 +28,7 @@ test('admin ve la tabla /admin/aulas con las 7 columnas enriquecidas', async ({ 
   const headers = await page.getByRole('columnheader').allTextContents()
   expect(headers).toEqual([
     'Nombre',
-    'Año nacimiento',
+    'Años de nacimiento',
     'Capacidad máxima',
     'Nº alumnos',
     'Profesoras',

@@ -785,7 +785,7 @@
       "curso_label": "Year",
       "fields": {
         "nombre": "Name",
-        "anio_nacimiento": "Birth year",
+        "anio_nacimiento": "Birth years",
         "capacidad": "Maximum capacity",
         "num_alumnos": "# students",
         "profesoras": "Teachers",
@@ -901,7 +901,6 @@
         "fecha_alta": "Start",
         "fecha_baja": "End",
         "aula_actual": "Current classroom",
-        "confirmar_fuera_cohorte": "I confirm enrolling even if the age doesn't match the classroom cohort",
         "acciones": "Actions",
         "lugar_nacimiento": "Place of birth",
         "dni": "DNI or NIE",
@@ -2682,7 +2681,7 @@
   "aula": {
     "validation": {
       "nombre_corto": "Name too short",
-      "cohorte_vacia": "Select at least one cohort year",
+      "cohorte_vacia": "Select at least one birth year",
       "cohorte_demasiados": "Maximum 5 years per classroom",
       "capacidad_min": "Minimum capacity 1",
       "capacidad_max": "Maximum capacity 40",

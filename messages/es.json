@@ -785,7 +785,7 @@
       "curso_label": "Curso",
       "fields": {
         "nombre": "Nombre",
-        "anio_nacimiento": "Año nacimiento",
+        "anio_nacimiento": "Años de nacimiento",
         "capacidad": "Capacidad máxima",
         "num_alumnos": "Nº alumnos",
         "profesoras": "Profesoras",
@@ -901,7 +901,6 @@
         "fecha_alta": "Alta",
         "fecha_baja": "Baja",
         "aula_actual": "Aula actual",
-        "confirmar_fuera_cohorte": "Confirmo matricular aunque la edad no coincida con la cohorte del aula",
         "acciones": "Acciones",
         "lugar_nacimiento": "Lugar de nacimiento",
         "dni": "DNI o NIE",
@@ -2682,7 +2681,7 @@
   "aula": {
     "validation": {
       "nombre_corto": "Nombre demasiado corto",
-      "cohorte_vacia": "Selecciona al menos un año de cohorte",
+      "cohorte_vacia": "Selecciona al menos un año de nacimiento",
       "cohorte_demasiados": "Máximo 5 años por aula",
       "capacidad_min": "Capacidad mínima 1",
       "capacidad_max": "Capacidad máxima 40",

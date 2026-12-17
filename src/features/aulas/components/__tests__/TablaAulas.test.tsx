@@ -22,7 +22,7 @@ vi.mock('next-intl', () => ({
 const LABELS: TablaAulasLabels = {
   fields: {
     nombre: 'Nombre',
-    anio_nacimiento: 'Año nacimiento',
+    anio_nacimiento: 'Años de nacimiento',
     capacidad: 'Capacidad máxima',
     num_alumnos: 'Nº alumnos',
     profesoras: 'Profesoras',
@@ -70,7 +70,7 @@ describe('TablaAulas', () => {
     const headers = Array.from(container.querySelectorAll('thead th')).map((h) => h.textContent)
     expect(headers).toEqual([
       'Nombre',
-      'Año nacimiento',
+      'Años de nacimiento',
       'Capacidad máxima',
       'Nº alumnos',
       'Profesoras',
