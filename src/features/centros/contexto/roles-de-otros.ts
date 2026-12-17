@@ -95,6 +95,8 @@ export async function rolesDelSujetoParaExport(
     .eq('usuario_id', usuarioId)
     .in('centro_id', centros)
   if (error) throw new Error(`export: la lectura de usuario.roles falló: ${error.message}`)
+  // doble-cast: el select es dinámico (`columnasDe`, el catálogo del export), así que el tipo no puede
+  // salir de la consulta (postgrest-js lo da como `GenericStringError`); `FilaDe` sale del mismo catálogo.
   return (data ?? []) as unknown as FilaDe<'usuario.roles'>[]
 }
 

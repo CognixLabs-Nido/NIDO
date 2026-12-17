@@ -33,17 +33,6 @@ export interface InvitacionesProfePendientes {
   aMediasSinComprobar: boolean
 }
 
-interface InvitacionRow {
-  id: string
-  email: string
-  nombre_completo: string | null
-  tipo_personal_aula: TipoPersonalAula | null
-  aula_id: string | null
-  expires_at: string
-  created_at: string
-  aula: { nombre: string } | null
-}
-
 /**
  * Invitaciones de profe PENDIENTES del centro (ni aceptadas ni revocadas). La
  * RLS `invitaciones_admin_select` (es_admin(centro_id)) restringe la lectura al admin
@@ -69,7 +58,7 @@ export async function getInvitacionesProfePendientes(
   const aMedias = await leerCuentasAMedias(supabase, centroId)
 
   const ahora = Date.now()
-  const rows = (data ?? []) as unknown as InvitacionRow[]
+  const rows = data ?? []
   const invitaciones = rows.map((r) => {
     const cuenta = aMedias?.get(r.id)
     return {

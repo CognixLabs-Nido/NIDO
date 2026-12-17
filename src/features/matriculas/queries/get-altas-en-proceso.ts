@@ -111,7 +111,7 @@ export async function getAltasEnProceso(
   // El segundo tutor que espera: sin cuenta, con email, de una familia con un niño ya validado.
   const hijosValidados = new Map<string, string[]>()
   for (const m of activasR.data) {
-    const n = m.nino as unknown as { familia_id: string }
+    const n = m.nino
     const lista = hijosValidados.get(n.familia_id) ?? []
     if (!lista.includes(m.nino_id)) lista.push(m.nino_id)
     hijosValidados.set(n.familia_id, lista.sort())

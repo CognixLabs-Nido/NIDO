@@ -128,5 +128,5 @@ async function fetchLista(
   const { data, error } = await query
   // 2026-12-03 (forma 5): «no tienes recordatorios» no es «no se pudo leer»; la página lo pinta con su error.tsx.
   if (error) throw new LecturaFallida(`getRecordatorios(${modo})`, error)
-  return ((data ?? []) as unknown as ListRow[]).map((r) => mapRow(r, userId))
+  return (data ?? []).map((r) => mapRow(r, userId))
 }

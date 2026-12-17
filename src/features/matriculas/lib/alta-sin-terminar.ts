@@ -22,8 +22,11 @@ type Service = SupabaseClient<Database>
 /** Los días que tiene que llevar un alta sin terminar para proponérsela a Dirección. */
 export const DIAS_ALTA_SIN_TERMINAR = GRACIA_ESQUELETO_DIAS
 
-/** Lo que la base sabe del alta antes de tocarla (`datos_anular_alta`). */
-interface DatosAlta {
+/**
+ * Lo que la base sabe del alta antes de tocarla (`datos_anular_alta`). `type` y no `interface`: así se
+ * solapa con `Json` y el `as` simple de abajo compila (una interfaz no, y pediría el doble cast).
+ */
+type DatosAlta = {
   centro_id: string
   estado: 'invitacion_abierta' | 'sin_invitacion' | 'iniciada'
   accion: 'cancelar' | 'borrar'
@@ -53,7 +56,7 @@ export async function anularAltaCore(
   const { data, error } = await service.rpc('datos_anular_alta', { p_nino_id: ninoId })
   if (error) throw new Error(`datos_anular_alta: ${error.message}`)
   if (!data) return { resultado: 'ya_no' }
-  const d = data as unknown as DatosAlta
+  const d = data as DatosAlta
 
   if (d.accion === 'borrar') {
     // Los del niño, con el manifiesto del olvido. Los de los tutores no: si la familia ya tuvo un

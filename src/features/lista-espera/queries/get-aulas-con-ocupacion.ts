@@ -7,12 +7,6 @@ import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 
 export type { AulaConOcupacion }
 
-interface AulaCursoRow {
-  aula_id: string
-  capacidad: number
-  aula: { nombre: string; deleted_at: string | null } | null
-}
-
 /**
  * Aulas (físicas) configuradas en un curso (`aulas_curso`) con su capacidad y su
  * ocupación actual, para el selector + aviso de capacidad al invitar desde Admisiones.
@@ -30,9 +24,7 @@ export async function getAulasConOcupacion(cursoAcademicoId: string): Promise<Au
     .eq('curso_academico_id', cursoAcademicoId)
   if (error) throw new LecturaFallida('getAulasConOcupacion', error)
 
-  const aulasVivas = ((aulasCurso ?? []) as unknown as AulaCursoRow[]).filter(
-    (a) => a.aula && a.aula.deleted_at === null
-  )
+  const aulasVivas = (aulasCurso ?? []).filter((a) => a.aula && a.aula.deleted_at === null)
   if (aulasVivas.length === 0) return []
 
   const { data: matriculas, error: errorLectura } = await supabase

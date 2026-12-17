@@ -33,7 +33,7 @@ export async function getRevocacionesPendientes(centroId: string): Promise<Revoc
 
   const porNino = new Map<string, RevocacionPendiente>()
   for (const row of data) {
-    const nino = row.ninos as unknown as { nombre: string; apellidos: string | null }
+    const nino = row.ninos
     const actual = porNino.get(row.nino_id)
     if (actual) {
       actual.pendientes += 1

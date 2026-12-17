@@ -29,7 +29,11 @@ export interface InformeRowParaPdf {
   respuestas: unknown
   observaciones_generales: string | null
   publicado_at: string | null
-  ninos: { nombre: string; apellidos: string } | { nombre: string; apellidos: string }[] | null
+  // `apellidos` es NULL si el niño no tiene primer apellido (columna generada, 20270112120000).
+  ninos:
+    | { nombre: string; apellidos: string | null }
+    | { nombre: string; apellidos: string | null }[]
+    | null
 }
 
 function unwrap<T>(v: T | T[] | null): T | null {
@@ -50,7 +54,7 @@ export async function loadInformeParaPdf(
     .maybeSingle()
 
   if (error || !data) return null
-  const row = data as unknown as InformeRowParaPdf
+  const row: InformeRowParaPdf = data
   // La familia nunca descarga un borrador (la RLS ya lo impide para ella; este guard
   // cubre además a un staff que llegara por la ruta a un borrador).
   if (row.estado !== 'publicado') return null
@@ -85,7 +89,7 @@ export async function assembleInformePdfData(
 
   return {
     centroNombre: centroRes.data?.nombre ?? '',
-    ninoNombre: nino ? `${nino.nombre} ${nino.apellidos}` : '',
+    ninoNombre: nino ? [nino.nombre, nino.apellidos].filter(Boolean).join(' ') : '',
     periodo: row.periodo,
     cursoNombre: cursoRes.data?.nombre ?? null,
     publicadoEn: row.publicado_at,

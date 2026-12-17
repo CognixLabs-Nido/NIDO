@@ -141,7 +141,8 @@ interface InformeDetalleRow {
   observaciones_generales: string | null
   publicado_at: string | null
   notificado_at: string | null
-  ninos: { nombre: string; apellidos: string } | null
+  // `apellidos` es NULL si el niño no tiene primer apellido (columna generada, 20270112120000).
+  ninos: { nombre: string; apellidos: string | null } | null
 }
 
 /**
@@ -162,7 +163,7 @@ export async function getInformeEvolucionDetalle(
     .maybeSingle()
 
   if (error || !data) return null
-  const row = data as unknown as InformeDetalleRow
+  const row: InformeDetalleRow = data
 
   const { data: puede, error: errorLectura } = await supabase.rpc('es_redactor_de_nino', {
     p_nino_id: row.nino_id,
@@ -173,7 +174,7 @@ export async function getInformeEvolucionDetalle(
     id: row.id,
     centro_id: row.centro_id,
     nino_id: row.nino_id,
-    nino_nombre: row.ninos ? `${row.ninos.nombre} ${row.ninos.apellidos}` : '',
+    nino_nombre: row.ninos ? [row.ninos.nombre, row.ninos.apellidos].filter(Boolean).join(' ') : '',
     periodo: row.periodo,
     estado: row.estado,
     estructura_snapshot: parseEstructura(row.estructura_snapshot as never),

@@ -67,11 +67,10 @@ export async function getFotosPendientesNino(
     return { nombre: nino.nombre, apellidos: nino.apellidos, fotos: [] }
   }
 
-  type MediaRow = { id: string; path_miniatura: string | null; publicacion_id: string }
   const filas = etiquetas.map((e) => ({
     etiquetaId: e.id as string,
     mediaId: e.media_id as string,
-    media: e.media as unknown as MediaRow,
+    media: e.media,
   }))
 
   const pubIds = [...new Set(filas.map((f) => f.media.publicacion_id))]

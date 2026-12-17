@@ -64,7 +64,7 @@ export async function getAulasPorCursoCore(
     .eq('curso_academico_id', cursoAcademicoId)
   if (error) throw new LecturaFallida('getAulasPorCursoCore', error)
 
-  return ((data ?? []) as unknown as AulaCursoJoinRow[])
+  return (data ?? [])
     .map(mapAulaCurso)
     .filter((a): a is AulaListItem => a !== null)
     .sort((a, b) => a.nombre.localeCompare(b.nombre))
@@ -89,5 +89,5 @@ export async function getAulaById(aulaId: string): Promise<AulaListItem | null> 
   if (error) throw new LecturaFallida('getAulaById', error)
 
   if (!data) return null
-  return mapAulaCurso(data as unknown as AulaCursoJoinRow)
+  return mapAulaCurso(data)
 }
