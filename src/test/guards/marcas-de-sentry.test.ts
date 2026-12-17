@@ -30,6 +30,7 @@ const ESPERADAS: Record<string, { aviso: number; bastaSentry: number }> = {
   'src/features/auth/actions/request-password-reset.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/auth/actions/reset-password.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/auth/actions/sign-in.ts': { aviso: 1, bastaSentry: 0 },
+  'src/features/auth/actions/sign-out.ts': { aviso: 2, bastaSentry: 0 },
   'src/features/auth/lib/correo-invitacion.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/auth/lib/crear-tutor-directo.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/auth/lib/idioma-invitacion.ts': { aviso: 0, bastaSentry: 5 },
@@ -78,12 +79,12 @@ describe('las marcas aviso: / basta-sentry:', () => {
     expect(vistas).toEqual(ESPERADAS)
   })
 
-  it('el total: 18 aviso: y 20 basta-sentry:', () => {
+  it('el total: 20 aviso: y 20 basta-sentry:', () => {
     const total = Object.values(ESPERADAS).reduce(
       (a, v) => ({ aviso: a.aviso + v.aviso, bastaSentry: a.bastaSentry + v.bastaSentry }),
       { aviso: 0, bastaSentry: 0 }
     )
-    expect(total).toEqual({ aviso: 18, bastaSentry: 20 })
+    expect(total).toEqual({ aviso: 20, bastaSentry: 20 })
   })
 
   it('la forma 7 está ENCENDIDA en la configuración del lint (PR 2): apagarla no deja pasar un sitio sin marca', () => {
