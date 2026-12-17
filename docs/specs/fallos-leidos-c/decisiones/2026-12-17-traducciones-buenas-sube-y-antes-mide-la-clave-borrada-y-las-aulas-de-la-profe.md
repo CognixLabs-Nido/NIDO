@@ -1,4 +1,4 @@
-# Traducciones buenas, sube y abre el PR; antes, mide la clave borrada y las aulas de la profesora
+# 2026-12-17 · Traducciones buenas, sube y abre el PR; antes, mide la clave borrada y las aulas de la profesora
 
 Fecha: 2026-12-17. Rama `feat/anos-de-nacimiento-y-parte-de-servicios`.
 
