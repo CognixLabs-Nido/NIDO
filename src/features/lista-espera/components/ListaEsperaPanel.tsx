@@ -566,6 +566,7 @@ function CompletarBoton({
   const aulaSel = aulas.find((a) => a.aulaId === aulaId)
   const exceso = aulaSel ? superaCapacidad(aulaSel.ocupacion, aulaSel.capacidad) : false
   const requiereDescripcion = parentesco === 'otro'
+  // apellidos-no-null: es el texto de la casilla del formulario (`useState('')`), no una columna.
   const listo =
     !!aulaId &&
     !!nombre.trim() &&

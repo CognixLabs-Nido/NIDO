@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { localeIntl } from '@/shared/lib/locale-intl'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
 
 import { etiquetarNino, desetiquetarNino } from '../actions/etiquetar'
 import {
@@ -57,7 +58,7 @@ export function BlogAulaCliente({ locale, aulaId, ninos, puedePublicar, publicac
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const etiquetables = ninos.filter((n) => n.puedeAparecer)
-  const nombrePorNino = new Map(ninos.map((n) => [n.id, `${n.nombre} ${n.apellidos}`.trim()]))
+  const nombrePorNino = new Map(ninos.map((n) => [n.id, nombreCompleto(n)]))
 
   function abrirNueva() {
     startTransition(async () => {

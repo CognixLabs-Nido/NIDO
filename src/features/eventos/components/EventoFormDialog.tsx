@@ -36,6 +36,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
 
 import { crearEvento } from '../actions/crear-evento'
 import { editarEvento } from '../actions/editar-evento'
@@ -183,7 +184,7 @@ export function EventoFormDialog(props: Props) {
   const ambitoItems = ambitos.map((a) => ({ value: a, label: t(`ambitos.${a}`) }))
   const tipoItems = TIPOS.map((tp) => ({ value: tp, label: t(`tipos.${tp}`) }))
   const aulaItems = aulas.map((a) => ({ value: a.id, label: a.nombre }))
-  const ninoItems = ninos.map((n) => ({ value: n.id, label: `${n.nombre} ${n.apellidos}` }))
+  const ninoItems = ninos.map((n) => ({ value: n.id, label: nombreCompleto(n) }))
 
   function onAmbitoChange(v: AmbitoEvento) {
     form.setValue('ambito', v)

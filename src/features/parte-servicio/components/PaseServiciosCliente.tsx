@@ -18,6 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { hoyMadrid } from '@/features/agenda-diaria/lib/fecha'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
 
 import { guardarPaseServicios } from '../actions/guardar-pase-servicios'
 import {
@@ -180,7 +181,7 @@ export function PaseServiciosCliente({ centroId, locale, fecha, filas, aulaInici
             </TableHeader>
             <TableBody>
               {visibles.map((f) => {
-                const nombre = `${f.nombre} ${f.apellidos}`.trim()
+                const nombre = nombreCompleto(f)
                 return (
                   <TableRow key={f.ninoId}>
                     <TableCell className="text-muted-foreground whitespace-nowrap">

@@ -19,7 +19,10 @@ interface InformeFamiliaRow {
   estado: 'borrador' | 'publicado'
   publicado_at: string | null
   curso_academico_id: string
-  ninos: { nombre: string; apellidos: string } | { nombre: string; apellidos: string }[] | null
+  ninos:
+    | { nombre: string; apellidos: string | null }
+    | { nombre: string; apellidos: string | null }[]
+    | null
   cursos_academicos: { nombre: string } | { nombre: string }[] | null
 }
 
@@ -67,7 +70,7 @@ export async function getInformesPublicadosFamilia(
     string,
     {
       nombre: string
-      apellidos: string
+      apellidos: string | null
       cursos: Map<string, { nombre: string | null; items: InformeFamiliaItem[]; orden: number }>
     }
   >()

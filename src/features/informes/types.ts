@@ -85,7 +85,8 @@ export interface CampanaPendientesAviso {
 export interface NinoPendiente {
   id: string
   nombre: string
-  apellidos: string
+  /** NULL si el niño no tiene primer apellido (`ninos.apellidos` es generada, 20270112120000). */
+  apellidos: string | null
 }
 
 /** Progreso de una aula para la terna (curso, período) de una campaña. */
@@ -133,7 +134,7 @@ export interface InformePeriodoEstado {
 export interface NinoInformes {
   id: string
   nombre: string
-  apellidos: string
+  apellidos: string | null
   /** Estado por período (clave = período). */
   porPeriodo: Record<PeriodoInforme, InformePeriodoEstado>
 }
@@ -169,7 +170,7 @@ export interface CursoInformesFamilia {
 export interface NinoInformesFamilia {
   ninoId: string
   nombre: string
-  apellidos: string
+  apellidos: string | null
   /** Cursos con informes, del más reciente al más antiguo. */
   cursos: CursoInformesFamilia[]
 }

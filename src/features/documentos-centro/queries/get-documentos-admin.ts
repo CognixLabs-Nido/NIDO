@@ -50,6 +50,8 @@ export async function getDocumentosAdmin(centroId: string): Promise<PantallaDocu
     return null
   }
   return {
+    // lectura-unknown: `documentos_centro_admin` devuelve jsonb (`Json`): la consulta no trae una forma
+    // que perder, y `leerListaAdmin` comprueba que cada lista lo sea antes de usarla.
     lista: leerListaAdmin(lista.data),
     cursos: (cursos.data ?? []) as CursoDeLaPantalla[],
     firmas: contarFirmas(firmas.data ?? []),

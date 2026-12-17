@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { localeIntl } from '@/shared/lib/locale-intl'
+import { iniciales, nombreCompleto } from '@/shared/lib/nombre-completo'
 
 import { useMessagingRealtime } from '../lib/use-messaging-realtime'
 import { useScrollAlFondo } from '../lib/use-scroll-al-fondo'
@@ -56,7 +57,7 @@ export function AdminSupervisionSplitView({
     if (!filtro.trim()) return conversaciones
     const q = filtro.trim().toLowerCase()
     return conversaciones.filter((c) =>
-      `${c.nino_nombre} ${c.nino_apellidos} ${c.aula_nombre ?? ''}`.toLowerCase().includes(q)
+      `${nombreDelNino(c)} ${c.aula_nombre ?? ''}`.toLowerCase().includes(q)
     )
   }, [filtro, conversaciones])
 
@@ -116,9 +117,7 @@ export function AdminSupervisionSplitView({
             <ul className="flex-1 divide-y overflow-y-auto">
               {filtrados.map((c) => {
                 const seleccionado = c.id === convSeleccionadaId
-                const initials = (
-                  c.nino_nombre.charAt(0) + (c.nino_apellidos.charAt(0) || '')
-                ).toUpperCase()
+                const initials = inicialesDelNino(c)
                 return (
                   <li key={c.id}>
                     <button
@@ -188,7 +187,7 @@ export function AdminSupervisionSplitView({
               locale={locale}
               header={detalleHeader}
               mensajes={detalleMensajes}
-              fallbackNombre={`${seleccionada.nino_nombre} ${seleccionada.nino_apellidos}`}
+              fallbackNombre={nombreDelNino(seleccionada)}
               fallbackAula={seleccionada.aula_nombre}
             />
           ) : (
@@ -217,7 +216,7 @@ function SupervisionPanel({ locale, header, mensajes, fallbackNombre, fallbackAu
   const tSup = useTranslations('messages.supervision')
   const { containerRef, mostrarBotonIrAlFondo, irAlFondo } = useScrollAlFondo(mensajes.length)
 
-  const nombre = header ? `${header.nino_nombre} ${header.nino_apellidos}` : fallbackNombre
+  const nombre = header ? nombreDelNino(header) : fallbackNombre
   const aula = header?.aula_nombre ?? fallbackAula
 
   function labelForRol(r: MensajeView['autor_rol_label']): string {
@@ -310,4 +309,13 @@ function SupervisionPanel({ locale, header, mensajes, fallbackNombre, fallbackAu
       </div>
     </div>
   )
+}
+
+/** El nombre del niño de una conversación (sus campos van con el prefijo `nino_`). */
+function nombreDelNino(c: { nino_nombre: string; nino_apellidos: string | null }): string {
+  return nombreCompleto({ nombre: c.nino_nombre, apellidos: c.nino_apellidos })
+}
+
+function inicialesDelNino(c: { nino_nombre: string; nino_apellidos: string | null }): string {
+  return iniciales({ nombre: c.nino_nombre, apellidos: c.nino_apellidos })
 }

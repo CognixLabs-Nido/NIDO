@@ -56,7 +56,7 @@ export interface PaseDeListaComidaFila {
   nino: {
     id: string
     nombre: string
-    apellidos: string
+    apellidos: string | null
     foto_url: string | null
   }
   alergiaGrave: boolean

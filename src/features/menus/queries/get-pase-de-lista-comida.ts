@@ -16,7 +16,7 @@ interface MatriculaJoinNino {
   ninos: {
     id: string
     nombre: string
-    apellidos: string
+    apellidos: string | null
     foto_url: string | null
   } | null
 }

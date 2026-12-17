@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { localeIntl } from '@/shared/lib/locale-intl'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
 
 import { marcarConversacionLeida } from '../actions/marcar-conversacion-leida'
 import { MESSAGES_TAB } from '../lib/messages-tabs'
@@ -88,7 +89,7 @@ export function AdminDireccionSplitView({
     const tokens = q.split(/\s+/).filter(Boolean)
     return tutores.filter((tt) => {
       const haystack = norm(
-        `${tt.nombre_completo} ${tt.hijos.map((h) => `${h.nombre} ${h.apellidos}`).join(' ')}`
+        `${tt.nombre_completo} ${tt.hijos.map((h) => nombreCompleto(h)).join(' ')}`
       )
       return tokens.every((tok) => haystack.includes(tok))
     })
@@ -155,7 +156,7 @@ export function AdminDireccionSplitView({
             {filtrados.map((tt) => {
               const seleccionado = tt.usuario_id === tutorSeleccionadoId
               const initials = iniciales(tt.nombre_completo)
-              const hijosLabel = tt.hijos.map((h) => `${h.nombre} ${h.apellidos}`).join(', ')
+              const hijosLabel = tt.hijos.map((h) => nombreCompleto(h)).join(', ')
               return (
                 <li key={tt.usuario_id}>
                   <button
@@ -274,7 +275,7 @@ function PanelIniciar({
   tBadge: string
 }) {
   const t = useTranslations('messages.admin_direccion')
-  const hijosLabel = tutor.hijos.map((h) => `${h.nombre} ${h.apellidos}`).join(', ')
+  const hijosLabel = tutor.hijos.map((h) => nombreCompleto(h)).join(', ')
   return (
     <div className="flex h-full flex-col">
       <header className="bg-background flex shrink-0 items-center gap-3 border-b px-4 py-3">

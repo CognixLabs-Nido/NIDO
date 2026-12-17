@@ -34,6 +34,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
 
 import { crearRecordatorio } from '../actions/crear-recordatorio'
 import {
@@ -139,7 +140,7 @@ export function RecordatorioFormDialog({
 
   const destino = useWatch({ control: form.control, name: 'destinatario' })
   const destinoItems = destinos.map((d) => ({ value: d, label: tDestinos(d) }))
-  const ninoItems = ninos.map((n) => ({ value: n.id, label: `${n.nombre} ${n.apellidos}` }))
+  const ninoItems = ninos.map((n) => ({ value: n.id, label: nombreCompleto(n) }))
   const aulaItems = aulas.map((a) => ({ value: a.id, label: a.nombre }))
   const profeItems = profes.map((p) => ({ value: p.id, label: p.nombre }))
 

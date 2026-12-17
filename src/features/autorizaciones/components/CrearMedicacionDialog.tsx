@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
 import {
   Select,
   SelectContent,
@@ -73,7 +74,7 @@ export function CrearMedicacionDialog({
   const [pending, startTransition] = useTransition()
 
   const ninoItems = useMemo(
-    () => ninos.map((n) => ({ value: n.id, label: `${n.nombre} ${n.apellidos}` })),
+    () => ninos.map((n) => ({ value: n.id, label: nombreCompleto(n) })),
     [ninos]
   )
 

@@ -7,11 +7,6 @@ import { derivarSeguimiento, type AulaSeed, type MatriculaSeed } from '../lib/se
 import type { PeriodoInforme, SeguimientoAula } from '../types'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 
-interface MatriculaNinoRow {
-  aula_id: string
-  ninos: { id: string; nombre: string; apellidos: string } | null
-}
-
 /**
  * Progreso por aula de la campaña (curso, período) del centro: publicados vs
  * pendientes. **Consulta derivada** (sin tabla de seguimiento): una pasada por las
@@ -42,18 +37,20 @@ export async function getSeguimientoCampana(
   const aulaIds = aulas.map((a) => a.id)
 
   // 2. Matrículas activas (bajas excluidas; Q3) con el niño.
-  const { data: matData } = await aplicarMatriculaActiva(
+  const { data: matData, error: errorMat } = await aplicarMatriculaActiva(
     supabase
       .from('matriculas')
       .select('aula_id, ninos(id, nombre, apellidos)')
       .in('aula_id', aulaIds)
   )
+  // Sin las matrículas, cada aula saldría con 0 niños y 0 pendientes: no es «no hay».
+  if (errorMat) throw new LecturaFallida('getSeguimientoCampana: matrículas', errorMat)
 
-  const matriculas: MatriculaSeed[] = ((matData ?? []) as MatriculaNinoRow[])
-    .filter((m): m is MatriculaNinoRow & { ninos: NonNullable<MatriculaNinoRow['ninos']> } =>
-      Boolean(m.ninos)
-    )
-    .map((m) => ({ aula_id: m.aula_id, nino: m.ninos }))
+  // Sin cast: el tipo sale de la consulta, y con él `apellidos: string | null` (columna generada,
+  // NULL si el niño no tiene primer apellido; 20270112120000).
+  const matriculas: MatriculaSeed[] = (matData ?? []).flatMap((m) =>
+    m.ninos ? [{ aula_id: m.aula_id, nino: m.ninos }] : []
+  )
 
   const ninoIds = matriculas.map((m) => m.nino.id)
 

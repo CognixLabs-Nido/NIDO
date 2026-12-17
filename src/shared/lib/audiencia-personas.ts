@@ -24,9 +24,11 @@ type Client = SupabaseClient<Database>
 
 /** Niños con matrícula activa en un aula. */
 export async function ninosActivosDeAula(client: Client, aulaId: string): Promise<string[]> {
-  const { data } = await aplicarMatriculaActiva(
+  const { data, error } = await aplicarMatriculaActiva(
     client.from('matriculas').select('nino_id').eq('aula_id', aulaId)
   )
+  // Sin los niños, la audiencia saldría vacía y el aviso no llegaría a nadie.
+  if (error) throw new LecturaFallida('ninosActivosDeAula', error)
   return (data ?? []).map((m) => m.nino_id)
 }
 

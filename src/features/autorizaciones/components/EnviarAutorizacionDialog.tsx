@@ -17,6 +17,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
 import {
   Select,
   SelectContent,
@@ -75,7 +76,7 @@ export function EnviarAutorizacionDialog({
     [t]
   )
   const ninoItems = useMemo(
-    () => ninos.map((n) => ({ value: n.id, label: `${n.nombre} ${n.apellidos}` })),
+    () => ninos.map((n) => ({ value: n.id, label: nombreCompleto(n) })),
     [ninos]
   )
   const aulaItems = useMemo(() => aulas.map((a) => ({ value: a.id, label: a.nombre })), [aulas])

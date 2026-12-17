@@ -2,6 +2,7 @@ import 'server-only'
 
 import { aplicarMatriculaActiva } from '@/features/matriculas/lib/matricula-activa'
 import { createClient } from '@/lib/supabase/server'
+import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 
 import type { NinoAulaFoto } from '../types'
 
@@ -9,7 +10,7 @@ interface MatriculaJoinNino {
   ninos: {
     id: string
     nombre: string
-    apellidos: string
+    apellidos: string | null
     puede_aparecer_en_fotos: boolean
   } | null
 }
@@ -22,12 +23,14 @@ interface MatriculaJoinNino {
  */
 export async function getNinosAulaParaFotos(aulaId: string): Promise<NinoAulaFoto[]> {
   const supabase = await createClient()
-  const { data } = await aplicarMatriculaActiva(
+  const { data, error } = await aplicarMatriculaActiva(
     supabase
       .from('matriculas')
       .select('ninos(id, nombre, apellidos, puede_aparecer_en_fotos)')
       .eq('aula_id', aulaId)
   )
+  // Sin los niños, el aula saldría sin nadie que etiquetar: no es «no hay».
+  if (error) throw new LecturaFallida('getNinosAulaParaFotos', error)
 
   return ((data ?? []) as MatriculaJoinNino[])
     .map((m) => m.ninos)

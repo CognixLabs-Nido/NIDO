@@ -13,6 +13,7 @@ import { getInformesDeMisAulas } from '@/features/informes/queries/get-informes-
 import { getPlantillasInforme } from '@/features/informes/queries/get-plantillas-informe'
 import { PERIODOS_INFORME } from '@/features/informes/types'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
 
 interface PageProps {
   params: Promise<{ locale: string }>
@@ -48,7 +49,7 @@ export default async function TeacherInformesPage({ params }: PageProps) {
       aulas
         .filter((a) => a.puedeRedactar)
         .flatMap((a) => a.ninos)
-        .map((n) => [n.id, { id: n.id, label: `${n.nombre} ${n.apellidos}` }])
+        .map((n) => [n.id, { id: n.id, label: nombreCompleto(n) }])
     ).values()
   )
   const plantillaOpts = plantillas.map((p) => ({ id: p.id, label: p.titulo }))

@@ -2,6 +2,7 @@ import 'server-only'
 
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import { createClient } from '@/lib/supabase/server'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
 
 import { hoyMadridYmd } from '../lib/server-helpers'
 import type { AutorizacionEstado, EstadoFirmaNino } from '../types'
@@ -70,7 +71,7 @@ export async function getMedicacionesConActividad(
       ninoIds.length
         ? supabase.from('ninos').select('id, nombre, apellidos').in('id', ninoIds)
         : Promise.resolve({
-            data: [] as { id: string; nombre: string; apellidos: string }[],
+            data: [] as { id: string; nombre: string; apellidos: string | null }[],
             error: null,
           }),
       getEstadoFirmaPorInstancia(supabase, meds),
@@ -88,7 +89,7 @@ export async function getMedicacionesConActividad(
     }
   }
   const nombrePorNino = new Map<string, string>()
-  for (const n of ninos ?? []) nombrePorNino.set(n.id, `${n.nombre} ${n.apellidos}`)
+  for (const n of ninos ?? []) nombrePorNino.set(n.id, nombreCompleto(n))
 
   const hoy = hoyMadridYmd()
   return meds.map((m) => ({

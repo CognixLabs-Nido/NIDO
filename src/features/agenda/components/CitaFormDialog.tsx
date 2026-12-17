@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
 
 import { crearCita } from '../actions/crear-cita'
 import type { InvitadoInput } from '../schemas/citas'
@@ -158,7 +159,7 @@ export function CitaFormDialog({
   // reciba `items` (value→label). Sin esto, el control mostraría el UUID / la
   // clave del tipo tras seleccionar. El valor enviado sigue siendo el id.
   const tipoItems = TIPOS_POR_ROL[rol].map((tp) => ({ value: tp, label: t(`tipos.${tp}`) }))
-  const ninoItems = ninos.map((n) => ({ value: n.id, label: `${n.nombre} ${n.apellidos}` }))
+  const ninoItems = ninos.map((n) => ({ value: n.id, label: nombreCompleto(n) }))
   const aulaItems = aulas.map((a) => ({ value: a.id, label: a.nombre }))
   const profeItems = profes.map((p) => ({ value: p.id, label: p.nombre }))
 

@@ -26,7 +26,7 @@ interface ProfeAulaRow {
 
 interface MatriculaNinoRow {
   aula_id: string
-  ninos: { id: string; nombre: string; apellidos: string } | null
+  ninos: { id: string; nombre: string; apellidos: string | null } | null
 }
 
 function porPeriodoVacio(): Record<PeriodoInforme, InformePeriodoEstado> {
@@ -69,12 +69,14 @@ export async function getInformesDeMisAulas(centroId: string): Promise<AulaInfor
   const aulaIds = aulas.map((a) => a.aula_id)
 
   // 2. Niños matriculados activos en esas aulas.
-  const { data: mat } = await aplicarMatriculaActiva(
+  const { data: mat, error: errorMat } = await aplicarMatriculaActiva(
     supabase
       .from('matriculas')
       .select('aula_id, ninos(id, nombre, apellidos)')
       .in('aula_id', aulaIds)
   )
+  // Sin las matrículas, las aulas saldrían sin niños: no es «no hay».
+  if (errorMat) throw new LecturaFallida('getInformesDeMisAulas: matrículas', errorMat)
 
   const matriculas = (mat ?? []) as MatriculaNinoRow[]
   const ninoIds = matriculas

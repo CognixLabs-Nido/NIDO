@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { localeIntl } from '@/shared/lib/locale-intl'
+import { iniciales, nombreCompleto } from '@/shared/lib/nombre-completo'
 
 import { marcarConversacionLeida } from '../actions/marcar-conversacion-leida'
 import { resolverCabeceraTutor } from '../lib/cabecera-tutor'
@@ -79,7 +80,7 @@ export function ConversacionesSplitView({
     if (!filtro.trim()) return ninos
     const q = filtro.trim().toLowerCase()
     return ninos.filter((n) =>
-      `${n.nombre} ${n.apellidos} ${n.aula_nombre ?? ''}`.toLowerCase().includes(q)
+      `${nombreCompleto(n)} ${n.aula_nombre ?? ''}`.toLowerCase().includes(q)
     )
   }, [filtro, ninos])
 
@@ -150,7 +151,7 @@ export function ConversacionesSplitView({
             <ul className="flex-1 divide-y overflow-y-auto">
               {filtrados.map((n) => {
                 const seleccionado = n.nino_id === ninoSeleccionadoId
-                const initials = (n.nombre.charAt(0) + (n.apellidos.charAt(0) || '')).toUpperCase()
+                const initials = iniciales(n)
                 return (
                   <li key={n.nino_id}>
                     <button

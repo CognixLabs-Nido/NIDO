@@ -11,6 +11,7 @@ import { modoDeFecha } from '@/features/asistencia/lib/modo-fecha'
 import { hoyMadrid } from '@/features/agenda-diaria/lib/fecha'
 import { PaseDeListaTable } from '@/shared/components/pase-de-lista/PaseDeListaTable'
 import type { PaseDeListaItem } from '@/shared/components/pase-de-lista/types'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
 
 import { batchRegistrarComidasPlatos } from '../actions/batch-registrar-comidas-platos'
 import { ESCALA_1_5_OPTIONS } from '../lib/escala'
@@ -34,7 +35,7 @@ type ValorComida = {
 interface NinoCellData {
   id: string
   nombre: string
-  apellidos: string
+  apellidos: string | null
   foto_url: string | null
   alergiaGrave: boolean
 }
@@ -315,7 +316,7 @@ export function PaseDeListaComidaCliente({ aulaId, fecha, momentoInicial, states
           className="border-destructive/40 bg-destructive/10 text-foreground rounded-md border p-3 text-sm"
         >
           {t('sin_comprobar_solidos', {
-            nombres: sinComprobarSolidos.map((n) => `${n.nombre} ${n.apellidos}`).join(', '),
+            nombres: sinComprobarSolidos.map((n) => nombreCompleto(n)).join(', '),
           })}
         </div>
       ) : null
@@ -331,7 +332,7 @@ export function PaseDeListaComidaCliente({ aulaId, fecha, momentoInicial, states
           className="border-warm-300 bg-warm-100 text-warm-800 rounded-md border p-3 text-sm"
         >
           {t('sin_datos_pedagogicos', {
-            nombres: sinDatos.map((f) => `${f.nino.nombre} ${f.nino.apellidos}`).join(', '),
+            nombres: sinDatos.map((f) => nombreCompleto(f.nino)).join(', '),
           })}
         </div>
       ) : null
