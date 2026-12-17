@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { revisar } from '../../../scripts/check-doble-cast-lecturas.mjs'
 
@@ -20,8 +20,14 @@ import { revisar } from '../../../scripts/check-doble-cast-lecturas.mjs'
 const RAIZ = path.resolve(__dirname, '../../..')
 
 describe('el árbol real cumple', () => {
+  // Una sola pasada por el árbol para los dos casos (recorrerlo cuesta segundos).
+  let real: ReturnType<typeof revisar>
+  beforeAll(() => {
+    real = revisar(RAIZ)
+  })
+
   it('ningún doble cast sobre una lectura, y los recuentos exactos', () => {
-    const { problemas, recuento } = revisar(RAIZ)
+    const { problemas, recuento } = real
     // Premisa: el guard ha leído el árbol y ha seguido lecturas (sin eso, 0 problemas no dice nada).
     expect(recuento.ficherosRevisados).toBeGreaterThan(500)
     expect(recuento.lecturas).toBeGreaterThan(500)
@@ -39,7 +45,7 @@ describe('el árbol real cumple', () => {
   })
 
   it('ninguna lectura con su tipo entra en un `unknown` que se castea, y los recuentos exactos', () => {
-    const { problemas, recuento } = revisar(RAIZ)
+    const { problemas, recuento } = real
     // Premisa: el guard ve lecturas que entran en un `unknown` (las del export, con el select armado
     // por `columnasDe`): sin ellas, 0 problemas de esta puerta no diría nada.
     expect(recuento.dinamicasAUnknown).toBeGreaterThan(0)

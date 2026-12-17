@@ -123,14 +123,20 @@ interface Lectura {
  * base da error, y antes ese error salía como una sección vacía. Lo que la RLS no deja ver no es un
  * fallo: llega como 0 filas, sin error.
  */
-function leido<T>(que: string, r: Lectura): T[] {
+function leido<T>(que: string, r: { data: T[] | null; error: { message: string } | null }): T[] {
+  // Sin cast: el tipo de las filas sale de la consulta (el `select` escrito). Antes era `r: Lectura`
+  // y `as T[]` con el tipo a mano, y un select o un tipo equivocados compilaban (decisión del
+  // 2026-12-17, la segunda puerta del guard de doble cast).
   if (r.error) throw new Error(`export: la lectura de ${que} falló: ${r.error.message}`)
-  return (r.data ?? []) as T[]
+  return r.data ?? []
 }
 
 /** Las filas de una sección del catálogo: solo sus columnas que salen, que son las que se piden. */
 function filasDe<R extends RutaRecolectar>(ruta: R, r: Lectura): FilaDe<R>[] {
-  return leido<FilaDe<R>>(ruta, r)
+  if (r.error) throw new Error(`export: la lectura de ${ruta} falló: ${r.error.message}`)
+  // El select lo arma `columnasDe` en ejecución: la consulta no trae tipo (postgrest-js lo da como
+  // `GenericStringError`), y `FilaDe` sale del mismo catálogo que las columnas pedidas.
+  return (r.data ?? []) as FilaDe<R>[]
 }
 
 /** Cómo dar lo legible que va en lugar de cada id de la sección (`enSuLugar`), por su clave. */
@@ -288,21 +294,21 @@ async function cargarLegibles(
           .from('ninos')
           .select('id, nombre, apellidos')
           .in('id', n)
-          .then((r) => leido<{ id: string; nombre: string; apellidos: string | null }>('ninos', r))
+          .then((r) => leido('ninos', r))
       : [],
     a.length
       ? service
           .from('autorizaciones')
           .select('id, titulo, tipo')
           .in('id', a)
-          .then((r) => leido<{ id: string; titulo: string; tipo: string }>('autorizaciones', r))
+          .then((r) => leido('autorizaciones', r))
       : [],
     c.length
       ? service
           .from('citas')
           .select('id, titulo, fecha')
           .in('id', c)
-          .then((r) => leido<{ id: string; titulo: string; fecha: string }>('citas', r))
+          .then((r) => leido('citas', r))
       : [],
   ])
   const porId = <T extends { id: string }>(xs: T[]) => new Map(xs.map((x) => [x.id, x]))
@@ -330,10 +336,7 @@ async function cargarLegibles(
 async function cargarNombresDeAdultos(service: Client, usuarioIds: unknown[]) {
   const u = ids(usuarioIds)
   const filasU = u.length
-    ? leido<{ id: string; nombre_completo: string | null }>(
-        'usuarios',
-        await service.from('usuarios').select('id, nombre_completo').in('id', u)
-      )
+    ? leido('usuarios', await service.from('usuarios').select('id, nombre_completo').in('id', u))
     : []
   const porId = new Map(filasU.map((x) => [x.id, x.nombre_completo]))
   return (id: unknown) => {
@@ -487,13 +490,7 @@ export async function recolectarUsuario(
   const ninoIds = vinculos.filter((v) => v.tipo_vinculo !== 'autorizado').map((v) => v.nino_id)
   const orParts = [`tutor_id.eq.${usuarioId}`]
   if (ninoIds.length > 0) orParts.push(`nino_id.in.(${ninoIds.join(',')})`)
-  type Conversacion = {
-    id: string
-    centro_id: string
-    nino_id: string | null
-    tipo_conversacion: Database['public']['Enums']['tipo_conversacion']
-  }
-  const convsDeSesion = leido<Conversacion>(
+  const convsDeSesion = leido(
     'conversaciones',
     await client
       .from('conversaciones')
@@ -512,7 +509,7 @@ export async function recolectarUsuario(
   // otra persona de Dirección (decisión 2026-12-02-el-export-de-direccion-sigue-a-la-pantalla.md).
   const hilosConDireccion =
     opts.centroId === null
-      ? leido<Conversacion>(
+      ? leido(
           'conversaciones',
           await service
             .from('conversaciones')
@@ -973,7 +970,7 @@ export async function recolectarNino(
 
   // Fotos del blog: exclusivas → binario (enlace firmado); compartidas → metadata (#2).
   const fotosCompartidas: Array<Record<string, unknown>> = []
-  const etis = leido<{ media_id: string }>(
+  const etis = leido(
     'media_etiquetas',
     await client.from('media_etiquetas').select('media_id').eq('nino_id', ninoId)
   )
@@ -984,24 +981,16 @@ export async function recolectarNino(
         .from('media_etiquetas')
         .select('media_id, nino_id')
         .in('media_id', mediaIds)
-        .then((r) => leido<{ media_id: string; nino_id: string }>('media_etiquetas', r)),
+        .then((r) => leido('media_etiquetas', r)),
       client
         .from('media')
         .select('id, bucket, path, publicacion_id, created_at')
         .in('id', mediaIds)
-        .then((r) =>
-          leido<{
-            id: string
-            bucket: string
-            path: string
-            publicacion_id: string
-            created_at: string
-          }>('media', r)
-        ),
+        .then((r) => leido('media', r)),
     ])
     const pubIds = [...new Set(media.map((m) => m.publicacion_id))]
     const pubs = pubIds.length
-      ? leido<{ id: string; texto: string | null; created_at: string }>(
+      ? leido(
           'publicaciones',
           await client.from('publicaciones').select('id, texto, created_at').in('id', pubIds)
         )
