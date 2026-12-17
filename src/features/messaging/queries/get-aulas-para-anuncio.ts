@@ -4,6 +4,7 @@ import { esAdminEn } from '@/features/centros/contexto/roles-del-usuario'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export interface AulaParaAnuncio {
   id: string
@@ -22,7 +23,9 @@ export interface AulaParaAnuncio {
  */
 export async function getAulasParaAnuncio(centroId: string): Promise<AulaParaAnuncio[]> {
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = {
+    user: await usuarioOLanza(supabase, 'messaging/queries/get-aulas-para-anuncio'),
+  }
   const userId = userData.user?.id
   if (!userId) return []
 

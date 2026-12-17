@@ -11,6 +11,7 @@ import {
   rutaLibroFamilia,
 } from '@/shared/lib/adjuntos/storage'
 import { esLecturaFallida, LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -49,9 +50,7 @@ export async function POST(
   const { ninoId } = await params
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'app/alta/[ninoId]/libro-familia/route')
   if (!user) return err('alta.errors.no_autorizado', 401)
 
   // Ficha visible para el usuario (RLS de `ninos`) → centro_id para la ruta.

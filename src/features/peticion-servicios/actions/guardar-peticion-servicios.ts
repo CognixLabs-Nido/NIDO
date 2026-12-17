@@ -14,6 +14,7 @@ import { guardarPeticionServiciosSchema, type GuardarPeticionServiciosInput } fr
 
 import { fail, ok, type ActionResult } from '../../centros/types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Fase 8b — guarda la petición de servicios del alta. Nunca escribe en la facturación:
@@ -34,9 +35,10 @@ export async function guardarPeticionServicios(
     const { nino_id, respuestas } = parsed.data
 
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(
+      supabase,
+      'peticion-servicios/actions/guardar-peticion-servicios'
+    )
     if (!user) return fail('alta.errors.no_autorizado')
 
     const esTutor = await esTutorLegalDe(supabase, nino_id, user.id)

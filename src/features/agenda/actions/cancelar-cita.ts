@@ -9,6 +9,8 @@ import type { Database } from '@/types/db'
 import { revalidarAgenda } from '../lib/server-helpers'
 import { cancelarCitaSchema, type CancelarCitaInput } from '../schemas/citas'
 import { fail, ok, type ActionResult } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 /**
  * Cancela una cita: `estado='cancelada'` (no DELETE; patrón del proyecto). La
@@ -18,13 +20,17 @@ import { fail, ok, type ActionResult } from '../types'
 export async function cancelarCita(
   input: CancelarCitaInput
 ): Promise<ActionResult<{ cita_id: string }>> {
-  const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
-  if (!userData.user) return fail('citas.errors.no_autorizado')
+  try {
+    const supabase = await createClient()
+    const userData = { user: await usuarioOLanza(supabase, 'agenda/actions/cancelar-cita') }
+    if (!userData.user) return fail('citas.errors.no_autorizado')
 
-  const result = await cancelarCitaCore(supabase, input)
-  if (result.success) revalidarAgenda()
-  return result
+    const result = await cancelarCitaCore(supabase, input)
+    if (result.success) revalidarAgenda()
+    return result
+  } catch (e) {
+    return falloDeLectura(e)
+  }
 }
 
 export async function cancelarCitaCore(

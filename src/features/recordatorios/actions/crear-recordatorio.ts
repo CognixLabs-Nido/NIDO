@@ -19,6 +19,7 @@ import {
 } from '../schemas/recordatorios'
 import { fail, ok, type ActionResult } from '../types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Crea un recordatorio granular (F6-C). El `centro_id` se resuelve server-side
@@ -42,7 +43,9 @@ export async function crearRecordatorio(
     }
 
     const supabase = await createClient()
-    const { data: userData } = await supabase.auth.getUser()
+    const userData = {
+      user: await usuarioOLanza(supabase, 'recordatorios/actions/crear-recordatorio'),
+    }
     const userId = userData.user?.id
     if (!userId) return fail('recordatorios.errors.no_autorizado')
 

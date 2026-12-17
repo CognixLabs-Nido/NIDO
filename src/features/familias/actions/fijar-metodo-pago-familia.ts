@@ -11,6 +11,7 @@ import type { Database } from '@/types/db'
 
 import { fail, ok, type ActionResult } from '../../centros/types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 type MetodoPago = Database['public']['Enums']['metodo_pago']
 type Supabase = SupabaseClient<Database>
@@ -37,7 +38,9 @@ export async function fijarMetodoPagoFamilia(
     if (!parsed.success) return fail('admin.familias.metodo_pago.errors.invalido')
 
     const supabase = await createClient()
-    const { data: userData } = await supabase.auth.getUser()
+    const userData = {
+      user: await usuarioOLanza(supabase, 'familias/actions/fijar-metodo-pago-familia'),
+    }
     if (!userData?.user) return fail('auth.invitation.errors.unauthenticated')
 
     // El centro es el DE LA FAMILIA, no el centro activo de la cookie. La RLS solo deja leer a

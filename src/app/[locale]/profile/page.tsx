@@ -14,6 +14,7 @@ import { BUCKET_USUARIOS_FOTOS, firmarRuta } from '@/shared/lib/adjuntos/storage
 import { AuthShell } from '@/shared/components/AuthShell'
 import { createClient } from '@/lib/supabase/server'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 interface PageProps {
   params: Promise<{ locale: string }>
@@ -25,7 +26,7 @@ export default async function ProfilePage({ params }: PageProps) {
   const tExport = await getTranslations('export')
 
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = { user: await usuarioOLanza(supabase, 'app/profile/page') }
   const user = userData.user
 
   let nombre = ''

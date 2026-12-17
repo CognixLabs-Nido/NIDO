@@ -10,6 +10,8 @@ import type { Database } from '@/types/db'
 
 import { completarRecordatorioSchema } from '../schemas/recordatorios'
 import { fail, ok, type ActionResult } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 /**
  * Marca un recordatorio como completado (F6, 🔒 D6).
@@ -28,21 +30,27 @@ import { fail, ok, type ActionResult } from '../types'
 export async function completarRecordatorio(input: {
   recordatorio_id: string
 }): Promise<ActionResult<{ recordatorio_id: string }>> {
-  const parsed = completarRecordatorioSchema.safeParse(input)
-  if (!parsed.success) {
-    return fail('recordatorios.errors.creacion_fallo')
-  }
+  try {
+    const parsed = completarRecordatorioSchema.safeParse(input)
+    if (!parsed.success) {
+      return fail('recordatorios.errors.creacion_fallo')
+    }
 
-  const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
-  const userId = userData.user?.id
-  if (!userId) return fail('recordatorios.errors.no_autorizado')
+    const supabase = await createClient()
+    const userData = {
+      user: await usuarioOLanza(supabase, 'recordatorios/actions/completar-recordatorio'),
+    }
+    const userId = userData.user?.id
+    if (!userId) return fail('recordatorios.errors.no_autorizado')
 
-  const result = await completarRecordatorioCore(supabase, userId, parsed.data.recordatorio_id)
-  if (result.success) {
-    revalidatePath('/[locale]/reminders', 'layout')
+    const result = await completarRecordatorioCore(supabase, userId, parsed.data.recordatorio_id)
+    if (result.success) {
+      revalidatePath('/[locale]/reminders', 'layout')
+    }
+    return result
+  } catch (e) {
+    return falloDeLectura(e)
   }
-  return result
 }
 
 export async function completarRecordatorioCore(

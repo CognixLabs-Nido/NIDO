@@ -3,6 +3,7 @@ import 'server-only'
 import { rolesEnCentro } from '@/features/centros/contexto/roles-del-usuario'
 import { createClient } from '@/lib/supabase/server'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export interface UnreadCounts {
   conversaciones: number
@@ -31,7 +32,7 @@ export interface UnreadCounts {
  */
 export async function countNoLeidos(centroId: string): Promise<UnreadCounts> {
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = { user: await usuarioOLanza(supabase, 'messaging/queries/count-no-leidos') }
   const userId = userData.user?.id
   if (!userId) return { conversaciones: 0, anuncios: 0, total: 0 }
 

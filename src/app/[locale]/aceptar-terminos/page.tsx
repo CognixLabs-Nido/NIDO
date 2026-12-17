@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/server'
 import { AuthShell } from '@/shared/components/AuthShell'
 import { oNoLeido } from '@/shared/lib/en-seccion'
 import { rutaInterna } from '@/shared/lib/ruta-interna'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 interface PageProps {
   params: Promise<{ locale: string }>
@@ -25,9 +26,7 @@ export default async function AceptarTerminosPage({ params, searchParams }: Page
   const destino = rutaInterna(locale, returnTo) ?? `/${locale}/select-role`
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'app/aceptar-terminos/page')
   if (!user) redirect(`/${locale}/login`)
 
   const faltan = await oNoLeido(acusesQueFaltan(supabase, user.id), 'aceptar-terminos')

@@ -9,6 +9,7 @@ import { recolectarNino, recolectarUsuario } from '@/features/export/lib/recolec
 import { registrarExport, type SujetoRegistrado } from '@/features/export/lib/registrar'
 import type { DocumentoExport } from '@/features/export/types'
 import { avisarPlataforma } from '@/features/plataforma/lib/avisos'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -25,9 +26,7 @@ export async function GET(
 ): Promise<Response> {
   const { locale } = await params
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'app/export/me/route')
   if (!user) return new Response('No autenticado', { status: 401 })
 
   const service = createServiceRoleClient()

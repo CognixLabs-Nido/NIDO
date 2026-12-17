@@ -8,6 +8,7 @@ import { fail, ok, type ActionResult } from '@/features/centros/types'
 import { createClient } from '@/lib/supabase/server'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 import { logger } from '@/shared/lib/logger'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 const inputSchema = z.object({
   ninoId: z.string().uuid(),
@@ -35,7 +36,7 @@ export async function fijarFirmantesNino(input: {
     const { ninoId, ambos } = parsed.data
 
     const supabase = await createClient()
-    const { data: userData } = await supabase.auth.getUser()
+    const userData = { user: await usuarioOLanza(supabase, 'ninos/actions/fijar-firmantes-nino') }
     if (!userData?.user) return fail('auth.invitation.errors.unauthenticated')
     if (!(await esAdminDeCentroDeNino(supabase, ninoId, userData.user.id)))
       return fail('admin.ninos.firmantes.errors.no_autorizado')

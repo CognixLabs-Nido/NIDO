@@ -14,6 +14,7 @@ import { ambitoFamiliar, esDelAmbito } from '@/features/centros/contexto/ambito-
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
 import { createClient } from '@/lib/supabase/server'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 interface PageProps {
   params: Promise<{ locale: string; id: string }>
@@ -27,9 +28,7 @@ export default async function FamilyAutorizacionDetallePage({ params }: PageProp
   if (rol !== 'tutor_legal' && rol !== 'autorizado') redirect(`/${locale}/forbidden`)
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'app/family/autorizaciones/[id]/page')
   if (!user) redirect(`/${locale}/login`)
   const { data: perfil, error } = await supabase
     .from('usuarios')

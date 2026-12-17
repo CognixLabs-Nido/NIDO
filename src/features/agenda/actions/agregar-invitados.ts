@@ -11,6 +11,7 @@ import { puedeGestionarCita, revalidarAgenda } from '../lib/server-helpers'
 import { agregarInvitadosSchema, type AgregarInvitadosInput } from '../schemas/citas'
 import { fail, ok, type ActionResult, type CitaInvitadoInsert } from '../types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Añade invitados a una cita ya creada (AG-02). Organizador o admin. Expande la
@@ -22,7 +23,7 @@ export async function agregarInvitados(
 ): Promise<ActionResult<{ agregados: number }>> {
   try {
     const supabase = await createClient()
-    const { data: userData } = await supabase.auth.getUser()
+    const userData = { user: await usuarioOLanza(supabase, 'agenda/actions/agregar-invitados') }
     const userId = userData.user?.id
     if (!userId) return fail('citas.errors.no_autorizado')
 

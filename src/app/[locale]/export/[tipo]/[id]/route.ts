@@ -14,6 +14,7 @@ import {
 import { registrarExport } from '@/features/export/lib/registrar'
 import type { DocumentoExport, SujetoExport } from '@/features/export/types'
 import { avisarPlataforma } from '@/features/plataforma/lib/avisos'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -50,9 +51,7 @@ export async function GET(
   const sujetoTipo = tipo as SujetoExport
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'app/export/[tipo]/[id]/route')
   if (!user) return new Response('No autenticado', { status: 401 })
 
   const estado = await getEstadoCentro()

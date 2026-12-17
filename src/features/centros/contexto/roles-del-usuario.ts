@@ -4,6 +4,7 @@ import type { Database } from '@/types/db'
 
 import { centrosDelSuperusuario, centrosDelUsuario, type CentroDelUsuario } from './resolver'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Los roles de un usuario, con el cliente y el usuario que pasa quien llama (multicentro · Fase 1).
@@ -182,8 +183,10 @@ async function usuarioDeLaSesionSi(
   comprobar: (supabase: Client, usuarioId: string, centroId: string) => Promise<boolean>
 ): Promise<string | null> {
   if (!UUID.test(centroId)) return null
-  const { data } = await supabase.auth.getUser()
-  const usuarioId = data.user?.id
+  // Con Auth sin contestar, LecturaFallida: antes era `null`, «no eres admin», y la admin leía «No tienes
+  // permiso…» (forma 2 de los 168, 2026-12-17). `null` queda para «no hay sesión» de verdad.
+  const usuarioId = (await usuarioOLanza(supabase, 'centros/roles-del-usuario:usuarioDeLaSesionSi'))
+    ?.id
   if (!usuarioId) return null
   return (await comprobar(supabase, usuarioId, centroId)) ? usuarioId : null
 }

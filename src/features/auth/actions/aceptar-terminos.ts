@@ -10,6 +10,7 @@ import { logger } from '@/shared/lib/logger'
 
 import { acusesQueFaltan } from '../lib/acuse-de-la-cuenta'
 import { fail, ok, type ActionResult } from './types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 const aceptarTerminosSchema = z.object({ terminos: z.boolean(), privacidad: z.boolean() })
 
@@ -27,9 +28,7 @@ export async function aceptarTerminos(
     if (!parsed.success) return fail('auth.validation.invalid')
 
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(supabase, 'auth/actions/aceptar-terminos')
     if (!user) return fail('auth.invitation.errors.unauthenticated')
 
     const faltan = await acusesQueFaltan(supabase, user.id)

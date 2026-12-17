@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { firmarRutas } from '../lib/storage'
 import type { MediaItem, PublicacionItem } from '../types'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /** Tope de publicaciones por carga (paginación simple del blog — Performance spec). */
 const LIMITE_PUBLICACIONES = 20
@@ -32,9 +33,7 @@ export async function getPublicacionesAula(
   centroId: string
 ): Promise<PublicacionItem[]> {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'fotos/queries/get-publicaciones-aula')
   if (!user) return []
 
   // `centroId` es el del aula (explícito): admin de ESE centro, no del centro activo.

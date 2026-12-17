@@ -18,6 +18,7 @@ import { RegistrarAdministracionDialog } from './RegistrarAdministracionDialog'
 import { RegistroAdministracionLista } from './RegistroAdministracionLista'
 import { RosterFirmas } from './RosterFirmas'
 import { esPlantillaDeLaAdmin } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Detalle de una instancia/plantilla de autorización, compartido por la ruta
@@ -60,9 +61,7 @@ export async function AutorizacionDetalleView({
   let currentUserId: string | null = null
   if (esMedicacionInstancia) {
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(supabase, 'autorizaciones/components/AutorizacionDetalleView')
     currentUserId = user?.id ?? null
   }
 

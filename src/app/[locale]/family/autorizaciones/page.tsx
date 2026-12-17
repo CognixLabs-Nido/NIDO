@@ -16,6 +16,7 @@ import { getRecogidaContextoFamilia } from '@/features/autorizaciones/queries/ge
 import { ambitoFamiliar } from '@/features/centros/contexto/ambito-familiar'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
 import { createClient } from '@/lib/supabase/server'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 interface PageProps {
   params: Promise<{ locale: string }>
@@ -62,9 +63,7 @@ export default async function FamilyAutorizacionesPage({ params, searchParams }:
   ])
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'app/family/autorizaciones/page')
   const { data: perfil } = user
     ? await supabase.from('usuarios').select('nombre_completo').eq('id', user.id).maybeSingle()
     : { data: null }

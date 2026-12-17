@@ -17,6 +17,7 @@ import {
 import { sendInvitation } from './send-invitation'
 import { fail, ok, type ActionResult } from './types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Onboarding de profesor (F11-C-1) — la dirección invita a un profe nuevo
@@ -61,7 +62,7 @@ export async function invitarProfe(
  */
 async function centrosAdminDelLlamador(): Promise<ActionResult<string[]>> {
   const supabase = await createClient()
-  const { data: userRes } = await supabase.auth.getUser()
+  const userRes = { user: await usuarioOLanza(supabase, 'auth/actions/invitar-profe') }
   if (!userRes.user) return fail('auth.invitation.errors.unauthenticated')
 
   const centros = await centrosDondeEsAdmin(supabase, userRes.user.id)

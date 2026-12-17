@@ -19,6 +19,7 @@ import {
   type RolNotif,
 } from '../lib/helpers'
 import type { AvisosInicio } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 const VACIO: AvisosInicio = {
   pendientesConfirmar: 0,
@@ -103,9 +104,7 @@ async function getFamiliasDomiciliacionNueva(
  */
 export async function getAvisosInicio(rol: RolNotif, centroId: string): Promise<AvisosInicio> {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'notificaciones/queries/get-avisos-inicio')
   if (!user) return VACIO
 
   const hoy = hoyMadridYmd()

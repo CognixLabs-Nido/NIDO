@@ -14,6 +14,7 @@ import {
 
 import { fail, ok, type ActionResult } from '../../centros/types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /** Lo que la base devuelve al rechazar un dato, a su mensaje (los CHECK y el rango de la fecha). */
 function errorDeDato(e: { code?: string; hint?: string; message?: string }): string | null {
@@ -49,9 +50,7 @@ export async function guardarDatosTutor(
     }
 
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(supabase, 'alta/actions/guardar-datos-tutor')
     if (!user) return fail('alta.errors.no_autorizado')
 
     const { nino_id, tipo_vinculo, ...campos } = parsed.data

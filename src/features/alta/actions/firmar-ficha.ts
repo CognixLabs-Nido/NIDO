@@ -17,6 +17,7 @@ import {
 import { fichaLegible, type SeccionLegible } from '../lib/ficha-legible'
 import { leerTutoresDeNino } from '../lib/tutores-familia'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 const ninoIdSchema = z.string().uuid()
 
@@ -30,36 +31,38 @@ export type AbrirFichaResult =
  * con un botón, y no se lee al pintar el paso.
  */
 export async function abrirFichaParaFirmar(ninoId: string): Promise<AbrirFichaResult> {
-  const parsed = ninoIdSchema.safeParse(ninoId)
-  if (!parsed.success) return { success: false, error: 'alta.firma.errors.invalido' }
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return { success: false, error: 'alta.firma.errors.no_autorizado' }
+  try {
+    const parsed = ninoIdSchema.safeParse(ninoId)
+    if (!parsed.success) return { success: false, error: 'alta.firma.errors.invalido' }
+    const supabase = await createClient()
+    const user = await usuarioOLanza(supabase, 'alta/actions/firmar-ficha')
+    if (!user) return { success: false, error: 'alta.firma.errors.no_autorizado' }
 
-  const r = await leerFichaParaFirmar(supabase, parsed.data)
-  if (!r.ok) return { success: false, error: r.error }
-  // Los nombres, para decir de quién es cada respuesta de imagen (la foto la guarda por cuenta).
-  // Censo C (clase 1): sin los nombres, cada respuesta de imagen saldría sin dueño («—») en lo que se firma.
-  const lecturaTutores = await leerTutoresDeNino(supabase, parsed.data)
-  if (!lecturaTutores.leidos) return { success: false, error: 'alta.firma.errors.leer' }
-  const nombres = new Map(
-    lecturaTutores.tutores
-      .filter((t) => t.usuario_id)
-      .map((t) => [t.usuario_id as string, t.nombre_completo])
-  )
-  const t = await getTranslations()
-  return {
-    success: true,
-    data: {
-      hash: r.data.hash,
-      secciones: fichaLegible(
-        r.data.ficha,
-        (k) => t(k),
-        (id) => nombres.get(id) ?? null
-      ),
-    },
+    const r = await leerFichaParaFirmar(supabase, parsed.data)
+    if (!r.ok) return { success: false, error: r.error }
+    // Los nombres, para decir de quién es cada respuesta de imagen (la foto la guarda por cuenta).
+    // Censo C (clase 1): sin los nombres, cada respuesta de imagen saldría sin dueño («—») en lo que se firma.
+    const lecturaTutores = await leerTutoresDeNino(supabase, parsed.data)
+    if (!lecturaTutores.leidos) return { success: false, error: 'alta.firma.errors.leer' }
+    const nombres = new Map(
+      lecturaTutores.tutores
+        .filter((t) => t.usuario_id)
+        .map((t) => [t.usuario_id as string, t.nombre_completo])
+    )
+    const t = await getTranslations()
+    return {
+      success: true,
+      data: {
+        hash: r.data.hash,
+        secciones: fichaLegible(
+          r.data.ficha,
+          (k) => t(k),
+          (id) => nombres.get(id) ?? null
+        ),
+      },
+    }
+  } catch (e) {
+    return falloDeLectura(e)
   }
 }
 
@@ -71,9 +74,7 @@ export type FirmarFichaResult =
 export async function firmarFicha(input: unknown): Promise<FirmarFichaResult> {
   try {
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(supabase, 'alta/actions/firmar-ficha')
     if (!user) return { success: false, error: 'alta.firma.errors.no_autorizado' }
     const r = await firmarFichaNino(supabase, user.id, input, await getRequestContext())
     if (!r.ok) return { success: false, error: r.error, faltan: r.faltan }
@@ -92,9 +93,7 @@ export async function firmarFicha(input: unknown): Promise<FirmarFichaResult> {
 export async function registrarFirmaPresencial(input: unknown): Promise<FirmarFichaResult> {
   try {
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(supabase, 'alta/actions/firmar-ficha')
     if (!user) return { success: false, error: 'alta.firma.errors.no_autorizado' }
     const r = await registrarFirmaPresencialFicha(
       supabase,

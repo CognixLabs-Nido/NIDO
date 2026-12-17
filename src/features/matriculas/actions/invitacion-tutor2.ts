@@ -10,6 +10,7 @@ import { logger } from '@/shared/lib/logger'
 
 import { fail, ok, type ActionResult } from '../../centros/types'
 import { cancelarInvitacionTutor2Familia, invitarTutor2 } from '../lib/invitacion-tutor2'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 const ninoIdSchema = z.string().uuid()
 
@@ -53,22 +54,26 @@ function revalidar() {
 export async function cancelarInvitacionTutor2(
   ninoId: string
 ): Promise<ActionResult<{ invitaciones: number }>> {
-  const parsed = ninoIdSchema.safeParse(ninoId)
-  if (!parsed.success) return fail('matricula.validation.invalid')
-  const p = await puerta(parsed.data)
-  if (!p.ok) return fail(p.error)
   try {
-    const r = await cancelarInvitacionTutor2Familia(
-      createServiceRoleClient(),
-      parsed.data,
-      p.actorId
-    )
-    if (!r) return fail('matricula.errors.tutor2_ya_no')
-    revalidar()
-    return ok({ invitaciones: r.invitaciones })
+    const parsed = ninoIdSchema.safeParse(ninoId)
+    if (!parsed.success) return fail('matricula.validation.invalid')
+    const p = await puerta(parsed.data)
+    if (!p.ok) return fail(p.error)
+    try {
+      const r = await cancelarInvitacionTutor2Familia(
+        createServiceRoleClient(),
+        parsed.data,
+        p.actorId
+      )
+      if (!r) return fail('matricula.errors.tutor2_ya_no')
+      revalidar()
+      return ok({ invitaciones: r.invitaciones })
+    } catch (e) {
+      logger.error('segundo tutor: cancelar', e instanceof Error ? e.message : String(e))
+      return fail(claveError(e))
+    }
   } catch (e) {
-    logger.error('segundo tutor: cancelar', e instanceof Error ? e.message : String(e))
-    return fail(claveError(e))
+    return falloDeLectura(e)
   }
 }
 
@@ -84,24 +89,28 @@ export async function cancelarInvitacionTutor2(
 export async function reenviarInvitacionTutor2(
   ninoId: string
 ): Promise<ActionResult<{ email: string }>> {
-  const parsed = ninoIdSchema.safeParse(ninoId)
-  if (!parsed.success) return fail('matricula.validation.invalid')
-  const p = await puerta(parsed.data)
-  if (!p.ok) return fail(p.error)
-
-  let r: Awaited<ReturnType<typeof invitarTutor2>>
   try {
-    r = await invitarTutor2(createServiceRoleClient(), parsed.data, p.actorId, p.centroId)
+    const parsed = ninoIdSchema.safeParse(ninoId)
+    if (!parsed.success) return fail('matricula.validation.invalid')
+    const p = await puerta(parsed.data)
+    if (!p.ok) return fail(p.error)
+
+    let r: Awaited<ReturnType<typeof invitarTutor2>>
+    try {
+      r = await invitarTutor2(createServiceRoleClient(), parsed.data, p.actorId, p.centroId)
+    } catch (e) {
+      logger.error('segundo tutor: reenviar', e instanceof Error ? e.message : String(e))
+      return fail(claveError(e))
+    }
+    revalidar()
+    if (!r) return fail('matricula.errors.tutor2_ya_no')
+    if (!r.ok) {
+      if (r.motivo === 'ya_entro') return fail('matricula.errors.tutor2_ya_entro')
+      if (r.motivo === 'sin_tutor2') return fail('matricula.errors.tutor2_sin_email')
+      return fail('matricula.errors.tutor2_correo_no_salio')
+    }
+    return ok({ email: r.email })
   } catch (e) {
-    logger.error('segundo tutor: reenviar', e instanceof Error ? e.message : String(e))
-    return fail(claveError(e))
+    return falloDeLectura(e)
   }
-  revalidar()
-  if (!r) return fail('matricula.errors.tutor2_ya_no')
-  if (!r.ok) {
-    if (r.motivo === 'ya_entro') return fail('matricula.errors.tutor2_ya_entro')
-    if (r.motivo === 'sin_tutor2') return fail('matricula.errors.tutor2_sin_email')
-    return fail('matricula.errors.tutor2_correo_no_salio')
-  }
-  return ok({ email: r.email })
 }

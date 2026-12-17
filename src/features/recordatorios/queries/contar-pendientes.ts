@@ -3,6 +3,7 @@ import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Cuenta los recordatorios PENDIENTES donde el usuario actual es DESTINATARIO
@@ -15,7 +16,9 @@ import { LecturaFallida } from '@/shared/lib/lectura-fallida'
  */
 export async function contarRecordatoriosPendientes(centroId: string): Promise<number> {
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = {
+    user: await usuarioOLanza(supabase, 'recordatorios/queries/contar-pendientes'),
+  }
   if (!userData.user) return 0
 
   const { data, error } = await supabase.rpc('contar_recordatorios_pendientes', {

@@ -9,6 +9,8 @@ import type { Database } from '@/types/db'
 import { citaYaComenzo, revalidarAgenda } from '../lib/server-helpers'
 import { responderInvitacionSchema, type ResponderInvitacionInput } from '../schemas/citas'
 import { fail, ok, type ActionResult } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 /**
  * RSVP de un invitado interno sobre **su propia** fila (`usuario_id = auth.uid()`).
@@ -18,14 +20,18 @@ import { fail, ok, type ActionResult } from '../types'
 export async function responderInvitacion(
   input: ResponderInvitacionInput
 ): Promise<ActionResult<{ cita_id: string }>> {
-  const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
-  const userId = userData.user?.id
-  if (!userId) return fail('citas.errors.no_autorizado')
+  try {
+    const supabase = await createClient()
+    const userData = { user: await usuarioOLanza(supabase, 'agenda/actions/responder-invitacion') }
+    const userId = userData.user?.id
+    if (!userId) return fail('citas.errors.no_autorizado')
 
-  const result = await responderInvitacionCore(supabase, userId, input)
-  if (result.success) revalidarAgenda()
-  return result
+    const result = await responderInvitacionCore(supabase, userId, input)
+    if (result.success) revalidarAgenda()
+    return result
+  } catch (e) {
+    return falloDeLectura(e)
+  }
 }
 
 export async function responderInvitacionCore(

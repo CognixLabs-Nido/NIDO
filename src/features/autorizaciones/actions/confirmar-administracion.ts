@@ -9,6 +9,8 @@ import {
   type ConfirmarAdministracionInput,
 } from '../schemas/autorizaciones'
 import { fail, ok, type ActionResult } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 /**
  * **F8-3b — Confirmar una administración (2.º staff).** Doble confirmación real:
@@ -27,30 +29,32 @@ import { fail, ok, type ActionResult } from '../types'
 export async function confirmarAdministracion(
   input: ConfirmarAdministracionInput
 ): Promise<ActionResult<{ administracion_id: string }>> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return fail('autorizaciones.errors.no_autorizado')
+  try {
+    const supabase = await createClient()
+    const user = await usuarioOLanza(supabase, 'autorizaciones/actions/confirmar-administracion')
+    if (!user) return fail('autorizaciones.errors.no_autorizado')
 
-  const parsed = confirmarAdministracionSchema.safeParse(input)
-  if (!parsed.success) return fail('autorizaciones.errors.adm_confirmar_fallo')
-  const d = parsed.data
+    const parsed = confirmarAdministracionSchema.safeParse(input)
+    if (!parsed.success) return fail('autorizaciones.errors.adm_confirmar_fallo')
+    const d = parsed.data
 
-  const { data: row, error } = await supabase
-    .from('administraciones_medicacion')
-    .update({ confirmado_por: user.id })
-    .eq('id', d.administracion_id)
-    .select('id')
-    .maybeSingle()
-  if (error) {
-    logger.warn('confirmarAdministracion: update', error.message)
-    if (error.code === '42501') return fail('autorizaciones.errors.adm_confirmar_no_permitido')
-    return fail('autorizaciones.errors.adm_confirmar_fallo')
+    const { data: row, error } = await supabase
+      .from('administraciones_medicacion')
+      .update({ confirmado_por: user.id })
+      .eq('id', d.administracion_id)
+      .select('id')
+      .maybeSingle()
+    if (error) {
+      logger.warn('confirmarAdministracion: update', error.message)
+      if (error.code === '42501') return fail('autorizaciones.errors.adm_confirmar_no_permitido')
+      return fail('autorizaciones.errors.adm_confirmar_fallo')
+    }
+    // 0 filas: ya confirmada / soy quien administró / no soy staff del niño.
+    if (!row) return fail('autorizaciones.errors.adm_confirmar_no_permitido')
+
+    revalidarAutorizaciones()
+    return ok({ administracion_id: row.id })
+  } catch (e) {
+    return falloDeLectura(e)
   }
-  // 0 filas: ya confirmada / soy quien administró / no soy staff del niño.
-  if (!row) return fail('autorizaciones.errors.adm_confirmar_no_permitido')
-
-  revalidarAutorizaciones()
-  return ok({ administracion_id: row.id })
 }

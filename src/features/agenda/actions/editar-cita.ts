@@ -9,6 +9,8 @@ import type { Database } from '@/types/db'
 import { revalidarAgenda } from '../lib/server-helpers'
 import { editarCitaSchema, type EditarCitaInput } from '../schemas/citas'
 import { fail, ok, type ActionResult } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 /**
  * Edita el contenido y las fechas de una cita (no su tipo ni sus invitados). La
@@ -18,13 +20,17 @@ import { fail, ok, type ActionResult } from '../types'
 export async function editarCita(
   input: EditarCitaInput
 ): Promise<ActionResult<{ cita_id: string }>> {
-  const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
-  if (!userData.user) return fail('citas.errors.no_autorizado')
+  try {
+    const supabase = await createClient()
+    const userData = { user: await usuarioOLanza(supabase, 'agenda/actions/editar-cita') }
+    if (!userData.user) return fail('citas.errors.no_autorizado')
 
-  const result = await editarCitaCore(supabase, input)
-  if (result.success) revalidarAgenda()
-  return result
+    const result = await editarCitaCore(supabase, input)
+    if (result.success) revalidarAgenda()
+    return result
+  } catch (e) {
+    return falloDeLectura(e)
+  }
 }
 
 export async function editarCitaCore(

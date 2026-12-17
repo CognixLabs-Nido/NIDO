@@ -9,6 +9,8 @@ import type { Database } from '@/types/db'
 import { revalidarAgenda } from '../lib/server-helpers'
 import { quitarInvitadoSchema, type QuitarInvitadoInput } from '../schemas/citas'
 import { fail, ok, type ActionResult } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 /**
  * Quita un invitado de una cita (AG-02). DELETE de la fila — excepción explícita
@@ -19,13 +21,17 @@ import { fail, ok, type ActionResult } from '../types'
 export async function quitarInvitado(
   input: QuitarInvitadoInput
 ): Promise<ActionResult<{ invitado_id: string }>> {
-  const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
-  if (!userData.user) return fail('citas.errors.no_autorizado')
+  try {
+    const supabase = await createClient()
+    const userData = { user: await usuarioOLanza(supabase, 'agenda/actions/quitar-invitado') }
+    if (!userData.user) return fail('citas.errors.no_autorizado')
 
-  const result = await quitarInvitadoCore(supabase, input)
-  if (result.success) revalidarAgenda()
-  return result
+    const result = await quitarInvitadoCore(supabase, input)
+    if (result.success) revalidarAgenda()
+    return result
+  } catch (e) {
+    return falloDeLectura(e)
+  }
 }
 
 export async function quitarInvitadoCore(

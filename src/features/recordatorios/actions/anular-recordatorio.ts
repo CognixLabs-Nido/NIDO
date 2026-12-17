@@ -11,6 +11,8 @@ import type { Database } from '@/types/db'
 import { PREFIX_ANULADO, VENTANA_ANULACION_MS } from '../lib/constants'
 import { anularRecordatorioSchema } from '../schemas/recordatorios'
 import { fail, ok, type ActionResult } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 /**
  * Anula (marca erróneo) un recordatorio creado por error (F6). Mismo patrón
@@ -26,21 +28,27 @@ import { fail, ok, type ActionResult } from '../types'
 export async function anularRecordatorio(input: {
   recordatorio_id: string
 }): Promise<ActionResult<{ recordatorio_id: string }>> {
-  const parsed = anularRecordatorioSchema.safeParse(input)
-  if (!parsed.success) {
-    return fail('recordatorios.errors.creacion_fallo')
-  }
+  try {
+    const parsed = anularRecordatorioSchema.safeParse(input)
+    if (!parsed.success) {
+      return fail('recordatorios.errors.creacion_fallo')
+    }
 
-  const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
-  const userId = userData.user?.id
-  if (!userId) return fail('recordatorios.errors.no_autorizado')
+    const supabase = await createClient()
+    const userData = {
+      user: await usuarioOLanza(supabase, 'recordatorios/actions/anular-recordatorio'),
+    }
+    const userId = userData.user?.id
+    if (!userId) return fail('recordatorios.errors.no_autorizado')
 
-  const result = await anularRecordatorioCore(supabase, userId, parsed.data.recordatorio_id)
-  if (result.success) {
-    revalidatePath('/[locale]/reminders', 'layout')
+    const result = await anularRecordatorioCore(supabase, userId, parsed.data.recordatorio_id)
+    if (result.success) {
+      revalidatePath('/[locale]/reminders', 'layout')
+    }
+    return result
+  } catch (e) {
+    return falloDeLectura(e)
   }
-  return result
 }
 
 export async function anularRecordatorioCore(

@@ -16,6 +16,7 @@ import { cuentaYaUsada, leerCuentasAMedias, type CuentaAMedias } from '../lib/cu
 import { crearVinculoProfeAula } from '../lib/vincular-profe-aula'
 
 import { fail, ok, type ActionResult } from './types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Lo que Dirección hace con un alta de profe que no terminó (decisiones del 2026-11-28 y del
@@ -62,7 +63,7 @@ async function comprobar(
   if (!parsed.success) return fail(YA_NO_ESTA)
 
   const supabase = await createClient()
-  const { data: userRes } = await supabase.auth.getUser()
+  const userRes = { user: await usuarioOLanza(supabase, 'auth/actions/cuenta-a-medias') }
   if (!userRes.user) return fail('auth.invitation.errors.unauthenticated')
   const centros = await centrosDondeEsAdmin(supabase, userRes.user.id)
   if (centros.length === 0) return fail('auth.invitation.errors.forbidden')

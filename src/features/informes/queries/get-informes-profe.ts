@@ -15,6 +15,7 @@ import {
   type PeriodoInforme,
 } from '../types'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 const REDACTORES = new Set(['coordinadora', 'profesora'])
 
@@ -44,9 +45,7 @@ function porPeriodoVacio(): Record<PeriodoInforme, InformePeriodoEstado> {
  */
 export async function getInformesDeMisAulas(centroId: string): Promise<AulaInformes[]> {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'informes/queries/get-informes-profe')
   if (!user) return []
 
   const curso = await getCursoActivo(centroId)

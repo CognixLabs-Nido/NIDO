@@ -13,6 +13,7 @@ import { actualizarNinoTutorSchema, type ActualizarNinoTutorInput } from '../sch
 
 import { fail, ok, type ActionResult } from '../../centros/types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Pieza 3a — el TUTOR LEGAL escribe la identidad de su hijo vía la RPC
@@ -73,9 +74,7 @@ export async function actualizarNinoTutor(
 
     const d = parsed.data
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(supabase, 'ninos/actions/actualizar-nino-tutor')
     if (!user) return fail('nino.errors.no_autorizado')
 
     if (await esAdminDeCentroDeNino(supabase, d.nino_id, user.id)) {

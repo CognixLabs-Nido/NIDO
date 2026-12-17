@@ -13,6 +13,7 @@ import {
 } from '@/shared/lib/adjuntos/storage'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import { siFallaTrasEscribir } from '@/shared/lib/tras-escritura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -54,9 +55,7 @@ export async function POST(
   const { id: ninoId } = await params
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'app/ninos/[id]/foto/route')
   if (!user) return err('fotos.errors.no_autorizado', 401)
 
   // Ficha visible para el usuario (RLS de `ninos`) → nos da centro_id para la ruta.

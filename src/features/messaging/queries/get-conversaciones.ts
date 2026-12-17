@@ -6,6 +6,7 @@ import { logger } from '@/shared/lib/logger'
 
 import type { ConversacionListItem } from '../types'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Devuelve las conversaciones que el usuario puede leer (RLS filtra):
@@ -29,7 +30,7 @@ export async function getConversacionesDelUsuario(
 ): Promise<ConversacionListItem[]> {
   const supabase = await createClient()
 
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = { user: await usuarioOLanza(supabase, 'messaging/queries/get-conversaciones') }
   const userId = userData.user?.id
   if (!userId) return []
 

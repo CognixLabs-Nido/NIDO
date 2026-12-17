@@ -5,6 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { esAdminEn } from '@/features/centros/contexto/roles-del-usuario'
 import type { Database } from '@/types/db'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * U-5 — gate "¿soy admin de ESTE centro?" para las acciones de admisiones que leen por
@@ -36,7 +37,7 @@ export async function esAdminDelCentro(
   supabase: SupabaseClient<Database>,
   centroId: string
 ): Promise<boolean> {
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = { user: await usuarioOLanza(supabase, 'lista-espera/lib/authz-admisiones') }
   if (!userData?.user) return false
 
   return esAdminEn(supabase, userData.user.id, centroId)

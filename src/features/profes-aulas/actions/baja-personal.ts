@@ -6,6 +6,7 @@ import { usuarioAdminEn } from '@/features/centros/contexto/roles-del-usuario'
 import { fail, ok, type ActionResult } from '@/features/centros/types'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 const RUTA = '/[locale]/admin/personal'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -51,32 +52,44 @@ export async function darDeBajaTemporal(
   centroId: string,
   usuarioId: string
 ): Promise<ActionResult<void>> {
-  return darDeBaja(centroId, usuarioId, 'baja_temporal')
+  try {
+    return await darDeBaja(centroId, usuarioId, 'baja_temporal')
+  } catch (e) {
+    return falloDeLectura(e)
+  }
 }
 
 export async function darSalidaDelCentro(
   centroId: string,
   usuarioId: string
 ): Promise<ActionResult<void>> {
-  return darDeBaja(centroId, usuarioId, 'salida_centro')
+  try {
+    return await darDeBaja(centroId, usuarioId, 'salida_centro')
+  } catch (e) {
+    return falloDeLectura(e)
+  }
 }
 
 export async function reactivarPersonal(
   centroId: string,
   usuarioId: string
 ): Promise<ActionResult<void>> {
-  const supabase = await createClient()
-  if (!UUID.test(usuarioId) || !(await usuarioAdminEn(supabase, centroId))) {
-    return fail('admin.personal.errors.no_autorizado')
+  try {
+    const supabase = await createClient()
+    if (!UUID.test(usuarioId) || !(await usuarioAdminEn(supabase, centroId))) {
+      return fail('admin.personal.errors.no_autorizado')
+    }
+    const { error } = await supabase.rpc('reactivar_profe', {
+      p_centro_id: centroId,
+      p_usuario_id: usuarioId,
+    })
+    if (error) {
+      logger.warn('reactivarPersonal: reactivar_profe falló', error.code)
+      return fail(errorDeLaRpc(error.code))
+    }
+    revalidatePath(RUTA, 'page')
+    return ok(undefined)
+  } catch (e) {
+    return falloDeLectura(e)
   }
-  const { error } = await supabase.rpc('reactivar_profe', {
-    p_centro_id: centroId,
-    p_usuario_id: usuarioId,
-  })
-  if (error) {
-    logger.warn('reactivarPersonal: reactivar_profe falló', error.code)
-    return fail(errorDeLaRpc(error.code))
-  }
-  revalidatePath(RUTA, 'page')
-  return ok(undefined)
 }

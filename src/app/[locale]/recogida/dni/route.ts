@@ -10,6 +10,7 @@ import {
   rutasDniRecogida,
 } from '@/shared/lib/adjuntos/storage'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -46,9 +47,7 @@ function err(error: string, status = 400): Response {
  */
 export async function POST(request: Request): Promise<Response> {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'app/recogida/dni/route')
   if (!user) return err('autorizaciones.errors.no_autorizado', 401)
 
   let form: FormData

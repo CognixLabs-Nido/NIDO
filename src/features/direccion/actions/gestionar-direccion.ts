@@ -61,27 +61,31 @@ export async function cancelarInvitacionDirectora(
   centroId: string,
   invitacionId: string
 ): Promise<ActionResult<void>> {
-  const supabase = await createClient()
-  if (!(await usuarioResponsableEn(supabase, centroId))) {
-    return fail('direccion.errors.no_autorizado')
-  }
-  const { data, error } = await supabase
-    .from('invitaciones')
-    .delete()
-    .eq('id', invitacionId)
-    .eq('centro_id', centroId)
-    .eq('rol_objetivo', 'directora')
-    .is('accepted_at', null)
-    .select('id')
-    .maybeSingle()
-  if (error) {
-    logger.warn('cancelarInvitacionDirectora error', error.message)
-    return fail('direccion.errors.fallo')
-  }
-  if (!data) return fail('direccion.errors.invitacion_no_encontrada')
+  try {
+    const supabase = await createClient()
+    if (!(await usuarioResponsableEn(supabase, centroId))) {
+      return fail('direccion.errors.no_autorizado')
+    }
+    const { data, error } = await supabase
+      .from('invitaciones')
+      .delete()
+      .eq('id', invitacionId)
+      .eq('centro_id', centroId)
+      .eq('rol_objetivo', 'directora')
+      .is('accepted_at', null)
+      .select('id')
+      .maybeSingle()
+    if (error) {
+      logger.warn('cancelarInvitacionDirectora error', error.message)
+      return fail('direccion.errors.fallo')
+    }
+    if (!data) return fail('direccion.errors.invitacion_no_encontrada')
 
-  revalidatePath(RUTA, 'page')
-  return ok(undefined)
+    revalidatePath(RUTA, 'page')
+    return ok(undefined)
+  } catch (e) {
+    return falloDeLectura(e)
+  }
 }
 
 /** La admin traspasa la administración a una directora del centro; ella queda como directora. */
@@ -89,23 +93,27 @@ export async function traspasarAdmin(
   centroId: string,
   nuevaAdminId: string
 ): Promise<ActionResult<void>> {
-  const supabase = await createClient()
-  if (!(await usuarioResponsableEn(supabase, centroId))) {
-    return fail('direccion.errors.no_autorizado')
-  }
-  const { error } = await supabase.rpc('traspasar_admin', {
-    p_centro_id: centroId,
-    p_nueva_admin: nuevaAdminId,
-  })
-  if (error) {
-    logger.warn('traspasarAdmin error', error.code)
-    // Aquí el 42501 es «no tienes la fila de admin»: el superusuario pasa la guarda y no traspasa.
-    if (error.code === '42501') return fail('direccion.errors.solo_la_admin_traspasa')
-    return fail(errorDeLaRpc(error.code))
-  }
+  try {
+    const supabase = await createClient()
+    if (!(await usuarioResponsableEn(supabase, centroId))) {
+      return fail('direccion.errors.no_autorizado')
+    }
+    const { error } = await supabase.rpc('traspasar_admin', {
+      p_centro_id: centroId,
+      p_nueva_admin: nuevaAdminId,
+    })
+    if (error) {
+      logger.warn('traspasarAdmin error', error.code)
+      // Aquí el 42501 es «no tienes la fila de admin»: el superusuario pasa la guarda y no traspasa.
+      if (error.code === '42501') return fail('direccion.errors.solo_la_admin_traspasa')
+      return fail(errorDeLaRpc(error.code))
+    }
 
-  revalidatePath('/[locale]/admin', 'layout')
-  return ok(undefined)
+    revalidatePath('/[locale]/admin', 'layout')
+    return ok(undefined)
+  } catch (e) {
+    return falloDeLectura(e)
+  }
 }
 
 /** La admin (o el superusuario) da de baja a una directora del centro. */
@@ -113,21 +121,25 @@ export async function darDeBajaDirectora(
   centroId: string,
   usuarioId: string
 ): Promise<ActionResult<void>> {
-  const supabase = await createClient()
-  if (!(await usuarioResponsableEn(supabase, centroId))) {
-    return fail('direccion.errors.no_autorizado')
-  }
-  const { error } = await supabase.rpc('baja_de_direccion', {
-    p_centro_id: centroId,
-    p_usuario_id: usuarioId,
-  })
-  if (error) {
-    logger.warn('darDeBajaDirectora error', error.code)
-    return fail(errorDeLaRpc(error.code))
-  }
+  try {
+    const supabase = await createClient()
+    if (!(await usuarioResponsableEn(supabase, centroId))) {
+      return fail('direccion.errors.no_autorizado')
+    }
+    const { error } = await supabase.rpc('baja_de_direccion', {
+      p_centro_id: centroId,
+      p_usuario_id: usuarioId,
+    })
+    if (error) {
+      logger.warn('darDeBajaDirectora error', error.code)
+      return fail(errorDeLaRpc(error.code))
+    }
 
-  revalidatePath(RUTA, 'page')
-  return ok(undefined)
+    revalidatePath(RUTA, 'page')
+    return ok(undefined)
+  } catch (e) {
+    return falloDeLectura(e)
+  }
 }
 
 /**
@@ -135,18 +147,22 @@ export async function darDeBajaDirectora(
  * aviso de que primero traspase la administración.
  */
 export async function dejarLaDireccion(centroId: string): Promise<ActionResult<void>> {
-  const supabase = await createClient()
-  const usuarioId = await usuarioAdminEn(supabase, centroId)
-  if (!usuarioId) return fail('direccion.errors.no_autorizado')
-  const { error } = await supabase.rpc('baja_de_direccion', {
-    p_centro_id: centroId,
-    p_usuario_id: usuarioId,
-  })
-  if (error) {
-    if (error.code !== '55000') logger.warn('dejarLaDireccion error', error.code)
-    return fail(errorDeLaRpc(error.code))
-  }
+  try {
+    const supabase = await createClient()
+    const usuarioId = await usuarioAdminEn(supabase, centroId)
+    if (!usuarioId) return fail('direccion.errors.no_autorizado')
+    const { error } = await supabase.rpc('baja_de_direccion', {
+      p_centro_id: centroId,
+      p_usuario_id: usuarioId,
+    })
+    if (error) {
+      if (error.code !== '55000') logger.warn('dejarLaDireccion error', error.code)
+      return fail(errorDeLaRpc(error.code))
+    }
 
-  revalidatePath('/[locale]', 'layout')
-  return ok(undefined)
+    revalidatePath('/[locale]', 'layout')
+    return ok(undefined)
+  } catch (e) {
+    return falloDeLectura(e)
+  }
 }

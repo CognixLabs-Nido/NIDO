@@ -5,6 +5,7 @@ import { logger } from '@/shared/lib/logger'
 
 import type { CitaAgenda, RsvpEstado } from '../types'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Citas del rango `[desde, hasta]` (fechas 'YYYY-MM-DD') visibles para el usuario
@@ -21,7 +22,7 @@ export async function getCitasRango(
   hasta: string
 ): Promise<CitaAgenda[]> {
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = { user: await usuarioOLanza(supabase, 'agenda/queries/get-citas-rango') }
   const userId = userData.user?.id
   if (!userId) return []
 

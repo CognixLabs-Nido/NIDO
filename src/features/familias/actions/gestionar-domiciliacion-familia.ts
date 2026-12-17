@@ -21,6 +21,7 @@ import {
 } from '../schemas/domiciliacion'
 import { fail, ok, type ActionResult } from '../../centros/types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * F-2c-3 — Dirección registra o sustituye la domiciliación SEPA de una familia desde su ficha,
@@ -47,7 +48,9 @@ export async function gestionarDomiciliacionFamilia(
       )
 
     const supabase = await createClient()
-    const { data: userData } = await supabase.auth.getUser()
+    const userData = {
+      user: await usuarioOLanza(supabase, 'familias/actions/gestionar-domiciliacion-familia'),
+    }
     if (!userData?.user) return fail('auth.invitation.errors.unauthenticated')
 
     // El centro es el DE LA FAMILIA, no el centro activo de la cookie. La RLS `familias_select`

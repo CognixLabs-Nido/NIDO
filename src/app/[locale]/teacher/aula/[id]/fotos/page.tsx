@@ -11,6 +11,7 @@ import { BlogAulaCliente } from '@/features/fotos/components/BlogAulaCliente'
 import { getNinosAulaParaFotos } from '@/features/fotos/queries/get-ninos-etiquetables'
 import { getPublicacionesAula } from '@/features/fotos/queries/get-publicaciones-aula'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 interface PageProps {
   params: Promise<{ id: string; locale: string }>
@@ -33,9 +34,7 @@ export default async function FotosAulaPage({ params }: PageProps) {
   if (!aula) notFound()
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'app/teacher/aula/[id]/fotos/page')
   if (!user) notFound()
 
   // ¿Puede publicar? Admin del centro o coordinadora/profesora de ESTE aula.

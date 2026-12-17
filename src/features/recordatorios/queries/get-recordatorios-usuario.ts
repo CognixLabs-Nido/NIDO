@@ -7,6 +7,7 @@ import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import type { Database } from '@/types/db'
 
 import type { RecordatorioListItem } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 // Embebemos nombre del niño y del autor vía las FK. La RLS de `ninos`/`usuarios`
 // se aplica también al embed — si el caller no puede leer el recurso, viene
@@ -77,7 +78,9 @@ export async function getRecordatoriosPendientesDeUsuario(
   centroId: string
 ): Promise<RecordatorioListItem[]> {
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = {
+    user: await usuarioOLanza(supabase, 'recordatorios/queries/get-recordatorios-usuario'),
+  }
   const userId = userData.user?.id
   if (!userId) return []
   return fetchLista(supabase, userId, centroId, 'pendientes')
@@ -93,7 +96,9 @@ export async function getRecordatoriosCompletadosDeUsuario(
   limit = 50
 ): Promise<RecordatorioListItem[]> {
   const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
+  const userData = {
+    user: await usuarioOLanza(supabase, 'recordatorios/queries/get-recordatorios-usuario'),
+  }
   const userId = userData.user?.id
   if (!userId) return []
   return fetchLista(supabase, userId, centroId, 'completados', limit)

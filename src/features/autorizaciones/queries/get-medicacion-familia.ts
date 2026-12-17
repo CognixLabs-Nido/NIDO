@@ -3,6 +3,7 @@ import 'server-only'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import type { AmbitoFamiliar } from '@/features/centros/contexto/ambito-familiar'
 import { createClient } from '@/lib/supabase/server'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export interface MedicacionContextoFamilia {
   /** ¿Existe una plantilla de medicación publicada en el centro? (gatea el botón). */
@@ -23,9 +24,7 @@ export async function getMedicacionContextoFamilia(
 ): Promise<MedicacionContextoFamilia> {
   const vacio: MedicacionContextoFamilia = { plantillaDisponible: false, ninos: [] }
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'autorizaciones/queries/get-medicacion-familia')
   if (!user) return vacio
 
   const { data: ninos, error: ninosErr } = await supabase

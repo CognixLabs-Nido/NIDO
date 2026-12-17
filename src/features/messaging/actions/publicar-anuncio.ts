@@ -13,6 +13,7 @@ import { logger } from '@/shared/lib/logger'
 import { anuncioInputSchema, type AnuncioInput } from '../schemas/messaging'
 import { fail, ok, type ActionResult } from '../types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Publica un anuncio. RLS WITH CHECK de anuncios.INSERT valida:
@@ -38,7 +39,7 @@ export async function publicarAnuncio(
     }
 
     const supabase = await createClient()
-    const { data: userData } = await supabase.auth.getUser()
+    const userData = { user: await usuarioOLanza(supabase, 'messaging/actions/publicar-anuncio') }
     const userId = userData.user?.id
     if (!userId) return fail('messages.errors.no_autorizado')
 

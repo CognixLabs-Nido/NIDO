@@ -22,6 +22,8 @@ import {
   type MensajeInputParsed,
 } from '../schemas/messaging'
 import { fail, ok, type ActionResult } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 /**
  * Envía un mensaje. El input discrimina por `kind`:
@@ -48,21 +50,25 @@ import { fail, ok, type ActionResult } from '../types'
 export async function enviarMensaje(
   input: MensajeInput
 ): Promise<ActionResult<{ mensaje_id: string; conversacion_id: string }>> {
-  const parsed = mensajeInputSchema.safeParse(input)
-  if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? 'messages.errors.envio_fallo')
-  }
+  try {
+    const parsed = mensajeInputSchema.safeParse(input)
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message ?? 'messages.errors.envio_fallo')
+    }
 
-  const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
-  const userId = userData.user?.id
-  if (!userId) return fail('messages.errors.no_autorizado')
+    const supabase = await createClient()
+    const userData = { user: await usuarioOLanza(supabase, 'messaging/actions/enviar-mensaje') }
+    const userId = userData.user?.id
+    if (!userId) return fail('messages.errors.no_autorizado')
 
-  const result = await enviarMensajeCore(supabase, userId, parsed.data)
-  if (result.success) {
-    revalidatePath('/[locale]/messages', 'layout')
+    const result = await enviarMensajeCore(supabase, userId, parsed.data)
+    if (result.success) {
+      revalidatePath('/[locale]/messages', 'layout')
+    }
+    return result
+  } catch (e) {
+    return falloDeLectura(e)
   }
-  return result
 }
 
 /**

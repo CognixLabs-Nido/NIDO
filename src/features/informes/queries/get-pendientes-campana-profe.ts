@@ -9,6 +9,7 @@ import { aplicarMatriculaActiva } from '@/features/matriculas/lib/matricula-acti
 import { consolidarAvisoCampana, type CampanaPendienteEntry } from '../lib/aviso-campana'
 import type { CampanaPendientesAviso, PeriodoInforme } from '../types'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /** Solo coordinadora/profesora redactan informes (Q5); técnico/apoyo no. */
 const REDACTORES = new Set(['coordinadora', 'profesora'])
@@ -37,9 +38,7 @@ export async function getPendientesCampanaProfe(
   centroId: string
 ): Promise<CampanaPendientesAviso | null> {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'informes/queries/get-pendientes-campana-profe')
   if (!user) return null
 
   const curso = await getCursoActivo(centroId)

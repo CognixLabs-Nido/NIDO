@@ -11,6 +11,7 @@ import {
   type PeriodoInforme,
 } from '../types'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 interface InformeFamiliaRow {
   id: string
@@ -48,9 +49,7 @@ export async function getInformesPublicadosFamilia(
   ambito: AmbitoFamiliar
 ): Promise<NinoInformesFamilia[]> {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'informes/queries/get-informes-familia')
   if (!user) return []
 
   const { data, error } = await supabase

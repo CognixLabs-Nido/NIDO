@@ -13,6 +13,7 @@ import {
   salidaConCobro,
   type ResolverDevolucionInput,
 } from '../schemas/remesa'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 // El HINT de cada RAISE de `resolver_devolucion` (y del trigger de la devolución), a su clave.
 const POR_HINT: Record<string, string> = {
@@ -38,44 +39,48 @@ const POR_HINT: Record<string, string> = {
 export async function resolverDevolucion(
   input: ResolverDevolucionInput
 ): Promise<ActionResult<{ reciboId: string | null }>> {
-  const parsed = resolverDevolucionSchema.safeParse(input)
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'remesas.errors.invalid')
-  const { reciboId, salida, fecha, nota } = parsed.data
-  const conCobro = salidaConCobro(salida)
-  if (conCobro && fecha && fecha > hoyMadrid()) {
-    return fail('remesas.validation.fecha_cobro_futura')
+  try {
+    const parsed = resolverDevolucionSchema.safeParse(input)
+    if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'remesas.errors.invalid')
+    const { reciboId, salida, fecha, nota } = parsed.data
+    const conCobro = salidaConCobro(salida)
+    if (conCobro && fecha && fecha > hoyMadrid()) {
+      return fail('remesas.validation.fecha_cobro_futura')
+    }
+
+    const supabase = await createClient()
+
+    const { data: recibo, error: errorLectura } = await supabase
+      .from('recibos')
+      .select('id, centro_id')
+      .eq('id', reciboId)
+      .is('deleted_at', null)
+      .maybeSingle()
+    if (errorLectura) return fail('common.lectura_fallida')
+
+    if (!recibo) return fail('remesas.errors.no_encontrada')
+    // Centro DEL REGISTRO (multicentro · Fase 1): admin en él, no en el centro activo.
+    if (!(await usuarioAdminEn(supabase, recibo.centro_id)))
+      return fail('remesas.errors.no_autorizado')
+
+    const { data, error } = await supabase.rpc('resolver_devolucion', {
+      p_recibo_id: recibo.id,
+      p_salida: salida,
+      // Los argumentos opcionales de la RPC aceptan NULL; el generador de tipos emite `string`.
+      p_fecha: (conCobro ? fecha : null) as string,
+      p_nota: (conCobro && nota ? nota : null) as string,
+    })
+
+    if (error) {
+      logger.warn('resolverDevolucion error', error.message)
+      if (error.code === '42501') return fail('remesas.errors.no_autorizado')
+      const clave = error.hint ? POR_HINT[error.hint] : undefined
+      return fail(clave ?? 'remesas.errors.resolver_failed')
+    }
+
+    revalidatePath('/[locale]/admin/cuotas', 'page')
+    return ok({ reciboId: data ?? null })
+  } catch (e) {
+    return falloDeLectura(e)
   }
-
-  const supabase = await createClient()
-
-  const { data: recibo, error: errorLectura } = await supabase
-    .from('recibos')
-    .select('id, centro_id')
-    .eq('id', reciboId)
-    .is('deleted_at', null)
-    .maybeSingle()
-  if (errorLectura) return fail('common.lectura_fallida')
-
-  if (!recibo) return fail('remesas.errors.no_encontrada')
-  // Centro DEL REGISTRO (multicentro · Fase 1): admin en él, no en el centro activo.
-  if (!(await usuarioAdminEn(supabase, recibo.centro_id)))
-    return fail('remesas.errors.no_autorizado')
-
-  const { data, error } = await supabase.rpc('resolver_devolucion', {
-    p_recibo_id: recibo.id,
-    p_salida: salida,
-    // Los argumentos opcionales de la RPC aceptan NULL; el generador de tipos emite `string`.
-    p_fecha: (conCobro ? fecha : null) as string,
-    p_nota: (conCobro && nota ? nota : null) as string,
-  })
-
-  if (error) {
-    logger.warn('resolverDevolucion error', error.message)
-    if (error.code === '42501') return fail('remesas.errors.no_autorizado')
-    const clave = error.hint ? POR_HINT[error.hint] : undefined
-    return fail(clave ?? 'remesas.errors.resolver_failed')
-  }
-
-  revalidatePath('/[locale]/admin/cuotas', 'page')
-  return ok({ reciboId: data ?? null })
 }

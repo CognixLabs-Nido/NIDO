@@ -9,6 +9,8 @@ import type { Database } from '@/types/db'
 import { hoyMadridYmd, revalidarCalendario } from '../lib/server-helpers'
 import { confirmarAsistenciaSchema, type ConfirmarAsistenciaInput } from '../schemas/eventos'
 import { fail, ok, type ActionResult } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 /**
  * El tutor legal confirma / rechaza la asistencia de un niño a un evento (D2/D9).
@@ -23,14 +25,18 @@ import { fail, ok, type ActionResult } from '../types'
 export async function confirmarAsistencia(
   input: ConfirmarAsistenciaInput
 ): Promise<ActionResult<void>> {
-  const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
-  const userId = userData.user?.id
-  if (!userId) return fail('eventos.errors.no_autorizado')
+  try {
+    const supabase = await createClient()
+    const userData = { user: await usuarioOLanza(supabase, 'eventos/actions/confirmar-asistencia') }
+    const userId = userData.user?.id
+    if (!userId) return fail('eventos.errors.no_autorizado')
 
-  const result = await confirmarAsistenciaCore(supabase, userId, input)
-  if (result.success) revalidarCalendario()
-  return result
+    const result = await confirmarAsistenciaCore(supabase, userId, input)
+    if (result.success) revalidarCalendario()
+    return result
+  } catch (e) {
+    return falloDeLectura(e)
+  }
 }
 
 /** Núcleo testeable: cliente + userId explícitos, sin revalidate. */

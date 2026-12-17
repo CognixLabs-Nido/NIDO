@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { firmaConDatosVigente } from '../lib/estado-firma'
 import type { PersonaAutorizada } from '../types'
 import { conDatosDeFirmas } from '../lib/contenido-firmas'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export interface RecogidaContextoFamilia {
   /** ¿Existe una plantilla de recogida publicada en el centro? (gatea el botón). */
@@ -34,9 +35,7 @@ export async function getRecogidaContextoFamilia(
     prefillPorNino: {},
   }
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await usuarioOLanza(supabase, 'autorizaciones/queries/get-recogida-familia')
   if (!user) return vacio
 
   const { data: ninos, error: ninosErr } = await supabase

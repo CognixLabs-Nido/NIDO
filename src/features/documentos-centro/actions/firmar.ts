@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 
 import { firmarDocumentoNino } from '@/features/documentos-centro/lib/firmar-documentos'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 type Result = { success: true; data: { firmaId: string } } | { success: false; error: string }
 
@@ -15,9 +16,7 @@ type Result = { success: true; data: { firmaId: string } } | { success: false; e
 export async function firmarDocumentoCentroAction(input: unknown): Promise<Result> {
   try {
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await usuarioOLanza(supabase, 'documentos-centro/actions/firmar')
     if (!user) return { success: false, error: 'firmar_documentos.errors.no_autorizado' }
     const r = await firmarDocumentoNino(supabase, user.id, input, await getRequestContext())
     return r.ok

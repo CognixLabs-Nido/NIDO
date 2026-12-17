@@ -11,6 +11,8 @@ import type { Database } from '@/types/db'
 import { VENTANA_ANULACION_MS } from '../lib/constants'
 import { marcarMensajeErroneoSchema } from '../schemas/messaging'
 import { fail, ok, PREFIX_ANULADO, type ActionResult } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 /**
  * Marca un mensaje como erróneo. Mismo patrón que F3/F4: UPDATE con flag
@@ -29,21 +31,27 @@ import { fail, ok, PREFIX_ANULADO, type ActionResult } from '../types'
 export async function marcarMensajeErroneo(input: {
   mensaje_id: string
 }): Promise<ActionResult<{ mensaje_id: string }>> {
-  const parsed = marcarMensajeErroneoSchema.safeParse(input)
-  if (!parsed.success) {
-    return fail('messages.errors.envio_fallo')
-  }
+  try {
+    const parsed = marcarMensajeErroneoSchema.safeParse(input)
+    if (!parsed.success) {
+      return fail('messages.errors.envio_fallo')
+    }
 
-  const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
-  const userId = userData.user?.id
-  if (!userId) return fail('messages.errors.no_autorizado')
+    const supabase = await createClient()
+    const userData = {
+      user: await usuarioOLanza(supabase, 'messaging/actions/marcar-mensaje-erroneo'),
+    }
+    const userId = userData.user?.id
+    if (!userId) return fail('messages.errors.no_autorizado')
 
-  const result = await marcarMensajeErroneoCore(supabase, userId, parsed.data.mensaje_id)
-  if (result.success) {
-    revalidatePath('/[locale]/messages', 'layout')
+    const result = await marcarMensajeErroneoCore(supabase, userId, parsed.data.mensaje_id)
+    if (result.success) {
+      revalidatePath('/[locale]/messages', 'layout')
+    }
+    return result
+  } catch (e) {
+    return falloDeLectura(e)
   }
-  return result
 }
 
 /**

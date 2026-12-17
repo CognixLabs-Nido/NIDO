@@ -11,6 +11,7 @@ import { resolverCentroIdEvento, revalidarCalendario } from '../lib/server-helpe
 import { crearEventoSchema, type CrearEventoInput } from '../schemas/eventos'
 import { fail, ok, type ActionResult } from '../types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 /**
  * Crea un evento (F7). admin (cualquier ámbito) o profe (solo ámbito aula sobre
@@ -23,7 +24,7 @@ export async function crearEvento(
 ): Promise<ActionResult<{ evento_id: string }>> {
   try {
     const supabase = await createClient()
-    const { data: userData } = await supabase.auth.getUser()
+    const userData = { user: await usuarioOLanza(supabase, 'eventos/actions/crear-evento') }
     const userId = userData.user?.id
     if (!userId) return fail('eventos.errors.no_autorizado')
 

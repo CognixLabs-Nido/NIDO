@@ -9,6 +9,7 @@ import { fail, ok, type ActionResult } from '@/features/centros/types'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 import type { Database } from '@/types/db'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 const RUTA = '/[locale]/admin/cuotas'
 
@@ -43,26 +44,30 @@ export async function setMetodoPagoFamilia(
   mes: number,
   metodo: MetodoPago
 ): Promise<ActionResult<void>> {
-  const parsed = inputSchema.safeParse({ familiaId, anio, mes, metodo })
-  if (!parsed.success) return fail('recibos_panel.errors.invalid')
+  try {
+    const parsed = inputSchema.safeParse({ familiaId, anio, mes, metodo })
+    if (!parsed.success) return fail('recibos_panel.errors.invalid')
 
-  const supabase = await createClient()
+    const supabase = await createClient()
 
-  // Centro DE LA FAMILIA (multicentro · Fase 1): admin en él, no en el centro activo. La RLS solo
-  // deja leer a Dirección las familias de sus centros.
-  const { data: familia, error } = await supabase
-    .from('familias')
-    .select('centro_id')
-    .eq('id', parsed.data.familiaId)
-    .maybeSingle()
-  if (error) return fail('common.lectura_fallida')
-  if (!familia || !(await usuarioAdminEn(supabase, familia.centro_id))) {
-    return fail('recibos_panel.errors.no_autorizado')
+    // Centro DE LA FAMILIA (multicentro · Fase 1): admin en él, no en el centro activo. La RLS solo
+    // deja leer a Dirección las familias de sus centros.
+    const { data: familia, error } = await supabase
+      .from('familias')
+      .select('centro_id')
+      .eq('id', parsed.data.familiaId)
+      .maybeSingle()
+    if (error) return fail('common.lectura_fallida')
+    if (!familia || !(await usuarioAdminEn(supabase, familia.centro_id))) {
+      return fail('recibos_panel.errors.no_autorizado')
+    }
+    const res = await setMetodoPagoFamiliaCore(supabase, familia.centro_id, parsed.data)
+
+    revalidatePath(RUTA, 'page')
+    return res
+  } catch (e) {
+    return falloDeLectura(e)
   }
-  const res = await setMetodoPagoFamiliaCore(supabase, familia.centro_id, parsed.data)
-
-  revalidatePath(RUTA, 'page')
-  return res
 }
 
 /**

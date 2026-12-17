@@ -3,7 +3,6 @@
 import { revalidatePath } from 'next/cache'
 
 import { sendInvitation } from '@/features/auth/actions/send-invitation'
-import { llamarGoTrue } from '@/features/auth/lib/llamar-gotrue'
 import { esAdminEn } from '@/features/centros/contexto/roles-del-usuario'
 import { permisosDefault } from '@/features/vinculos/schemas/vinculo'
 import { createServiceRoleClient } from '@/lib/supabase/admin'
@@ -17,6 +16,7 @@ import { invitarAlAltaSchema, type InvitarAlAltaInput } from '../schemas/lista-e
 import { fail, ok, type ActionResult } from '../../centros/types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 import { sacarDeLaCola, siSigueEnCola } from '../lib/sacar-de-la-cola'
+import { leerUsuario } from '@/features/auth/lib/leer-usuario'
 
 /** Retorno JSON de la RPC `crear_o_anadir_a_familia` (F-2b-1). */
 type ResultadoCrearFamilia = {
@@ -67,10 +67,12 @@ export async function invitarAlAlta(
       return fail(parsed.error.issues[0]?.message ?? 'listaEspera.validation.invalid')
 
     const supabase = await createClient()
-    const { data: userData, indisponible: authIndisponible } = await llamarGoTrue('getUser', () =>
-      supabase.auth.getUser()
-    )
-    if (authIndisponible) return fail('auth.invitation.errors.servicio_cuentas_no_disponible')
+    // Auth sin contestar: «servicio no disponible», no «debes iniciar sesión» (2026-12-17). Con `llamarGoTrue`
+    // esta rama no corría nunca: `getUser` devuelve el fallo, no lo lanza (medido: auth-caido-getuser.test.ts).
+    const lecturaUsuario = await leerUsuario(supabase)
+    if (lecturaUsuario.estado === 'auth_no_contesta')
+      return fail('auth.invitation.errors.servicio_cuentas_no_disponible')
+    const userData = { user: lecturaUsuario.estado === 'ok' ? lecturaUsuario.user : null }
     if (!userData?.user) return fail('auth.invitation.errors.unauthenticated')
 
     // Prospecto primero: SU centro es el de la acción, no el centro activo de la cookie (una

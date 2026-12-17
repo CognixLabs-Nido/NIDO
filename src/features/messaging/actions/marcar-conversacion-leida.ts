@@ -5,6 +5,8 @@ import { logger } from '@/shared/lib/logger'
 
 import { marcarConversacionLeidaSchema } from '../schemas/messaging'
 import { fail, ok, type ActionResult } from '../types'
+import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
 /**
  * UPSERT en `lectura_conversacion` para registrar que el usuario ha leído
@@ -25,28 +27,34 @@ import { fail, ok, type ActionResult } from '../types'
 export async function marcarConversacionLeida(input: {
   conversacion_id: string
 }): Promise<ActionResult<void>> {
-  const parsed = marcarConversacionLeidaSchema.safeParse(input)
-  if (!parsed.success) {
-    return fail('messages.errors.envio_fallo')
+  try {
+    const parsed = marcarConversacionLeidaSchema.safeParse(input)
+    if (!parsed.success) {
+      return fail('messages.errors.envio_fallo')
+    }
+
+    const supabase = await createClient()
+    const userData = {
+      user: await usuarioOLanza(supabase, 'messaging/actions/marcar-conversacion-leida'),
+    }
+    const userId = userData.user?.id
+    if (!userId) return fail('messages.errors.no_autorizado')
+
+    const { error } = await supabase.from('lectura_conversacion').upsert(
+      {
+        usuario_id: userId,
+        conversacion_id: parsed.data.conversacion_id,
+        last_read_at: new Date().toISOString(),
+      },
+      { onConflict: 'usuario_id,conversacion_id' }
+    )
+
+    if (error) {
+      logger.warn('marcarConversacionLeida falló', error.message)
+      return fail('messages.errors.envio_fallo')
+    }
+    return ok(undefined)
+  } catch (e) {
+    return falloDeLectura(e)
   }
-
-  const supabase = await createClient()
-  const { data: userData } = await supabase.auth.getUser()
-  const userId = userData.user?.id
-  if (!userId) return fail('messages.errors.no_autorizado')
-
-  const { error } = await supabase.from('lectura_conversacion').upsert(
-    {
-      usuario_id: userId,
-      conversacion_id: parsed.data.conversacion_id,
-      last_read_at: new Date().toISOString(),
-    },
-    { onConflict: 'usuario_id,conversacion_id' }
-  )
-
-  if (error) {
-    logger.warn('marcarConversacionLeida falló', error.message)
-    return fail('messages.errors.envio_fallo')
-  }
-  return ok(undefined)
 }
