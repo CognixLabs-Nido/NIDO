@@ -5,6 +5,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { routing } from './i18n/routing'
 import { esRutaDePlataforma, requiredRolesFor } from './proxy-roles'
 import { acusesQueFaltan, RUTA_DEL_ACUSE } from '@/features/auth/lib/acuse-de-la-cuenta'
+import { leerUsuario } from '@/features/auth/lib/leer-usuario'
 import { CABECERA_RUTA_PEDIDA } from '@/features/centros/contexto/ruta-pedida'
 import {
   esSuperusuario,
@@ -93,8 +94,7 @@ export default async function proxy(request: NextRequest): Promise<NextResponse>
   // en local y un usuario purgado y baneado seguiría pasando el proxy hasta que caduque su token
   // (≤1 h); getUser pregunta a Auth y se entera al momento. Con purgas RGPD de por medio, eso
   // pesa más que la llamada de red. Ver docs/architecture/auth-proxy.md.
-  const { data: userData } = await supabase.auth.getUser()
-  const user = userData.user
+  const lectura = await leerUsuario(supabase)
 
   // La ruta pedida, para que el selector de centro vuelva a ella (`requireContextoCentro`). Como
   // las cookies renovadas, va en las cabeceras de petición antes de next-intl, que las copia al
@@ -110,6 +110,13 @@ export default async function proxy(request: NextRequest): Promise<NextResponse>
     return response
   }
 
+  // Auth no ha contestado (red, 5xx, 429): la sesión puede estar viva. Ni al login, que es destructivo y
+  // falso (la persona pierde lo que estaba haciendo), ni adentro sin saber quién es: «no se ha podido
+  // leer» con «Reintentar», por rewrite, en la misma dirección (decisión del usuario del 2026-12-17).
+  if (lectura.estado === 'auth_no_contesta') {
+    return noSePudoLeer(request, response, locale)
+  }
+  const user = lectura.estado === 'ok' ? lectura.user : null
   if (!user) {
     const url = request.nextUrl.clone()
     url.pathname = `/${locale}/login`

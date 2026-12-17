@@ -32,7 +32,7 @@ const { default: NoSePudoLeerPage } = await import('../page')
  * datos dentro, y sin dar acceso a ninguna parte».
  */
 describe('/no-se-pudo-leer', () => {
-  it('el mismo texto para todo el mundo, sin datos, y un solo enlace: al inicio', async () => {
+  it('el mismo texto para todo el mundo, sin datos, «Reintentar» y un solo enlace: al inicio', async () => {
     const nodo = await NoSePudoLeerPage({ params: Promise.resolve({ locale: 'es' }) })
     const { container } = render(
       <NextIntlClientProvider locale="es" messages={es}>
@@ -41,7 +41,12 @@ describe('/no-se-pudo-leer', () => {
     )
     const t = es.auth.no_se_pudo_leer
     const tarjeta = container.querySelector('[data-testid="no-se-pudo-leer-proxy"]')
-    expect(tarjeta?.textContent).toBe(`${t.title}${t.description}${t.back_to_home}`)
+    // «Reintentar» (2026-12-17, el proxy con Auth caído): recarga la MISMA dirección, que vuelve a pasar por el
+    // proxy; no lleva a ninguna parte.
+    expect(tarjeta?.textContent).toBe(
+      `${t.title}${t.description}${es.common.lectura.reintentar}${t.back_to_home}`
+    )
+    expect(container.querySelectorAll('button')).toHaveLength(1)
     const enlaces = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))
     expect(enlaces).toContain('/es')
     expect(enlaces.every((h) => h === '/es' || h === '/' || h === '/es/')).toBe(true)
