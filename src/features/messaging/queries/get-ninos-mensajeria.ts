@@ -8,6 +8,7 @@ import {
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
 
 export interface NinoMensajeriaItem {
   /** id del niño (no de la conversación). */
@@ -263,7 +264,7 @@ export async function getNinosMensajeriaParaUsuario(
     if (a.last_message_at) return -1
     if (b.last_message_at) return 1
     // Sin actividad: alfabético por nombre + apellidos.
-    return `${a.nombre} ${a.apellidos}`.localeCompare(`${b.nombre} ${b.apellidos}`)
+    return nombreCompleto(a).localeCompare(nombreCompleto(b))
   })
 
   return items

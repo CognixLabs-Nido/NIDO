@@ -7,6 +7,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
 import { getFamiliasDeMisAulas } from '@/features/profe-centro/queries/get-familias-de-mis-aulas'
 import { EmptyState } from '@/shared/components/EmptyState'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
 
 interface PageProps {
   params: Promise<{ locale: string }>
@@ -44,7 +45,7 @@ export default async function TeacherFamiliasPage({ params }: PageProps) {
             <h2 className="text-h3 text-foreground">{aula.nombre}</h2>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {aula.ninos.map((nino) => {
-                const nombre = `${nino.nombre} ${nino.apellidos}`.trim()
+                const nombre = nombreCompleto(nino)
                 return (
                   <Card key={nino.id}>
                     <CardContent className="space-y-2 text-sm">

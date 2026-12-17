@@ -26,7 +26,7 @@ interface ProfeAulaRow {
 
 interface MatriculaNinoRow {
   aula_id: string
-  ninos: { id: string; nombre: string; apellidos: string } | null
+  ninos: { id: string; nombre: string; apellidos: string | null } | null
 }
 
 function porPeriodoVacio(): Record<PeriodoInforme, InformePeriodoEstado> {

@@ -8,6 +8,7 @@ import type { Database } from '@/types/db'
 
 import type { TutorDireccionItem } from '../types'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
 
 /**
  * F5B-Items1+2 — Lista de tutores del centro para el split-view del admin
@@ -180,9 +181,7 @@ export async function getTutoresParaAdminDireccionCore(
     const conv = convByTutor.get(bucket.usuario_id)
     const last = conv ? lastByConv.get(conv.id) : null
     // Hijos ordenados alfabéticamente para render estable.
-    bucket.hijos.sort((a, b) =>
-      `${a.nombre} ${a.apellidos}`.localeCompare(`${b.nombre} ${b.apellidos}`)
-    )
+    bucket.hijos.sort((a, b) => nombreCompleto(a).localeCompare(nombreCompleto(b)))
     items.push({
       usuario_id: bucket.usuario_id,
       nombre_completo: bucket.nombre_completo,

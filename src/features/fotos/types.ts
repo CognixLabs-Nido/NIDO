@@ -49,7 +49,7 @@ export const SIGNED_URL_TTL_SEGUNDOS = 60 * 60
 export interface NinoEtiquetable {
   id: string
   nombre: string
-  apellidos: string
+  apellidos: string | null
 }
 
 /**
@@ -60,7 +60,7 @@ export interface NinoEtiquetable {
 export interface NinoAulaFoto {
   id: string
   nombre: string
-  apellidos: string
+  apellidos: string | null
   puedeAparecer: boolean
 }
 

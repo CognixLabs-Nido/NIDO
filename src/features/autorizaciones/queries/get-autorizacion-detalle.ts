@@ -34,6 +34,7 @@ import type {
 } from '../types'
 import { conDatosDeFirmas } from '../lib/contenido-firmas'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
 
 /**
  * Detalle de una autorización + su **roster por niño** (estado de firma calculado
@@ -371,7 +372,7 @@ async function construirRoster(
       const { estado, firmantes } = calcularEstadoNino(politica, vinculosNino, vigentes)
       return {
         nino_id: n.id,
-        nino_nombre: `${n.nombre} ${n.apellidos}`.trim(),
+        nino_nombre: nombreCompleto(n),
         estado,
         firmantes,
       } satisfies RosterFirmaNino

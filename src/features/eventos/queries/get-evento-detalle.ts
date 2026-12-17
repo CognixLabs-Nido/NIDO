@@ -6,6 +6,7 @@ import { logger } from '@/shared/lib/logger'
 
 import type { EventoCalendario, EventoDetalle, RosterConfirmacion } from '../types'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
 
 const COLS =
   'id, ambito, tipo, titulo, descripcion, lugar, fecha, fecha_fin, hora_inicio, hora_fin, requiere_confirmacion, estado, aula_id, nino_id, centro_id, creado_por'
@@ -102,7 +103,7 @@ export async function getEventoDetalle(eventoId: string): Promise<EventoDetalle 
         const c = confMap.get(n.id)
         return {
           nino_id: n.id,
-          nino_nombre: `${n.nombre} ${n.apellidos}`.trim(),
+          nino_nombre: nombreCompleto(n),
           estado: c?.estado ?? 'pendiente',
           comentario: c?.comentario ?? null,
           confirmado_at: c?.confirmado_at ?? null,

@@ -6,6 +6,7 @@
 // apuntó no es un cambio: solo se guarda lo que cambia lo que se cobra.
 
 import type { PaseServiciosItem, ServicioDiario } from '../schemas/parte-servicio'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
 
 /** El orden del día: mañana, comedor, tarde. */
 export const SERVICIOS_DEL_DIA: readonly ServicioDiario[] = ['matinera', 'comedor', 'vespertina']
@@ -116,7 +117,7 @@ export function filtrarFilas(filas: FilaPase[], aulaId: string | null, texto: st
   return filas.filter(
     (f) =>
       (aulaId === null || f.aulaId === aulaId) &&
-      (q === '' || normalizar(`${f.nombre} ${f.apellidos}`).includes(q))
+      (q === '' || normalizar(nombreCompleto(f)).includes(q))
   )
 }
 

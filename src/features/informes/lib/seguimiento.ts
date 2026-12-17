@@ -1,4 +1,6 @@
-import { nombreCompleto, type NinoPendiente, type SeguimientoAula } from '../types'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
+
+import type { NinoPendiente, SeguimientoAula } from '../types'
 
 /** Aula del centro (semilla mínima para el seguimiento). */
 export interface AulaSeed {

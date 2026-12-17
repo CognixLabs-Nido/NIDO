@@ -10,7 +10,7 @@ interface MatriculaJoinNino {
   ninos: {
     id: string
     nombre: string
-    apellidos: string
+    apellidos: string | null
     puede_aparecer_en_fotos: boolean
   } | null
 }

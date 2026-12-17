@@ -95,6 +95,11 @@ jobs:
       - name: Guard doble cast sobre lecturas
         run: npm run check:doble-cast-lecturas
 
+      # Ningún `apellidos` interpolado, sumado o con un método sin mirar el NULL: sin primer apellido la
+      # columna es NULL, y una plantilla imprime «Ana null» (#577). `nombreCompleto(n)` / `iniciales(n)`.
+      - name: Guard apellidos NULL
+        run: npm run check:apellidos-null
+
       # Solo el proyecto `unit` (excluye src/test/rls/** y src/test/audit/**): sin red,
       # sin credenciales del remoto. Los tests RLS/audit corren en `rls-local.yml`.
       # El informe de vitest se sube como artefacto: `scripts/listo.sh` lo lee para saber que este check CORRIÓ

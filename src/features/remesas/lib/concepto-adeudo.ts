@@ -95,6 +95,7 @@ function formasDeLosNinos(ninos: { nombre: string; apellidos: string }[]): strin
   const formas = [enumerar(completos)]
   const apellidos = ninos[0].apellidos
   if (ninos.length > 1 && apellidos && ninos.every((n) => n.apellidos === apellidos)) {
+    // apellidos-no-null: aquí `apellidos` ya pasó por `limpio()` (siempre texto) y el `if` lo exige no vacío.
     formas.push(`${enumerar(ninos.map((n) => n.nombre))} ${apellidos}`)
   }
   formas.push(enumerar(ninos.map((n) => n.nombre)))
@@ -106,6 +107,7 @@ function componer(centro: string, ninos: string, mes: string): string {
 }
 
 export function conceptoAdeudo(d: DatosConcepto): string {
+  // apellidos-no-null: `limpio()` devuelve siempre un texto, y el orden del concepto no cambia.
   const ninos = d.ninos
     .map((n) => ({ nombre: limpio(n.nombre), apellidos: limpio(n.apellidos) }))
     .filter((n) => n.nombre)

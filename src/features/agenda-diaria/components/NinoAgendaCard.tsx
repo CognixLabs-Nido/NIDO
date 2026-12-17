@@ -20,6 +20,7 @@ import { EscribirAFamiliaAdminPicker } from '@/features/messaging/components/Esc
 import type { VinculoTutorMin } from '@/features/messaging/queries/get-vinculos-tutores-aula'
 
 import { NoSePudoLeer } from '@/shared/components/NoSePudoLeer'
+import { iniciales } from '@/shared/lib/nombre-completo'
 import { fetchAgendaDelDia } from '../actions/fetch-agenda-del-dia'
 import type { AgendaCompleta, NinoAgendaResumen } from '../types'
 
@@ -63,8 +64,7 @@ export function NinoAgendaCard({
   const t = useTranslations('agenda')
   const tFicha = useTranslations('messages.ficha_nino')
   const tFichaProfe = useTranslations('teacher.ficha_nino')
-  const initials =
-    (resumen.nino.nombre.charAt(0) + (resumen.nino.apellidos.charAt(0) || '')).toUpperCase() || '?'
+  const initials = iniciales(resumen.nino)
   // `null`: aún no ha llegado. 'no_leida': no se pudo leer (censo C), y no se enseñan los formularios.
   const [agenda, setAgenda] = useState<AgendaCompleta | null | 'no_leida'>(null)
 

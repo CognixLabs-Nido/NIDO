@@ -1,6 +1,8 @@
 import { getTranslations } from 'next-intl/server'
 
-import { nombreCompleto, type SeguimientoAula } from '../types'
+import { nombreCompleto } from '@/shared/lib/nombre-completo'
+
+import type { SeguimientoAula } from '../types'
 
 import { PublicarLoteButton } from './PublicarLoteButton'
 

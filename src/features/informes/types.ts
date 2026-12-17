@@ -89,11 +89,6 @@ export interface NinoPendiente {
   apellidos: string | null
 }
 
-/** «Nombre Apellidos», sin el apellido cuando es NULL (nunca «Nombre null»). */
-export function nombreCompleto(n: { nombre: string; apellidos: string | null }): string {
-  return [n.nombre, n.apellidos].filter(Boolean).join(' ')
-}
-
 /** Progreso de una aula para la terna (curso, período) de una campaña. */
 export interface SeguimientoAula {
   aulaId: string
@@ -139,7 +134,7 @@ export interface InformePeriodoEstado {
 export interface NinoInformes {
   id: string
   nombre: string
-  apellidos: string
+  apellidos: string | null
   /** Estado por período (clave = período). */
   porPeriodo: Record<PeriodoInforme, InformePeriodoEstado>
 }
@@ -175,7 +170,7 @@ export interface CursoInformesFamilia {
 export interface NinoInformesFamilia {
   ninoId: string
   nombre: string
-  apellidos: string
+  apellidos: string | null
   /** Cursos con informes, del más reciente al más antiguo. */
   cursos: CursoInformesFamilia[]
 }
