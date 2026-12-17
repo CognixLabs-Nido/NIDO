@@ -18,11 +18,14 @@ export async function leerAulasDelNino(
 ): Promise<string[]> {
   const { data, error } = await supabase
     .from('matriculas')
-    .select('aula:aulas(nombre)')
+    .select('aulas_curso(aulas(nombre))')
     .eq('nino_id', ninoId)
     .eq('estado', 'activa')
     .is('fecha_baja', null)
     .is('deleted_at', null)
   if (error) throw new LecturaFallida('leerAulasDelNino', error)
-  return (data ?? []).flatMap((m) => (m.aula?.nombre ? [m.aula.nombre] : []))
+  return (data ?? []).flatMap((m) => {
+    const nombre = m.aulas_curso?.aulas?.nombre
+    return nombre ? [nombre] : []
+  })
 }
