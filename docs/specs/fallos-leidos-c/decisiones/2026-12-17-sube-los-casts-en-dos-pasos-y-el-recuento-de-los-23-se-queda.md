@@ -16,4 +16,10 @@ Y lo de los dos casts que escondían el «Nombre null» en el informe es lo que 
 trabajo entero: un cast que apaga al typecheck no solo tapa roturas futuras, tapaba una que ya
 estaba saliendo impresa. Déjalo escrito así en la decisión.»
 
-## Hecho (pendiente)
+## Hecho (2026-12-17)
+
+- Subido en los dos pasos: el guard solo (rojo con los 20, run 50012848949) y después los arreglos
+  (9/9, run 50013748646). PR #577.
+- El recuento de los 23 se queda en el test, y la marca de `rolesDelSujetoParaExport` con su motivo.
+- El «Nombre null» queda escrito como lo que justifica el trabajo, en el «Hecho» de
+  `2026-12-17-los-20-dobles-casts-van-en-su-pr-y-lo-cierra-el-guard.md`.
