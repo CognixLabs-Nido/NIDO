@@ -24,6 +24,10 @@
 // builder sin esperar y lo devuelve (`aplicarMatriculaActiva(s.from(…))`). El B1 se dejó una de la (c):
 // el seguimiento de la campaña, `{ data }` sin `error`, que con la lectura caída decía «0 niños».
 //
+// Y (decisión de Jose del 2026-12-17, el correo del olvido que no sale): (d) Auth, `x.auth.m(…)`,
+// `x.auth.admin.m(…)` y `llamarGoTrue('…', () => x.auth.…)`. La regla no los veía: `getUserById` sin `error`
+// dejaba a una persona sin el correo del olvido, sin rastro, y la purga seguía. Medido: 7 sitios exactos.
+//
 // Lo que NO ve:
 //   - un `if (error) return null` (V2: la convención del #551; decisión del 2026-12-03);
 //   - una cadena que acaba en `.then(fn)`/`.catch(fn)`: el resultado es de quien escribe `fn` (falso positivo
@@ -32,7 +36,13 @@
 //   - un helper que recibe el builder y lo espera dentro (devuelve filas, no `{ data, error }`): la regla lo
 //     trata como una cadena; si mira su propio error, quien lo llama no tiene `error` que mirar y la regla
 //     lo marca. Se resuelve en el helper, no con una excepción aquí;
-//   - una consulta guardada en una variable de OTRA función, o en una propiedad de un objeto.
+//   - una consulta guardada en una variable de OTRA función, o en una propiedad de un objeto;
+//   - (2026-12-17) `auth.getUser()` y `auth.getSession()`, A PROPÓSITO y sin decidir: 165 + 1 sitios leen su
+//     fallo como «sin sesión» (las acciones dicen «no autorizado», los contadores dan 0). Lo demás de Auth, sí
+//     (la (d));
+//   - `llamarGoTrue` con un cuerpo de bloque, y cualquier otro envoltorio que reciba una función en vez del builder;
+//   - lo que no es de Supabase: un envío (correo, push) que contesta «no salió» y nadie lo mira. La regla solo
+//     conoce `{ data, error }`.
 //
 // La lista blanca temporal (fichero → sitios) se vació y se retiró el 2026-11-26, al cerrar el B1 del
 // censo C: desde entonces, todo sitio con el patrón viejo es un error, en cualquier fichero.
