@@ -63,7 +63,7 @@ describe('los cuatro esquemas aceptan la hora tal como la devuelve la base', () 
     const r = suenoInputSchema.safeParse({
       hora_inicio: '13:00:00',
       hora_fin: '14:30',
-      calidad: null,
+      cantidad: 'toda',
       observaciones: null,
     })
     expect(r.success, JSON.stringify(r.error?.issues)).toBe(true)
@@ -73,7 +73,7 @@ describe('los cuatro esquemas aceptan la hora tal como la devuelve la base', () 
       suenoInputSchema.safeParse({
         hora_inicio: '13:00:00',
         hora_fin: '13:00',
-        calidad: null,
+        cantidad: 'toda',
         observaciones: null,
       }).success
     ).toBe(false)
