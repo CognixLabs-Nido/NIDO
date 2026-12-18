@@ -27,6 +27,16 @@ export function hoyMadrid(): string {
   return format(new Date())
 }
 
+/** La hora de ahora en Madrid, `HH:MM`: la que lleva un biberón o un cambio de pañal apuntado de un clic. */
+export function horaMadrid(): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: MADRID,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date())
+}
+
 export function offsetDias(fecha: string, dias: number): string {
   // Parseamos a 12:00 UTC para evitar saltos de día en el límite DST.
   const [y, m, d] = fecha.split('-').map(Number)

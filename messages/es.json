@@ -2906,18 +2906,12 @@
     "guardar": "Guardar",
     "guardando": "Guardando…",
     "guardado": "Guardado",
-    "anadir": {
-      "comida": "Añadir comida",
-      "biberon": "Añadir biberón",
-      "sueno": "Añadir siesta",
-      "deposicion": "Añadir deposición"
-    },
     "secciones": {
-      "general": "General",
+      "general": "Cómo ha estado",
       "comidas": "Comidas",
       "biberones": "Biberones",
-      "suenos": "Sueños",
-      "deposiciones": "Deposiciones"
+      "suenos": "Siesta",
+      "deposiciones": "Pañal y WC"
     },
     "campos": {
       "estado_general": "Estado general",
@@ -2933,7 +2927,6 @@
       "tomado_completo": "Tomó todo",
       "hora_inicio": "Inicio",
       "hora_fin": "Fin",
-      "calidad": "Calidad",
       "consistencia": "Consistencia",
       "elige": "Elige…"
     },
@@ -2958,8 +2951,8 @@
     },
     "cantidad_comida_opciones": {
       "todo": "Todo",
-      "mayoria": "Casi todo",
-      "mitad": "Mitad",
+      "mayoria": "Mucho",
+      "mitad": "Medio",
       "poco": "Poco",
       "nada": "Nada"
     },
@@ -2969,12 +2962,6 @@
       "agua": "Agua",
       "infusion": "Infusión",
       "zumo": "Zumo"
-    },
-    "calidad_sueno_opciones": {
-      "profundo": "Profundo",
-      "tranquilo": "Tranquilo",
-      "intermitente": "Intermitente",
-      "nada": "No durmió"
     },
     "tipo_deposicion_opciones": {
       "pipi": "Pipí",
@@ -3025,6 +3012,31 @@
     "tomado_completo_opciones": {
       "si": "Sí, entero",
       "no": "No, solo una parte"
+    },
+    "cargando": "Cargando…",
+    "cantidad_sueno_opciones": {
+      "nada": "Nada",
+      "poco": "Poco",
+      "media_siesta": "Media siesta",
+      "casi_toda": "Casi toda",
+      "toda": "Toda"
+    },
+    "comentario": {
+      "placeholder": "Comentario (opcional)",
+      "antes_marca": "Marca primero cuánto",
+      "de": "Comentario de {momento}"
+    },
+    "siesta": {
+      "anadir_horas": "Añadir horas"
+    },
+    "biberon": {
+      "elige_antes": "Elige el tipo y si se lo ha tomado entero.",
+      "pulsa_ml": "Pulsa los ml y se apunta con la hora de ahora.",
+      "otra_cantidad": "Otra cantidad (ml)"
+    },
+    "deposicion": {
+      "elige_antes": "Elige pipí, caca o los dos.",
+      "pulsa_cantidad": "Pulsa la cantidad y se apunta con la hora de ahora."
     }
   },
   "asistencia": {

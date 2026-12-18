@@ -38,12 +38,15 @@ describe('agenda-diaria — schemas Zod', () => {
   it('comida válida con momento, cantidad y descripcion', () => {
     const r = comidaInputSchema.safeParse({
       momento: 'comida',
-      hora: '13:00',
       cantidad: 'mayoria',
       descripcion: 'pasta con tomate',
-      observaciones: null,
     })
     expect(r.success).toBe(true)
+  })
+
+  it('comida sin cantidad no vale: la elige la profe', () => {
+    const r = comidaInputSchema.safeParse({ momento: 'comida', descripcion: null })
+    expect(r.success).toBe(false)
   })
 
   it('biberón rechaza cantidad_ml > 500', () => {
@@ -72,7 +75,7 @@ describe('agenda-diaria — schemas Zod', () => {
     const r = suenoInputSchema.safeParse({
       hora_inicio: '14:00',
       hora_fin: '13:30',
-      calidad: 'tranquilo',
+      cantidad: 'casi_toda',
       observaciones: null,
     })
     expect(r.success).toBe(false)
@@ -83,12 +86,19 @@ describe('agenda-diaria — schemas Zod', () => {
 
   it('sueño acepta hora_fin null (siesta en curso)', () => {
     const r = suenoInputSchema.safeParse({
+      cantidad: 'poco',
       hora_inicio: '14:00',
       hora_fin: null,
-      calidad: null,
       observaciones: null,
     })
     expect(r.success).toBe(true)
+  })
+
+  it('sueño sin horas vale (las horas son opcionales); sin cantidad, no', () => {
+    const base = { hora_inicio: null, hora_fin: null, observaciones: null }
+    expect(suenoInputSchema.safeParse({ ...base, cantidad: 'toda' }).success).toBe(true)
+    expect(suenoInputSchema.safeParse(base).success).toBe(false)
+    expect(suenoInputSchema.safeParse({ ...base, cantidad: 'tranquilo' }).success).toBe(false)
   })
 
   it('deposición pipi rechaza consistencia', () => {

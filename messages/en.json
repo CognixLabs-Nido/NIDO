@@ -2906,18 +2906,12 @@
     "guardar": "Save",
     "guardando": "Saving…",
     "guardado": "Saved",
-    "anadir": {
-      "comida": "Add meal",
-      "biberon": "Add bottle",
-      "sueno": "Add nap",
-      "deposicion": "Add stool"
-    },
     "secciones": {
-      "general": "General",
+      "general": "How the day went",
       "comidas": "Meals",
       "biberones": "Bottles",
-      "suenos": "Sleep",
-      "deposiciones": "Stools"
+      "suenos": "Nap",
+      "deposiciones": "Nappy and toilet"
     },
     "campos": {
       "estado_general": "Overall state",
@@ -2933,7 +2927,6 @@
       "tomado_completo": "Finished it all",
       "hora_inicio": "Start",
       "hora_fin": "End",
-      "calidad": "Quality",
       "consistencia": "Consistency",
       "elige": "Choose…"
     },
@@ -2958,9 +2951,9 @@
     },
     "cantidad_comida_opciones": {
       "todo": "All",
-      "mayoria": "Almost all",
+      "mayoria": "A lot",
       "mitad": "Half",
-      "poco": "Little",
+      "poco": "A little",
       "nada": "None"
     },
     "tipo_biberon_opciones": {
@@ -2969,12 +2962,6 @@
       "agua": "Water",
       "infusion": "Infusion",
       "zumo": "Juice"
-    },
-    "calidad_sueno_opciones": {
-      "profundo": "Deep",
-      "tranquilo": "Calm",
-      "intermitente": "Intermittent",
-      "nada": "Did not sleep"
     },
     "tipo_deposicion_opciones": {
       "pipi": "Pee",
@@ -3025,6 +3012,31 @@
     "tomado_completo_opciones": {
       "si": "Yes, all of it",
       "no": "No, only some"
+    },
+    "cargando": "Loading…",
+    "cantidad_sueno_opciones": {
+      "nada": "None",
+      "poco": "A little",
+      "media_siesta": "Half the nap",
+      "casi_toda": "Most of it",
+      "toda": "All of it"
+    },
+    "comentario": {
+      "placeholder": "Comment (optional)",
+      "antes_marca": "Mark how much first",
+      "de": "Comment on {momento}"
+    },
+    "siesta": {
+      "anadir_horas": "Add times"
+    },
+    "biberon": {
+      "elige_antes": "Choose the type and whether they finished it.",
+      "pulsa_ml": "Tap the ml and it is logged with the current time.",
+      "otra_cantidad": "Other amount (ml)"
+    },
+    "deposicion": {
+      "elige_antes": "Choose pee, poo or both.",
+      "pulsa_cantidad": "Tap the amount and it is logged with the current time."
     }
   },
   "asistencia": {

@@ -2906,18 +2906,12 @@
     "guardar": "Guardar",
     "guardando": "Guardant…",
     "guardado": "Guardat",
-    "anadir": {
-      "comida": "Afegir menjar",
-      "biberon": "Afegir biberó",
-      "sueno": "Afegir migdiada",
-      "deposicion": "Afegir deposició"
-    },
     "secciones": {
-      "general": "General",
+      "general": "Com ha estat",
       "comidas": "Menjars",
       "biberones": "Biberons",
-      "suenos": "Somnis",
-      "deposiciones": "Deposicions"
+      "suenos": "Migdiada",
+      "deposiciones": "Bolquer i WC"
     },
     "campos": {
       "estado_general": "Estat general",
@@ -2933,7 +2927,6 @@
       "tomado_completo": "S'ho ha pres tot",
       "hora_inicio": "Inici",
       "hora_fin": "Final",
-      "calidad": "Qualitat",
       "consistencia": "Consistència",
       "elige": "Tria…"
     },
@@ -2958,8 +2951,8 @@
     },
     "cantidad_comida_opciones": {
       "todo": "Tot",
-      "mayoria": "Quasi tot",
-      "mitad": "Meitat",
+      "mayoria": "Molt",
+      "mitad": "Mig",
       "poco": "Poc",
       "nada": "Res"
     },
@@ -2969,12 +2962,6 @@
       "agua": "Aigua",
       "infusion": "Infusió",
       "zumo": "Suc"
-    },
-    "calidad_sueno_opciones": {
-      "profundo": "Profund",
-      "tranquilo": "Tranquil",
-      "intermitente": "Intermitent",
-      "nada": "No ha dormit"
     },
     "tipo_deposicion_opciones": {
       "pipi": "Pipí",
@@ -3025,6 +3012,31 @@
     "tomado_completo_opciones": {
       "si": "Sí, sencer",
       "no": "No, només una part"
+    },
+    "cargando": "Carregant…",
+    "cantidad_sueno_opciones": {
+      "nada": "Gens",
+      "poco": "Poc",
+      "media_siesta": "Mitja migdiada",
+      "casi_toda": "Quasi tota",
+      "toda": "Tota"
+    },
+    "comentario": {
+      "placeholder": "Comentari (opcional)",
+      "antes_marca": "Marca primer quant",
+      "de": "Comentari de {momento}"
+    },
+    "siesta": {
+      "anadir_horas": "Afegir hores"
+    },
+    "biberon": {
+      "elige_antes": "Tria el tipus i si se l'ha pres sencer.",
+      "pulsa_ml": "Prem els ml i s'apunta amb l'hora d'ara.",
+      "otra_cantidad": "Una altra quantitat (ml)"
+    },
+    "deposicion": {
+      "elige_antes": "Tria pipí, caca o les dues.",
+      "pulsa_cantidad": "Prem la quantitat i s'apunta amb l'hora d'ara."
     }
   },
   "asistencia": {

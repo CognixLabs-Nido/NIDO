@@ -11,7 +11,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  *   · insert que falla por otra cosa → «no se pudo guardar».
  * (Medido el 2026-11-25 contra el código de antes: la lectura fallida con el día sin agenda ya guardaba; el
  * diseño de «parar al no leer» habría convertido ese guardado en un «no».)
- * Se mide por las acciones que la usan (biberón y el pase de comidas), no por la forma del helper.
+ * Se mide por las acciones que la usan (biberón y la comida, que es la misma acción en la pantalla del niño y en el
+ * pase rápido desde el 2026-12-18), no por la forma del helper.
  */
 
 type Res = { data: unknown; error: { code?: string; message: string } | null }
@@ -33,12 +34,16 @@ function cadena(tabla: string) {
         op === 'insert' ? estado.insertAgenda : (estado.lecturasAgenda.shift() ?? SIN_FILA)
       )
     if (tabla === 'biberones') return Promise.resolve({ data: { id: 'biberon-1' }, error: null })
-    if (tabla === 'comidas') return Promise.resolve({ data: [], error: null })
+    if (tabla === 'comidas') return Promise.resolve({ data: { id: 'comida-1' }, error: null })
     return Promise.resolve({ data: null, error: null })
   }
   for (const m of ['select', 'eq', 'in', 'not', 'is']) b[m] = () => b
   b.insert = () => {
     op = 'insert'
+    return b
+  }
+  b.upsert = () => {
+    op = 'upsert'
     return b
   }
   b.maybeSingle = fin
@@ -52,9 +57,8 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 vi.mock('next/cache', () => ({ revalidatePath: () => undefined }))
 
-import { batchRegistrarComidasPlatos } from '@/features/menus/actions/batch-registrar-comidas-platos'
-
 import { upsertBiberon } from '../upsert-biberon'
+import { upsertComida } from '../upsert-comida'
 
 const NINO = '22222222-2222-4222-8222-222222222222'
 const MENU = '33333333-3333-4333-8333-333333333333'
@@ -131,35 +135,29 @@ describe('asegurarAgenda, por sus acciones: el motivo es el de verdad', () => {
     })
   })
 
-  it('el pase de comidas: agenda ilegible dos veces → «no se ha podido leer»; la RLS → fuera de ventana', async () => {
-    const entrada = {
-      fecha: FECHA,
-      momento: 'comida' as const,
-      menu_dia_id: MENU,
-      filas: [
-        {
-          nino_id: NINO,
-          tipo_plato: 'primer_plato' as const,
-          cantidad: 'todo' as const,
-          descripcion: null,
-        },
-      ],
-    }
+  it('la comida (pantalla y pase rápido): agenda ilegible dos veces → «no se ha podido leer»; la RLS → fuera de ventana', async () => {
+    const comida = { momento: 'comida' as const, cantidad: 'todo' as const, descripcion: null }
+    expect(await upsertComida(NINO, FECHA, comida, MENU)).toEqual({
+      success: true,
+      data: { id: 'comida-1' },
+    })
+    expect(estado.llamadas).toContain('comidas.upsert')
+
     estado.lecturasAgenda = [
       { data: null, error: { message: 'timeout' } },
       { data: null, error: { message: 'timeout' } },
     ]
     estado.insertAgenda = { data: null, error: { code: '23505', message: 'duplicate key value' } }
-    expect(await batchRegistrarComidasPlatos(entrada)).toEqual({
+    expect(await upsertComida(NINO, FECHA, comida, MENU)).toEqual({
       success: false,
       error: 'common.lectura_fallida',
     })
 
     estado.lecturasAgenda = []
     estado.insertAgenda = { data: null, error: { code: '42501', message: 'row-level security' } }
-    expect(await batchRegistrarComidasPlatos(entrada)).toEqual({
+    expect(await upsertComida(NINO, FECHA, comida, MENU)).toEqual({
       success: false,
-      error: 'menus.toasts.error_fuera_de_ventana',
+      error: 'agenda.errors.fuera_de_ventana',
     })
   })
 })

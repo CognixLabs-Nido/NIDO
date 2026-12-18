@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
-import { agruparComidasPorMomento } from '@/features/menus/lib/agrupar-comidas'
 
 import { hoyMadrid } from '../lib/fecha'
 import { useAgendaRealtime } from '../lib/use-agenda-realtime'
@@ -100,23 +99,26 @@ export function AgendaFamiliaView({ ninoId, locale, fecha, agenda }: Props) {
             </Card>
           )}
 
-          {/* Comidas — agrupadas por momento con desglose por plato (B57 F4.5b) */}
+          {/* Comidas: una fila por momento, con la cantidad y el comentario */}
           {agenda.comidas.length > 0 && (
             <Card>
-              <CardContent className="space-y-3 text-sm">
-                <h3 className="text-foreground font-medium">
-                  {t('secciones.comidas')} · {agenda.comidas.length}
-                </h3>
-                <div className="space-y-3">
-                  {agruparComidasPorMomento(agenda.comidas as ComidaRow[]).map((grupo) => (
-                    <GrupoComidaFamilia
-                      key={grupo.momento}
-                      momento={grupo.momento}
-                      filasGenericas={grupo.filasGenericas as ComidaRow[]}
-                      platos={grupo.platos as ComidaRow[]}
-                    />
+              <CardContent className="space-y-2 text-sm">
+                <h3 className="text-foreground font-medium">{t('secciones.comidas')}</h3>
+                <ul className="space-y-1.5">
+                  {ordenarPorMomento(agenda.comidas).map((c) => (
+                    <li
+                      key={c.id}
+                      className="flex flex-wrap items-center gap-2"
+                      data-testid={`fam-comida-${c.momento}`}
+                    >
+                      <Badge variant="warm">{t(`momento_opciones.${c.momento}`)}</Badge>
+                      <span>{t(`cantidad_comida_opciones.${c.cantidad}`)}</span>
+                      {c.descripcion && (
+                        <span className="text-muted-foreground">· {c.descripcion}</span>
+                      )}
+                    </li>
                   ))}
-                </div>
+                </ul>
               </CardContent>
             </Card>
           )}
@@ -149,36 +151,25 @@ export function AgendaFamiliaView({ ninoId, locale, fecha, agenda }: Props) {
             </Card>
           )}
 
-          {/* Sueños */}
-          {agenda.suenos.length > 0 && (
-            <Card>
-              <CardContent className="space-y-2 text-sm">
-                <h3 className="text-foreground font-medium">
-                  {t('secciones.suenos')} · {agenda.suenos.length}
-                </h3>
-                <ul className="space-y-1.5">
-                  {agenda.suenos.map((s) => {
-                    const anulado = esAnulado(s.observaciones)
-                    return (
-                      <li
-                        key={s.id}
-                        className={cn('flex flex-wrap items-center gap-2', anulado && 'opacity-50')}
-                        data-testid={`fam-sueno-${s.id}`}
-                      >
-                        {anulado && <Badge variant="secondary">{t('estado.anulado')}</Badge>}
-                        <span className={cn('font-mono text-xs', anulado && 'line-through')}>
-                          {s.hora_inicio.slice(0, 5)}–{s.hora_fin ? s.hora_fin.slice(0, 5) : '...'}
-                        </span>
-                        {s.calidad && (
-                          <Badge variant="warm">{t(`calidad_sueno_opciones.${s.calidad}`)}</Badge>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
+          {/* Siesta: una por día */}
+          {agenda.suenos.map((s) => (
+            <Card key={s.id}>
+              <CardContent className="space-y-2 text-sm" data-testid="fam-siesta">
+                <h3 className="text-foreground font-medium">{t('secciones.suenos')}</h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="warm">{t(`cantidad_sueno_opciones.${s.cantidad}`)}</Badge>
+                  {s.hora_inicio && (
+                    <span className="font-mono text-xs">
+                      {s.hora_inicio.slice(0, 5)}–{s.hora_fin ? s.hora_fin.slice(0, 5) : '...'}
+                    </span>
+                  )}
+                  {s.observaciones && (
+                    <span className="text-muted-foreground">· {s.observaciones}</span>
+                  )}
+                </div>
               </CardContent>
             </Card>
-          )}
+          ))}
 
           {/* Deposiciones */}
           {agenda.deposiciones.length > 0 && (
@@ -220,91 +211,10 @@ export function AgendaFamiliaView({ ninoId, locale, fecha, agenda }: Props) {
   )
 }
 
-/**
- * Render de un momento (desayuno/comida/etc.) con sus filas. Compatible
- * con F3 legacy (`tipo_plato=null` → fila simple) y con F4.5b (varias
- * filas con `tipo_plato` no nulo → desglose). Si llegan ambos tipos
- * en el mismo momento (caso mezcla pre/post-F4.5b), se muestran todos.
- */
-function GrupoComidaFamilia({
-  momento,
-  filasGenericas,
-  platos,
-}: {
-  momento: ComidaRow['momento']
-  filasGenericas: ComidaRow[]
-  platos: ComidaRow[]
-}) {
-  const t = useTranslations('agenda')
-  const tPlatos = useTranslations('menus.pase_de_lista.platos')
+const ORDEN_MOMENTO: ComidaRow['momento'][] = ['desayuno', 'media_manana', 'comida', 'merienda']
 
-  const observacionesPorPlato = platos
-    .map((p) => p.observaciones)
-    .filter((o): o is string => Boolean(o) && !esAnulado(o))
-
-  return (
-    <div className="space-y-1.5" data-testid={`fam-grupo-${momento}`}>
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="warm">{t(`momento_opciones.${momento}`)}</Badge>
-        {filasGenericas[0]?.hora && (
-          <span className="font-mono text-xs">{filasGenericas[0].hora.slice(0, 5)}</span>
-        )}
-      </div>
-
-      {filasGenericas.length > 0 && (
-        <ul className="space-y-1">
-          {filasGenericas.map((c) => {
-            const anulado = esAnulado(c.observaciones)
-            return (
-              <li
-                key={c.id}
-                className={cn('flex flex-wrap items-center gap-2', anulado && 'opacity-50')}
-                data-testid={`fam-comida-${c.id}`}
-              >
-                {anulado && <Badge variant="secondary">{t('estado.anulado')}</Badge>}
-                <span className={cn(anulado && 'line-through')}>
-                  {t(`cantidad_comida_opciones.${c.cantidad}`)}
-                </span>
-                {c.descripcion && (
-                  <span className={cn('text-muted-foreground', anulado && 'line-through')}>
-                    · {c.descripcion}
-                  </span>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-
-      {platos.length > 0 && (
-        <ul className="ml-2 space-y-1 border-l-2 border-neutral-200 pl-3">
-          {platos.map((p) => {
-            const anulado = esAnulado(p.observaciones)
-            return (
-              <li
-                key={p.id}
-                className={cn('flex flex-wrap items-center gap-2', anulado && 'opacity-50')}
-                data-testid={`fam-plato-${p.id}`}
-              >
-                {anulado && <Badge variant="secondary">{t('estado.anulado')}</Badge>}
-                <Badge variant="secondary">{p.tipo_plato ? tPlatos(p.tipo_plato) : ''}</Badge>
-                <span className={cn(anulado && 'line-through')}>
-                  {t(`cantidad_comida_opciones.${p.cantidad}`)}
-                </span>
-                {p.descripcion && (
-                  <span className={cn('text-muted-foreground', anulado && 'line-through')}>
-                    · {p.descripcion}
-                  </span>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-
-      {observacionesPorPlato.length > 0 && (
-        <p className="text-muted-foreground text-xs">{observacionesPorPlato.join(' · ')}</p>
-      )}
-    </div>
+function ordenarPorMomento(comidas: ComidaRow[]): ComidaRow[] {
+  return [...comidas].sort(
+    (a, b) => ORDEN_MOMENTO.indexOf(a.momento) - ORDEN_MOMENTO.indexOf(b.momento)
   )
 }

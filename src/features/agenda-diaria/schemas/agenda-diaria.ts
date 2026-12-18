@@ -13,7 +13,8 @@ export const humorEnum = z.enum(['feliz', 'tranquilo', 'inquieto', 'triste', 'ca
 export const momentoComidaEnum = z.enum(['desayuno', 'media_manana', 'comida', 'merienda'])
 export const cantidadComidaEnum = z.enum(['todo', 'mayoria', 'mitad', 'poco', 'nada'])
 export const tipoBiberonEnum = z.enum(['materna', 'formula', 'agua', 'infusion', 'zumo'])
-export const calidadSuenoEnum = z.enum(['profundo', 'tranquilo', 'intermitente', 'nada'])
+// El sueño es CUÁNTO ha dormido (decisión de Jose del 2026-12-17): estas cinco, en este orden.
+export const cantidadSuenoEnum = z.enum(['nada', 'poco', 'media_siesta', 'casi_toda', 'toda'])
 export const tipoDeposicionEnum = z.enum(['pipi', 'caca', 'mixto'])
 export const consistenciaDeposicionEnum = z.enum(['normal', 'dura', 'blanda', 'diarrea'])
 export const cantidadDeposicionEnum = z.enum(['mucha', 'normal', 'poca'])
@@ -23,7 +24,7 @@ export type Humor = z.infer<typeof humorEnum>
 export type MomentoComida = z.infer<typeof momentoComidaEnum>
 export type CantidadComida = z.infer<typeof cantidadComidaEnum>
 export type TipoBiberon = z.infer<typeof tipoBiberonEnum>
-export type CalidadSueno = z.infer<typeof calidadSuenoEnum>
+export type CantidadSueno = z.infer<typeof cantidadSuenoEnum>
 export type TipoDeposicion = z.infer<typeof tipoDeposicionEnum>
 export type ConsistenciaDeposicion = z.infer<typeof consistenciaDeposicionEnum>
 export type CantidadDeposicion = z.infer<typeof cantidadDeposicionEnum>
@@ -40,15 +41,12 @@ export const agendaCabeceraInputSchema = z.object({
 export type AgendaCabeceraInput = z.infer<typeof agendaCabeceraInputSchema>
 
 // --- Comida -------------------------------------------------------------------
-// Schema del FORM: solo lo que el usuario rellena. `agenda_id` lo deriva el
-// server desde (nino_id, fecha) y `id` (opcional) distingue INSERT vs UPDATE.
+// Una fila por niño y momento (UNIQUE (agenda_id, momento), 20270302120000): la escriben igual la pantalla
+// por niño y el pase rápido, en cada clic. `descripcion` es el comentario de ese momento.
 export const comidaInputSchema = z.object({
-  id: z.string().uuid().optional(),
   momento: momentoComidaEnum,
-  hora: horaSchema.nullable(),
   cantidad: cantidadComidaEnum,
   descripcion: observacionesSchema.nullable(),
-  observaciones: observacionesSchema.nullable(),
 })
 
 export type ComidaInput = z.infer<typeof comidaInputSchema>
@@ -70,17 +68,17 @@ export const biberonInputSchema = z.object({
 
 export type BiberonInput = z.infer<typeof biberonInputSchema>
 
-// --- Sueño --------------------------------------------------------------------
+// --- Sueño (la siesta del día) --------------------------------------------------
+// Una por día (UNIQUE (agenda_id)). La cantidad es lo que se marca de un clic; las horas, si alguien las pone.
 export const suenoInputSchema = z
   .object({
-    id: z.string().uuid().optional(),
-    hora_inicio: horaSchema,
+    cantidad: cantidadSuenoEnum,
+    hora_inicio: horaSchema.nullable(),
     hora_fin: horaSchema.nullable(),
-    calidad: calidadSuenoEnum.nullable(),
     observaciones: observacionesSchema.nullable(),
   })
   .superRefine((v, ctx) => {
-    if (v.hora_fin && v.hora_fin <= v.hora_inicio) {
+    if (v.hora_inicio && v.hora_fin && v.hora_fin <= v.hora_inicio) {
       ctx.addIssue({
         code: 'custom',
         path: ['hora_fin'],
@@ -114,7 +112,8 @@ export const deposicionInputSchema = z
 export type DeposicionInput = z.infer<typeof deposicionInputSchema>
 
 // --- Tablas de evento que admiten "marcar como erróneo" -----------------------
-export const tablaEventoEnum = z.enum(['comidas', 'biberones', 'suenos', 'deposiciones'])
+// Comidas y siesta no: son una fila por momento y día, y se corrigen marcando otra opción.
+export const tablaEventoEnum = z.enum(['biberones', 'deposiciones'])
 export type TablaEvento = z.infer<typeof tablaEventoEnum>
 
 // Detecta si un valor de `observaciones` ya tiene el prefijo de anulado.
