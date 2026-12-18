@@ -84,6 +84,8 @@ const { NuevoRecordatorioContextual } =
   await import('@/features/recordatorios/components/NuevoRecordatorioContextual')
 const { crearRecordatorioCore } =
   await import('@/features/recordatorios/actions/crear-recordatorio')
+const { contextoEnCentro } = await import('@/features/centros/contexto/get-contexto-centro')
+const { rolDelPersonalDelAula } = await import('@/features/aulas/lib/tarjetas-del-aula')
 
 /**
  * Quien NO tiene rol en el centro de un aula y abre `/teacher/aula/[id]` (decisión del 2026-12-18, «sin rol en el
@@ -258,6 +260,20 @@ describe('Sin rol en el centro del aula: qué ve en /teacher/aula/[id]', () => {
     expect(roles.error).toBeNull()
     expect(roles.data?.filter((r) => r.centro_id === y.id)).toEqual([])
     expect(roles.data?.filter((r) => r.centro_id === x.id).map((r) => r.rol)).toEqual(['profe'])
+    // M: en Y solo un rol de familia; PB: profe en Y.
+    for (const [quien, esperado] of [
+      [m, ['tutor_legal']],
+      [pb, ['profe']],
+    ] as const) {
+      const r = await serviceClient
+        .from('roles_usuario')
+        .select('rol')
+        .eq('usuario_id', quien.id)
+        .eq('centro_id', y.id)
+        .is('deleted_at', null)
+      expect(r.error).toBeNull()
+      expect(r.data?.map((f) => f.rol)).toEqual(esperado)
+    }
   })
 
   it('MEDICIÓN: la página, las seis subpáginas y cada lectura de debajo, como U, como PB y como M', async () => {
@@ -347,7 +363,7 @@ describe('Sin rol en el centro del aula: qué ve en /teacher/aula/[id]', () => {
     // Control del espía y de la página: a la profesora del aula, la página se le sirve y la red trae a K.
     expect.soft(tabla.pb!.pagina).toBe('servida')
     expect.soft(tabla.pb!.pagina_red).toContain('K')
-    // Las predicciones (PREDICCIONES.md, P1-P4): U no ve nada.
+    // U no ve nada (medido en f82d720b, antes del arreglo; RESULTADOS.md): lo sostiene la RLS de aulas_curso.
     expect.soft(tabla.u!.getAulaById).toBeNull()
     expect.soft(tabla.u!.pagina).toBe('no_encontrada')
     expect.soft(tabla.u!.pagina_red).toEqual([])
@@ -356,5 +372,27 @@ describe('Sin rol en el centro del aula: qué ve en /teacher/aula/[id]', () => {
     for (const [clave, v] of Object.entries(tabla.u!))
       if (clave.startsWith('lee_')) expect.soft(String(v), clave).toMatch(/· red: -$/)
     expect.soft(String(tabla.u!.crear_recordatorio)).toMatch(/^falla .* filas: 0$/)
+
+    // M (tutora legal en Y, profe en X): en f82d720b la página se le servía con su hijo (rol 'tutor_legal'). Sin rol
+    // de personal en el centro del aula, la página no se sirve, ni Servicios, Autorizaciones ni Familias.
+    expect.soft(tabla.m!.getAulaById).toBe(NOMBRE_B)
+    expect.soft(tabla.m!.pagina).toBe('redirect /es/forbidden')
+    expect.soft(tabla.m!.pagina_red).not.toContain('K')
+    for (const clave of ['servicios', 'autorizaciones', 'familias'])
+      expect.soft(tabla.m![`sub_${clave}`], clave).toBe('redirect /es/forbidden · red: B')
+    // Y a la profesora del aula, las seis.
+    for (const clave of Object.keys(subpaginas))
+      expect.soft(String(tabla.pb![`sub_${clave}`]), clave).toMatch(/^servida /)
+  })
+
+  it('la puerta: rolDelPersonalDelAula con el contexto real del centro del aula, por sujeto', async () => {
+    const rol: Record<string, string | null> = {}
+    for (const n of ['u', 'pb', 'm'] as const) {
+      como(n)
+      rol[n] = rolDelPersonalDelAula(await contextoEnCentro(y.id))
+    }
+    // eslint-disable-next-line no-console -- se lee en el log de la CI
+    console.log(`PUERTA-SIN-ROL ${JSON.stringify(rol)}`)
+    expect(rol).toEqual({ u: null, pb: 'profe', m: null })
   })
 })
