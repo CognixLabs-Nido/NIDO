@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
 import { Card, CardContent } from '@/components/ui/card'
+import { rolDelPersonalDelAula } from '@/features/aulas/lib/tarjetas-del-aula'
 import { getAulaById } from '@/features/aulas/queries/get-aulas'
 import {
   EstadoFirmaBadge,
@@ -29,8 +30,8 @@ export default async function TeacherAulaAutorizacionesPage({ params }: PageProp
 
   const aula = await getAulaById(id)
   if (!aula) notFound()
-  const rol = (await contextoEnCentro(aula.centro_id))?.rol ?? null
-  if (rol !== 'profe' && rol !== 'admin') redirect(`/${locale}/forbidden`)
+  const rol = rolDelPersonalDelAula(await contextoEnCentro(aula.centro_id))
+  if (!rol) redirect(`/${locale}/forbidden`)
   const autorizaciones = await getAutorizacionesDelAula(id, aula.centro_id)
 
   return (

@@ -1,9 +1,13 @@
 import { ChevronLeftIcon, PhoneIcon, UsersRoundIcon } from 'lucide-react'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
 import { Card, CardContent } from '@/components/ui/card'
+import {
+  fichaDelNinoDesdeElAula,
+  rolDelPersonalDelAula,
+} from '@/features/aulas/lib/tarjetas-del-aula'
 import { getAulaById } from '@/features/aulas/queries/get-aulas'
 import { contextoEnCentro } from '@/features/centros/contexto/get-contexto-centro'
 import { leerFamiliasDelAula } from '@/features/profe-centro/lib/familias'
@@ -28,11 +32,11 @@ export default async function TeacherAulaFamiliasPage({ params }: PageProps) {
 
   const aula = await getAulaById(id)
   if (!aula) notFound()
+  const rol = rolDelPersonalDelAula(await contextoEnCentro(aula.centro_id))
+  if (!rol) redirect(`/${locale}/forbidden`)
   const familias = await leerFamiliasDelAula(await createClient(), id)
   if (familias.estado === 'no_autorizado') notFound()
-  // La ficha del niño de la profesora es `/teacher/ninos`; la de Dirección, `/admin/ninos`.
-  const fichaBase =
-    (await contextoEnCentro(aula.centro_id))?.rol === 'admin' ? 'admin/ninos' : 'teacher/ninos'
+  const fichaBase = fichaDelNinoDesdeElAula(rol)
 
   return (
     <div className="space-y-6">

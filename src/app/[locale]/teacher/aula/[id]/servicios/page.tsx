@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
 import { hoyMadrid } from '@/features/agenda-diaria/lib/fecha'
+import { rolDelPersonalDelAula } from '@/features/aulas/lib/tarjetas-del-aula'
 import { getAulaById } from '@/features/aulas/queries/get-aulas'
 import { contextoEnCentro } from '@/features/centros/contexto/get-contexto-centro'
 import { PaseServiciosCliente } from '@/features/parte-servicio/components/PaseServiciosCliente'
@@ -28,8 +29,8 @@ export default async function TeacherAulaServiciosPage({ params, searchParams }:
 
   const aula = await getAulaById(id)
   if (!aula) notFound()
-  const rol = (await contextoEnCentro(aula.centro_id))?.rol ?? null
-  if (rol !== 'profe' && rol !== 'admin') redirect(`/${locale}/forbidden`)
+  const rol = rolDelPersonalDelAula(await contextoEnCentro(aula.centro_id))
+  if (!rol) redirect(`/${locale}/forbidden`)
 
   const fecha = fechaQuery && /^\d{4}-\d{2}-\d{2}$/.test(fechaQuery) ? fechaQuery : hoyMadrid()
   let filas: Awaited<ReturnType<typeof leerPaseServiciosAula>>

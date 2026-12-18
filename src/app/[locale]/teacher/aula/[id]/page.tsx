@@ -8,11 +8,15 @@ import {
   UtensilsIcon,
 } from 'lucide-react'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
 import { Card, CardContent } from '@/components/ui/card'
-import { puedeVerFamiliasDelAula, tarjetasDelAula } from '@/features/aulas/lib/tarjetas-del-aula'
+import {
+  puedeVerFamiliasDelAula,
+  rolDelPersonalDelAula,
+  tarjetasDelAula,
+} from '@/features/aulas/lib/tarjetas-del-aula'
 import { getAulaById } from '@/features/aulas/queries/get-aulas'
 import { AgendaAulaCliente } from '@/features/agenda-diaria/components/AgendaAulaCliente'
 import { hoyMadrid } from '@/features/agenda-diaria/lib/fecha'
@@ -56,12 +60,10 @@ export default async function TeacherAulaPage({ params, searchParams }: PageProp
   // La query de vínculos SOLO se ejecuta para admin (gating cliente, no
   // de seguridad; RLS es la verdadera barrera). Profe ahorra IO.
   // El rol es el del CENTRO DEL AULA (decisión de Jose: la página se ve aunque no sea el centro
-  // activo; la cabecera lo avisa con `AvisoCentroDistinto`).
-  const rolRaw = (await contextoEnCentro(aula.centro_id))?.rol ?? null
-  const rol: 'admin' | 'profe' | 'tutor_legal' | 'autorizado' =
-    rolRaw === 'admin' || rolRaw === 'profe' || rolRaw === 'tutor_legal' || rolRaw === 'autorizado'
-      ? rolRaw
-      : 'profe'
+  // activo; la cabecera lo avisa con `AvisoCentroDistinto`). Sin rol de personal en ese centro, la página no se
+  // sirve (decisión del 2026-12-18): antes se le trataba como 'profe'.
+  const rol = rolDelPersonalDelAula(await contextoEnCentro(aula.centro_id))
+  if (!rol) redirect(`/${locale}/forbidden`)
 
   // Promise.all: paralelizamos la agenda con los vínculos (admin) o con
   // una resolved promise vacía (profe). Lección PR #32.

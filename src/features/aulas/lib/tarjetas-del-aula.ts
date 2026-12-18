@@ -30,6 +30,22 @@ export function tarjetasDelAula(
 }
 
 /**
+ * Quién entra en las páginas del aula (decisión del 2026-12-18): Dirección (`admin`, también la directora) o profe, con
+ * rol vivo en el centro DEL AULA (`contextoEnCentro(aula.centro_id)`). Cualquier otro —sin rol en ese centro, o con un
+ * rol de familia—, `null`, y la página no se sirve. Sin rol por defecto: antes, quien no tenía rol en el centro pasaba
+ * como 'profe'.
+ */
+export function rolDelPersonalDelAula(contexto: { rol: string } | null): 'admin' | 'profe' | null {
+  const rol = contexto?.rol
+  return rol === 'admin' || rol === 'profe' ? rol : null
+}
+
+/** A qué ficha del niño lleva la lista de Familias: la de Dirección (`/admin/ninos`) o la de la profesora. */
+export function fichaDelNinoDesdeElAula(rol: 'admin' | 'profe'): 'admin/ninos' | 'teacher/ninos' {
+  return rol === 'admin' ? 'admin/ninos' : 'teacher/ninos'
+}
+
+/**
  * Si quien mira puede leer Familias de esta aula: la regla de `familias_del_aula`. Dirección del centro del aula (`rol`
  * `admin`, también la directora) sí; cualquier otro, si la base dice que tiene asignación viva en el aula
  * (`es_profe_de_aula`, cualquier categoría). Si la pregunta falla, no es «no»: lanza.
