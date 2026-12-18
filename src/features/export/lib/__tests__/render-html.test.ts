@@ -451,4 +451,17 @@ describe('renderExportHtml', () => {
     expect(html).not.toContain('doc.campos.idiomas_casa')
     expect(html).toContain('doc.valores.omnivora') // el resto de la fila sí sale
   })
+
+  it('una sección que llega como objeto (una clave uno a uno) sale como una fila, null como ninguna, y lo demás para el export (2026-12-18)', () => {
+    const MARCA = 'zz-aula-seccion-objeto'
+    // Premisa: la misma fila, en lista, sale en el datos.html (si no, el aserto del objeto no diría nada).
+    expect(renderExportHtml(docDeNino({ matriculas: [{ aula: MARCA }] }), t, 'es')).toContain(MARCA)
+    // El objeto: hasta el 2026-12-18 `seccion()` lo convertía en «Sin datos» y la fila no salía.
+    expect(renderExportHtml(docDeNino({ matriculas: { aula: MARCA } }), t, 'es')).toContain(MARCA)
+    expect(renderExportHtml(docDeNino({ matriculas: null }), t, 'es')).not.toContain(MARCA)
+    // Lo que no es una fila no sale «Sin datos»: el export no sale.
+    expect(() => renderExportHtml(docDeNino({ matriculas: 'activa' }), t, 'es')).toThrow(
+      /una sección esperaba filas y llegó un string/
+    )
+  })
 })

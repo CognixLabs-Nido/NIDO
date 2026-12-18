@@ -60,8 +60,10 @@ describe('el árbol real cumple', () => {
     expect(recuento.marcadasUnknown).toBe(1)
     // La red de esta puerta: los `as T` que afirman una forma sobre un nombre tipado `unknown` (o
     // sobre `r.data` con `r` de un tipo con `data: unknown`), en todo `src/`. Una lectura que llegue
-    // por una forma que la regla no sigue cae aquí, y el número se mueve. 17 el 2026-12-17.
-    expect(recuento.afirmanDesdeUnknown).toBe(17)
+    // por una forma que la regla no sigue cae aquí, y el número se mueve. 17 el 2026-12-17. 18 desde el 2026-12-18:
+    // `filas()` del export toma una relación uno a uno (un objeto) como una fila, `[v as Fila]`, además de la lista
+    // (`export-uno-a-uno.rls.test.ts`); no es una lectura, es la forma de lo que PostgREST ya entregó.
+    expect(recuento.afirmanDesdeUnknown).toBe(18)
   })
 })
 

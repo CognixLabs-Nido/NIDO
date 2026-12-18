@@ -624,9 +624,22 @@ function renderObjeto(obj: Record<string, unknown>, c: Ctx): string {
   return notas.join('') + dl
 }
 
+/**
+ * Las filas de una sección, con la regla de `filas()` de `recolectar.ts` (2026-12-18): la lista, tal cual; un objeto
+ * (una clave que pase a ser uno a uno, como la siesta desde `20270302120000`), una fila; null, ninguna. Hasta ese día
+ * lo que no era lista salía «Sin datos» en el datos.html y seguía en el datos.json, sin que nadie se enterara.
+ * Cualquier otra cosa no es una sección y el export no sale.
+ */
+export function filasDeSeccion(items: unknown): unknown[] {
+  if (items === null || items === undefined) return []
+  if (typeof items !== 'object')
+    throw new Error(`export: una sección esperaba filas y llegó un ${typeof items}`)
+  return Array.isArray(items) ? items : [items]
+}
+
 /** Sección con título + lista de filas (o "Sin datos"). */
 function seccion(tituloKey: string, items: unknown, c: Ctx): string {
-  const arr = Array.isArray(items) ? items : []
+  const arr = filasDeSeccion(items)
   const cuerpo = arr.length
     ? renderLista(arr, c)
     : `<p class="nil">${escape(c.t('doc.sin_datos'))}</p>`

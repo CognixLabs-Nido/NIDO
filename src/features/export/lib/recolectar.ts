@@ -108,8 +108,17 @@ async function datosSujeto(
 const NOTA_SIN_DATOS_AMPLIADOS =
   'Los datos administrativos, de admisión y de cobros solo los exportan la persona interesada, sus tutores legales y la Dirección del centro.'
 
+/**
+ * Las filas de una relación embebida o de una clave de la base. PostgREST entrega una relación uno a muchos como
+ * lista y una uno a uno como OBJETO (o null): desde `20270302120000`, la siesta (`UNIQUE (agenda_id)`). Hasta el
+ * 2026-12-18 todo lo que no era lista salía como lista vacía, y el export (art. 15 y 20) perdía la siesta sin decirlo.
+ * La lista, tal cual; el objeto, una fila; null, ninguna. Cualquier otra cosa no es una fila y el export no sale:
+ * no puede salir incompleto sin decirlo. Lo mide `src/test/rls/export-uno-a-uno.rls.test.ts`.
+ */
 function filas(v: unknown): Fila[] {
-  return Array.isArray(v) ? (v as Fila[]) : []
+  if (v === null || v === undefined) return []
+  if (typeof v !== 'object') throw new Error(`export: se esperaban filas y llegó un ${typeof v}`)
+  return Array.isArray(v) ? (v as Fila[]) : [v as Fila]
 }
 
 interface Lectura {
