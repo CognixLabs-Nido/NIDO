@@ -137,7 +137,10 @@ describe('la agenda en una pantalla: una fila por momento y una siesta por día'
     expect(dos.error?.code).toBe('23505')
     expect(dos.error?.message).toContain('suenos_una_por_dia')
     await serviceClient.from('suenos').delete().eq('agenda_id', agendaId)
-    const sin = await c.from('suenos').insert({ agenda_id: agendaId, hora_inicio: '13:00' })
+    // Sin cantidad: el tipo ya no lo deja escribir; se manda igual para medir la base.
+    const sin = await c
+      .from('suenos')
+      .insert({ agenda_id: agendaId, hora_inicio: '13:00' } as never)
     expect(sin.error?.code).toBe('23502')
   })
 

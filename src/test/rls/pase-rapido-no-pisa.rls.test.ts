@@ -208,10 +208,7 @@ describe('el pase rápido no se pasa sobre lo que no se leyó', () => {
     expect(carla!.siesta).toEqual({ cantidad: SIESTA.cantidad, comentario: SIESTA.observaciones })
   })
 
-  it.each([
-    ['comidas', 'comida'],
-    ['suenos', 'siesta'],
-  ] as const)(
+  it.each(['comidas', 'suenos'] as const)(
     'si falla la lectura de %s, el pase no sale y no se pasa sobre lo apuntado',
     async (tabla) => {
       sesion.fallaTabla = tabla

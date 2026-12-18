@@ -44,12 +44,14 @@ export function EscalaCinco<T extends TipoEscala>({
 }: Props<T>) {
   const t = useTranslations('agenda')
   const opciones = (tipo === 'comida' ? ESCALA_COMIDA : ESCALA_SUENO) as readonly ValorDe<T>[]
-  const clave = tipo === 'comida' ? 'cantidad_comida_opciones' : 'cantidad_sueno_opciones'
   return (
     <div role="group" aria-label={etiqueta} className="flex flex-wrap gap-1.5" data-testid={testId}>
       {opciones.map((v, i) => {
         const elegido = valor === v
-        const palabra = t(`${clave}.${v}`)
+        const palabra =
+          tipo === 'comida'
+            ? t(`cantidad_comida_opciones.${v as CantidadComida}`)
+            : t(`cantidad_sueno_opciones.${v as CantidadSueno}`)
         return (
           <button
             key={v}
