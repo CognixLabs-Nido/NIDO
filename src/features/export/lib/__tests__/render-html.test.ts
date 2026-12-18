@@ -274,6 +274,49 @@ describe('renderExportHtml', () => {
     expect(html).toContain('Genial') // comentario del ítem
   })
 
+  it('la agenda: la siesta se traduce con la siesta y el estado del día con su campo (decisión 9, 2026-12-18)', () => {
+    // Un traductor que dice de qué grupo sacó la palabra: así se ve que «nada» no sale igual en la comida que en la
+    // siesta, ni «mixto» igual en el día que en el pañal.
+    const html = renderExportHtml(
+      docDeNino({
+        // La forma que da PostgREST: con una siesta por día (`suenos_una_por_dia`), la siesta de la agenda viene
+        // como OBJETO (o null), no como lista.
+        agendas_diarias: [
+          {
+            fecha: '2026-12-18',
+            estado_general: 'mixto',
+            humor: 'cansado',
+            comidas: [{ momento: 'comida', cantidad: 'nada' }],
+            suenos: { cantidad: 'nada' },
+            deposiciones: [{ tipo: 'mixto', cantidad: 'poca' }],
+          },
+          {
+            fecha: '2026-12-17',
+            comidas: [],
+            suenos: { cantidad: 'media_siesta' },
+            deposiciones: [],
+          },
+          { fecha: '2026-12-16', comidas: [], suenos: null, deposiciones: [] },
+        ],
+      }),
+      (k: string) => `«${k}»`,
+      'va'
+    )
+    expect(html).toContain('«doc.valores.nada»')
+    expect(html).toContain('«doc.cantidad_sueno.nada»')
+    expect(html).toContain('«doc.cantidad_sueno.media_siesta»')
+    expect(html).toContain('«doc.estado_general.mixto»')
+    expect(html).toContain('«doc.humor.cansado»')
+    expect(html).toContain('«doc.valores.mixto»')
+    expect(html).toContain('«doc.valores.poca»')
+    // Ninguno sale humanizado en castellano.
+    for (const crudo of ['Media siesta', 'Cansado', 'Poca', 'Mixto'])
+      expect(html).not.toContain(crudo)
+    // La siesta no se lleva su sección a las comidas: hay un «nada» de cada.
+    expect(html.match(/doc\.valores\.nada/g)).toHaveLength(1)
+    expect(html.match(/doc\.cantidad_sueno\.nada/g)).toHaveLength(1)
+  })
+
   it('mapea valores de enum a su etiqueta i18n (no semi-crudos)', () => {
     const html = renderExportHtml(
       {

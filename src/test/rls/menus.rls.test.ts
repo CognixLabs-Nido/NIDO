@@ -25,10 +25,12 @@ import {
  *  - admin cross-centro rechazado,
  *  - profe/tutor del centro pueden SELECT pero NO escribir,
  *  - usuario sin vínculo al centro NO ve nada,
- *  - DELETE rechazado a todos (plantillas se archivan, no se borran),
- *  - extensión de `comidas` con tipo_plato sigue respetando RLS de F3.
+ *  - DELETE rechazado a todos (plantillas se archivan, no se borran).
+ *
+ * (Hasta el 2026-12-18 la cabecera prometía también «`comidas` con tipo_plato»: ningún caso lo medía, y la columna
+ * se quitó con `20270302120000`, la comida en una sola escala.)
  */
-describe('RLS menus — plantillas, menu_dia y comidas con tipo_plato', () => {
+describe('RLS menus — plantillas y menu_dia', () => {
   let centroA: { id: string }
   let centroB: { id: string }
   let cursoA: { id: string }

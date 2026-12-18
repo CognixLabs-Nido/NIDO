@@ -470,7 +470,6 @@ export const SECCIONES_RECOLECTAR = {
     menu_dia_id: NS_FUERA,
     momento: SALE,
     observaciones: SALE,
-    tipo_plato: SALE,
     updated_at: SALE,
   }),
   'nino.agendas_diarias.biberones': seccion('biberones', {
@@ -486,7 +485,7 @@ export const SECCIONES_RECOLECTAR = {
   }),
   'nino.agendas_diarias.suenos': seccion('suenos', {
     agenda_id: NS_ANIDADA,
-    calidad: SALE,
+    cantidad: SALE,
     created_at: SALE,
     hora_fin: SALE,
     hora_inicio: SALE,

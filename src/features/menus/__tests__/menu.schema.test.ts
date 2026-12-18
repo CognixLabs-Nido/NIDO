@@ -2,7 +2,6 @@ import { randomUUID } from 'crypto'
 import { describe, expect, it } from 'vitest'
 
 import {
-  batchRegistrarComidasPlatosSchema,
   crearPlantillaMensualSchema,
   guardarMenuMesSchema,
   menuDiaInputSchema,
@@ -112,45 +111,5 @@ describe('guardarMenuMesSchema', () => {
     expect(guardarMenuMesSchema.safeParse({ plantilla_id: randomUUID(), menus }).success).toBe(
       false
     )
-  })
-})
-
-describe('batchRegistrarComidasPlatosSchema', () => {
-  const base = () => ({
-    fecha: '2026-10-15',
-    momento: 'comida' as const,
-    menu_dia_id: randomUUID(),
-    filas: [
-      {
-        nino_id: randomUUID(),
-        tipo_plato: 'primer_plato' as const,
-        cantidad: 'todo' as const,
-        descripcion: 'Macarrones',
-      },
-    ],
-  })
-
-  it('acepta batch mínimo (1 fila)', () => {
-    expect(batchRegistrarComidasPlatosSchema.safeParse(base()).success).toBe(true)
-  })
-
-  it('rechaza filas vacías', () => {
-    const r = batchRegistrarComidasPlatosSchema.safeParse({ ...base(), filas: [] })
-    expect(r.success).toBe(false)
-  })
-
-  it('rechaza cantidad fuera del enum', () => {
-    const r = batchRegistrarComidasPlatosSchema.safeParse({
-      ...base(),
-      filas: [
-        {
-          nino_id: randomUUID(),
-          tipo_plato: 'primer_plato',
-          cantidad: 'inventado' as 'todo',
-          descripcion: null,
-        },
-      ],
-    })
-    expect(r.success).toBe(false)
   })
 })

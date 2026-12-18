@@ -11,6 +11,8 @@ related_specs: [core-entities, pedagogical-data]
 
 # Spec — Agenda diaria + bienestar (Fase 3)
 
+> **Sustituida en parte el 2026-12-18** por `agenda-una-pantalla.md` y [ADR-0067](../decisions/ADR-0067-una-escala-por-momento-y-una-siesta-por-dia.md): la ficha del niño es una sola pantalla sin pestañas ni tarjetas colapsables; una comida por momento con su comentario (`descripcion`); la siesta es una por día, con `cantidad` (`cantidad_sueno`) obligatoria y horas opcionales, y `calidad` ya no existe; «Sueños» se llama «Siesta». Comidas y siestas ya no se marcan como erróneas: se cambian en el día. Lo demás sigue valiendo.
+
 > Pantalla más usada de NIDO: la profe la abre 50 veces al día, la familia la mira al recoger al niño. Diferencial principal frente a Tyra / Schooltivity.
 
 ## Resumen ejecutivo

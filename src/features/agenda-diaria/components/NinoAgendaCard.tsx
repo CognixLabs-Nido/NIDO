@@ -172,6 +172,11 @@ export function NinoAgendaCard({
         <CardContent id={`panel-${resumen.nino.id}`} className="pt-0">
           {agenda === 'no_leida' ? (
             <NoSePudoLeer alcance="seccion" reintentar={cargar} />
+          ) : agenda === null ? (
+            // Sin la agenda leída no se enseñan los botones: un clic sobre lo que aún no ha llegado pisaría lo que hay.
+            <p className="text-muted-foreground py-2 text-sm" role="status">
+              {t('cargando')}
+            </p>
           ) : (
             <NinoAgendaPanel
               key={resumen.nino.id}

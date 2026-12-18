@@ -11,65 +11,49 @@ import { fail, ok, type ActionResult } from '../types'
 import { asegurarAgenda, claveSinAgenda } from './upsert-agenda-cabecera'
 
 /**
- * Crea o actualiza una comida. Si `input.id` viene presente → UPDATE. Si no
- * → INSERT (asegura primero la cabecera de (nino_id, fecha)). RLS impone
- * la ventana de edición y los roles permitidos.
+ * Guarda la comida de un niño en un momento: una sola fila por niño y momento (UNIQUE (agenda_id, momento),
+ * 20270302120000), así que marcar otra opción la cambia y lo mismo no se puede apuntar dos veces. La usan igual la
+ * pantalla por niño y el pase rápido, en cada clic. `menuDiaId` lo pasa el pase cuando hay menú ese día; sin él, la
+ * columna no se toca. RLS impone la ventana de edición y los roles.
  */
 export async function upsertComida(
   ninoId: string,
   fecha: string,
-  input: ComidaInput
+  input: ComidaInput,
+  menuDiaId?: string | null
 ): Promise<ActionResult<{ id: string }>> {
   const parsed = comidaInputSchema.safeParse(input)
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? 'agenda.errors.guardar_fallo')
   }
 
-  const supabase = await createClient()
-  const payload = {
-    momento: parsed.data.momento,
-    hora: parsed.data.hora,
-    cantidad: parsed.data.cantidad,
-    descripcion: parsed.data.descripcion,
-    observaciones: parsed.data.observaciones,
-  }
-
-  if (parsed.data.id) {
-    const { data, error } = await supabase
-      .from('comidas')
-      .update(payload)
-      .eq('id', parsed.data.id)
-      .select('id')
-      .single()
-    if (error || !data) {
-      logger.warn('upsertComida update failed', error?.message)
-      if (error?.code === '42501' || error?.message.includes('row-level security')) {
-        return fail('agenda.errors.fuera_de_ventana')
-      }
-      return fail('agenda.errors.guardar_fallo')
-    }
-    revalidatePath('/[locale]/teacher/aula/[id]', 'page')
-    revalidatePath('/[locale]/family/nino/[id]', 'page')
-    return ok({ id: data.id })
-  }
-
   const agenda = await asegurarAgenda(ninoId, fecha)
   if ('motivo' in agenda) return fail(await claveSinAgenda(agenda.motivo))
-  const agendaId = agenda.id
 
+  const supabase = await createClient()
   const { data, error } = await supabase
     .from('comidas')
-    .insert({ agenda_id: agendaId, ...payload })
+    .upsert(
+      {
+        agenda_id: agenda.id,
+        momento: parsed.data.momento,
+        cantidad: parsed.data.cantidad,
+        descripcion: parsed.data.descripcion,
+        ...(menuDiaId ? { menu_dia_id: menuDiaId } : {}),
+      },
+      { onConflict: 'agenda_id,momento' }
+    )
     .select('id')
     .single()
   if (error || !data) {
-    logger.warn('upsertComida insert failed', error?.message)
+    logger.warn('upsertComida failed', error?.code ?? 'sin_codigo')
     if (error?.code === '42501' || error?.message.includes('row-level security')) {
       return fail('agenda.errors.fuera_de_ventana')
     }
     return fail('agenda.errors.guardar_fallo')
   }
   revalidatePath('/[locale]/teacher/aula/[id]', 'page')
+  revalidatePath('/[locale]/teacher/aula/[id]/pase-rapido', 'page')
   revalidatePath('/[locale]/family/nino/[id]', 'page')
   return ok({ id: data.id })
 }

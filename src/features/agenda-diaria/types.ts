@@ -1,7 +1,7 @@
 import type {
-  CalidadSueno,
   CantidadComida,
   CantidadDeposicion,
+  CantidadSueno,
   ConsistenciaDeposicion,
   EstadoGeneral,
   Humor,
@@ -37,13 +37,10 @@ export interface ComidaRow {
   id: string
   agenda_id: string
   momento: MomentoComida
-  hora: string | null
   cantidad: CantidadComida
+  /** El comentario de ese momento (la columna de comentarios del pase y de la pantalla por niño). */
   descripcion: string | null
-  observaciones: string | null
-  /** F4.5b: distingue plato dentro de un mismo `momento`. NULL = legacy F3. */
-  tipo_plato: 'primer_plato' | 'segundo_plato' | 'postre' | 'unico' | null
-  /** F4.5b: link al menu_dia origen del batch pase de lista. NULL = registro individual. */
+  /** El menú del día que había cuando se pasó lista, si lo había. */
   menu_dia_id: string | null
   updated_at: string
 }
@@ -62,9 +59,9 @@ export interface BiberonRow {
 export interface SuenoRow {
   id: string
   agenda_id: string
-  hora_inicio: string
+  cantidad: CantidadSueno
+  hora_inicio: string | null
   hora_fin: string | null
-  calidad: CalidadSueno | null
   observaciones: string | null
   updated_at: string
 }

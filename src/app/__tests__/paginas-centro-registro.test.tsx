@@ -32,11 +32,17 @@ vi.mock('@/features/aulas/queries/get-aulas', () => ({
 vi.mock('@/features/centros/components/AvisoCentroDistinto', () => ({
   AvisoCentroDistinto: () => null,
 }))
-vi.mock('@/features/menus/queries/get-pase-de-lista-comida-todos-momentos', () => ({
-  getPaseDeListaComidaTodosMomentos: async () => ({}),
+vi.mock('@/features/agenda-diaria/queries/get-pase-rapido', () => ({
+  getPaseRapido: async () => ({
+    kind: 'listo',
+    menu: { kind: 'dia_sin_menu' },
+    filas: [],
+    sinComprobarSolidos: [],
+  }),
 }))
-vi.mock('@/features/menus/components/PaseDeListaComidaCliente', () => ({
-  PaseDeListaComidaCliente: () => null,
+vi.mock('@/features/agenda-diaria/components/PaseRapidoCliente', () => ({
+  PaseRapidoCliente: () => null,
+  PESTANAS_PASE: ['desayuno', 'media_manana', 'comida', 'merienda', 'siesta'],
 }))
 vi.mock('@/features/recibos/queries/get-pivote-periodo', () => ({
   getPivotePeriodo: m.getPivotePeriodo,
@@ -56,7 +62,7 @@ const searchParams = Promise.resolve({})
 
 beforeEach(() => vi.clearAllMocks())
 
-describe.each([['comida', () => import('../[locale]/teacher/aula/[id]/comida/page')]])(
+describe.each([['pase-rapido', () => import('../[locale]/teacher/aula/[id]/pase-rapido/page')]])(
   'teacher/aula/[id]/%s — rol en el centro del aula',
   (_nombre, cargar) => {
     it('profe en B (centro del aula), con A activo → entra', async () => {

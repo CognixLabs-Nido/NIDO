@@ -127,7 +127,7 @@ describe('Olvido del niño — su operativa', () => {
       tomado_completo: true,
     })
     await fila('comidas', { agenda_id: agenda, momento: 'comida', cantidad: 'todo' })
-    await fila('suenos', { agenda_id: agenda, hora_inicio: '13:00' })
+    await fila('suenos', { agenda_id: agenda, cantidad: 'toda', hora_inicio: '13:00' })
     await fila('deposiciones', { agenda_id: agenda, tipo: 'pipi', cantidad: 'normal' })
     await fila('asistencias', { nino_id: n, fecha: '2026-10-01', estado: 'presente' })
     await fila('ausencias', {

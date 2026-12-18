@@ -10,6 +10,12 @@ import { fail, ok, type ActionResult } from '../types'
 
 import { asegurarAgenda, claveSinAgenda } from './upsert-agenda-cabecera'
 
+/**
+ * Guarda la siesta del día de un niño: una por día (UNIQUE (agenda_id), 20270302120000). La cantidad es lo que se
+ * marca de un clic; las horas y el comentario van con ella si alguien los pone. La usan igual la pantalla por niño y
+ * el pase rápido. Las horas que no vienen (el pase no las enseña) no se tocan: el upsert solo escribe las columnas
+ * que lleva. RLS impone la ventana de edición y los roles.
+ */
 export async function upsertSueno(
   ninoId: string,
   fecha: string,
@@ -20,50 +26,33 @@ export async function upsertSueno(
     return fail(parsed.error.issues[0]?.message ?? 'agenda.errors.guardar_fallo')
   }
 
-  const supabase = await createClient()
-  const payload = {
-    hora_inicio: parsed.data.hora_inicio,
-    hora_fin: parsed.data.hora_fin,
-    calidad: parsed.data.calidad,
-    observaciones: parsed.data.observaciones,
-  }
-
-  if (parsed.data.id) {
-    const { data, error } = await supabase
-      .from('suenos')
-      .update(payload)
-      .eq('id', parsed.data.id)
-      .select('id')
-      .single()
-    if (error || !data) {
-      logger.warn('upsertSueno update failed', error?.message)
-      if (error?.code === '42501' || error?.message.includes('row-level security')) {
-        return fail('agenda.errors.fuera_de_ventana')
-      }
-      return fail('agenda.errors.guardar_fallo')
-    }
-    revalidatePath('/[locale]/teacher/aula/[id]', 'page')
-    revalidatePath('/[locale]/family/nino/[id]', 'page')
-    return ok({ id: data.id })
-  }
-
   const agenda = await asegurarAgenda(ninoId, fecha)
   if ('motivo' in agenda) return fail(await claveSinAgenda(agenda.motivo))
-  const agendaId = agenda.id
 
+  const supabase = await createClient()
   const { data, error } = await supabase
     .from('suenos')
-    .insert({ agenda_id: agendaId, ...payload })
+    .upsert(
+      {
+        agenda_id: agenda.id,
+        cantidad: parsed.data.cantidad,
+        ...(parsed.data.hora_inicio !== undefined ? { hora_inicio: parsed.data.hora_inicio } : {}),
+        ...(parsed.data.hora_fin !== undefined ? { hora_fin: parsed.data.hora_fin } : {}),
+        observaciones: parsed.data.observaciones,
+      },
+      { onConflict: 'agenda_id' }
+    )
     .select('id')
     .single()
   if (error || !data) {
-    logger.warn('upsertSueno insert failed', error?.message)
+    logger.warn('upsertSueno failed', error?.code ?? 'sin_codigo')
     if (error?.code === '42501' || error?.message.includes('row-level security')) {
       return fail('agenda.errors.fuera_de_ventana')
     }
     return fail('agenda.errors.guardar_fallo')
   }
   revalidatePath('/[locale]/teacher/aula/[id]', 'page')
+  revalidatePath('/[locale]/teacher/aula/[id]/pase-rapido', 'page')
   revalidatePath('/[locale]/family/nino/[id]', 'page')
   return ok({ id: data.id })
 }

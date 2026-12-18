@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
 
 /**
- * Smoke tests de Fase 4.5b (menús mensuales + pase de lista comida).
+ * Smoke tests de Fase 4.5b (menús mensuales) y del pase rápido, que sustituye al pase de lista comida
+ * desde el 2026-12-18 (`docs/specs/agenda-una-pantalla.md`).
  *
  * Sin sesiones reales: validamos rutas protegidas y que el namespace
  * `menus.*` no deja claves sin resolver. El test crítico del cambio de
@@ -24,8 +25,8 @@ test.describe('Fase 4.5b — menus smoke', () => {
     await page.waitForURL(/\/es\/login\?.*returnTo=/)
   })
 
-  test('ruta /teacher/aula/[id]/comida protegida: redirige a login', async ({ page }) => {
-    await page.goto('/es/teacher/aula/00000000-0000-0000-0000-000000000000/comida')
+  test('ruta /teacher/aula/[id]/pase-rapido protegida: redirige a login', async ({ page }) => {
+    await page.goto('/es/teacher/aula/00000000-0000-0000-0000-000000000000/pase-rapido')
     await page.waitForURL(/\/es\/login\?.*returnTo=/)
   })
 
@@ -109,28 +110,28 @@ test.describe('Fase 4.5b — admin crea y publica menú (skip por defecto)', () 
 })
 
 /**
- * Diferencial: profe pasa lista comida marcando 1-5 con quick action.
+ * El pase rápido: un clic por niño y cada clic guarda (decisiones del 2026-12-18). No necesita menú publicado.
  *
  * Variables: E2E_PROFE_EMAIL, E2E_PROFE_PASSWORD, E2E_AULA_ID.
- * Requiere una plantilla publicada con menu_dia para hoy (haber pasado
- * el test anterior o seed manual).
  */
-test.describe('Fase 4.5b — profe pasa lista comida (skip por defecto)', () => {
+test.describe('Pase rápido — profe apunta la comida (skip por defecto)', () => {
   test.skip(process.env.E2E_REAL_SESSIONS !== '1', 'Requiere E2E_PROFE_* en .env.local')
 
-  test('profe abre pase de lista comida, aplica 5 a todos y guarda', async ({ page }) => {
+  test('profe abre el pase rápido y apunta «todo» a quien falta', async ({ page }) => {
     await page.goto('/es/login')
     await page.getByLabel(/email/i).fill(process.env.E2E_PROFE_EMAIL!)
     await page.getByLabel(/contraseña|password/i).fill(process.env.E2E_PROFE_PASSWORD!)
     await page.getByRole('button', { name: /entrar|sign in/i }).click()
     await page.waitForURL(/\/es\/teacher/)
 
-    await page.goto(`/es/teacher/aula/${process.env.E2E_AULA_ID}/comida?momento=comida`)
-    await expect(page.getByTestId('tab-momento-comida')).toHaveAttribute('aria-selected', 'true')
+    await page.goto(`/es/teacher/aula/${process.env.E2E_AULA_ID}/pase-rapido?momento=comida`)
+    await expect(page.getByTestId('tab-pase-comida')).toHaveAttribute('aria-selected', 'true')
 
-    // Aplicar "5 a todos" en primer plato (primer quick action).
-    await page.getByRole('button', { name: /Aplicar 5 a todos · 1er plato/i }).click()
-    await page.getByRole('button', { name: /guardar pase de lista/i }).click()
-    await expect(page.getByText(/guardado/i)).toBeVisible()
+    await page.getByTestId('pase-todo-a-quien-falta').click()
+    await expect(
+      page
+        .locator('[data-testid^="pase-comida-"][data-testid$="-todo"][aria-pressed="true"]')
+        .first()
+    ).toBeVisible()
   })
 })

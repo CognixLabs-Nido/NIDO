@@ -3,13 +3,16 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import type { Database } from '@/types/db'
 
-/** Las tarjetas de la pantalla del aula (decisiones del 2026-12-18), en su orden. Sin contadores. */
+/**
+ * Las tarjetas de la pantalla del aula (decisiones del 2026-12-18), en su orden. Sin contadores. «Comida» pasó a
+ * «Pase rápido», con los cuatro momentos y la siesta dentro (decisión 7 del mismo día): siguen siendo seis.
+ */
 export const TARJETAS_DEL_AULA = [
   'asistencia',
   'servicios',
   'familias',
   'autorizaciones',
-  'comida',
+  'pase-rapido',
   'fotos',
 ] as const
 

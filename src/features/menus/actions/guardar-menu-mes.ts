@@ -78,7 +78,7 @@ export async function guardarMenuMes(
   revalidatePath('/[locale]/admin/menus', 'page')
   revalidatePath(`/[locale]/admin/menus/${parsed.data.plantilla_id}`, 'page')
   revalidatePath('/[locale]/family/nino/[id]', 'page')
-  revalidatePath('/[locale]/teacher/aula/[id]/comida', 'page')
+  revalidatePath('/[locale]/teacher/aula/[id]/pase-rapido', 'page')
 
   return ok({ count: rows.length })
 }

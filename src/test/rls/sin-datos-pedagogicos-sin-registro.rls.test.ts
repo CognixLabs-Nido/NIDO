@@ -10,7 +10,7 @@ import { clientFor, serviceClient } from './setup'
 
 /**
  * C, defecto 1 de 2 (2026-11-24): un niño SIN registro de datos pedagógicos. `nino_toma_comida_solida`
- * le contestaba TRUE («COALESCE de seguridad»): el pase de comidas le ofrecía el primer plato a un
+ * le contestaba TRUE («COALESCE de seguridad»): el pase de comidas le ofrecía la comida a un
  * bebé cuya lactancia nadie apuntó. Decisión del responsable (2026-11-23): «no inventar el dato en
  * ninguna dirección: que el niño SALGA en el pase marcado como «sin datos pedagógicos», no como que
  * sí ni como que no, y que la profe vea que falta ese dato antes de darle de comer».
@@ -53,11 +53,11 @@ vi.mock('next-intl/server', () => ({
     Object.assign((k: string) => k, { has: () => true, rich: (k: string) => k }),
 }))
 
-const { default: PaginaComida } = await import('@/app/[locale]/teacher/aula/[id]/comida/page')
-const { PaseDeListaComidaCliente } =
-  await import('@/features/menus/components/PaseDeListaComidaCliente')
-type PropsPase = Parameters<typeof PaseDeListaComidaCliente>[0]
-type Estado = PropsPase['states']['comida']
+// Desde el 2026-12-18 el pase de comidas es el pase rápido (decisión 7): los cuatro momentos y la siesta.
+const { default: PaginaPase } = await import('@/app/[locale]/teacher/aula/[id]/pase-rapido/page')
+const { PaseRapidoCliente } = await import('@/features/agenda-diaria/components/PaseRapidoCliente')
+type PropsPase = Parameters<typeof PaseRapidoCliente>[0]
+type Estado = PropsPase['estado']
 
 const HOY = hoyMadrid()
 
@@ -104,29 +104,29 @@ describe('defecto 1: niño SIN registro de datos pedagógicos', () => {
   })
 
   it('el pase lo lista MARCADO «sin datos pedagógicos», y la pantalla lo dice antes de darle de comer', async () => {
-    const el = await PaginaComida({
+    const el = await PaginaPase({
       params: Promise.resolve({ locale: 'es', id: pase.aulaId }),
       searchParams: Promise.resolve({ fecha: HOY, momento: 'comida' }),
     })
-    const props = propsDe<PropsPase>(el, PaseDeListaComidaCliente)
+    const props = propsDe<PropsPase>(el, PaseRapidoCliente)
     expect(props, 'premisa: la página pinta el pase').toBeTruthy()
-    const s = props!.states.comida as Estado
+    const s = props!.estado as Estado
     if (s.kind !== 'listo') throw new Error(`estado: ${JSON.stringify(s)}`)
 
-    const filaCarla = s.filas.find((f) => f.nino.id === carla)
+    const filaCarla = s.filas.filter((f) => f.comeSolidos).find((f) => f.nino.id === carla)
     expect(filaCarla, 'control: Carla sale en el pase').toBeTruthy()
     expect.soft(marcaSinDatos(filaCarla), 'control: Carla tiene datos').toBe(false)
 
-    const filaDani = s.filas.find((f) => f.nino.id === dani)
+    const filaDani = s.filas.filter((f) => f.comeSolidos).find((f) => f.nino.id === dani)
     expect(filaDani, 'Dani sale en el pase (con FALSE desaparecería)').toBeTruthy()
     expect.soft(marcaSinDatos(filaDani), 'Dani sale marcado: ni que sí ni que no').toBe(true)
 
     render(
-      createElement(PaseDeListaComidaCliente, {
+      createElement(PaseRapidoCliente, {
         aulaId: pase.aulaId,
         fecha: HOY,
-        momentoInicial: 'comida',
-        states: { desayuno: s, media_manana: s, comida: s, merienda: s },
+        pestanaInicial: 'comida',
+        estado: s,
         locale: 'es',
       })
     )

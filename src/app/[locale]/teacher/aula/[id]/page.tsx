@@ -87,7 +87,7 @@ export default async function TeacherAulaPage({ params, searchParams }: PageProp
     servicios: ClipboardListIcon,
     familias: UsersRoundIcon,
     autorizaciones: FileSignatureIcon,
-    comida: UtensilsIcon,
+    'pase-rapido': UtensilsIcon,
     fotos: ImagePlusIcon,
   } as const
   const tarjetas = tarjetasDelAula(`/${locale}/teacher/aula/${id}`, puedeVerFamilias).map((t) => ({

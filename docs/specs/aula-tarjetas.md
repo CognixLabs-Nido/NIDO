@@ -1,7 +1,7 @@
 ---
 feature: aula-tarjetas
 wave: 1
-status: draft
+status: implemented
 priority: high
 last_updated: 2026-12-18
 related_adrs: []
@@ -22,18 +22,19 @@ Decisiones literales, con fecha 2026-12-18, en `docs/specs/fallos-leidos-c/decis
 - `2026-12-18-la-pantalla-del-aula-con-tarjetas-lista-antes-que-codigo.md`;
 - `2026-12-18-las-seis-tarjetas-del-aula-familias-por-asignacion-viva-y-autorizaciones-por-firma.md`;
 - `2026-12-18-sin-rol-en-el-centro-del-aula-la-pagina-no-se-sirve-y-las-tres-puertas-del-pr-a-funciones.md`;
-- `2026-12-18-asistencia-y-fotos-con-la-misma-puerta-y-la-familia-en-el-aula-pendiente-de-jose.md`.
+- `2026-12-18-asistencia-y-fotos-con-la-misma-puerta-y-la-familia-en-el-aula-pendiente-de-jose.md`;
+- `2026-12-18-la-familia-no-abre-el-aula-y-el-punto-5-se-mide-y-se-propone-antes-del-codigo.md`.
 
 ## Las tarjetas, en este orden
 
-| #   | Tarjeta        | Destino                                     | Estado de partida                                  |
-| --- | -------------- | ------------------------------------------- | -------------------------------------------------- |
-| 1   | Asistencia     | `/teacher/aula/[id]/asistencia`             | Ya existe y ya consulta solo el aula.              |
-| 2   | Servicios      | `/teacher/aula/[id]/servicios` (nueva)      | Se acota: hoy la consulta trae el centro entero.   |
-| 3   | Familias       | `/teacher/aula/[id]/familias` (nueva)       | Se crea: la consulta que existe es «de mis aulas». |
-| 4   | Autorizaciones | `/teacher/aula/[id]/autorizaciones` (nueva) | Se crea: la consulta que existe es del centro.     |
-| 5   | Comida         | `/teacher/aula/[id]/comida`                 | Ya existe y ya consulta solo el aula.              |
-| 6   | Fotos          | `/teacher/aula/[id]/fotos`                  | Ya existe y ya consulta solo el aula.              |
+| #   | Tarjeta                | Destino                                            | Estado de partida                                   |
+| --- | ---------------------- | -------------------------------------------------- | --------------------------------------------------- |
+| 1   | Asistencia             | `/teacher/aula/[id]/asistencia`                    | Ya existe y ya consulta solo el aula.               |
+| 2   | Servicios              | `/teacher/aula/[id]/servicios` (nueva)             | Se acota: hoy la consulta trae el centro entero.    |
+| 3   | Familias               | `/teacher/aula/[id]/familias` (nueva)              | Se crea: la consulta que existe es «de mis aulas».  |
+| 4   | Autorizaciones         | `/teacher/aula/[id]/autorizaciones` (nueva)        | Se crea: la consulta que existe es del centro.      |
+| 5   | ~~Comida~~ Pase rápido | `/teacher/aula/[id]/pase-rapido` (antes `/comida`) | Sustituida el 2026-12-18: `agenda-una-pantalla.md`. |
+| 6   | Fotos                  | `/teacher/aula/[id]/fotos`                         | Ya existe y ya consulta solo el aula.               |
 
 Cada tarjeta lleva el título, un icono y el enlace. Sin contadores. Fuera: Agenda (está debajo, en la misma pantalla),
 Informes, Menú y Calendario.
@@ -42,13 +43,20 @@ Informes, Menú y Calendario.
 
 La página del aula y sus seis subpáginas toman el rol del CENTRO DEL AULA con `rolDelPersonalDelAula` (en
 `src/features/aulas/lib/tarjetas-del-aula.ts`): `admin` o `profe`, y si no, `null`, y la página no se sirve
-(`/forbidden`). Comida conserva su puerta escrita a mano, equivalente, hasta el PR del censo.
+(`/forbidden`). Comida conserva su puerta escrita a mano, equivalente, hasta el PR del censo. _(Sustituido el 2026-12-18: la página de Comida se borró y el pase rápido entra por `rolDelPersonalDelAula`; el guard cuenta 7 dentro y 0 fuera.)_
 
 - **Decidido:** sin rol en el centro del aula, la página no se sirve, y no hay rol por defecto (antes, sin rol, la
   página trataba a quien mira como `profe`).
-- **PENDIENTE DE JOSE:** que tampoco se sirva a quien en el centro del aula solo es familia (`tutor_legal` o
-  `autorizado`). Antes se le servía con su hijo: a quien es profe en otro centro y familia en este. La puerta lo deja
-  fuera mientras Jose decide; no es una decisión tomada.
+- **Decidido (Jose, 2026-12-18):** tampoco se sirve a quien en el centro del aula solo es familia (`tutor_legal` o
+  `autorizado`), aunque sea el aula de su hijo. Antes se le servía con su hijo: a quien es profe en otro centro y
+  familia en este. La razón, medida en el #582:
+  - nadie llega ahí por un enlace. Los 5 enlaces y redirecciones a la ruta fuera de su carpeta están en `/admin`,
+    `/admin/aulas`, `/teacher` y `/teacher/agenda-diaria`, y todos listan aulas del centro activo donde se es
+    personal; a `/teacher` solo pasan `profe`, `admin` y `directora` por el proxy. Ni push, ni correo, ni mensaje
+    enlazan a la ruta;
+  - `/family` le da lo mismo o más: con su sesión, inicio, ficha del niño, fotos y autorizaciones se sirven con su
+    hijo (`src/test/rls/aula-sin-rol-en-el-centro.rls.test.ts`, «MEDICIÓN /family»). Que el contenido sea idéntico
+    campo a campo está sin medir.
 
 ## Quién ve qué
 
@@ -104,3 +112,14 @@ esta aula solamente.
 - Autorizaciones: con instancias de niño, aula y centro en dos aulas, la lectura de A1 trae las de K1, las de A1 y las
   del centro, no las de A2 ni las de K2; y el roster de la del centro tiene solo a los niños de A1.
 - La migración: ensayo contra producción que acaba en RAISE EXCEPTION. La aplica Jose antes del merge.
+
+## Hecho (#582, mergeado el 2026-12-18)
+
+- Las seis tarjetas, en el orden de arriba, salen de `tarjetasDelAula`; la agenda debajo y «Recordatorio» como botón.
+- Familias, Servicios y Autorizaciones, acotadas al aula: `familias_del_aula` y `listado_pase_servicios_aula` en la
+  migración `20270301120000_feat_aula_tarjetas.sql`, y las autorizaciones por firma en TS bajo RLS.
+- La página del aula y sus subpáginas Asistencia, Servicios, Familias, Autorizaciones y Fotos toman el rol con
+  `rolDelPersonalDelAula`; sin `admin` ni `profe` en el centro del aula, `/forbidden`. Lo cierra el guard
+  `src/test/guards/puertas-del-aula-desde-la-funcion.test.ts`, que además cuenta las páginas de la carpeta (6 dentro,
+  Comida fuera con su motivo). Desde el 2026-12-18, 7 dentro y 0 fuera (`agenda-una-pantalla.md`).
+- La condición del botón «Recordatorio» ya no puede ser falsa: marcada en el código, se quita en el PR del censo.

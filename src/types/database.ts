@@ -1567,7 +1567,6 @@ export type Database = {
           menu_dia_id: string | null
           momento: Database["public"]["Enums"]["momento_comida"]
           observaciones: string | null
-          tipo_plato: Database["public"]["Enums"]["tipo_plato_comida"] | null
           updated_at: string
         }
         Insert: {
@@ -1580,7 +1579,6 @@ export type Database = {
           menu_dia_id?: string | null
           momento: Database["public"]["Enums"]["momento_comida"]
           observaciones?: string | null
-          tipo_plato?: Database["public"]["Enums"]["tipo_plato_comida"] | null
           updated_at?: string
         }
         Update: {
@@ -1593,7 +1591,6 @@ export type Database = {
           menu_dia_id?: string | null
           momento?: Database["public"]["Enums"]["momento_comida"]
           observaciones?: string | null
-          tipo_plato?: Database["public"]["Enums"]["tipo_plato_comida"] | null
           updated_at?: string
         }
         Relationships: [
@@ -5348,30 +5345,30 @@ export type Database = {
       suenos: {
         Row: {
           agenda_id: string
-          calidad: Database["public"]["Enums"]["calidad_sueno"] | null
+          cantidad: Database["public"]["Enums"]["cantidad_sueno"]
           created_at: string
           hora_fin: string | null
-          hora_inicio: string
+          hora_inicio: string | null
           id: string
           observaciones: string | null
           updated_at: string
         }
         Insert: {
           agenda_id: string
-          calidad?: Database["public"]["Enums"]["calidad_sueno"] | null
+          cantidad: Database["public"]["Enums"]["cantidad_sueno"]
           created_at?: string
           hora_fin?: string | null
-          hora_inicio: string
+          hora_inicio?: string | null
           id?: string
           observaciones?: string | null
           updated_at?: string
         }
         Update: {
           agenda_id?: string
-          calidad?: Database["public"]["Enums"]["calidad_sueno"] | null
+          cantidad?: Database["public"]["Enums"]["cantidad_sueno"]
           created_at?: string
           hora_fin?: string | null
-          hora_inicio?: string
+          hora_inicio?: string | null
           id?: string
           observaciones?: string | null
           updated_at?: string
@@ -5380,7 +5377,7 @@ export type Database = {
           {
             foreignKeyName: "suenos_agenda_id_fkey"
             columns: ["agenda_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "agendas_diarias"
             referencedColumns: ["id"]
           },
@@ -7176,9 +7173,9 @@ export type Database = {
       beca_tramo_estado: "pendiente" | "aplicada" | "anulada"
       beca_tramo_origen: "normal" | "resto"
       beca_transferencia_estado: "pendiente" | "realizada"
-      calidad_sueno: "profundo" | "tranquilo" | "intermitente" | "nada"
       cantidad_comida: "todo" | "mayoria" | "mitad" | "poco" | "nada"
       cantidad_deposicion: "mucha" | "normal" | "poca"
+      cantidad_sueno: "nada" | "poco" | "media_siesta" | "casi_toda" | "toda"
       cita_estado: "programada" | "cancelada"
       confirmacion_estado: "pendiente" | "confirmado" | "rechazado"
       consentimiento_tipo:
@@ -7315,7 +7312,6 @@ export type Database = {
         | "cerrado"
       tipo_evento: "excursion" | "reunion" | "fiesta" | "vacaciones" | "otro"
       tipo_personal_aula: "coordinadora" | "profesora" | "tecnico" | "apoyo"
-      tipo_plato_comida: "primer_plato" | "segundo_plato" | "postre" | "unico"
       tipo_vinculo:
         | "tutor_legal_principal"
         | "tutor_legal_secundario"
@@ -7460,9 +7456,9 @@ export const Constants = {
       beca_tramo_estado: ["pendiente", "aplicada", "anulada"],
       beca_tramo_origen: ["normal", "resto"],
       beca_transferencia_estado: ["pendiente", "realizada"],
-      calidad_sueno: ["profundo", "tranquilo", "intermitente", "nada"],
       cantidad_comida: ["todo", "mayoria", "mitad", "poco", "nada"],
       cantidad_deposicion: ["mucha", "normal", "poca"],
+      cantidad_sueno: ["nada", "poco", "media_siesta", "casi_toda", "toda"],
       cita_estado: ["programada", "cancelada"],
       confirmacion_estado: ["pendiente", "confirmado", "rechazado"],
       consentimiento_tipo: [
@@ -7615,7 +7611,6 @@ export const Constants = {
       ],
       tipo_evento: ["excursion", "reunion", "fiesta", "vacaciones", "otro"],
       tipo_personal_aula: ["coordinadora", "profesora", "tecnico", "apoyo"],
-      tipo_plato_comida: ["primer_plato", "segundo_plato", "postre", "unico"],
       tipo_vinculo: [
         "tutor_legal_principal",
         "tutor_legal_secundario",

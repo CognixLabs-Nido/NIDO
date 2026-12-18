@@ -38,11 +38,8 @@ export async function getAgendaDelDia(ninoId: string, fecha: string): Promise<Ag
   const [rComidas, rBiberones, rSuenos, rDeposiciones] = await Promise.all([
     supabase
       .from('comidas')
-      .select(
-        'id, agenda_id, momento, hora, cantidad, descripcion, observaciones, tipo_plato, menu_dia_id, updated_at'
-      )
-      .eq('agenda_id', agendaId)
-      .order('hora', { ascending: true, nullsFirst: true }),
+      .select('id, agenda_id, momento, cantidad, descripcion, menu_dia_id, updated_at')
+      .eq('agenda_id', agendaId),
     supabase
       .from('biberones')
       .select('id, agenda_id, hora, cantidad_ml, tipo, tomado_completo, observaciones, updated_at')
@@ -50,9 +47,8 @@ export async function getAgendaDelDia(ninoId: string, fecha: string): Promise<Ag
       .order('hora', { ascending: true }),
     supabase
       .from('suenos')
-      .select('id, agenda_id, hora_inicio, hora_fin, calidad, observaciones, updated_at')
-      .eq('agenda_id', agendaId)
-      .order('hora_inicio', { ascending: true }),
+      .select('id, agenda_id, cantidad, hora_inicio, hora_fin, observaciones, updated_at')
+      .eq('agenda_id', agendaId),
     supabase
       .from('deposiciones')
       .select('id, agenda_id, hora, tipo, consistencia, cantidad, observaciones, updated_at')
