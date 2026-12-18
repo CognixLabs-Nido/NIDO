@@ -1,4 +1,4 @@
-# Las seis tarjetas del aula: Familias por asignación viva, Autorizaciones por firma (18-12-2026)
+# 2026-12-18 · Las seis tarjetas del aula: Familias por asignación viva, Autorizaciones por firma
 
 Decisión del usuario, 18-12-2026, en respuesta a la lista de tarjetas. Literal:
 

@@ -1,4 +1,4 @@
-# La pantalla del aula con tarjetas: la lista antes que el código (18-12-2026)
+# 2026-12-18 · La pantalla del aula con tarjetas: la lista antes que el código
 
 Decisión del usuario, 18-12-2026. Literal:
 

@@ -1,8 +1,8 @@
-# El sueño pasa a ser cuánto ha dormido; primero los números (18-12-2026)
+# 2026-12-18 · El sueño pasa a ser cuánto ha dormido; primero, los números
 
 Decisión de Jose, transmitida por el usuario el 18-12-2026. Literal:
 
-> en la agenda diaria, el sueño se guarda hoy como hora de inicio, hora de fin y calidad (profundo,
+> «en la agenda diaria, el sueño se guarda hoy como hora de inicio, hora de fin y calidad (profundo,
 > tranquilo, intermitente, nada). La decisión de Jose es que pase a ser CUÁNTO ha dormido, con estas
 > cinco palabras exactas: nada · poco · media siesta · casi toda · toda.
 > Mídeme, con un ensayo de solo lectura que acabe en RAISE EXCEPTION:
@@ -11,7 +11,7 @@ Decisión de Jose, transmitida por el usuario el 18-12-2026. Literal:
 > · si esos datos salen en algún informe, export o PDF.
 > No propongas todavía la migración. Primero los números.
 
-> La siesta va con el punto 5, no con este.
+> La siesta va con el punto 5, no con este.»
 
 ## Medido (18-12-2026)
 
