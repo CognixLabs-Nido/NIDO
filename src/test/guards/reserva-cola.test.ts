@@ -4,6 +4,8 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { TOPE_DEL_ARBOL } from './tope-del-arbol'
+
 /**
  * B2 (2026-11-27): la reserva de un cambio de la cola vale 2 minutos en la base
  * (`reclamar_cambio_pendiente`, 20270209120000) porque la función de la página de pendientes dura como
@@ -42,22 +44,26 @@ function minutosDeLaReserva(): number {
 const TOPE_SENTENCIA_S = 8
 
 describe('la reserva de la cola cubre lo que puede durar quien la tiene', () => {
-  it('maxDuration de la página + el tope por sentencia < la reserva de la base, y la pantalla la conoce', () => {
-    const pagina = sinComentariosTs(leer('src/app/[locale]/admin/pendientes/page.tsx'))
-    const m = /export const maxDuration\s*=\s*(\d+)/.exec(pagina)
-    expect(m, 'la página de pendientes declara maxDuration').not.toBeNull()
-    const maxDuration = Number(m![1])
+  it(
+    'maxDuration de la página + el tope por sentencia < la reserva de la base, y la pantalla la conoce',
+    { timeout: TOPE_DEL_ARBOL },
+    () => {
+      const pagina = sinComentariosTs(leer('src/app/[locale]/admin/pendientes/page.tsx'))
+      const m = /export const maxDuration\s*=\s*(\d+)/.exec(pagina)
+      expect(m, 'la página de pendientes declara maxDuration').not.toBeNull()
+      const maxDuration = Number(m![1])
 
-    const minutos = minutosDeLaReserva()
-    expect(Number.isFinite(minutos), 'la reserva compara con now() - interval en minutos').toBe(
-      true
-    )
+      const minutos = minutosDeLaReserva()
+      expect(Number.isFinite(minutos), 'la reserva compara con now() - interval en minutos').toBe(
+        true
+      )
 
-    expect(maxDuration + TOPE_SENTENCIA_S).toBeLessThan(minutos * 60)
+      expect(maxDuration + TOPE_SENTENCIA_S).toBeLessThan(minutos * 60)
 
-    const cola = sinComentariosTs(leer('src/features/cambios-pendientes/queries/get-cola.ts'))
-    const r = /export const RESERVA_MS\s*=\s*(\d+)\s*\*\s*60\s*\*\s*1000/.exec(cola)
-    expect(r, 'get-cola declara RESERVA_MS en minutos').not.toBeNull()
-    expect(Number(r![1])).toBe(minutos)
-  })
+      const cola = sinComentariosTs(leer('src/features/cambios-pendientes/queries/get-cola.ts'))
+      const r = /export const RESERVA_MS\s*=\s*(\d+)\s*\*\s*60\s*\*\s*1000/.exec(cola)
+      expect(r, 'get-cola declara RESERVA_MS en minutos').not.toBeNull()
+      expect(Number(r![1])).toBe(minutos)
+    }
+  )
 })

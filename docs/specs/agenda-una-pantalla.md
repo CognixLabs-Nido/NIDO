@@ -93,6 +93,19 @@ No cambian. Las dos tablas siguen con la ventana del mismo día y la profe del n
   de todas las relaciones uno a uno del export medido contra la base
   (`decisiones/2026-12-18-el-export-no-pierde-ninguna-relacion-uno-a-uno-medido-contra-la-base.md`).
 
+## Hecho (#584, mergeado el 2026-12-18)
+
+- Mergeado como `05f20d9d` a las 23:29Z; desplegado en producción a las 23:33Z (despliegue de Vercel de ese commit, en
+  `success`). Sin migración.
+- El export ya no pierde la siesta: `filas()` de `recolectar.ts` y `filasDeSeccion()` de `render-html.ts` toman la
+  lista tal cual, el objeto de una relación uno a uno como una fila y null como ninguna, y cualquier otra cosa para el
+  export con un error. Medido en la base efímera del CI (`export-uno-a-uno.rls.test.ts`): 4 relaciones embebidas, 1 uno
+  a uno (`suenos`), 0 que desaparecen, 0 sin traducir y 0 sin pintar. En producción no se ha exportado ninguna siesta:
+  `suenos` tenía 0 filas el 2026-12-18.
+- Los guards que recorren el árbol, con un tope común de 60 s (`src/test/guards/tope-del-arbol.ts`). Los dos que leen
+  las migraciones (`audit-log-eventos-directos` y `reserva-cola`) se suben en el PR siguiente
+  (`decisiones/2026-12-19-el-pr-siguiente-al-584-en-orden-y-los-dos-guards-de-las-migraciones-a-60-s.md`).
+
 ## Fallos
 
 - Si falla la lectura del menú, el pase sale con el aviso de que no se pudo leer el menú (no bloquea, decisión 2).
