@@ -464,4 +464,99 @@ describe('renderExportHtml', () => {
       /una sección esperaba filas y llegó un string/
     )
   })
+
+  /**
+   * Los nueve sitios de `render-html.ts` que leían filas con `Array.isArray(x) ? x : []` (2026-12-18): con un objeto
+   * (una clave que pase a ser uno a uno), la fila desaparecía del datos.html sin avisar. Cada sitio, en tres formas:
+   * en lista (la premisa: su marca sale), como objeto (tiene que salir igual) y como string (el export no sale).
+   */
+  it('los nueve sitios que leen filas: el objeto sale como una fila y lo que no es una fila para el export (2026-12-18)', () => {
+    type Forma = (v: unknown) => DocumentoExport
+    const conNino =
+      (clave: string): Forma =>
+      (v) =>
+        docDeNino({ [clave]: v })
+    const conUsuario =
+      (clave: string): Forma =>
+      (v) => ({ ...docDeNino(), usuario: { ficha: {}, [clave]: v } })
+    const informe = (estructura: unknown, idItem: string) => [
+      { estructura_snapshot: estructura, respuestas: { [idItem]: { valoracion: 'si' } } },
+    ]
+    const SITIOS: Array<{
+      sitio: string
+      fila: Record<string, unknown>
+      marca: string
+      doc: Forma
+    }> = [
+      { sitio: 'seccion', fila: { aula: 'zz-s1' }, marca: 'zz-s1', doc: conNino('matriculas') },
+      {
+        sitio: 'seccionFirmasFicha',
+        fila: { firmado_at: '2026-05-02T10:11:12Z' },
+        marca: 'doc.copia_ficha_firmada',
+        doc: conUsuario('firmas_ficha_realizadas'),
+      },
+      {
+        sitio: 'seccionDocumentos',
+        fila: { descripcion: 'zz-s3', url_firmada: 'https://x.test/a.pdf' },
+        marca: 'zz-s3',
+        doc: conUsuario('adjuntos'),
+      },
+      {
+        sitio: 'renderFotos.adjuntos',
+        fila: { descripcion: 'zz-s4', url_firmada: 'https://x.test/b.jpg' },
+        marca: 'zz-s4',
+        doc: conNino('adjuntos'),
+      },
+      {
+        sitio: 'renderFotos.fotos_compartidas',
+        fila: { descripcion: 'zz-s5' },
+        marca: 'zz-s5',
+        doc: conNino('fotos_compartidas'),
+      },
+      {
+        sitio: 'renderValoracionesInforme.estructura',
+        fila: { titulo: 'a', items: [{ id: 'i6', texto: 'zz-s6' }] },
+        marca: 'zz-s6',
+        doc: (v) => docDeNino({ informes_evolucion: informe(v, 'i6') }),
+      },
+      {
+        sitio: 'renderValoracionesInforme.items',
+        fila: { id: 'i7', texto: 'zz-s7' },
+        marca: 'zz-s7',
+        doc: (v) => docDeNino({ informes_evolucion: informe([{ titulo: 'a', items: v }], 'i7') }),
+      },
+      {
+        sitio: 'seccionInformes',
+        fila: { observaciones: 'zz-s8' },
+        marca: 'zz-s8',
+        doc: conNino('informes_evolucion'),
+      },
+      {
+        sitio: 'renderNino.firmas',
+        fila: { nombre_tecleado: 'zz-s9' },
+        marca: 'zz-s9',
+        doc: conNino('firmas'),
+      },
+    ]
+    const html = (d: DocumentoExport) => renderExportHtml(d, t, 'es')
+    // Premisa: en lista, la marca de cada sitio sale (si no, que no salga como objeto no diría nada).
+    expect(
+      SITIOS.filter((s) => !html(s.doc([s.fila])).includes(s.marca)).map((s) => s.sitio)
+    ).toEqual([])
+    expect(SITIOS).toHaveLength(9)
+    // El objeto: hasta el 2026-12-18 estos sitios lo convertían en nada.
+    const perdidos = SITIOS.filter((s) => !html(s.doc(s.fila)).includes(s.marca)).map(
+      (s) => s.sitio
+    )
+    // Lo que no es una fila: el export no sale.
+    const noLanzan = SITIOS.filter((s) => {
+      try {
+        html(s.doc('zz-no-es-una-fila'))
+        return true
+      } catch (e) {
+        return !/esperaba filas y llegó un string/.test(String(e))
+      }
+    }).map((s) => s.sitio)
+    expect({ perdidos, noLanzan }).toEqual({ perdidos: [], noLanzan: [] })
+  })
 })

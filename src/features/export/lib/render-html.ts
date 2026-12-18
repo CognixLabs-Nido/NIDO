@@ -664,7 +664,7 @@ function seccionObjeto(tituloKey: string, obj: unknown, c: Ctx): string {
  * Hasta la 10c la nota no lo decía: «no se promete lo que hoy nadie puede dar» («Los dos huecos»).
  */
 function seccionFirmasFicha(tituloKey: string, items: unknown, c: Ctx): string {
-  const fechas = (Array.isArray(items) ? (items as Record<string, unknown>[]) : [])
+  const fechas = (filasDeSeccion(items) as Record<string, unknown>[])
     .map((f) => f.firmado_at)
     .filter((f): f is string => typeof f === 'string')
     .map((f) => formatearTexto(f, c))
@@ -697,7 +697,7 @@ function enlaceAdjunto(a: Record<string, unknown>, c: Ctx): string {
 
 /** Documentos (DNI, mandato firmado) como enlaces firmados (#4). */
 function seccionDocumentos(items: unknown, c: Ctx): string {
-  const arr = Array.isArray(items) ? (items as Record<string, unknown>[]) : []
+  const arr = filasDeSeccion(items) as Record<string, unknown>[]
   if (arr.length === 0) return ''
   const enlaces = arr
     .map((a) => {
@@ -746,10 +746,8 @@ function renderUsuario(u: Record<string, unknown>, c: Ctx): string {
 }
 
 function renderFotos(n: Record<string, unknown>, c: Ctx): string {
-  const adjuntos = Array.isArray(n.adjuntos) ? (n.adjuntos as Record<string, unknown>[]) : []
-  const compartidas = Array.isArray(n.fotos_compartidas)
-    ? (n.fotos_compartidas as Record<string, unknown>[])
-    : []
+  const adjuntos = filasDeSeccion(n.adjuntos) as Record<string, unknown>[]
+  const compartidas = filasDeSeccion(n.fotos_compartidas) as Record<string, unknown>[]
   if (adjuntos.length === 0 && compartidas.length === 0) {
     return `<h3>${escape(c.t('doc.secciones.fotos'))}</h3><p class="nil">${escape(c.t('doc.sin_datos'))}</p>`
   }
@@ -769,14 +767,14 @@ function renderFotos(n: Record<string, unknown>, c: Ctx): string {
  * cada ítem muestra el TEXTO de la pregunta (no "Item N") junto a su valoración.
  */
 function renderValoracionesInforme(estructura: unknown, respuestas: unknown, c: Ctx): string {
-  const areas = Array.isArray(estructura) ? estructura : []
+  const areas = filasDeSeccion(estructura)
   const resp =
     respuestas && typeof respuestas === 'object' ? (respuestas as Record<string, unknown>) : {}
   const bloques: string[] = []
   for (const area of areas) {
     if (!area || typeof area !== 'object') continue
     const a = area as Record<string, unknown>
-    const items = Array.isArray(a.items) ? a.items : []
+    const items = filasDeSeccion(a.items)
     const filas: string[] = []
     for (const item of items) {
       if (!item || typeof item !== 'object') continue
@@ -818,7 +816,7 @@ function renderInforme(inf: Record<string, unknown>, c: Ctx): string {
 
 /** Sección de informes de evolución (cada informe con sus valoraciones legibles). */
 function seccionInformes(items: unknown, c: Ctx): string {
-  const arr = Array.isArray(items) ? items : []
+  const arr = filasDeSeccion(items)
   const cuerpo = arr.length
     ? arr.map((inf) => renderInforme((inf ?? {}) as Record<string, unknown>, c)).join('')
     : `<p class="nil">${escape(c.t('doc.sin_datos'))}</p>`
@@ -830,7 +828,8 @@ function renderNino(n: Record<string, unknown>, c: Ctx): string {
   const nombre =
     [ficha.nombre, ficha.apellidos].filter(Boolean).join(' ') || c.t('doc.secciones.datos_nino')
   const autorizaciones = seccion('autorizaciones_firmas', n.autorizaciones, c)
-  const firmas = Array.isArray(n.firmas) && n.firmas.length ? renderLista(n.firmas, c) : ''
+  const filasFirmas = filasDeSeccion(n.firmas)
+  const firmas = filasFirmas.length ? renderLista(filasFirmas, c) : ''
   return `<section>
   <h2>${escape(nombre)}</h2>
   ${seccionObjeto('datos_nino', n.ficha, c)}
