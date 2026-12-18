@@ -881,6 +881,9 @@ export function renderExportHtml(doc: DocumentoExport, t: Etiquetador, locale: s
     typeof doc._meta?.generado_en === 'string' ? formatearTexto(doc._meta.generado_en, c) : ''
   const cuerpo: string[] = []
   if (doc.usuario) cuerpo.push(renderUsuario(doc.usuario, c))
+  // Aquí no va filasDeSeccion(): `hijos` no viene de la base, lo construye el código, y su tipo es
+  // una lista (types.ts:29). Un objeto en este sitio no compila, así que no es el caso de los nueve
+  // sitios que leen filas (decisión del 2026-12-18).
   if (Array.isArray(doc.hijos)) for (const h of doc.hijos) cuerpo.push(renderNino(h, c))
   if (doc.nino) cuerpo.push(renderNino(doc.nino, c))
   if (doc.tutor) cuerpo.push(renderTutor(doc.tutor, c))
