@@ -1803,7 +1803,7 @@
         "servicios": "Services",
         "familias": "Families",
         "autorizaciones": "Authorisations",
-        "comida": "Meal",
+        "pase-rapido": "Quick log",
         "fotos": "Photos"
       },
       "servicios": {
@@ -3037,6 +3037,31 @@
     "deposicion": {
       "elige_antes": "Choose pee, poo or both.",
       "pulsa_cantidad": "Tap the amount and it is logged with the current time."
+    },
+    "pase_rapido": {
+      "title": "Quick log",
+      "pestanas": "Moment",
+      "ausente": "Absent",
+      "alergia_grave": "Severe allergy",
+      "sin_datos_badge": "No care details",
+      "todo_a_quien_falta": "“{valor}” for everyone not yet recorded",
+      "solo_lectura": "Records are made on the same day only: this day can no longer be changed.",
+      "sin_ninos": "No children enrolled in this classroom.",
+      "sin_ninos_solidos": "No child in the room eats solid food.",
+      "no_leido": "We couldn’t load the log. Reload the page before recording anything.",
+      "sin_comprobar_solidos": "We couldn’t check whether these children eat solid food, so they’re not in the meals: {nombres}. Reload the page before recording a meal for them.",
+      "sin_datos_pedagogicos": "Nobody has said yet whether these children eat solid food (they have no care details): {nombres}. Check before feeding them.",
+      "centro_cerrado": {
+        "title": "Centre closed",
+        "descripcion": "The centre is closed this day ({tipo})."
+      },
+      "menu": {
+        "titulo": "Menu",
+        "vacio": "nothing written for this moment",
+        "sin_plantilla_publicada": "No menu has been published this month.",
+        "dia_sin_menu": "This day has no menu.",
+        "no_leido": "We couldn’t load the menu."
+      }
     }
   },
   "asistencia": {
@@ -4819,7 +4844,14 @@
         "contenido_sha256": "Seal of what was signed (SHA-256)",
         "ficha_version": "Form version",
         "plantilla_pdf_version": "PDF template version",
-        "pedida_at": "Requested on"
+        "pedida_at": "Requested on",
+        "estado_general": "Overall state",
+        "humor": "Mood",
+        "momento": "Moment",
+        "hora": "Time",
+        "cantidad_ml": "Amount (ml)",
+        "tomado_completo": "Finished it all",
+        "consistencia": "Consistency"
       },
       "valores": {
         "terminos": "Terms",
@@ -4885,7 +4917,7 @@
         "comida": "Lunch",
         "merienda": "Afternoon snack",
         "todo": "All",
-        "mayoria": "Most",
+        "mayoria": "A lot",
         "mitad": "Half",
         "poco": "A little",
         "nada": "None",
@@ -4973,7 +5005,9 @@
         "internet": "Internet",
         "redes_sociales": "Social media",
         "recomendacion": "Recommendation",
-        "paso_por_delante": "Walks past the school"
+        "paso_por_delante": "Walks past the school",
+        "mucha": "A lot",
+        "poca": "Little"
       },
       "respuesta_servicio": {
         "no": "No",
@@ -4985,7 +5019,27 @@
         "efectivo": "Cash"
       },
       "copia_ficha_firmada": "A signed copy of the enrolment form exists for each signature in this list, with the details as they were on the day it was signed and sealed with the value shown in each one. It is not included in this file: its details, health details included, are those of the form, which appears in this same export as it is today and may have changed since then. Date of each copy:",
-      "copia_ficha_firmada_como": "Ask the centre management for it: they will give it to you as a PDF, with the details as they were on the day it was signed."
+      "copia_ficha_firmada_como": "Ask the centre management for it: they will give it to you as a PDF, with the details as they were on the day it was signed.",
+      "estado_general": {
+        "bien": "Good",
+        "regular": "Average",
+        "mal": "Bad",
+        "mixto": "Mixed"
+      },
+      "humor": {
+        "feliz": "Happy",
+        "tranquilo": "Calm",
+        "inquieto": "Restless",
+        "triste": "Sad",
+        "cansado": "Tired"
+      },
+      "cantidad_sueno": {
+        "nada": "None",
+        "poco": "A little",
+        "media_siesta": "Half the nap",
+        "casi_toda": "Most of it",
+        "toda": "All of it"
+      }
     },
     "descargar_mis_datos": "Download my data",
     "exportar_nino": "Export child data",

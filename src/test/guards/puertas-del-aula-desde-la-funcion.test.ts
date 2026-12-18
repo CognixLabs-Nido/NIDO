@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest'
 /**
  * Quién entra en las páginas del aula lo decide `rolDelPersonalDelAula` (decisión del 2026-12-18: «sin rol en el
  * centro, la página no se sirve», y las puertas de Servicios, Autorizaciones y Familias, «la decisión en una función
- * medida, no en la página»; y Asistencia y Fotos, «una pantalla con cuatro puertas de seis no está cerrada»). La función la miden su test unitario y `aula-sin-rol-en-el-centro.rls.test.ts`; ninguno
+ * medida, no en la página»; y Asistencia y Fotos, «una pantalla con cuatro puertas de seis no está cerrada»; y el Pase rápido, que sustituye a
+ * Comida, decisión 7). La función la miden su test unitario y `aula-sin-rol-en-el-centro.rls.test.ts`; ninguno
  * de los dos ve la página. Si la página escribe a mano otra condición, o deja de llamar a la función, o la llama y no
  * la usa para no servirse, la función sigue verde y la página se sirve a quien no debe.
  *
@@ -26,16 +27,15 @@ const PAGINAS = {
   familias: 'src/app/[locale]/teacher/aula/[id]/familias/page.tsx',
   asistencia: 'src/app/[locale]/teacher/aula/[id]/asistencia/page.tsx',
   fotos: 'src/app/[locale]/teacher/aula/[id]/fotos/page.tsx',
+  'pase-rapido': 'src/app/[locale]/teacher/aula/[id]/pase-rapido/page.tsx',
 } as const
 
 /**
- * Las páginas de la carpeta del aula que NO pasan por la función, cada una con su motivo. Comida tiene su puerta
- * escrita a mano (`rol !== 'profe' && rol !== 'admin'`), de antes de este PR: es una de las decisiones del censo
- * (~/nido-logs/21/aula/guard/CENSO.md) y la pasa a la función el PR del censo.
+ * Las páginas de la carpeta del aula que NO pasan por la función, cada una con su motivo. Ninguna desde el 2026-12-18:
+ * la de Comida, que tenía su puerta escrita a mano, se fue con la decisión 7 (la tarjeta pasa a «Pase rápido», con su
+ * página nueva, que entra por la función). Si vuelve a haber una, va aquí con su motivo.
  */
-const FUERA = {
-  comida: 'src/app/[locale]/teacher/aula/[id]/comida/page.tsx',
-} as const
+const FUERA = {} as const satisfies Record<string, string>
 
 function leer(ruta: string) {
   const fuente = ts.createSourceFile(
@@ -127,7 +127,7 @@ function motivoPuerta(ruta: string): string | null {
 }
 
 describe('Las puertas de las páginas del aula: las decide rolDelPersonalDelAula, no la página', () => {
-  it('cada página de la carpeta del aula está en el guard o fuera con su motivo: 6 dentro, 1 fuera', () => {
+  it('cada página de la carpeta del aula está en el guard o fuera con su motivo: 7 dentro, 0 fuera', () => {
     const raiz = 'src/app/[locale]/teacher/aula/[id]'
     const encontradas = readdirSync(join(process.cwd(), raiz), { recursive: true })
       .map(String)
@@ -136,10 +136,10 @@ describe('Las puertas de las páginas del aula: las decide rolDelPersonalDelAula
       .sort()
     const declaradas = [...Object.values(PAGINAS), ...Object.values(FUERA)].sort()
     expect(encontradas).toEqual(declaradas)
-    expect([Object.keys(PAGINAS).length, Object.keys(FUERA).length]).toEqual([6, 1])
+    expect([Object.keys(PAGINAS).length, Object.keys(FUERA).length]).toEqual([7, 0])
   })
 
-  it('premisa: las seis páginas existen, se leen y nombran la función', () => {
+  it('premisa: las siete páginas existen, se leen y nombran la función', () => {
     for (const [n, ruta] of Object.entries(PAGINAS)) {
       const { todos } = leer(ruta)
       expect(todos.length, n).toBeGreaterThan(50)

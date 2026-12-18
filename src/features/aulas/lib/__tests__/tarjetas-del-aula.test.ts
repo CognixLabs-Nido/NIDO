@@ -31,13 +31,13 @@ describe('a qué ficha del niño lleva Familias', () => {
 })
 
 describe('las tarjetas del aula (decisiones del 2026-12-18)', () => {
-  it('seis, en el orden decidido, cada una a su página del aula', () => {
+  it('seis, en el orden decidido, cada una a su página del aula («Comida» es ya «Pase rápido», decisión 7)', () => {
     expect(tarjetasDelAula('/es/teacher/aula/A', true)).toEqual([
       { clave: 'asistencia', href: '/es/teacher/aula/A/asistencia' },
       { clave: 'servicios', href: '/es/teacher/aula/A/servicios' },
       { clave: 'familias', href: '/es/teacher/aula/A/familias' },
       { clave: 'autorizaciones', href: '/es/teacher/aula/A/autorizaciones' },
-      { clave: 'comida', href: '/es/teacher/aula/A/comida' },
+      { clave: 'pase-rapido', href: '/es/teacher/aula/A/pase-rapido' },
       { clave: 'fotos', href: '/es/teacher/aula/A/fotos' },
     ])
   })
@@ -47,7 +47,7 @@ describe('las tarjetas del aula (decisiones del 2026-12-18)', () => {
       'asistencia',
       'servicios',
       'autorizaciones',
-      'comida',
+      'pase-rapido',
       'fotos',
     ])
   })

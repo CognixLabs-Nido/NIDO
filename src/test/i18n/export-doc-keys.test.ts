@@ -7,7 +7,12 @@ import en from '@/../messages/en.json'
 import es from '@/../messages/es.json'
 import va from '@/../messages/va.json'
 
-import { CAMPOS_CONOCIDOS, VALORES_CONOCIDOS } from '@/features/export/lib/render-html'
+import {
+  CAMPOS_CONOCIDOS,
+  CANTIDAD_SUENO,
+  VALORES_CONOCIDOS,
+  VALORES_POR_CAMPO,
+} from '@/features/export/lib/render-html'
 
 /**
  * Copia legible del export (art. 15). El render pide `doc.campos.*`, `doc.valores.*` y
@@ -54,6 +59,14 @@ describe('i18n — copia legible del export', () => {
       it.each([...VALORES_CONOCIDOS])('doc.valores.%s', (k) => {
         expect(typeof doc(msgs).valores?.[k]).toBe('string')
         expect((doc(msgs).valores?.[k] as string).trim()).not.toBe('')
+      })
+      // Los de la agenda que se traducen por su campo o su sección (2026-12-18, decisión 9).
+      it.each([
+        ...Object.entries(VALORES_POR_CAMPO).flatMap(([campo, vs]) => vs.map((v) => [campo, v])),
+        ...CANTIDAD_SUENO.map((v) => ['cantidad_sueno', v]),
+      ])('doc.%s.%s', (grupo, v) => {
+        expect(typeof doc(msgs)[grupo]?.[v]).toBe('string')
+        expect((doc(msgs)[grupo]?.[v] as string).trim()).not.toBe('')
       })
     })
   }

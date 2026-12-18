@@ -1803,7 +1803,7 @@
         "servicios": "Servicios",
         "familias": "Familias",
         "autorizaciones": "Autorizaciones",
-        "comida": "Comida",
+        "pase-rapido": "Pase rápido",
         "fotos": "Fotos"
       },
       "servicios": {
@@ -3037,6 +3037,31 @@
     "deposicion": {
       "elige_antes": "Elige pipí, caca o los dos.",
       "pulsa_cantidad": "Pulsa la cantidad y se apunta con la hora de ahora."
+    },
+    "pase_rapido": {
+      "title": "Pase rápido",
+      "pestanas": "Momento",
+      "ausente": "Ausente",
+      "alergia_grave": "Alergia grave",
+      "sin_datos_badge": "Sin datos pedagógicos",
+      "todo_a_quien_falta": "«{valor}» a quien está sin apuntar",
+      "solo_lectura": "Solo se apunta el mismo día: este día ya no se puede cambiar.",
+      "sin_ninos": "No hay niños matriculados en esta aula.",
+      "sin_ninos_solidos": "Ningún niño del aula come comida sólida.",
+      "no_leido": "No se ha podido leer el pase. Recarga la página antes de apuntar nada.",
+      "sin_comprobar_solidos": "No se ha podido comprobar si estos niños toman sólidos, así que no salen en las comidas: {nombres}. Recarga la página antes de apuntarles comida.",
+      "sin_datos_pedagogicos": "Nadie ha dicho todavía si estos niños toman sólidos (no tienen datos pedagógicos): {nombres}. Pregunta antes de darles de comer.",
+      "centro_cerrado": {
+        "title": "Centro cerrado",
+        "descripcion": "Este día el centro está cerrado ({tipo})."
+      },
+      "menu": {
+        "titulo": "Menú",
+        "vacio": "sin nada escrito para este momento",
+        "sin_plantilla_publicada": "Este mes no hay menú publicado.",
+        "dia_sin_menu": "Este día no tiene menú.",
+        "no_leido": "No se ha podido leer el menú."
+      }
     }
   },
   "asistencia": {
@@ -4819,7 +4844,14 @@
         "contenido_sha256": "Sello de lo firmado (SHA-256)",
         "ficha_version": "Versión de la ficha",
         "plantilla_pdf_version": "Versión de la plantilla del PDF",
-        "pedida_at": "Pedida el"
+        "pedida_at": "Pedida el",
+        "estado_general": "Estado general",
+        "humor": "Humor",
+        "momento": "Momento",
+        "hora": "Hora",
+        "cantidad_ml": "Cantidad (ml)",
+        "tomado_completo": "Tomó todo",
+        "consistencia": "Consistencia"
       },
       "valores": {
         "terminos": "Términos",
@@ -4885,8 +4917,8 @@
         "comida": "Comida",
         "merienda": "Merienda",
         "todo": "Todo",
-        "mayoria": "La mayoría",
-        "mitad": "La mitad",
+        "mayoria": "Mucho",
+        "mitad": "Medio",
         "poco": "Poco",
         "nada": "Nada",
         "formula": "Fórmula",
@@ -4973,7 +5005,9 @@
         "internet": "Internet",
         "redes_sociales": "Redes sociales",
         "recomendacion": "Recomendación",
-        "paso_por_delante": "Pasa por delante del centro"
+        "paso_por_delante": "Pasa por delante del centro",
+        "mucha": "Mucha",
+        "poca": "Poca"
       },
       "respuesta_servicio": {
         "no": "No",
@@ -4985,7 +5019,27 @@
         "efectivo": "Efectivo"
       },
       "copia_ficha_firmada": "Existe una copia firmada de la ficha del alta por cada firma de esta lista, con los datos tal como estaban el día en que se firmó y sellada con el valor que ves en cada una. No va en este archivo: sus datos, los de salud incluidos, son los de la ficha, que sale en este mismo export tal como está hoy y puede haber cambiado desde entonces. Fecha de cada copia:",
-      "copia_ficha_firmada_como": "Pídesela a la Dirección del centro: te la dará en PDF, con los datos tal como estaban el día de la firma."
+      "copia_ficha_firmada_como": "Pídesela a la Dirección del centro: te la dará en PDF, con los datos tal como estaban el día de la firma.",
+      "estado_general": {
+        "bien": "Bien",
+        "regular": "Regular",
+        "mal": "Mal",
+        "mixto": "Mixto"
+      },
+      "humor": {
+        "feliz": "Feliz",
+        "tranquilo": "Tranquilo",
+        "inquieto": "Inquieto",
+        "triste": "Triste",
+        "cansado": "Cansado"
+      },
+      "cantidad_sueno": {
+        "nada": "Nada",
+        "poco": "Poco",
+        "media_siesta": "Media siesta",
+        "casi_toda": "Casi toda",
+        "toda": "Toda"
+      }
     },
     "descargar_mis_datos": "Descargar mis datos",
     "exportar_nino": "Exportar datos del niño",

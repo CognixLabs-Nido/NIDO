@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
- * El aviso «Alergia grave» del pase de lista, la agenda del aula y el comedor.
+ * El aviso «Alergia grave» del pase de lista, la agenda del aula y el pase rápido (antes, el comedor).
  *
  * Las cuatro consultas filtraban por `info_medica_emergencia.deleted_at`, una columna que esa
  * tabla no tiene: la consulta fallaba siempre, el error se ignoraba y todos los niños salían
@@ -77,9 +77,7 @@ vi.mock('@/lib/supabase/server', () => ({
 const { getPaseDeListaAula } = await import('@/features/asistencia/queries/get-pase-de-lista-aula')
 const { getAgendasAulaDelDia } =
   await import('@/features/agenda-diaria/queries/get-agendas-aula-del-dia')
-const { getPaseDeListaComida } = await import('@/features/menus/queries/get-pase-de-lista-comida')
-const { getPaseDeListaComidaTodosMomentos } =
-  await import('@/features/menus/queries/get-pase-de-lista-comida-todos-momentos')
+const { getPaseRapido } = await import('@/features/agenda-diaria/queries/get-pase-rapido')
 
 const FECHA = '2026-10-26'
 const CON_ALERGIA: Resultado = {
@@ -99,16 +97,9 @@ const pantallas: Array<[string, () => Promise<boolean>]> = [
     async () => (await getAgendasAulaDelDia(AULA, FECHA))[0]?.alertas.alergia_grave ?? false,
   ],
   [
-    'comedor (un momento)',
+    'pase rápido (comidas y siesta)',
     async () => {
-      const s = await getPaseDeListaComida(AULA, FECHA, 'comida')
-      return s.kind === 'listo' && (s.filas[0]?.alergiaGrave ?? false)
-    },
-  ],
-  [
-    'comedor (todos los momentos)',
-    async () => {
-      const s = (await getPaseDeListaComidaTodosMomentos(AULA, FECHA)).comida
+      const s = await getPaseRapido(AULA, FECHA)
       return s.kind === 'listo' && (s.filas[0]?.alergiaGrave ?? false)
     },
   ],

@@ -12,6 +12,8 @@ export type Etiquetador = (key: string) => string
 interface Ctx {
   t: Etiquetador
   locale: string
+  /** La sección que se está pintando, cuando un valor solo se entiende con ella (la cantidad de la siesta). */
+  seccion?: 'suenos'
 }
 
 // ---------------------------------------------------------------------------
@@ -188,6 +190,14 @@ export const CAMPOS_CONOCIDOS = new Set<string>([
   'devolucion_gastos_centimos',
   'devolucion_salida',
   'cantidad',
+  // La agenda del día (2026-12-18, decisión 9: «todo lo de la agenda que sale en castellano, en los tres idiomas»).
+  'estado_general',
+  'humor',
+  'momento',
+  'hora',
+  'cantidad_ml',
+  'tomado_completo',
+  'consistencia',
   'precio_unitario_centimos',
   'importe_centimos',
   'concepto',
@@ -326,6 +336,9 @@ export const VALORES_CONOCIDOS = new Set<string>([
   'dura',
   'blanda',
   'diarrea',
+  // cantidad_deposicion (2026-12-18, decisión 9). «normal» ya estaba.
+  'mucha',
+  'poca',
   // momento_comida
   'desayuno',
   'media_manana',
@@ -427,6 +440,36 @@ export const VALORES_CONOCIDOS = new Set<string>([
   'telefono_emergencia',
 ])
 
+/**
+ * Los valores de la agenda cuyo código se repite con otro significado en otra tabla, traducidos por su campo
+ * (`doc.<campo>.<valor>`): el «mixto» del día no es el «mixto» del pañal (2026-12-18, decisión 9).
+ */
+export const VALORES_POR_CAMPO = {
+  estado_general: ['bien', 'regular', 'mal', 'mixto'],
+  humor: ['feliz', 'tranquilo', 'inquieto', 'triste', 'cansado'],
+} as const satisfies Record<string, readonly string[]>
+
+/**
+ * La cantidad de la siesta (`20270302120000`), por su SECCIÓN: su «nada» y su «poco» son los códigos de la comida, y
+ * no se dicen igual («Gens» y «Res» en valenciano, decisión 8 del 2026-12-18). `doc.cantidad_sueno.<valor>`.
+ */
+export const CANTIDAD_SUENO = ['nada', 'poco', 'media_siesta', 'casi_toda', 'toda'] as const
+
+function valorPorCampo(k: string, v: unknown, c: Ctx): string | null {
+  if (typeof v !== 'string') return null
+  if (
+    k === 'cantidad' &&
+    c.seccion === 'suenos' &&
+    (CANTIDAD_SUENO as readonly string[]).includes(v)
+  )
+    return escape(c.t(`doc.cantidad_sueno.${v}`))
+  if (k in VALORES_POR_CAMPO) {
+    const valores = VALORES_POR_CAMPO[k as keyof typeof VALORES_POR_CAMPO] as readonly string[]
+    if (valores.includes(v)) return escape(c.t(`doc.${k}.${v}`))
+  }
+  return null
+}
+
 // Campos técnicos/internos que se OCULTAN del documento legible.
 const TECNICOS = new Set<string>([
   'id',
@@ -520,6 +563,10 @@ function formatearValor(k: string, v: unknown, c: Ctx): string {
   }
   if (esVacio(v)) return `<span class="nil">—</span>`
   if (typeof v === 'boolean') return escape(v ? c.t('doc.si') : c.t('doc.no'))
+  const deLaAgenda = valorPorCampo(k, v, c)
+  if (deLaAgenda !== null) return deLaAgenda
+  // Las siestas se pintan sabiendo que lo son: su cantidad se traduce con la siesta, no con la comida.
+  if (k === 'suenos' && Array.isArray(v)) return renderLista(v, { ...c, seccion: 'suenos' })
   if (k === 'sexo' && (v === 'F' || v === 'M' || v === 'X')) return escape(c.t(`doc.sexo.${v}`))
   // Fase 8b: lo que pidió la familia, dicho, no el código.
   if (k === 'respuesta' && (v === 'no' || v === 'mensual' || v === 'dias_sueltos'))

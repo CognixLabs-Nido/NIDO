@@ -1803,7 +1803,7 @@
         "servicios": "Serveis",
         "familias": "Famílies",
         "autorizaciones": "Autoritzacions",
-        "comida": "Dinar",
+        "pase-rapido": "Pas ràpid",
         "fotos": "Fotos"
       },
       "servicios": {
@@ -3037,6 +3037,31 @@
     "deposicion": {
       "elige_antes": "Tria pipí, caca o les dues.",
       "pulsa_cantidad": "Prem la quantitat i s'apunta amb l'hora d'ara."
+    },
+    "pase_rapido": {
+      "title": "Pas ràpid",
+      "pestanas": "Moment",
+      "ausente": "Absent",
+      "alergia_grave": "Al·lèrgia greu",
+      "sin_datos_badge": "Sense dades pedagògiques",
+      "todo_a_quien_falta": "«{valor}» a qui està sense apuntar",
+      "solo_lectura": "Només s’apunta el mateix dia: este dia ja no es pot canviar.",
+      "sin_ninos": "No hi ha xiquets matriculats en esta aula.",
+      "sin_ninos_solidos": "Cap xiquet de l’aula menja menjar sòlid.",
+      "no_leido": "No s’ha pogut llegir el pas. Recarrega la pàgina abans d’apuntar res.",
+      "sin_comprobar_solidos": "No s’ha pogut comprovar si aquests xiquets prenen sòlids, així que no ixen en els menjars: {nombres}. Recarrega la pàgina abans d’apuntar-los menjar.",
+      "sin_datos_pedagogicos": "Ningú ha dit encara si aquests xiquets prenen sòlids (no tenen dades pedagògiques): {nombres}. Pregunta abans de donar-los menjar.",
+      "centro_cerrado": {
+        "title": "Centre tancat",
+        "descripcion": "Aquest dia el centre està tancat ({tipo})."
+      },
+      "menu": {
+        "titulo": "Menú",
+        "vacio": "res escrit per a este moment",
+        "sin_plantilla_publicada": "Este mes no hi ha menú publicat.",
+        "dia_sin_menu": "Este dia no té menú.",
+        "no_leido": "No s’ha pogut llegir el menú."
+      }
     }
   },
   "asistencia": {
@@ -4819,7 +4844,14 @@
         "contenido_sha256": "Segell del que es va signar (SHA-256)",
         "ficha_version": "Versió de la fitxa",
         "plantilla_pdf_version": "Versió de la plantilla del PDF",
-        "pedida_at": "Demanada el"
+        "pedida_at": "Demanada el",
+        "estado_general": "Estat general",
+        "humor": "Humor",
+        "momento": "Moment",
+        "hora": "Hora",
+        "cantidad_ml": "Quantitat (ml)",
+        "tomado_completo": "S'ho ha pres tot",
+        "consistencia": "Consistència"
       },
       "valores": {
         "terminos": "Termes",
@@ -4885,8 +4917,8 @@
         "comida": "Dinar",
         "merienda": "Berenar",
         "todo": "Tot",
-        "mayoria": "La majoria",
-        "mitad": "La meitat",
+        "mayoria": "Molt",
+        "mitad": "Mig",
         "poco": "Poc",
         "nada": "Res",
         "formula": "Fórmula",
@@ -4973,7 +5005,9 @@
         "internet": "Internet",
         "redes_sociales": "Xarxes socials",
         "recomendacion": "Recomanació",
-        "paso_por_delante": "Passa per davant del centre"
+        "paso_por_delante": "Passa per davant del centre",
+        "mucha": "Molta",
+        "poca": "Poca"
       },
       "respuesta_servicio": {
         "no": "No",
@@ -4985,7 +5019,27 @@
         "efectivo": "Efectiu"
       },
       "copia_ficha_firmada": "Hi ha una còpia signada de la fitxa de l'alta per cada signatura d'aquesta llista, amb les dades tal com estaven el dia que es va signar i segellada amb el valor que veus en cada una. No va en aquest arxiu: les seues dades, les de salut incloses, són les de la fitxa, que ix en aquesta mateixa exportació tal com està hui i pot haver canviat des de llavors. Data de cada còpia:",
-      "copia_ficha_firmada_como": "Demana-la a la Direcció del centre: te la donarà en PDF, amb les dades tal com estaven el dia de la signatura."
+      "copia_ficha_firmada_como": "Demana-la a la Direcció del centre: te la donarà en PDF, amb les dades tal com estaven el dia de la signatura.",
+      "estado_general": {
+        "bien": "Bé",
+        "regular": "Regular",
+        "mal": "Malament",
+        "mixto": "Mixt"
+      },
+      "humor": {
+        "feliz": "Feliç",
+        "tranquilo": "Tranquil",
+        "inquieto": "Inquiet",
+        "triste": "Trist",
+        "cansado": "Cansat"
+      },
+      "cantidad_sueno": {
+        "nada": "Gens",
+        "poco": "Poc",
+        "media_siesta": "Mitja migdiada",
+        "casi_toda": "Quasi tota",
+        "toda": "Tota"
+      }
     },
     "descargar_mis_datos": "Descarregar les meues dades",
     "exportar_nino": "Exportar dades del xiquet",

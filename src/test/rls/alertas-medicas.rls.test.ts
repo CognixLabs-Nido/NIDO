@@ -41,9 +41,7 @@ vi.mock('@/lib/supabase/server', () => ({
 const { getPaseDeListaAula } = await import('@/features/asistencia/queries/get-pase-de-lista-aula')
 const { getAgendasAulaDelDia } =
   await import('@/features/agenda-diaria/queries/get-agendas-aula-del-dia')
-const { getPaseDeListaComida } = await import('@/features/menus/queries/get-pase-de-lista-comida')
-const { getPaseDeListaComidaTodosMomentos } =
-  await import('@/features/menus/queries/get-pase-de-lista-comida-todos-momentos')
+const { getPaseRapido } = await import('@/features/agenda-diaria/queries/get-pase-rapido')
 
 // Un miércoles sin fila en el calendario del centro: `tipo_de_dia` da 'lectivo'.
 const FECHA = '2026-06-03'
@@ -167,8 +165,8 @@ describe('El aviso de alergia grave sale en las listas del aula', () => {
     expect(de(fichaVacia.id)).toEqual({ alergia_grave: false, medicacion: false })
   })
 
-  it('comedor, un momento: el aviso en su niño, no en los otros', async () => {
-    const estado = await getPaseDeListaComida(aula.id, FECHA, 'comida')
+  it('pase rápido (comidas y siesta): el aviso en su niño, no en los otros', async () => {
+    const estado = await getPaseRapido(aula.id, FECHA)
     expect(estado.kind).toBe('listo')
     if (estado.kind !== 'listo') return
     const de = (id: string) => estado.filas.find((f) => f.nino.id === id)?.alergiaGrave
@@ -176,18 +174,5 @@ describe('El aviso de alergia grave sale en las listas del aula', () => {
     expect(de(conAlergia.id)).toBe(true)
     expect(de(sinFicha.id)).toBe(false)
     expect(de(fichaVacia.id)).toBe(false)
-  })
-
-  it('comedor, todos los momentos: el aviso en su niño, no en los otros', async () => {
-    const estados = await getPaseDeListaComidaTodosMomentos(aula.id, FECHA)
-    for (const estado of Object.values(estados)) {
-      expect(estado.kind).toBe('listo')
-      if (estado.kind !== 'listo') continue
-      const de = (id: string) => estado.filas.find((f) => f.nino.id === id)?.alergiaGrave
-      expect(estado.filas).toHaveLength(3)
-      expect(de(conAlergia.id)).toBe(true)
-      expect(de(sinFicha.id)).toBe(false)
-      expect(de(fichaVacia.id)).toBe(false)
-    }
   })
 })

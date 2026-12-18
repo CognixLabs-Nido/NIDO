@@ -73,8 +73,9 @@ export type BiberonInput = z.infer<typeof biberonInputSchema>
 export const suenoInputSchema = z
   .object({
     cantidad: cantidadSuenoEnum,
-    hora_inicio: horaSchema.nullable(),
-    hora_fin: horaSchema.nullable(),
+    // Sin la clave, las horas guardadas no se tocan: el pase rápido no las enseña y no las pisa.
+    hora_inicio: horaSchema.nullable().optional(),
+    hora_fin: horaSchema.nullable().optional(),
     observaciones: observacionesSchema.nullable(),
   })
   .superRefine((v, ctx) => {
