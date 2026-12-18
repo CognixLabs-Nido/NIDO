@@ -1797,6 +1797,24 @@
         "nombre": "Nom",
         "apellidos": "Cognoms",
         "fecha_nacimiento": "Data de naixement"
+      },
+      "tarjetas": {
+        "asistencia": "Assistència",
+        "servicios": "Serveis",
+        "familias": "Famílies",
+        "autorizaciones": "Autoritzacions",
+        "comida": "Dinar",
+        "fotos": "Fotos"
+      },
+      "servicios": {
+        "subtitle": "Els xiquets d'esta aula: marca qui es queda pel matí, a dinar i per la vesprada."
+      },
+      "familias": {
+        "subtitle": "Els xiquets d'esta aula i els seus tutors legals."
+      },
+      "autorizaciones": {
+        "subtitle": "El que firmen les famílies d'esta aula, i qui ha firmat i qui no.",
+        "vacio": "No hi ha autoritzacions que afecten els xiquets d'esta aula."
       }
     },
     "agenda_diaria": {

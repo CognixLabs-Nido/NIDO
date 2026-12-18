@@ -1797,6 +1797,24 @@
         "nombre": "First name",
         "apellidos": "Surname",
         "fecha_nacimiento": "Date of birth"
+      },
+      "tarjetas": {
+        "asistencia": "Attendance",
+        "servicios": "Services",
+        "familias": "Families",
+        "autorizaciones": "Authorisations",
+        "comida": "Meal",
+        "fotos": "Photos"
+      },
+      "servicios": {
+        "subtitle": "The children in this classroom: tick who stays in the morning, for lunch and in the afternoon."
+      },
+      "familias": {
+        "subtitle": "The children in this classroom and their legal guardians."
+      },
+      "autorizaciones": {
+        "subtitle": "What the families in this classroom sign, and who has signed and who has not.",
+        "vacio": "There are no authorisations affecting the children in this classroom."
       }
     },
     "agenda_diaria": {
