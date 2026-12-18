@@ -97,14 +97,14 @@ test.describe('Fase 3 — realtime profe → familia (skip por defecto)', () => 
       .first()
     await expect(seccionAgenda).toBeVisible()
 
-    // Profe va al aula, expande la tarjeta del niño y añade una comida.
+    // Profe va al aula, expande la tarjeta del niño y apunta la comida de mediodía: un clic guarda
+    // (la agenda en una pantalla, 2026-12-18).
     await profePage.goto(`/es/teacher/aula/${process.env.E2E_AULA_ID}`)
     await profePage
       .getByRole('button', { name: new RegExp(process.env.E2E_NINO_ID!) })
       .first()
       .click()
-    await profePage.getByRole('button', { name: /añadir comida/i }).click()
-    await profePage.getByRole('button', { name: /guardar/i }).click()
+    await profePage.getByTestId('comida-comida-todo').click()
 
     // Familia ve la nueva comida sin recargar (Realtime → router.refresh()).
     await expect(

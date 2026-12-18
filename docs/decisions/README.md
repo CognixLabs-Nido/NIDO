@@ -46,8 +46,8 @@ La numeración avanza cronológicamente, pero hay dos huecos explícitos:
 | 0018 | _hueco intencional — ver arriba_                                          | n/a                                       |
 | 0019 | Calendario laboral: default + excepciones                                 | accepted                                  |
 | 0020 | Plantilla mensual de menú + menu_dia                                      | accepted                                  |
-| 0021 | Extensión de `comidas` con `tipo_plato`                                   | accepted                                  |
-| 0022 | Escala 1-5 reutilizando ENUM existente                                    | accepted                                  |
+| 0021 | Extensión de `comidas` con `tipo_plato`                                   | superseded (por ADR-0067)                 |
+| 0022 | Escala 1-5 reutilizando ENUM existente                                    | superseded (por ADR-0067)                 |
 | 0023 | Modelo de mensajería con 5 tablas (F5)                                    | accepted                                  |
 | 0024 | Participantes calculados dinámicamente (F5)                               | accepted                                  |
 | 0025 | Push notifications fuera de F5 (F5.5 transversal)                         | accepted                                  |
@@ -92,3 +92,4 @@ La numeración avanza cronológicamente, pero hay dos huecos explícitos:
 | 0064 | Los plazos de conservación (F11-B, punto 6, #435–#446)                    | accepted                                  |
 | 0065 | Los mandatos SEPA solo se escriben por sus funciones (#481)               | accepted                                  |
 | 0066 | Un DEFAULT no afirma un hecho que nadie ha comprobado                     | accepted                                  |
+| 0067 | Una escala por momento de comida y una siesta por día                     | accepted                                  |

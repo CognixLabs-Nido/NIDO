@@ -10,7 +10,7 @@ import { clientFor, serviceClient } from './setup'
 
 /**
  * C, defecto 1 de 2 (2026-11-24): un niño SIN registro de datos pedagógicos. `nino_toma_comida_solida`
- * le contestaba TRUE («COALESCE de seguridad»): el pase de comidas le ofrecía el primer plato a un
+ * le contestaba TRUE («COALESCE de seguridad»): el pase de comidas le ofrecía la comida a un
  * bebé cuya lactancia nadie apuntó. Decisión del responsable (2026-11-23): «no inventar el dato en
  * ninguna dirección: que el niño SALGA en el pase marcado como «sin datos pedagógicos», no como que
  * sí ni como que no, y que la profe vea que falta ese dato antes de darle de comer».

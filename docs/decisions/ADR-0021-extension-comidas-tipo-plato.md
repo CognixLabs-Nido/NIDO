@@ -2,7 +2,7 @@
 
 ## Estado
 
-`accepted`
+`superseded` — sustituido el 2026-12-18 por [ADR-0067](ADR-0067-una-escala-por-momento-y-una-siesta-por-dia.md) (comidas por momento, sin plato; migración `20270302120000`).
 
 **Fecha:** 2026-05-16
 **Autores:** jovimib + claude-code

@@ -25,7 +25,7 @@ import {
  * Los sólidos no se suponen (C, 2026-11-23, va primero). El pase de comidas lista a los niños que
  * toman sólidos: `nino_toma_comida_solida` por niño. Si esa llamada FALLA, el helper contestaba
  * `toma: true` («fallback seguro: incluir»): un bebé de biberón cuya lactancia no se pudo leer sale
- * en el pase como si comiera sólidos, y a la profe se le ofrece apuntarle el primer plato. Un fallo
+ * en el pase como si comiera sólidos, y a la profe se le ofrece apuntarle la comida. Un fallo
  * leído como REGLA.
  *
  * Lo que se afirma (decisión del 2026-11-23): si no se pudo leer, el niño NO cuenta como que come
