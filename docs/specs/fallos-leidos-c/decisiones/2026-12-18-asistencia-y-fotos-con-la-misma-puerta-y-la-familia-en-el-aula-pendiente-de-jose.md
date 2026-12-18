@@ -3,7 +3,7 @@
 Decisión del usuario, 18-12-2026, en respuesta a la medición de quien no tiene rol en el centro del aula (M, tutora
 legal en ese centro, llegaba a la pantalla con su hijo). Literal:
 
-> 1 · Asistencia y Fotos llevan la misma puerta, en este PR. El argumento de que ya estaban en main no
+> «1 · Asistencia y Fotos llevan la misma puerta, en este PR. El argumento de que ya estaban en main no
 > vale aquí: este PR las convierte en dos de las seis tarjetas de la pantalla que entregamos, y
 > una pantalla con cuatro puertas de seis no está cerrada. Es la función que ya tienes escrita.
 > Y bien hecho lo de Familias: tenías razón, sin la puerta hacía falta un valor por defecto, que es
@@ -26,7 +26,7 @@ legal en ese centro, llegaba a la pantalla con su hijo). Literal:
 > engaña al que la lee dentro de tres meses.
 >
 > Avísame cuando la CI esté en verde, con Asistencia y Fotos dentro, y volvemos a sacar el md5 de la
-> migración: si has tocado el fichero, cambia.
+> migración: si has tocado el fichero, cambia.»
 
 ## Qué se hace
 
