@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { leerCatalogo, revisar, SIN_CENTRO } from '../../../scripts/check-lecturas-por-centro.mjs'
 
+import { TOPE_DEL_ARBOL } from './tope-del-arbol'
+
 /**
  * El guard de las lecturas acotadas al centro (PR 0 de la Fase 5). La RLS dice quién ve una fila,
  * no de qué centro es la página: al superusuario y a quien tiene rol en dos centros les devuelve
@@ -18,7 +20,7 @@ import { leerCatalogo, revisar, SIN_CENTRO } from '../../../scripts/check-lectur
 const RAIZ = path.resolve(__dirname, '../../..')
 
 describe('el árbol real cumple', () => {
-  it('sin problemas, y con el recuento impreso', () => {
+  it('sin problemas, y con el recuento impreso', { timeout: TOPE_DEL_ARBOL }, () => {
     const { problemas, recuento, marcas } = revisar(RAIZ)
     expect(problemas).toEqual([])
     // Premisa: el guard ha leído el árbol y el catálogo (sin catálogo, ninguna cadena cuenta).

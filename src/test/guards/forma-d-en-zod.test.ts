@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest'
 
 import { sinComentarios } from '../../../scripts/check-centro-activo.mjs'
 
+import { TOPE_DEL_ARBOL } from './tope-del-arbol'
+
 /**
  * La forma (d) en los esquemas (decisiones de Jose del 2026-12-03): un `.default(` de zod rellena lo que no llegó
  * como si alguien lo hubiera mandado. Este censo cuenta los que quedan en `src` (sin tests), cada uno con por qué no
@@ -45,17 +47,21 @@ function ficheros(dir: string): string[] {
 }
 
 describe('la forma (d) en zod', () => {
-  it('cada `.default(` de un esquema está declarado con su motivo, y ninguno más', () => {
-    const vistos: string[] = []
-    for (const rel of ficheros(path.join(RAIZ, 'src'))) {
-      if (rel === 'src/types/database.ts') continue
-      const lineas = sinComentarios(readFileSync(path.join(RAIZ, rel), 'utf8')).split('\n')
-      for (const l of lineas)
-        if (/\.default\(/.test(l)) vistos.push(`${rel}|${l.trim().replace(/,$/, '')}`)
+  it(
+    'cada `.default(` de un esquema está declarado con su motivo, y ninguno más',
+    { timeout: TOPE_DEL_ARBOL },
+    () => {
+      const vistos: string[] = []
+      for (const rel of ficheros(path.join(RAIZ, 'src'))) {
+        if (rel === 'src/types/database.ts') continue
+        const lineas = sinComentarios(readFileSync(path.join(RAIZ, rel), 'utf8')).split('\n')
+        for (const l of lineas)
+          if (/\.default\(/.test(l)) vistos.push(`${rel}|${l.trim().replace(/,$/, '')}`)
+      }
+      // Premisa: el recorrido encuentra los que conocemos.
+      expect(vistos.length, 'premisa: hay `.default(`').toBeGreaterThan(0)
+      expect(vistos.sort()).toEqual(Object.keys(DECLARADOS).sort())
+      expect(Object.values(DECLARADOS).every((m) => m.length >= 20)).toBe(true)
     }
-    // Premisa: el recorrido encuentra los que conocemos.
-    expect(vistos.length, 'premisa: hay `.default(`').toBeGreaterThan(0)
-    expect(vistos.sort()).toEqual(Object.keys(DECLARADOS).sort())
-    expect(Object.values(DECLARADOS).every((m) => m.length >= 20)).toBe(true)
-  })
+  )
 })

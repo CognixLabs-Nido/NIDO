@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest'
 
 import { sinComentarios } from '../../../scripts/check-centro-activo.mjs'
 
+import { TOPE_DEL_ARBOL } from './tope-del-arbol'
+
 /**
  * Las notificaciones push van en el idioma de QUIEN LAS RECIBE: se mandan con
  * `enviarPushPorIdioma`, que agrupa a los destinatarios por idioma. Llamar al motor
@@ -51,14 +53,18 @@ function llamadasPorFichero(): Map<string, number> {
 }
 
 describe('push en el idioma de quien lo recibe: quién llama al motor', () => {
-  it('solo el motor, el envío por idioma y el alta de un hermano, una vez cada uno', () => {
-    const llamadas = llamadasPorFichero()
-    // Premisa: el censo encuentra la definición del motor (el patrón caza).
-    expect(llamadas.get('src/features/push/lib/enviar-push.ts')).toBe(1)
-    expect(Object.fromEntries(llamadas)).toEqual(
-      Object.fromEntries(Object.keys(LLAMAN_AL_MOTOR).map((f) => [f, 1]))
-    )
-  })
+  it(
+    'solo el motor, el envío por idioma y el alta de un hermano, una vez cada uno',
+    { timeout: TOPE_DEL_ARBOL },
+    () => {
+      const llamadas = llamadasPorFichero()
+      // Premisa: el censo encuentra la definición del motor (el patrón caza).
+      expect(llamadas.get('src/features/push/lib/enviar-push.ts')).toBe(1)
+      expect(Object.fromEntries(llamadas)).toEqual(
+        Object.fromEntries(Object.keys(LLAMAN_AL_MOTOR).map((f) => [f, 1]))
+      )
+    }
+  )
 
   it('el patrón caza una llamada partida en varias líneas, y no una en un comentario', () => {
     const codigo = 'await enviarPushANotificarUsuarios (\n  ids,\n  payload\n)\n'

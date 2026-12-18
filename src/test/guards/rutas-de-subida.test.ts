@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest'
 
 import { sinComentarios } from '../../../scripts/check-centro-activo.mjs'
 
+import { TOPE_DEL_ARBOL } from './tope-del-arbol'
+
 /**
  * La ruta de cada fichero de los buckets de adjuntos sale de UNA función de `storage.ts`, que usan la ruta de
  * subida y los tests (decisión del responsable del 2026-11-28, #549): «que el test construya la ruta de cada
@@ -67,14 +69,18 @@ const RE_SUBIDA = /\.upload\(/
 const RE_RUTA_A_MANO = /`[^`]*(\.(pdf|jpg|png)|randomUUID\(\))[^`]*`/
 
 describe('la ruta de cada subida sale de su función de storage.ts', () => {
-  it('cada fichero con `.upload(` está declarado, con su función o fuera con su motivo', () => {
-    const conSubida = ficheros(path.join(RAIZ, 'src')).filter((rel) => RE_SUBIDA.test(leer(rel)))
-    // Premisa: el recorrido encuentra las subidas que conocemos.
-    expect(conSubida).toEqual(expect.arrayContaining(Object.keys(SUBIDAS_CON_SU_RUTA)))
-    expect(conSubida.sort()).toEqual(
-      [...Object.keys(SUBIDAS_CON_SU_RUTA), ...Object.keys(SUBIDAS_FUERA)].sort()
-    )
-  })
+  it(
+    'cada fichero con `.upload(` está declarado, con su función o fuera con su motivo',
+    { timeout: TOPE_DEL_ARBOL },
+    () => {
+      const conSubida = ficheros(path.join(RAIZ, 'src')).filter((rel) => RE_SUBIDA.test(leer(rel)))
+      // Premisa: el recorrido encuentra las subidas que conocemos.
+      expect(conSubida).toEqual(expect.arrayContaining(Object.keys(SUBIDAS_CON_SU_RUTA)))
+      expect(conSubida.sort()).toEqual(
+        [...Object.keys(SUBIDAS_CON_SU_RUTA), ...Object.keys(SUBIDAS_FUERA)].sort()
+      )
+    }
+  )
 
   it.each(Object.entries(SUBIDAS_CON_SU_RUTA))(
     '%s compone la ruta con %s, y con nada más',

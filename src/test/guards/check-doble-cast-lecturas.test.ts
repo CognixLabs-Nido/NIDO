@@ -7,6 +7,8 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { revisar } from '../../../scripts/check-doble-cast-lecturas.mjs'
 
+import { TOPE_DEL_ARBOL } from './tope-del-arbol'
+
 /**
  * El guard del doble cast sobre lecturas (decisión del 2026-12-17, «los 20 dobles casts van en su
  * PR y lo cierra el guard»). `as unknown as T` sobre el resultado de una lectura apaga al
@@ -22,11 +24,9 @@ const RAIZ = path.resolve(__dirname, '../../..')
 describe('el árbol real cumple', () => {
   // Una sola pasada por el árbol para los dos casos (recorrerlo cuesta segundos).
   let real: ReturnType<typeof revisar>
-  // Tope de 60 s y no los 10 s por defecto: en una máquina de dos núcleos cargada, recorrer el árbol
-  // tarda 8-15 s (medido el 2026-12-17) y el guard daba rojo sin nada mal. Lo mal medido era el tope.
   beforeAll(() => {
     real = revisar(RAIZ)
-  }, 60_000)
+  }, TOPE_DEL_ARBOL)
 
   it('ningún doble cast sobre una lectura, y los recuentos exactos', () => {
     const { problemas, recuento } = real
