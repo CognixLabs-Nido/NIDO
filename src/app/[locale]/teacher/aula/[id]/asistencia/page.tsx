@@ -1,9 +1,11 @@
 import { ChevronLeftIcon } from 'lucide-react'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
+import { rolDelPersonalDelAula } from '@/features/aulas/lib/tarjetas-del-aula'
 import { getAulaById } from '@/features/aulas/queries/get-aulas'
+import { contextoEnCentro } from '@/features/centros/contexto/get-contexto-centro'
 import { hoyMadrid } from '@/features/agenda-diaria/lib/fecha'
 import { PaseDeListaCliente } from '@/features/asistencia/components/PaseDeListaCliente'
 import { getPaseDeListaAula } from '@/features/asistencia/queries/get-pase-de-lista-aula'
@@ -21,6 +23,9 @@ export default async function TeacherAulaAsistenciaPage({ params, searchParams }
 
   const aula = await getAulaById(id)
   if (!aula) notFound()
+  // Sin rol de personal en el centro del aula, la página no se sirve (decisiones del 2026-12-18).
+  const rol = rolDelPersonalDelAula(await contextoEnCentro(aula.centro_id))
+  if (!rol) redirect(`/${locale}/forbidden`)
 
   const fecha = fechaQuery && /^\d{4}-\d{2}-\d{2}$/.test(fechaQuery) ? fechaQuery : hoyMadrid()
   // Si no se pudo leer (las asistencias, las ausencias, las alertas o los niños), no se ofrece pasar

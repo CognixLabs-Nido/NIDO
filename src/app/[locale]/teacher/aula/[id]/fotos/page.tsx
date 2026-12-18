@@ -1,9 +1,10 @@
 import { ChevronLeftIcon } from 'lucide-react'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
 import { createClient } from '@/lib/supabase/server'
+import { rolDelPersonalDelAula } from '@/features/aulas/lib/tarjetas-del-aula'
 import { getAulaById } from '@/features/aulas/queries/get-aulas'
 import { AvisoCentroDistinto } from '@/features/centros/components/AvisoCentroDistinto'
 import { contextoEnCentro } from '@/features/centros/contexto/get-contexto-centro'
@@ -32,14 +33,16 @@ export default async function FotosAulaPage({ params }: PageProps) {
 
   const aula = await getAulaById(id)
   if (!aula) notFound()
+  // Sin rol de personal en el centro del aula, la página no se sirve (decisiones del 2026-12-18).
+  // Rol en el CENTRO DEL AULA, no en el activo (la cabecera avisa si son distintos).
+  const rol = rolDelPersonalDelAula(await contextoEnCentro(aula.centro_id))
+  if (!rol) redirect(`/${locale}/forbidden`)
 
   const supabase = await createClient()
   const user = await usuarioOLanza(supabase, 'app/teacher/aula/[id]/fotos/page')
   if (!user) notFound()
 
   // ¿Puede publicar? Admin del centro o coordinadora/profesora de ESTE aula.
-  // Rol en el CENTRO DEL AULA, no en el activo (la cabecera avisa si son distintos).
-  const rol = (await contextoEnCentro(aula.centro_id))?.rol ?? null
   let puedePublicar = rol === 'admin'
   if (!puedePublicar) {
     const { data: pa, error } = await supabase

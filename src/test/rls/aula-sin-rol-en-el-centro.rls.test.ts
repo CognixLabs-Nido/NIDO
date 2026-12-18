@@ -22,7 +22,7 @@ import {
 } from './setup'
 
 // La sesión con la que leen las páginas y sus consultas: la del sujeto, con un espía en el fetch.
-const sesion = vi.hoisted(() => ({ actual: null as unknown }))
+const sesion = vi.hoisted(() => ({ actual: null as unknown, centroActivo: null as string | null }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => {
     if (!sesion.actual) throw new Error('sin sesión de test')
@@ -39,7 +39,17 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('next/headers', () => ({
   headers: async () => new Headers(),
-  cookies: async () => ({ getAll: () => [], set: () => {}, get: () => undefined }),
+  // El centro activo de /family (la cookie que escribe elegirCentro), para medir a M por el camino de la familia.
+  cookies: async () => {
+    const lista = sesion.centroActivo
+      ? [{ name: 'nido_centro_activo', value: sesion.centroActivo }]
+      : []
+    return {
+      getAll: () => lista,
+      set: () => {},
+      get: (n: string) => lista.find((c) => c.name === n),
+    }
+  },
 }))
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }))
 vi.mock('next-intl/server', () => ({
@@ -84,6 +94,13 @@ const { NuevoRecordatorioContextual } =
   await import('@/features/recordatorios/components/NuevoRecordatorioContextual')
 const { crearRecordatorioCore } =
   await import('@/features/recordatorios/actions/crear-recordatorio')
+const { default: FamilyLayout } = await import('@/app/[locale]/family/layout')
+const paginasFamilia = {
+  inicio: (await import('@/app/[locale]/family/page')).default,
+  nino: (await import('@/app/[locale]/family/nino/[id]/page')).default,
+  fotos: (await import('@/app/[locale]/family/fotos/page')).default,
+  autorizaciones: (await import('@/app/[locale]/family/autorizaciones/page')).default,
+}
 const { contextoEnCentro } = await import('@/features/centros/contexto/get-contexto-centro')
 const { rolDelPersonalDelAula } = await import('@/features/aulas/lib/tarjetas-del-aula')
 
@@ -374,15 +391,51 @@ describe('Sin rol en el centro del aula: qué ve en /teacher/aula/[id]', () => {
     expect.soft(String(tabla.u!.crear_recordatorio)).toMatch(/^falla .* filas: 0$/)
 
     // M (tutora legal en Y, profe en X): en f82d720b la página se le servía con su hijo (rol 'tutor_legal'). Sin rol
-    // de personal en el centro del aula, la página no se sirve, ni Servicios, Autorizaciones ni Familias.
+    // de personal en el centro del aula, la página no se sirve, ni ninguna de las seis subpáginas (Asistencia y Fotos
+    // se le servían con K hasta esta puerta; Comida ya la cerraba a mano). Que la familia quede fuera: pendiente de Jose.
     expect.soft(tabla.m!.getAulaById).toBe(NOMBRE_B)
     expect.soft(tabla.m!.pagina).toBe('redirect /es/forbidden')
     expect.soft(tabla.m!.pagina_red).not.toContain('K')
-    for (const clave of ['servicios', 'autorizaciones', 'familias'])
+    for (const clave of Object.keys(subpaginas))
       expect.soft(tabla.m![`sub_${clave}`], clave).toBe('redirect /es/forbidden · red: B')
     // Y a la profesora del aula, las seis.
     for (const clave of Object.keys(subpaginas))
       expect.soft(String(tabla.pb![`sub_${clave}`]), clave).toMatch(/^servida /)
+  })
+
+  // Para Jose (decisión del 2026-12-18, «qué ve hoy M de su hijo por el camino de /family»): solo se mide y se imprime.
+  it('MEDICIÓN /family: lo que M ve de K con el centro activo Y (layout y cada página, y la red)', async () => {
+    sesion.centroActivo = y.id
+    const fila: Record<string, string> = {}
+    try {
+      for (const [clave, Pagina] of Object.entries(paginasFamilia)) {
+        como('m')
+        const lay = await abrir(() =>
+          FamilyLayout({ children: null, params: Promise.resolve({ locale: 'es' }) })
+        )
+        let pag: Salida | null = null
+        if (lay.tipo === 'servida')
+          pag = await abrir(() =>
+            (Pagina as (p: unknown) => Promise<unknown>)({
+              params: Promise.resolve({ id: k.id, locale: 'es' }),
+              searchParams: Promise.resolve({ fecha: HOY }),
+            })
+          )
+        const extra =
+          pag?.tipo === 'lanza'
+            ? ` (${pag.msg.slice(0, 80)})`
+            : lay.tipo === 'lanza'
+              ? ` (${lay.msg.slice(0, 80)})`
+              : ''
+        fila[clave] =
+          `layout ${tipo(lay)} → ${pag ? tipo(pag) : '-'}${extra} · red: ${conAlgo(s.m!.traido).join(',') || '-'}`
+      }
+    } finally {
+      sesion.centroActivo = null
+    }
+    // eslint-disable-next-line no-console -- la medición se lee en el log de la CI
+    console.log(`MEDICION-FAMILIA-M ${JSON.stringify(fila, null, 1)}`)
+    expect(Object.keys(fila)).toEqual(Object.keys(paginasFamilia))
   })
 
   it('la puerta: rolDelPersonalDelAula con el contexto real del centro del aula, por sujeto', async () => {

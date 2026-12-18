@@ -20,7 +20,9 @@ filtra en pantalla lo que llega del centro entero.
 Decisiones literales, con fecha 2026-12-18, en `docs/specs/fallos-leidos-c/decisiones/`:
 
 - `2026-12-18-la-pantalla-del-aula-con-tarjetas-lista-antes-que-codigo.md`;
-- `2026-12-18-las-seis-tarjetas-del-aula-familias-por-asignacion-viva-y-autorizaciones-por-firma.md`.
+- `2026-12-18-las-seis-tarjetas-del-aula-familias-por-asignacion-viva-y-autorizaciones-por-firma.md`;
+- `2026-12-18-sin-rol-en-el-centro-del-aula-la-pagina-no-se-sirve-y-las-tres-puertas-del-pr-a-funciones.md`;
+- `2026-12-18-asistencia-y-fotos-con-la-misma-puerta-y-la-familia-en-el-aula-pendiente-de-jose.md`.
 
 ## Las tarjetas, en este orden
 
@@ -35,6 +37,18 @@ Decisiones literales, con fecha 2026-12-18, en `docs/specs/fallos-leidos-c/decis
 
 Cada tarjeta lleva el título, un icono y el enlace. Sin contadores. Fuera: Agenda (está debajo, en la misma pantalla),
 Informes, Menú y Calendario.
+
+## Quién entra en la pantalla
+
+La página del aula y sus seis subpáginas toman el rol del CENTRO DEL AULA con `rolDelPersonalDelAula` (en
+`src/features/aulas/lib/tarjetas-del-aula.ts`): `admin` o `profe`, y si no, `null`, y la página no se sirve
+(`/forbidden`). Comida conserva su puerta escrita a mano, equivalente, hasta el PR del censo.
+
+- **Decidido:** sin rol en el centro del aula, la página no se sirve, y no hay rol por defecto (antes, sin rol, la
+  página trataba a quien mira como `profe`).
+- **PENDIENTE DE JOSE:** que tampoco se sirva a quien en el centro del aula solo es familia (`tutor_legal` o
+  `autorizado`). Antes se le servía con su hijo: a quien es profe en otro centro y familia en este. La puerta lo deja
+  fuera mientras Jose decide; no es una decisión tomada.
 
 ## Quién ve qué
 

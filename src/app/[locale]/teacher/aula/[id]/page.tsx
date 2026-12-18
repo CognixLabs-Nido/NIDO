@@ -108,7 +108,10 @@ export default async function TeacherAulaPage({ params, searchParams }: PageProp
       <header className="space-y-2">
         <h1 className="text-h1 text-foreground">{aula.nombre}</h1>
         {/* F6-C-3: recordatorio "a las familias de esta aula", con destino + aula preseleccionados. Solo staff
-            (admin/profe) crea. Es un botón, no una tarjeta (2026-12-18). */}
+            (admin/profe) crea. Es un botón, no una tarjeta (2026-12-18).
+            OJO: esta condición YA NO PUEDE SER FALSA. Desde la puerta de arriba (rolDelPersonalDelAula, 2026-12-18)
+            `rol` solo es 'admin' o 'profe', así que el botón sale siempre que la página se sirve. No decide nada: se
+            quita en el PR del censo de las decisiones de acceso escritas en las páginas (no en este). */}
         {(rol === 'admin' || rol === 'profe') && (
           <div className="pt-2">
             <NuevoRecordatorioContextual
