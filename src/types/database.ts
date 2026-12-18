@@ -5377,7 +5377,7 @@ export type Database = {
           {
             foreignKeyName: "suenos_agenda_id_fkey"
             columns: ["agenda_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "agendas_diarias"
             referencedColumns: ["id"]
           },

@@ -279,15 +279,24 @@ describe('renderExportHtml', () => {
     // siesta, ni «mixto» igual en el día que en el pañal.
     const html = renderExportHtml(
       docDeNino({
+        // La forma que da PostgREST: con una siesta por día (`suenos_una_por_dia`), la siesta de la agenda viene
+        // como OBJETO (o null), no como lista.
         agendas_diarias: [
           {
             fecha: '2026-12-18',
             estado_general: 'mixto',
             humor: 'cansado',
             comidas: [{ momento: 'comida', cantidad: 'nada' }],
-            suenos: [{ cantidad: 'nada' }, { cantidad: 'media_siesta' }],
+            suenos: { cantidad: 'nada' },
             deposiciones: [{ tipo: 'mixto', cantidad: 'poca' }],
           },
+          {
+            fecha: '2026-12-17',
+            comidas: [],
+            suenos: { cantidad: 'media_siesta' },
+            deposiciones: [],
+          },
+          { fecha: '2026-12-16', comidas: [], suenos: null, deposiciones: [] },
         ],
       }),
       (k: string) => `«${k}»`,

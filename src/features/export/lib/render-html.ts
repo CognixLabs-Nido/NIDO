@@ -566,7 +566,12 @@ function formatearValor(k: string, v: unknown, c: Ctx): string {
   const deLaAgenda = valorPorCampo(k, v, c)
   if (deLaAgenda !== null) return deLaAgenda
   // Las siestas se pintan sabiendo que lo son: su cantidad se traduce con la siesta, no con la comida.
-  if (k === 'suenos' && Array.isArray(v)) return renderLista(v, { ...c, seccion: 'suenos' })
+  // Con una siesta por día (`suenos_una_por_dia`), PostgREST embebe la siesta de la agenda como OBJETO, no
+  // como lista: las dos formas pasan por aquí.
+  if (k === 'suenos' && v !== null && typeof v === 'object') {
+    const cs: Ctx = { ...c, seccion: 'suenos' }
+    return Array.isArray(v) ? renderLista(v, cs) : renderObjeto(v as Record<string, unknown>, cs)
+  }
   if (k === 'sexo' && (v === 'F' || v === 'M' || v === 'X')) return escape(c.t(`doc.sexo.${v}`))
   // Fase 8b: lo que pidió la familia, dicho, no el código.
   if (k === 'respuesta' && (v === 'no' || v === 'mensual' || v === 'dias_sueltos'))
