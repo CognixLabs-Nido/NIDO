@@ -58,6 +58,8 @@ export const FUNCIONES_RETURNS_TABLE = [
   'expedientes_vencidos',
   // 20270228120000: lo que lee la profesora de su centro y de los niños de sus aulas. Todo `| null`.
   'familias_de_mis_aulas',
+  // 20270301120000: las familias de un aula (asignación viva o Dirección). Todo `| null`, como la de mis aulas.
+  'familias_del_aula',
   'familias_fiscal_vencidas',
   'ficha_gestion_ninos',
   'ficha_nino_de_mi_aula',
@@ -80,6 +82,7 @@ export const FUNCIONES_RETURNS_TABLE = [
   'lecturas_ficha_medica',
   'lecturas_mandato_sepa',
   'listado_pase_servicios',
+  'listado_pase_servicios_aula',
   'listar_esqueletos_huerfanos_stub',
   'mandatos_sepa_huerfanos',
   'mis_peticiones_olvido',
@@ -192,6 +195,15 @@ export const NO_NULAS = {
    * (sin filas, `{}`) y `pedidos` un `COALESCE(…, '{}')`.
    */
   listado_pase_servicios: ['nino_id', 'nombre', 'aula_id', 'aula_nombre', 'mensuales', 'pedidos'],
+  /** 20270301120000: las filas de `listado_pase_servicios` de un aula; las mismas, por la misma función. */
+  listado_pase_servicios_aula: [
+    'nino_id',
+    'nombre',
+    'aula_id',
+    'aula_nombre',
+    'mensuales',
+    'pedidos',
+  ],
   /** `auth.users.id`; el centro, una subconsulta que puede no dar fila. */
   listar_esqueletos_huerfanos_stub: ['usuario_id'],
   /** NOT NULL de `olvido_solicitudes`. */
