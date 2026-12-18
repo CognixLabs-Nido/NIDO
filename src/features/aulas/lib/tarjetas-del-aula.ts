@@ -1,3 +1,8 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import type { Database } from '@/types/db'
+
 /** Las tarjetas de la pantalla del aula (decisiones del 2026-12-18), en su orden. Sin contadores. */
 export const TARJETAS_DEL_AULA = [
   'asistencia',
@@ -22,4 +27,20 @@ export function tarjetasDelAula(
     clave,
     href: `${base}/${clave}`,
   }))
+}
+
+/**
+ * Si quien mira puede leer Familias de esta aula: la regla de `familias_del_aula`. Dirección del centro del aula (`rol`
+ * `admin`, también la directora) sí; cualquier otro, si la base dice que tiene asignación viva en el aula
+ * (`es_profe_de_aula`, cualquier categoría). Si la pregunta falla, no es «no»: lanza.
+ */
+export async function puedeVerFamiliasDelAula(
+  supabase: SupabaseClient<Database>,
+  rol: string | null,
+  aulaId: string
+): Promise<boolean> {
+  if (rol === 'admin') return true
+  const { data, error } = await supabase.rpc('es_profe_de_aula', { p_aula_id: aulaId })
+  if (error) throw new LecturaFallida('aula: es_profe_de_aula', error)
+  return data === true
 }

@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { Database } from '@/types/db'
@@ -34,6 +34,7 @@ const { leerPaseServiciosAula, leerPaseServicios } =
   await import('@/features/parte-servicio/lib/leer-pase-servicios')
 const { leerAutorizacionesDelAula } =
   await import('@/features/autorizaciones/queries/get-autorizaciones-del-aula')
+const { puedeVerFamiliasDelAula } = await import('@/features/aulas/lib/tarjetas-del-aula')
 
 /**
  * La pantalla del aula con tarjetas (`20270301120000`; spec `docs/specs/aula-tarjetas.md`, decisiones del 2026-12-18).
@@ -71,6 +72,36 @@ describe('La pantalla del aula: cada tarjeta trae solo lo del aula', () => {
     if (error) throw new Error(`es_profe_de_aula: ${error.message}`)
     return data
   }
+
+  /**
+   * Lo que trae LA RED, no lo que sale de la función: un cliente con la sesión de `c` cuyo fetch guarda el cuerpo de
+   * cada respuesta de PostgREST. Una consulta que trae el centro y filtra después da la misma salida; aquí no.
+   */
+  const espiado = async (c: Cliente) => {
+    const { data } = await c.auth.getSession()
+    const token = data.session?.access_token
+    if (!token) throw new Error('espiado: sin sesión')
+    const traido: string[] = []
+    const espia = createClient<Database>(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: {
+          headers: { Authorization: `Bearer ${token}` },
+          fetch: async (input, init) => {
+            const r = await fetch(input, init)
+            const url =
+              typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+            if (url.includes('/rest/v1/')) traido.push(await r.clone().text())
+            return r
+          },
+        },
+      }
+    )
+    return { c: espia, traido }
+  }
+  const conId = (traido: string[], id: string) => traido.filter((t) => t.includes(id))
 
   async function insertarAut(
     clave: string,
@@ -276,6 +307,22 @@ describe('La pantalla del aula: cada tarjeta trae solo lo del aula', () => {
     expect(await leerFamiliasDelAula(cli.t1!, a1.id)).toEqual({ estado: 'no_autorizado' })
   })
 
+  it('La tarjeta Familias: la ve quien la base deja leerlas, y nadie más', async () => {
+    const { data: enCentro } = await cli.p2!.rpc('es_profe_en_centro', { p_centro_id: x.id })
+    expect(enCentro).toBe(true)
+    const casos: Array<[string, Cliente, string, boolean]> = [
+      ['PA apoyo asignada', cli.pa!, 'profe', true],
+      ['P2 de otra aula', cli.p2!, 'profe', false],
+      ['PC asignación cerrada', cli.pc!, 'profe', false],
+      ['AD Dirección', cli.ad!, 'admin', true],
+    ]
+    for (const [n, c, rol, ve] of casos) {
+      expect(await puedeVerFamiliasDelAula(c, rol, a1.id), n).toBe(ve)
+      // La tarjeta sale si y solo si la lectura de Familias deja.
+      expect((await leerFamiliasDelAula(c, a1.id)).estado === 'ok', `${n}: lectura`).toBe(ve)
+    }
+  })
+
   // ─── Servicios ───────────────────────────────────────────────────────────────────────────────
   it('Servicios: la del aula trae solo los niños del aula; la del centro, los dos', async () => {
     const centro = await leerPaseServicios(cli.p2!, x.id, HOY)
@@ -284,6 +331,18 @@ describe('La pantalla del aula: cada tarjeta trae solo lo del aula', () => {
     expect(aula.map((f) => f.ninoId)).toEqual([k1.id])
     const otra = await leerPaseServiciosAula(cli.ad!, a2.id, x.id, HOY)
     expect(otra.map((f) => f.ninoId)).toEqual([k2.id])
+  })
+
+  it('Servicios: lo que trae la red para el aula, sin los niños de otra aula', async () => {
+    const { c, traido } = await espiado(cli.p2!)
+    // Premisa y control del espía: el pase del centro trae a K2 por la red.
+    await leerPaseServicios(c, x.id, HOY)
+    expect(conId(traido, k2.id).length).toBeGreaterThan(0)
+    traido.length = 0
+    const aula = await leerPaseServiciosAula(c, a1.id, x.id, HOY)
+    expect(aula.map((f) => f.ninoId)).toEqual([k1.id])
+    expect(conId(traido, k1.id).length).toBeGreaterThan(0)
+    expect(conId(traido, k2.id)).toEqual([])
   })
 
   // ─── Autorizaciones ──────────────────────────────────────────────────────────────────────────
@@ -312,5 +371,25 @@ describe('La pantalla del aula: cada tarjeta trae solo lo del aula', () => {
       expect(ids.has(aut[c]!), c).toBe(true)
     for (const c of ['imgK1', 'imgA1', 'recK1', 'salA1']) expect(ids.has(aut[c]!), c).toBe(false)
     expect(r.find((a) => a.id === aut.imgC)?.roster.map((n) => n.nino_id)).toEqual([k2.id])
+  })
+
+  it('Autorizaciones: lo que trae la red para A1, nada de A2 ni de K2', async () => {
+    const { c, traido } = await espiado(cli.ad!)
+    // Premisa y control del espía: pedidas a pelo, las de A2 y K2 llegan por la red.
+    const todas = await c.from('autorizaciones').select('id').in('id', Object.values(aut))
+    expect(todas.data).toHaveLength(9)
+    expect(conId(traido, aut.imgK2!).length).toBeGreaterThan(0)
+    traido.length = 0
+    const r = await leerAutorizacionesDelAula(c, a1.id, x.id)
+    expect(r).toHaveLength(5)
+    expect(conId(traido, aut.imgK1!).length).toBeGreaterThan(0)
+    const ajenos = {
+      imgK2: aut.imgK2!,
+      imgA2: aut.imgA2!,
+      recK2: aut.recK2!,
+      salA2: aut.salA2!,
+      K2: k2.id,
+    }
+    for (const [n, id] of Object.entries(ajenos)) expect(conId(traido, id), n).toEqual([])
   })
 })

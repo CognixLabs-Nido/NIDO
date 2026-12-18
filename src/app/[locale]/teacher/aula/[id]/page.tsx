@@ -12,7 +12,7 @@ import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
 import { Card, CardContent } from '@/components/ui/card'
-import { tarjetasDelAula } from '@/features/aulas/lib/tarjetas-del-aula'
+import { puedeVerFamiliasDelAula, tarjetasDelAula } from '@/features/aulas/lib/tarjetas-del-aula'
 import { getAulaById } from '@/features/aulas/queries/get-aulas'
 import { AgendaAulaCliente } from '@/features/agenda-diaria/components/AgendaAulaCliente'
 import { hoyMadrid } from '@/features/agenda-diaria/lib/fecha'
@@ -27,7 +27,6 @@ import { NuevoRecordatorioContextual } from '@/features/recordatorios/components
 import { createClient } from '@/lib/supabase/server'
 import { NoSePudoLeer } from '@/shared/components/NoSePudoLeer'
 import { oNoLeido } from '@/shared/lib/en-seccion'
-import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 
 interface PageProps {
   params: Promise<{ id: string; locale: string }>
@@ -80,12 +79,7 @@ export default async function TeacherAulaPage({ params, searchParams }: PageProp
 
   // La tarjeta Familias, solo a quien la base deja leerlas (`familias_del_aula`): asignación viva en esta aula, en
   // cualquier categoría, o Dirección del centro. Otra profesora del centro no la ve. Si la pregunta falla, no es «no».
-  const supabase = await createClient()
-  const { data: asignada, error: errAsignada } =
-    rol === 'admin'
-      ? { data: true, error: null }
-      : await supabase.rpc('es_profe_de_aula', { p_aula_id: id })
-  if (errAsignada) throw new LecturaFallida('aula: es_profe_de_aula', errAsignada)
+  const puedeVerFamilias = await puedeVerFamiliasDelAula(await createClient(), rol, id)
   const ICONOS = {
     asistencia: ClipboardCheckIcon,
     servicios: ClipboardListIcon,
@@ -94,7 +88,7 @@ export default async function TeacherAulaPage({ params, searchParams }: PageProp
     comida: UtensilsIcon,
     fotos: ImagePlusIcon,
   } as const
-  const tarjetas = tarjetasDelAula(`/${locale}/teacher/aula/${id}`, asignada === true).map((t) => ({
+  const tarjetas = tarjetasDelAula(`/${locale}/teacher/aula/${id}`, puedeVerFamilias).map((t) => ({
     ...t,
     Icono: ICONOS[t.clave],
   }))
