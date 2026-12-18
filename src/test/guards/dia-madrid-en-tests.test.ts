@@ -4,6 +4,8 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { TOPE_DEL_ARBOL } from './tope-del-arbol'
+
 /**
  * El día de calendario en Madrid se saca en los tests con `hoyMadrid()` y `offsetDias()` de
  * `agenda-diaria/lib/fecha`, nunca con un formateador propio. Los tests que se hacían el suyo
@@ -43,12 +45,16 @@ function conFormateadorPropio(): string[] {
 }
 
 describe('tests: el día de Madrid sale del helper, no de un formateador propio', () => {
-  it('ningún test formatea en Europe/Madrid por su cuenta, salvo los permitidos', () => {
-    const encontrados = conFormateadorPropio()
-    // Premisa: el censo encuentra el permitido (el patrón caza y el árbol se recorre).
-    expect(encontrados).toContain('src/features/agenda-diaria/lib/__tests__/fecha.test.ts')
-    expect(encontrados.filter((rel) => !(rel in PERMITIDOS))).toEqual([])
-  })
+  it(
+    'ningún test formatea en Europe/Madrid por su cuenta, salvo los permitidos',
+    { timeout: TOPE_DEL_ARBOL },
+    () => {
+      const encontrados = conFormateadorPropio()
+      // Premisa: el censo encuentra el permitido (el patrón caza y el árbol se recorre).
+      expect(encontrados).toContain('src/features/agenda-diaria/lib/__tests__/fecha.test.ts')
+      expect(encontrados.filter((rel) => !(rel in PERMITIDOS))).toEqual([])
+    }
+  )
 
   it('el patrón caza el formateador de los helpers viejos y no el nombre del huso en un comentario', () => {
     expect(

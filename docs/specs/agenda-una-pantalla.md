@@ -80,6 +80,19 @@ No cambian. Las dos tablas siguen con la ventana del mismo día y la profe del n
   tienen valor.
 - **La vista de la familia**: una fila por momento y una tarjeta de siesta.
 
+## Hecho (#583, mergeado el 2026-12-18)
+
+- Mergeado como `d27d608e` a las 17:46Z; desplegado en producción a las 17:51Z (despliegue de Vercel de ese commit,
+  en `success`). La migración `20270302120000_feat_agenda_una_pantalla.sql` estaba aplicada en producción cuando se
+  leyó, entre el merge y el despliegue: `suenos` tiene `cantidad` y ya no `calidad` (lectura en solo lectura del
+  2026-12-18). Si lo estaba ya antes del merge no se midió.
+- Entre el merge y el despliegue, producción sirvió el código del #582 sobre el esquema nuevo. No escribió nada:
+  `suenos` y `comidas` tenían 0 filas (misma lectura).
+- Defecto que el #583 dejó en el export: con `UNIQUE (agenda_id)`, la siesta es una relación uno a uno y `filas()`
+  de `recolectar.ts` convertía en lista vacía lo que no fuera lista. Se arregla en el PR siguiente, con el recuento
+  de todas las relaciones uno a uno del export medido contra la base
+  (`decisiones/2026-12-18-el-export-no-pierde-ninguna-relacion-uno-a-uno-medido-contra-la-base.md`).
+
 ## Fallos
 
 - Si falla la lectura del menú, el pase sale con el aviso de que no se pudo leer el menú (no bloquea, decisión 2).

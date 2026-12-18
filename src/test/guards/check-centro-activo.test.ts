@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { PAPEL_COOKIE, revisar, sinComentarios } from '../../../scripts/check-centro-activo.mjs'
 
+import { TOPE_DEL_ARBOL } from './tope-del-arbol'
+
 /**
  * El guard de multicentro (como `check-club-activo` de MisterFC). Corre en la CI con el resto de
  * unit tests: el primer bloque mira el árbol de verdad; el segundo demuestra que caza, con un
@@ -18,7 +20,7 @@ import { PAPEL_COOKIE, revisar, sinComentarios } from '../../../scripts/check-ce
 const RAIZ = path.resolve(__dirname, '../../..')
 
 describe('el árbol real cumple', () => {
-  it('sin problemas, y con el recuento impreso', () => {
+  it('sin problemas, y con el recuento impreso', { timeout: TOPE_DEL_ARBOL }, () => {
     const { problemas, recuento } = revisar(RAIZ)
     expect(problemas).toEqual([])
     // Premisa: el guard ha mirado el árbol de verdad y su patrón caza (dentro del módulo hay

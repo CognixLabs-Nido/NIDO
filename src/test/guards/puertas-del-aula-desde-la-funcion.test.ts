@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
+import { TOPE_DEL_ARBOL } from './tope-del-arbol'
+
 /**
  * Quién entra en las páginas del aula lo decide `rolDelPersonalDelAula` (decisión del 2026-12-18: «sin rol en el
  * centro, la página no se sirve», y las puertas de Servicios, Autorizaciones y Familias, «la decisión en una función
@@ -127,17 +129,21 @@ function motivoPuerta(ruta: string): string | null {
 }
 
 describe('Las puertas de las páginas del aula: las decide rolDelPersonalDelAula, no la página', () => {
-  it('cada página de la carpeta del aula está en el guard o fuera con su motivo: 7 dentro, 0 fuera', () => {
-    const raiz = 'src/app/[locale]/teacher/aula/[id]'
-    const encontradas = readdirSync(join(process.cwd(), raiz), { recursive: true })
-      .map(String)
-      .filter((f) => f === 'page.tsx' || f.endsWith('/page.tsx'))
-      .map((f) => `${raiz}/${f}`)
-      .sort()
-    const declaradas = [...Object.values(PAGINAS), ...Object.values(FUERA)].sort()
-    expect(encontradas).toEqual(declaradas)
-    expect([Object.keys(PAGINAS).length, Object.keys(FUERA).length]).toEqual([7, 0])
-  })
+  it(
+    'cada página de la carpeta del aula está en el guard o fuera con su motivo: 7 dentro, 0 fuera',
+    { timeout: TOPE_DEL_ARBOL },
+    () => {
+      const raiz = 'src/app/[locale]/teacher/aula/[id]'
+      const encontradas = readdirSync(join(process.cwd(), raiz), { recursive: true })
+        .map(String)
+        .filter((f) => f === 'page.tsx' || f.endsWith('/page.tsx'))
+        .map((f) => `${raiz}/${f}`)
+        .sort()
+      const declaradas = [...Object.values(PAGINAS), ...Object.values(FUERA)].sort()
+      expect(encontradas).toEqual(declaradas)
+      expect([Object.keys(PAGINAS).length, Object.keys(FUERA).length]).toEqual([7, 0])
+    }
+  )
 
   it('premisa: las siete páginas existen, se leen y nombran la función', () => {
     for (const [n, ruta] of Object.entries(PAGINAS)) {

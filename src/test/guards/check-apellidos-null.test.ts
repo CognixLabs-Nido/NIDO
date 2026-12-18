@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { revisar } from '../../../scripts/check-apellidos-null.mjs'
 
+import { TOPE_DEL_ARBOL } from './tope-del-arbol'
+
 /**
  * El guard de `apellidos` NULL (decisión del 2026-12-17, «los 37 apellidos: string… ciérralos todos»).
  * `ninos.apellidos` es NULL sin primer apellido; en una plantilla imprime «Ana null», y `.charAt`
@@ -17,25 +19,29 @@ import { revisar } from '../../../scripts/check-apellidos-null.mjs'
 const RAIZ = path.resolve(__dirname, '../../..')
 
 describe('el árbol real cumple', () => {
-  it('ningún apellidos sin mirar el NULL, y los recuentos exactos', () => {
-    const { problemas, recuento, marcas } = revisar(RAIZ)
-    // Premisa: ha leído el árbol y ha visto usos (sin eso, 0 problemas no dice nada).
-    expect(recuento.ficherosRevisados).toBeGreaterThan(500)
-    expect(recuento.usos).toBeGreaterThan(50)
-    expect(problemas).toEqual([])
-    // En plantilla, suma o método: los protegidos por su propia condición (`x.apellidos ? … : ''`) y
-    // los marcados. El 2026-12-17 eran 41 con 34 problemas; quedan 7 protegidos y 4 marcados (remesas,
-    // que pasa por `limpio()`, y la casilla del formulario de la lista de espera). Uno nuevo mueve el
-    // número a propósito.
-    expect(recuento.protegidos).toBe(7)
-    expect(recuento.marcados).toBe(4)
-    expect(marcas.map((m) => m.donde.split(':')[0])).toEqual([
-      'src/features/lista-espera/components/ListaEsperaPanel.tsx',
-      'src/features/remesas/lib/concepto-adeudo.ts',
-      'src/features/remesas/lib/concepto-adeudo.ts',
-      'src/features/remesas/lib/concepto-adeudo.ts',
-    ])
-  })
+  it(
+    'ningún apellidos sin mirar el NULL, y los recuentos exactos',
+    { timeout: TOPE_DEL_ARBOL },
+    () => {
+      const { problemas, recuento, marcas } = revisar(RAIZ)
+      // Premisa: ha leído el árbol y ha visto usos (sin eso, 0 problemas no dice nada).
+      expect(recuento.ficherosRevisados).toBeGreaterThan(500)
+      expect(recuento.usos).toBeGreaterThan(50)
+      expect(problemas).toEqual([])
+      // En plantilla, suma o método: los protegidos por su propia condición (`x.apellidos ? … : ''`) y
+      // los marcados. El 2026-12-17 eran 41 con 34 problemas; quedan 7 protegidos y 4 marcados (remesas,
+      // que pasa por `limpio()`, y la casilla del formulario de la lista de espera). Uno nuevo mueve el
+      // número a propósito.
+      expect(recuento.protegidos).toBe(7)
+      expect(recuento.marcados).toBe(4)
+      expect(marcas.map((m) => m.donde.split(':')[0])).toEqual([
+        'src/features/lista-espera/components/ListaEsperaPanel.tsx',
+        'src/features/remesas/lib/concepto-adeudo.ts',
+        'src/features/remesas/lib/concepto-adeudo.ts',
+        'src/features/remesas/lib/concepto-adeudo.ts',
+      ])
+    }
+  )
 })
 
 describe('caza cada forma (árbol de mentira)', () => {

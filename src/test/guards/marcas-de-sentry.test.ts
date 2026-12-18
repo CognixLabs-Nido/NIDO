@@ -4,6 +4,8 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { TOPE_DEL_ARBOL } from './tope-del-arbol'
+
 /**
  * Las marcas de la forma 7 de `nido/lectura-mira-el-error` (decisión de Jose del 2026-12-03): donde un fallo tras
  * una escritura hecha solo va a Sentry y se sigue, encima va `// aviso: <dónde lo ve quién lo resuelve>` o
@@ -64,20 +66,24 @@ function ficheros(dir: string): string[] {
 }
 
 describe('las marcas aviso: / basta-sentry:', () => {
-  it('cada fichero tiene exactamente las suyas, y ninguno más tiene alguna', () => {
-    const vistas: Record<string, { aviso: number; bastaSentry: number }> = {}
-    for (const rel of ficheros(path.join(RAIZ, 'src'))) {
-      const texto = readFileSync(path.join(RAIZ, rel), 'utf8')
-      for (const m of texto.matchAll(MARCA)) {
-        const v = (vistas[rel] ??= { aviso: 0, bastaSentry: 0 })
-        if (m[1] === 'aviso') v.aviso++
-        else v.bastaSentry++
+  it(
+    'cada fichero tiene exactamente las suyas, y ninguno más tiene alguna',
+    { timeout: TOPE_DEL_ARBOL },
+    () => {
+      const vistas: Record<string, { aviso: number; bastaSentry: number }> = {}
+      for (const rel of ficheros(path.join(RAIZ, 'src'))) {
+        const texto = readFileSync(path.join(RAIZ, rel), 'utf8')
+        for (const m of texto.matchAll(MARCA)) {
+          const v = (vistas[rel] ??= { aviso: 0, bastaSentry: 0 })
+          if (m[1] === 'aviso') v.aviso++
+          else v.bastaSentry++
+        }
       }
+      // Premisa: el recorrido encuentra las marcas que conocemos.
+      expect(Object.keys(vistas).length, 'premisa: hay marcas').toBeGreaterThan(0)
+      expect(vistas).toEqual(ESPERADAS)
     }
-    // Premisa: el recorrido encuentra las marcas que conocemos.
-    expect(Object.keys(vistas).length, 'premisa: hay marcas').toBeGreaterThan(0)
-    expect(vistas).toEqual(ESPERADAS)
-  })
+  )
 
   it('el total: 20 aviso: y 20 basta-sentry:', () => {
     const total = Object.values(ESPERADAS).reduce(
