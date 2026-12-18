@@ -243,7 +243,8 @@ describe('el export no pierde ni deja sin traducir ninguna relación uno a uno (
     tutor = await createTestUser({ nombre: 'Tutor Export Uno a Uno' })
     usuarios.push(tutor.id)
     await asignarRol(tutor.id, centro.id, 'tutor_legal')
-    await crearVinculo(ninoId, tutor.id, 'tutor_legal_principal', {})
+    // Sin `puede_ver_agenda` la familia no lee la agenda (`agenda_select`) y su camino no mide nada.
+    await crearVinculo(ninoId, tutor.id, 'tutor_legal_principal', { puede_ver_agenda: true })
 
     // Una fila en cada relación de la agenda: sin datos, la forma de una relación no se mide.
     const a = await serviceClient
@@ -349,9 +350,18 @@ describe('el export no pierde ni deja sin traducir ninguna relación uno a uno (
       ['direccion:nino', true],
       ['familia:me', true],
     ])
-    // Lo grabado no está vacío: cada camino pasó por la agenda.
-    for (const c of caminos)
-      expect(c.grabadas.some((g) => g.tabla === 'agendas_diarias')).toBe(true)
+    // Cada camino leyó la agenda del niño con filas: sin ellas, la forma de sus relaciones no se mide.
+    expect(
+      caminos.map((c) => [
+        c.camino,
+        c.grabadas
+          .filter((g) => g.tabla === 'agendas_diarias')
+          .reduce((n, g) => n + filasDeRespuesta(g.cuerpo).length, 0),
+      ])
+    ).toEqual([
+      ['direccion:nino', 1],
+      ['familia:me', 1],
+    ])
   })
 
   it('censo: cada relación embebida se midió con datos, y su tabla se sabe buscar en lo recolectado', () => {
