@@ -168,6 +168,22 @@ describe('el alta no guarda lo que no pudo leer', () => {
     sesion.falla = false
   })
 
+  /**
+   * `ninos.updated_at`, que pone el trigger `ninos_updated_at` en cada UPDATE de la fila, cambie algo o no.
+   * Es lo que distingue «escribió lo mismo» de «no escribió»: `filaIntacta` compara con los mismos valores
+   * que se guardan y no lo ve.
+   */
+  let escritaAntes = ''
+  async function marcaDeEscritura(): Promise<string> {
+    const { data, error } = await serviceClient
+      .from('ninos')
+      .select('updated_at')
+      .eq('id', nino.id)
+      .single()
+    if (error || !data) throw new Error(`leer updated_at: ${error?.message}`)
+    return data.updated_at
+  }
+
   /** El alta pendiente (la de `matricular` nace `activa`) y la ficha llena otra vez. */
   async function montar() {
     const m = await serviceClient
@@ -186,6 +202,7 @@ describe('el alta no guarda lo que no pudo leer', () => {
       .eq('id', matricula)
       .single()
     expect(e?.estado).toBe('pendiente') // premisa: el alta está sin validar
+    escritaAntes = await marcaDeEscritura()
     toast.success.mockClear()
     toast.error.mockClear()
   }
@@ -254,10 +271,14 @@ describe('el alta no guarda lo que no pudo leer', () => {
     if (!p) throw new Error('la página no montó el asistente')
     expect(p.identidadInicial.dni).toBe(LLENA.dni)
     expect(p.direccionInicial.direccion_calle).toBe(LLENA.direccion_calle)
-    // El guardado corre de verdad (si no, «la fila sigue igual» no diría nada abajo).
+    // El guardado llega a la base (si no, «la fila sigue igual» no diría nada abajo). Los toasts dicen que la
+    // acción se llamó; que la fila se escribió lo dice su `updated_at`, que avanza.
     await guardarPasoMenor(p)
     expect(toast.error).not.toHaveBeenCalled()
     expect(toast.success).toHaveBeenCalledWith('identidad.guardado')
+    expect(new Date(await marcaDeEscritura()).getTime()).toBeGreaterThan(
+      new Date(escritaAntes).getTime()
+    )
     await filaIntacta()
   })
 
