@@ -1797,6 +1797,24 @@
         "nombre": "Nombre",
         "apellidos": "Apellidos",
         "fecha_nacimiento": "Fecha de nacimiento"
+      },
+      "tarjetas": {
+        "asistencia": "Asistencia",
+        "servicios": "Servicios",
+        "familias": "Familias",
+        "autorizaciones": "Autorizaciones",
+        "comida": "Comida",
+        "fotos": "Fotos"
+      },
+      "servicios": {
+        "subtitle": "Los niños de esta aula: marca quién se queda por la mañana, a comer y por la tarde."
+      },
+      "familias": {
+        "subtitle": "Los niños de esta aula y sus tutores legales."
+      },
+      "autorizaciones": {
+        "subtitle": "Lo que firman las familias de esta aula, y quién ha firmado y quién no.",
+        "vacio": "No hay autorizaciones que afecten a los niños de esta aula."
       }
     },
     "agenda_diaria": {

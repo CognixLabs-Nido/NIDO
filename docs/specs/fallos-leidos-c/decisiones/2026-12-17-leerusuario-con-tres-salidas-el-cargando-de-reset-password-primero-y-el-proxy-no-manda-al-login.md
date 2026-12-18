@@ -65,4 +65,6 @@ Resultados en `~/nido-logs/20/leer-usuario/RESULTADOS.md` (predicciones escritas
 - **La invitación aceptada** dice «Esta invitación ya se aceptó… no hace falta otra invitación» (`f7f168f6`).
 - **Los 168 por leerUsuario y la regla ampliada** (`9fb0fe54`): censo de la regla antes de migrar, 161 en 136 ficheros
   (cuadra con 168 + 2 − 8 − 1); después, 0. 88 acciones con la frontera de la casa; escáner de cadena: 0 que escapan.
-- PENDIENTE: la CI de este último push y `listo.sh`.
+- CI sobre 9ee064e6: 9/9 en verde, «Typecheck, Lint, Test» incluido. `scripts/listo.sh 581`: LISTO (RLS
+  791 + 1100 + 1091; unit 483 ficheros, 10646 tests). Censo de ramas `mut/`, `sonda/`, `ensayo/`: 0.
+  Mergeado el 17-12-2026 a las 23:55 UTC como ee9863f2.

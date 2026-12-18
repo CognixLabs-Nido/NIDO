@@ -267,7 +267,7 @@ async function ninosDeCentro(
 }
 
 /** Construye el roster por niño con la política efectiva (override per-niño). */
-async function construirRoster(
+export async function construirRoster(
   supabase: Awaited<ReturnType<typeof createClient>>,
   autorizacionId: string,
   tipo: TipoAutorizacion,

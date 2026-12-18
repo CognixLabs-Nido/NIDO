@@ -27,8 +27,34 @@ export async function leerPaseServicios(
     p_fecha: fecha,
   })
   if (error) throw new Error(`leerPaseServicios listado: ${error.code ?? ''} ${error.message}`)
-  const alumnos = listado ?? []
+  return combinarPase(listado ?? [], await leerPartes(supabase, centroId, fecha, listado ?? []))
+}
 
+/**
+ * El pase de UN aula (2026-12-18), por `listado_pase_servicios_aula`: la consulta trae solo los niños de ese aula,
+ * con la misma puerta y la misma regla de las mensuales que la del centro (no filtra en pantalla lo del centro). El
+ * parte del día se lee por los ids de esos niños. Un error se lanza.
+ */
+export async function leerPaseServiciosAula(
+  supabase: Client,
+  aulaId: string,
+  centroId: string,
+  fecha: string
+): Promise<FilaPase[]> {
+  const { data: listado, error } = await supabase.rpc('listado_pase_servicios_aula', {
+    p_aula_id: aulaId,
+    p_fecha: fecha,
+  })
+  if (error) throw new Error(`leerPaseServiciosAula listado: ${error.code ?? ''} ${error.message}`)
+  return combinarPase(listado ?? [], await leerPartes(supabase, centroId, fecha, listado ?? []))
+}
+
+async function leerPartes(
+  supabase: Client,
+  centroId: string,
+  fecha: string,
+  alumnos: readonly { nino_id: string }[]
+): Promise<ParteDia[]> {
   const partes: ParteDia[] = []
   const ids = alumnos.map((a) => a.nino_id)
   for (let i = 0; i < ids.length; i += LOTE) {
@@ -41,6 +67,5 @@ export async function leerPaseServicios(
     if (e) throw new Error(`leerPaseServicios partes: ${e.code ?? ''} ${e.message}`)
     partes.push(...(data ?? []))
   }
-
-  return combinarPase(alumnos, partes)
+  return partes
 }

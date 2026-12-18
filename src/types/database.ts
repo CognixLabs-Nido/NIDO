@@ -6068,6 +6068,19 @@ export type Database = {
           tutor_nombre: string
         }[]
       }
+      familias_del_aula: {
+        Args: { p_aula_id: string }
+        Returns: {
+          aula_id: string
+          aula_nombre: string
+          nino_apellidos: string
+          nino_id: string
+          nino_nombre: string
+          parentesco: Database["public"]["Enums"]["parentesco"]
+          telefono: string
+          tutor_nombre: string
+        }[]
+      }
       familias_fiscal_vencidas: {
         Args: { p_anios: number }
         Returns: {
@@ -6332,6 +6345,18 @@ export type Database = {
       leer_ficha_firmada: { Args: { p_firma_id: string }; Returns: Json }
       listado_pase_servicios: {
         Args: { p_centro_id: string; p_fecha?: string }
+        Returns: {
+          apellidos: string
+          aula_id: string
+          aula_nombre: string
+          mensuales: Database["public"]["Enums"]["servicio_diario"][]
+          nino_id: string
+          nombre: string
+          pedidos: Json
+        }[]
+      }
+      listado_pase_servicios_aula: {
+        Args: { p_aula_id: string; p_fecha?: string }
         Returns: {
           apellidos: string
           aula_id: string
