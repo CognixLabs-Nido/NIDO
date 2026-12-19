@@ -51,9 +51,12 @@ export default async function sembrar(): Promise<void> {
     auth: { persistSession: false, autoRefreshToken: false },
   })
   /** El dato de una escritura, o lanza: ni un error ni un vacío pasan. */
-  const ok = <T>(r: { data: T | null; error: { message: string } | null }, que: string): T => {
+  const ok = <T>(
+    r: { data: T; error: { message: string } | null },
+    que: string
+  ): NonNullable<T> => {
     if (r.error) throw new Error(`sembrar, ${que}: ${r.error.message}`)
-    if (r.data === null) throw new Error(`sembrar, ${que}: sin respuesta`)
+    if (r.data === null || r.data === undefined) throw new Error(`sembrar, ${que}: sin respuesta`)
     return r.data
   }
   /** Una escritura sin dato que devolver: solo mira el error. */
