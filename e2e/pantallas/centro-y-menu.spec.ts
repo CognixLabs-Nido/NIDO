@@ -8,10 +8,9 @@ import { con, entrar, sembrado } from './base'
  * real…»). Los fallos son de verdad, en la base efímera: se le quita a `authenticated` el permiso de ejecutar la
  * función, o se le niega la plantilla con una política, y se devuelve como estaba al acabar cada test.
  *
- * En serie: cada test que rompe algo lo rompe para toda la base.
+ * Uno detrás de otro (un solo worker, `playwright.pantallas.config.ts`): cada test que rompe algo lo rompe para toda la
+ * base, y lo repone al acabar. Sin el modo `serial`, a propósito: un rojo no salta los siguientes, y cada medida sale.
  */
-
-test.describe.configure({ mode: 'serial' })
 
 const TEXTO = {
   sinPlantilla: 'El admin del centro aún no ha publicado el menú de este mes.',
@@ -71,7 +70,10 @@ test.describe('Centro', () => {
     const [romper, reponer] = SIN_EJECUTAR('estructura_del_centro(uuid)')
     await con(romper, reponer, async () => {
       await page.goto('/es/teacher/centro')
-      await expect(page.getByTestId('no-se-pudo-leer-pagina')).toHaveText(TEXTO.noSePudoLeerPagina)
+      // El bloque lleva además el botón «Reintentar» (medido en el run 50426137590).
+      await expect(page.getByTestId('no-se-pudo-leer-pagina')).toContainText(
+        TEXTO.noSePudoLeerPagina
+      )
       await expect(page.getByTestId('centro-aula')).toHaveCount(0)
       apuntar('Centro con la lectura caída: no-se-pudo-leer-pagina')
     })
@@ -111,7 +113,7 @@ test.describe('Menú', () => {
       const donde =
         (await seccion.count()) > 0 ? 'no-se-pudo-leer-seccion' : 'no-se-pudo-leer-pagina'
       apuntar(`Menú con la lectura caída: ${donde}`)
-      await expect(donde === 'no-se-pudo-leer-seccion' ? seccion : pagina).toHaveText(
+      await expect(donde === 'no-se-pudo-leer-seccion' ? seccion : pagina).toContainText(
         donde === 'no-se-pudo-leer-seccion' ? TEXTO.noSePudoLeerSeccion : TEXTO.noSePudoLeerPagina
       )
     })
