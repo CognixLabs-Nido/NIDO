@@ -24,6 +24,7 @@ import { TOPE_DEL_ARBOL } from './tope-del-arbol'
 
 const PAGINAS = {
   aula: 'src/app/[locale]/teacher/aula/[id]/page.tsx',
+  agenda: 'src/app/[locale]/teacher/aula/[id]/agenda/page.tsx',
   servicios: 'src/app/[locale]/teacher/aula/[id]/servicios/page.tsx',
   autorizaciones: 'src/app/[locale]/teacher/aula/[id]/autorizaciones/page.tsx',
   familias: 'src/app/[locale]/teacher/aula/[id]/familias/page.tsx',
@@ -130,7 +131,7 @@ function motivoPuerta(ruta: string): string | null {
 
 describe('Las puertas de las páginas del aula: las decide rolDelPersonalDelAula, no la página', () => {
   it(
-    'cada página de la carpeta del aula está en el guard o fuera con su motivo: 7 dentro, 0 fuera',
+    'cada página de la carpeta del aula está en el guard o fuera con su motivo: 8 dentro, 0 fuera',
     { timeout: TOPE_DEL_ARBOL },
     () => {
       const raiz = 'src/app/[locale]/teacher/aula/[id]'
@@ -141,11 +142,11 @@ describe('Las puertas de las páginas del aula: las decide rolDelPersonalDelAula
         .sort()
       const declaradas = [...Object.values(PAGINAS), ...Object.values(FUERA)].sort()
       expect(encontradas).toEqual(declaradas)
-      expect([Object.keys(PAGINAS).length, Object.keys(FUERA).length]).toEqual([7, 0])
+      expect([Object.keys(PAGINAS).length, Object.keys(FUERA).length]).toEqual([8, 0])
     }
   )
 
-  it('premisa: las siete páginas existen, se leen y nombran la función', () => {
+  it('premisa: las ocho páginas existen, se leen y nombran la función', () => {
     for (const [n, ruta] of Object.entries(PAGINAS)) {
       const { todos } = leer(ruta)
       expect(todos.length, n).toBeGreaterThan(50)

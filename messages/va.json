@@ -1799,11 +1799,13 @@
         "fecha_nacimiento": "Data de naixement"
       },
       "tarjetas": {
+        "agenda": "Agenda diària",
         "asistencia": "Assistència",
+        "comedor": "Menjador",
+        "siesta": "Migdiada",
         "servicios": "Serveis",
         "familias": "Famílies",
         "autorizaciones": "Autoritzacions",
-        "pase-rapido": "Pas ràpid",
         "fotos": "Fotos"
       },
       "servicios": {

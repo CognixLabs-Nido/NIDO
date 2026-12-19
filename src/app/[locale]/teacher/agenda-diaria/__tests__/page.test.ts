@@ -57,7 +57,7 @@ beforeEach(() => {
 describe('agenda diaria de la profesora', () => {
   it('con una sola aula, lleva directa a ella', async () => {
     estado.aulas = [aula('aula-1', 'Aula Demo 1')]
-    await expect(abrir()).rejects.toThrow(/^REDIRECT:\/es\/teacher\/aula\/aula-1$/)
+    await expect(abrir()).rejects.toThrow(/^REDIRECT:\/es\/teacher\/aula\/aula-1\/agenda$/)
     // Premisa: la lectura es la de sus aulas en el centro activo.
     expect(estado.centros).toEqual(['centro-demo'])
   })
@@ -65,7 +65,10 @@ describe('agenda diaria de la profesora', () => {
   it('con dos, las lista, cada una con su enlace, y no redirige', async () => {
     estado.aulas = [aula('aula-1', 'Aula Demo 1'), aula('aula-2', 'Aula Demo 2')]
     const arbol = await abrir()
-    expect(enlaces(arbol)).toEqual(['/es/teacher/aula/aula-1', '/es/teacher/aula/aula-2'])
+    expect(enlaces(arbol)).toEqual([
+      '/es/teacher/aula/aula-1/agenda',
+      '/es/teacher/aula/aula-2/agenda',
+    ])
     expect(textos(arbol)).not.toContain('ningun_aula')
   })
 

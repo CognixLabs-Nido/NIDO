@@ -52,7 +52,7 @@ export async function upsertComida(
     }
     return fail('agenda.errors.guardar_fallo')
   }
-  revalidatePath('/[locale]/teacher/aula/[id]', 'page')
+  revalidatePath('/[locale]/teacher/aula/[id]/agenda', 'page')
   revalidatePath('/[locale]/teacher/aula/[id]/pase-rapido', 'page')
   revalidatePath('/[locale]/family/nino/[id]', 'page')
   return ok({ id: data.id })

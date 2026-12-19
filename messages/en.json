@@ -1799,11 +1799,13 @@
         "fecha_nacimiento": "Date of birth"
       },
       "tarjetas": {
+        "agenda": "Daily agenda",
         "asistencia": "Attendance",
+        "comedor": "Meals",
+        "siesta": "Nap",
         "servicios": "Services",
         "familias": "Families",
         "autorizaciones": "Authorisations",
-        "pase-rapido": "Quick log",
         "fotos": "Photos"
       },
       "servicios": {

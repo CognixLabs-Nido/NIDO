@@ -1799,11 +1799,13 @@
         "fecha_nacimiento": "Fecha de nacimiento"
       },
       "tarjetas": {
+        "agenda": "Agenda diaria",
         "asistencia": "Asistencia",
+        "comedor": "Comedor",
+        "siesta": "Siesta",
         "servicios": "Servicios",
         "familias": "Familias",
         "autorizaciones": "Autorizaciones",
-        "pase-rapido": "Pase rápido",
         "fotos": "Fotos"
       },
       "servicios": {
