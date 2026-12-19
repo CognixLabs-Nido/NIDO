@@ -2,11 +2,11 @@
 
 Literal del responsable:
 
-> #586 mergeado y la migración aplicada. Abre la rama de las ocho tarjetas desde main y empieza, con el
+> «#586 mergeado y la migración aplicada. Abre la rama de las ocho tarjetas desde main y empieza, con el
 > censo que ya me diste y las cinco decisiones que te di.
 >
 > Cuando tengas la pantalla del aula con las ocho y la agenda en su sitio, dímelo aunque Comedor y Siesta
-> no estén acabadas: es lo que Jose quiere ver.
+> no estén acabadas: es lo que Jose quiere ver.»
 
 ## Medido al recibirlo
 
