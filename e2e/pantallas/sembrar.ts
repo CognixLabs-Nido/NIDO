@@ -50,9 +50,15 @@ export default async function sembrar(): Promise<void> {
   const svc = createClient(url, obligatoria('SUPABASE_SERVICE_ROLE_KEY'), {
     auth: { persistSession: false, autoRefreshToken: false },
   })
-  const ok = <T>(r: { data: T; error: { message: string } | null }, que: string): T => {
+  /** El dato de una escritura, o lanza: ni un error ni un vacío pasan. */
+  const ok = <T>(r: { data: T | null; error: { message: string } | null }, que: string): T => {
     if (r.error) throw new Error(`sembrar, ${que}: ${r.error.message}`)
+    if (r.data === null) throw new Error(`sembrar, ${que}: sin respuesta`)
     return r.data
+  }
+  /** Una escritura sin dato que devolver: solo mira el error. */
+  const hecho = (r: { error: { message: string } | null }, que: string): void => {
+    if (r.error) throw new Error(`sembrar, ${que}: ${r.error.message}`)
   }
 
   const hoy = hoyMadrid()
@@ -61,7 +67,7 @@ export default async function sembrar(): Promise<void> {
   const finCurso = `${(mes >= 9 ? anio : anio - 1) + 1}-08-31`
 
   const centroId = randomUUID()
-  ok(
+  hecho(
     await svc.from('centros').insert({
       id: centroId,
       nombre: `Centro Demo Pantallas ${centroId.slice(0, 8)}`,
@@ -91,7 +97,7 @@ export default async function sembrar(): Promise<void> {
       await svc.from('aulas').insert({ centro_id: centroId, nombre }).select('id').single(),
       `aula ${nombre}`
     )
-    ok(
+    hecho(
       await svc.from('aulas_curso').insert({
         centro_id: centroId,
         aula_id: a.id,
@@ -111,18 +117,17 @@ export default async function sembrar(): Promise<void> {
     password: `Pantallas-${randomUUID()}`,
     nombre: 'Profe Demo Pantallas',
   }
-  const cuenta = ok(
-    await svc.auth.admin.createUser({
-      email: profe.email,
-      password: profe.password,
-      email_confirm: true,
-      user_metadata: { idioma_preferido: 'es', nombre_completo: profe.nombre },
-    }),
-    'cuenta de la profesora'
-  )
-  const profeId = cuenta.user!.id
+  const cuenta = await svc.auth.admin.createUser({
+    email: profe.email,
+    password: profe.password,
+    email_confirm: true,
+    user_metadata: { idioma_preferido: 'es', nombre_completo: profe.nombre },
+  })
+  if (cuenta.error || !cuenta.data.user)
+    throw new Error(`sembrar, cuenta de la profesora: ${cuenta.error?.message ?? 'sin usuario'}`)
+  const profeId = cuenta.data.user.id
   for (const tipo of CONSENT_OBLIGATORIOS)
-    ok(
+    hecho(
       await svc.rpc('registrar_consentimiento', {
         p_usuario_id: profeId,
         p_tipo: tipo,
@@ -130,13 +135,13 @@ export default async function sembrar(): Promise<void> {
       }),
       `acuse ${tipo}`
     )
-  ok(
+  hecho(
     await svc
       .from('roles_usuario')
       .insert({ usuario_id: profeId, centro_id: centroId, rol: 'profe' }),
     'rol'
   )
-  ok(
+  hecho(
     await svc.from('profes_aulas').insert({
       profe_id: profeId,
       aula_id: aulaConPersonal.id,
@@ -166,7 +171,7 @@ export default async function sembrar(): Promise<void> {
     'plantilla'
   )
   const primeroDelMenu = 'Lentejas demo'
-  ok(
+  hecho(
     await svc
       .from('menu_dia')
       .insert({ plantilla_id: plantilla.id, fecha: diaConMenu, comida_primero: primeroDelMenu }),
