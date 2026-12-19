@@ -44,7 +44,10 @@ describe('LimiteSeccion manda a Sentry lo que recoge', () => {
         <Lanza error={fallo} />
       </LimiteSeccion>
     )
-    expect(screen.getByTestId('no-se-pudo-leer-seccion'), 'premisa: el límite lo recogió').toBeTruthy()
+    expect(
+      screen.getByTestId('no-se-pudo-leer-seccion'),
+      'premisa: el límite lo recogió'
+    ).toBeTruthy()
     expect(captureException).toHaveBeenCalledTimes(1)
     expect(captureException.mock.calls[0]?.[0]).toBe(fallo)
   })
@@ -55,7 +58,10 @@ describe('LimiteSeccion manda a Sentry lo que recoge', () => {
         <Lanza error={delServidor()} />
       </LimiteSeccion>
     )
-    expect(screen.getByTestId('no-se-pudo-leer-seccion'), 'premisa: el límite lo recogió').toBeTruthy()
+    expect(
+      screen.getByTestId('no-se-pudo-leer-seccion'),
+      'premisa: el límite lo recogió'
+    ).toBeTruthy()
     expect(captureException).not.toHaveBeenCalled()
   })
 
@@ -74,14 +80,20 @@ describe('ErrorDeSeccion (el error.tsx común) manda a Sentry lo que recoge', ()
   it('un fallo del navegador llega a Sentry, una vez y con su error', () => {
     const fallo = new Error('fallo del navegador')
     conIntl(<ErrorDeSeccion error={fallo} reset={vi.fn()} />)
-    expect(screen.getByTestId('no-se-pudo-leer-pagina'), 'premisa: el cartel de la página').toBeTruthy()
+    expect(
+      screen.getByTestId('no-se-pudo-leer-pagina'),
+      'premisa: el cartel de la página'
+    ).toBeTruthy()
     expect(captureException).toHaveBeenCalledTimes(1)
     expect(captureException.mock.calls[0]?.[0]).toBe(fallo)
   })
 
   it('un fallo con digest (del servidor) no se manda otra vez desde el navegador', () => {
     conIntl(<ErrorDeSeccion error={delServidor()} reset={vi.fn()} />)
-    expect(screen.getByTestId('no-se-pudo-leer-pagina'), 'premisa: el cartel de la página').toBeTruthy()
+    expect(
+      screen.getByTestId('no-se-pudo-leer-pagina'),
+      'premisa: el cartel de la página'
+    ).toBeTruthy()
     expect(captureException).not.toHaveBeenCalled()
   })
 })
