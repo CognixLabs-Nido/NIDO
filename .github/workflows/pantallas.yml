@@ -73,7 +73,8 @@ jobs:
       - name: Medidas de pantalla
         run: npx playwright test -c playwright.pantallas.config.ts
 
-      # listo.py lee informes de vitest, no de Playwright: el recuento lo hace el job, y su verde lo incluye.
+      # El recuento, aquí (que el job se ponga rojo) y en listo.py, que lee este mismo informe del artefacto
+      # (decisión del 2026-12-19: «declara Pantallas con su recuento de tests, como los demás»).
       - name: Recuento de las medidas (cada spec corrió y pasó)
         if: ${{ !cancelled() }}
         run: node scripts/ci/recuento-pantallas.mjs pantallas-informe.json

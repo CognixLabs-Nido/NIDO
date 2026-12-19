@@ -323,24 +323,32 @@ def veredicto(pr, workflows, ficheros, rollup, workflows_base=None, recuentos=No
 # ---------------------------------------------------------------- el recuento (paso 7)
 
 # Qué check corre tests y con qué informe. Los proyectos son los de vitest.config.ts (REMOTE_GLOBS para `rls`;
-# `src/**/*.test.{ts,tsx}` menos esos para `unit`); `src/test/guards/listo-recuento.test.ts` se pone rojo si se
-# separan. El nombre se mira sin el prefijo de un workflow reutilizado («Suite RLS (efímera) / …»).
+# `src/**/*.test.{ts,tsx}` menos esos para `unit`) y el `testDir` de playwright.pantallas.config.ts (`pantallas`);
+# `src/test/guards/listo-recuento.test.ts` se pone rojo si se separan. El nombre se mira sin el prefijo de un
+# workflow reutilizado («Suite RLS (efímera) / …»). `fichero`: el JSON que se lee del artefacto, si trae más cosas.
 RE_SHARD = re.compile(r'^RLS shard (\d+)/(\d+)$')
-CHECKS_CON_TESTS = {'Typecheck, Lint, Test': {'artefacto': 'unit-tests', 'proyecto': 'unit'}}
+CHECKS_CON_TESTS = {
+    'Typecheck, Lint, Test': {'artefacto': 'unit-tests', 'proyecto': 'unit'},
+    # Playwright, no vitest (decisión del 2026-12-19: «declara Pantallas con su recuento de tests, como los demás»).
+    'Pantallas (app real)': {'artefacto': 'pantallas-informe', 'proyecto': 'pantallas',
+                             'fichero': 'pantallas-informe.json'},
+}
 CHECKS_SIN_TESTS = {
     'Cadena — se guardó y te digo que no': 'escáner estático (scripts/ci/cadena-tras-escritura.cjs), no corre tests',
     'Fallo que se pierde — el aviso que nadie mira': 'escáner estático (scripts/ci/fallo-que-se-pierde.cjs), no corre tests',
     'RLS + audit (BD efímera)': 'suma los informes de los shards; los tests los corren los shards, que se verifican uno a uno',
     'Vigía de producción (solo lectura)': 'compara producción con la base efímera; no corre tests de vitest',
     'Aviso de rojo (issue)': 'abre un issue si algo sale rojo; no corre tests',
-    'Pantallas (app real)': 'corre Playwright, no vitest: su recuento lo hace el propio job '
-                            '(scripts/ci/recuento-pantallas.mjs) y su verde lo incluye',
 }
 GLOBS_RLS = ['src/test/rls/**/*.test.ts', 'src/test/audit/**/*.test.ts']
 GLOBS_UNIT = ['src/**/*.test.ts', 'src/**/*.test.tsx']
+GLOBS_PANTALLAS = ['e2e/pantallas/**/*.spec.ts']
 
 
 def ficheros_de_proyecto(proyecto, rutas):
+    if proyecto == 'pantallas':
+        pw = [glob_a_regex(g) for g in GLOBS_PANTALLAS]
+        return sorted(f for f in rutas if any(r.match(f) for r in pw))
     rls = [glob_a_regex(g) for g in GLOBS_RLS]
     es_rls = lambda f: any(r.match(f) for r in rls)  # noqa: E731
     if proyecto == 'rls':
@@ -369,6 +377,44 @@ def _relativa(ruta):
     return ruta[i + 1:] if i >= 0 else ruta
 
 
+def _filas_vitest(inf):
+    ficheros = [(_relativa(t['name']), [a['status'] for a in t['assertionResults']]) for t in inf['testResults']]
+    saltados = inf.get('numPendingTests', 0) + inf.get('numTodoTests', 0)
+    return ficheros, inf['numTotalTests'], inf['numPassedTests'], inf['numFailedTests'], saltados, None
+
+
+def _filas_playwright(inf):
+    """El informe JSON de Playwright en la forma del de vitest: (ficheros, total, ok, fallidos, saltados, y por qué
+    no cuadra con su `stats`, o None). El estado de cada test es el de su ÚLTIMO intento; las rutas, desde la raíz
+    del repo (`rootDir` es el `testDir`). Los totales salen de los tests y se cruzan con `stats`."""
+    raiz = inf['config']['rootDir']
+    i = raiz.find('/e2e/')
+    if i < 0:
+        raise KeyError(f'rootDir sin /e2e/: {raiz}')
+    raiz = raiz[i + 1:]
+    por = {}
+
+    def recorrer(suite):
+        for spec in suite.get('specs', []):
+            for t in spec['tests']:
+                ultimo = t['results'][-1]['status'] if t['results'] else 'sin_correr'
+                por.setdefault(f'{raiz}/{spec["file"]}', []).append(ultimo)
+        for x in suite.get('suites', []):
+            recorrer(x)
+
+    for s in inf['suites']:
+        recorrer(s)
+    estados = [e for a in por.values() for e in a]
+    total, ok = len(estados), estados.count('passed')
+    saltados = estados.count('skipped')
+    fallidos = total - ok - saltados
+    st = inf['stats']
+    vistos, dice = (ok, fallidos, 0, saltados), (st['expected'], st['unexpected'], st['flaky'], st['skipped'])
+    otra = None if vistos == dice else (f'stats dice {dice} (pasados, fallidos, inestables, saltados) y los tests '
+                                        f'{vistos}')
+    return list(por.items()), total, ok, fallidos, saltados, otra
+
+
 def verificar_recuentos(verdes, informes, rutas_repo):
     """verdes: {nombre de check verde de los workflows}. informes: {nombre: dict del JSON de vitest, o str con
     por qué no se pudo leer}. rutas_repo: los ficheros del repo en la cabeza.
@@ -390,16 +436,15 @@ def verificar_recuentos(verdes, informes, rutas_repo):
             no_verif.append(f'{nombre}: {inf or "sin informe de tests"}')
             lineas.append(f'  ? NO LEÍDO    {nombre}  ({inf or "sin informe"})')
             continue
+        forma = 'Playwright' if info['proyecto'] == 'pantallas' else 'vitest'
         try:
-            ficheros = [(_relativa(t['name']), [a['status'] for a in t['assertionResults']])
-                        for t in inf['testResults']]
-            total, ok, fallidos = inf['numTotalTests'], inf['numPassedTests'], inf['numFailedTests']
-            saltados = inf.get('numPendingTests', 0) + inf.get('numTodoTests', 0)
-        except (KeyError, TypeError) as e:
-            no_verif.append(f'{nombre}: el informe no tiene la forma de vitest ({e})')
+            ficheros, total, ok, fallidos, saltados, otra = (
+                _filas_playwright(inf) if forma == 'Playwright' else _filas_vitest(inf))
+        except (KeyError, TypeError, IndexError) as e:
+            no_verif.append(f'{nombre}: el informe no tiene la forma de {forma} ({e})')
             lineas.append(f'  ? ILEGIBLE    {nombre}')
             continue
-        malos = []
+        malos = [otra] if otra else []
         if total <= 0 or not ficheros:
             malos.append(f'{total} tests en {len(ficheros)} ficheros: no corrió nada')
         if fallidos or ok + saltados != total or sum(len(a) for _, a in ficheros) != total:
@@ -545,7 +590,8 @@ def leer_informes(repo, verdes, por, tk):
                                     '(¿murió antes de escribirlo, o la rama es anterior al recuento?)')
                 continue
             z = zipfile.ZipFile(io.BytesIO(gh_bytes(['api', f'repos/{repo}/actions/artifacts/{cands[-1]["id"]}/zip'], tk)))
-            jsons = [n for n in z.namelist() if n.endswith('.json')]
+            jsons = [n for n in z.namelist() if n.endswith('.json')
+                     and (not info.get('fichero') or n == info['fichero'])]
             if len(jsons) != 1:
                 informes[nombre] = f'el informe «{info["artefacto"]}» trae {len(jsons)} JSON, no 1'
                 continue
@@ -777,6 +823,48 @@ def autotest():
     caso('veredicto: NO VERIFICADO sube como motivo con su prefijo',
          veredicto(base_pr, wfs, ['src/x.ts'], verdes, recuentos=lambda v, p: ([], ['x: sin informe'], []))[0],
          ['NO VERIFICADO: x: sin informe'])
+
+    # El de Playwright (Pantallas): la misma vara que el de vitest, sobre su propia forma.
+    pw = 'Pantallas (app real)'
+    repo_pw = repo + ['e2e/pantallas/a.spec.ts', 'e2e/pantallas/b.spec.ts', 'e2e/pantallas/sembrar.ts']
+
+    def informe_pw(por_fichero, stats=None):
+        suites = [{'file': f, 'specs': [{'file': f, 'tests': [{'results': [{'status': e}] if e else []}]}
+                                        for e in estados]} for f, estados in por_fichero.items()]
+        todos = [e for es in por_fichero.values() for e in es]
+        st = stats or {'expected': todos.count('passed'), 'skipped': todos.count('skipped'), 'flaky': 0,
+                       'unexpected': len(todos) - todos.count('passed') - todos.count('skipped')}
+        return {'config': {'rootDir': '/home/runner/work/NIDO/NIDO/e2e/pantallas'}, 'stats': st, 'suites': suites}
+
+    bien_pw = informe_pw({'a.spec.ts': ['passed', 'passed'], 'b.spec.ts': ['passed']})
+    v_pw = verdes7 + [pw]
+    m, nv, l = verificar_recuentos(v_pw, dict(buenos, **{pw: bien_pw}), repo_pw)
+    caso('Playwright: control positivo, con su recuento y su cobertura',
+         (m, nv, any('✓ recuento    Pantallas (app real)  (2 ficheros, 3 tests: 3 ok' in x for x in l),
+          any('✓ cobertura   pantallas: los 2 ficheros' in x for x in l)), ([], [], True, True))
+    caso('Playwright: el proyecto son los spec de e2e/pantallas, no sembrar.ts',
+         ficheros_de_proyecto('pantallas', repo_pw), ['e2e/pantallas/a.spec.ts', 'e2e/pantallas/b.spec.ts'])
+    m, _, _ = verificar_recuentos(v_pw, dict(buenos, **{pw: informe_pw({})}), repo_pw)
+    caso('Playwright: verde con 0 tests → NO LISTO', any(x.startswith(f'{pw}: 0 tests') for x in m), True)
+    m, _, _ = verificar_recuentos(v_pw, dict(buenos, **{pw: informe_pw({'a.spec.ts': ['passed', 'failed'],
+                                                                         'b.spec.ts': ['passed']})}), repo_pw)
+    caso('Playwright: un test fallido en su informe → no cuadra', any('no cuadra' in x for x in m), True)
+    m, _, _ = verificar_recuentos(v_pw, dict(buenos, **{pw: informe_pw({'a.spec.ts': ['passed'],
+                                                                         'b.spec.ts': ['skipped']})}), repo_pw)
+    caso('Playwright: un spec con todo saltado no midió nada',
+         any('sin ningún test pasado: e2e/pantallas/b.spec.ts' in x for x in m), True)
+    m, _, _ = verificar_recuentos(v_pw, dict(buenos, **{pw: informe_pw({'a.spec.ts': ['passed']})}), repo_pw)
+    caso('Playwright: un spec del árbol sin correr', any('sin correr: e2e/pantallas/b.spec.ts' in x for x in m), True)
+    m, _, _ = verificar_recuentos(v_pw, dict(buenos, **{pw: informe_pw({'a.spec.ts': ['passed'],
+                                                                         'b.spec.ts': ['passed'],
+                                                                         'c.test.ts': ['passed']})}), repo_pw)
+    caso('Playwright: un spec que no es del proyecto', any('fuera del proyecto pantallas' in x for x in m), True)
+    m, _, _ = verificar_recuentos(v_pw, dict(buenos, **{pw: informe_pw(
+        {'a.spec.ts': ['passed'], 'b.spec.ts': ['passed']},
+        {'expected': 9, 'unexpected': 0, 'flaky': 0, 'skipped': 0})}), repo_pw)
+    caso('Playwright: stats y tests no cuadran → NO LISTO, diciéndolo', any('stats dice' in x for x in m), True)
+    m, nv, _ = verificar_recuentos(v_pw, dict(buenos, **{pw: bien_pw | {'suites': None}}), repo_pw)
+    caso('Playwright: informe sin la forma → NO VERIFICADO', (m, [x.split(':')[0] for x in nv]), ([], [pw]))
 
     print(f'autotest: {len(fallos)} rojos' if fallos else 'autotest: todo en verde')
     return 1 if fallos else 0

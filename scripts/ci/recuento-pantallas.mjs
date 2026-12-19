@@ -1,7 +1,7 @@
-// El recuento de las medidas de pantalla (pantallas.yml). `listo.py` solo lee informes de vitest; este job corre
-// Playwright, así que el recuento lo hace el propio job y su verde lo incluye: falla si el informe no está, si
-// algún test no pasó o se saltó, si no corrió ninguno, o si algún spec de e2e/pantallas/ no aparece con al menos
-// un test pasado. Uso: node scripts/ci/recuento-pantallas.mjs <informe.json>
+// El recuento de las medidas de pantalla (pantallas.yml), dentro del job: que se ponga rojo. `listo.py` lee además
+// el mismo informe del artefacto (decisión del 2026-12-19) con la vara de los demás checks. Este falla si el informe
+// no está, si algún test no pasó o se saltó, si no corrió ninguno, o si algún spec de e2e/pantallas/ no aparece con
+// al menos un test pasado. Uso: node scripts/ci/recuento-pantallas.mjs <informe.json>
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 

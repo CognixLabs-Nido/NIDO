@@ -12,7 +12,8 @@ import { describe, expect, it } from 'vitest'
  * si esas piezas se separan:
  *
  *  - los globs de `listo.py` no son los de `vitest.config.ts` (contaría contra otro conjunto de ficheros);
- *  - un workflow deja de escribir o subir el informe con el nombre que `listo.py` busca;
+ *  - un workflow deja de escribir o subir el informe con el nombre que `listo.py` busca (también el de Playwright de
+ *    «Pantallas (app real)», y su carpeta de tests);
  *  - aparece un job sin clasificar (¿corre tests?) en un workflow de pull_request;
  *  - el autotest de `listo.py` no está en verde (su control: un shard verde con 0 tests da NO LISTO).
  */
@@ -59,6 +60,22 @@ describe('listo.sh exige que cada check verde haya corrido tests', () => {
     expect(py).toContain("f'rls-shard-{m.group(1)}'")
   })
 
+  it('Pantallas: el informe de Playwright y su carpeta son los que listo.py lee', () => {
+    const config = leer('playwright.pantallas.config.ts')
+    const py = leer('scripts/listo.py')
+    const yml = leer('.github/workflows/pantallas.yml')
+    // Premisa: se ha leído la carpeta de los tests (si la forma cambia, el regex no casa y esto lo dice).
+    const testDir = /testDir: '\.\/([^']+)'/.exec(config)?.[1]
+    expect(testDir).toBe('e2e/pantallas')
+    expect(cadenas(/^GLOBS_PANTALLAS = \[([^\]]*)\]/m.exec(py)?.[1] ?? '')).toEqual([
+      `${testDir}/**/*.spec.ts`,
+    ])
+    expect(config).toMatch(/\['json', \{ outputFile: 'pantallas-informe\.json' \}\]/)
+    expect(yml).toMatch(/name: pantallas-informe\n\s+path: \|\n\s+pantallas-informe\.json/)
+    expect(py).toContain("'artefacto': 'pantallas-informe'")
+    expect(py).toContain("'fichero': 'pantallas-informe.json'")
+  })
+
   it('cada job de los workflows de pull_request está clasificado', () => {
     const r = listo('--censo')
     expect(r.stdout, r.stderr).toMatch(/censo: \d+ checks, 0 sin clasificar/)
@@ -70,6 +87,7 @@ describe('listo.sh exige que cada check verde haya corrido tests', () => {
     expect(r.stdout, r.stderr).toContain(
       '✓ EL CONTROL: shard verde con 0 tests → NO LISTO, nombrándolo'
     )
+    expect(r.stdout).toContain('✓ Playwright: verde con 0 tests → NO LISTO')
     expect(r.stdout).toContain('autotest: todo en verde')
     expect(r.status).toBe(0)
   })
