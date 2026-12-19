@@ -21,10 +21,8 @@ function datosDe(nombre: string): unknown {
       return { centro_id: 'centro' }
     case 'tipo_de_dia':
       return 'lectivo'
-    case 'plantillas_menu_mensual':
-      return { id: 'plantilla' }
-    case 'menu_dia':
-      return { id: 'menu', fecha: FECHA }
+    case 'menu_del_dia_con_motivo':
+      return { motivo: 'menu', menu: { id: 'menu', plantilla_id: 'plantilla', fecha: FECHA } }
     case 'matriculas':
       return [{ ninos: { id: NINO, nombre: 'Carla', apellidos: 'Demo', foto_url: null } }]
     case 'nino_toma_comida_solida':
@@ -98,7 +96,7 @@ describe('el pase rápido no lee un fallo como ausencia ni como regla', () => {
     await expect(getPaseRapido(AULA, FECHA), `falla ${lectura}`).rejects.toThrow('fallo')
   })
 
-  it.each(['plantillas_menu_mensual', 'menu_dia'])(
+  it.each(['menu_del_dia_con_motivo'])(
     'si falla %s, el pase SALE con lo apuntado y dice que el menú no se leyó',
     async (lectura) => {
       falla = lectura

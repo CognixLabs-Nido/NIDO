@@ -42,7 +42,6 @@ vi.mock('@/features/agenda-diaria/queries/get-pase-rapido', () => ({
 }))
 vi.mock('@/features/agenda-diaria/components/PaseRapidoCliente', () => ({
   PaseRapidoCliente: () => null,
-  PESTANAS_PASE: ['desayuno', 'media_manana', 'comida', 'merienda', 'siesta'],
 }))
 vi.mock('@/features/recibos/queries/get-pivote-periodo', () => ({
   getPivotePeriodo: m.getPivotePeriodo,

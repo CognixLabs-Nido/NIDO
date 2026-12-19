@@ -28,10 +28,6 @@ function resultadoDe(tabla: string): Resultado {
       }
     case 'aulas':
       return { data: { centro_id: 'centro' }, error: null }
-    case 'plantillas_menu_mensual':
-      return { data: { id: 'plantilla' }, error: null }
-    case 'menu_dia':
-      return { data: { id: 'menu', fecha: FECHA }, error: null }
     default:
       return { data: [], error: null }
   }
@@ -58,7 +54,12 @@ vi.mock('@/lib/supabase/server', () => ({
           ? solidos
           : fn === 'tipo_de_dia'
             ? { data: 'lectivo', error: null }
-            : { data: [], error: null }
+            : fn === 'menu_del_dia_con_motivo'
+              ? {
+                  data: { motivo: 'menu', menu: { id: 'menu', plantilla_id: 'p', fecha: FECHA } },
+                  error: null,
+                }
+              : { data: [], error: null }
       ),
   }),
 }))

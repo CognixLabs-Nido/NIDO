@@ -1,0 +1,90 @@
+name: Pantallas (app real)
+
+# Las medidas de pantalla con la app real (decisión del 2026-12-19, docs/specs/fallos-leidos-c/decisiones/
+# 2026-12-19-las-pantallas-se-miden-con-la-app-real-en-todos-los-pr.md): «los diez fallos que Jose reportó en su
+# prueba eran todos de pantalla … y ninguno lo cazó la suite, porque en este repo nada mira una pantalla».
+#
+# Levanta la base EFÍMERA (como rls-local.yml), construye la app contra ella, la arranca y entra con Playwright
+# como una persona sintética con login real (`e2e/pantallas/`, `playwright.pantallas.config.ts`). Los fallos que
+# miden los tests son de verdad, en esta base (un permiso quitado, una política que niega), y se reponen.
+#
+# Corre en TODOS los PR, sin filtro de rutas: «un guard que no corre siempre no es un guard». El job es la casa de
+# las medidas de pantalla que vengan; empieza con Centro y Menú de la profesora.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: pantallas-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# Las imágenes de Supabase, de ghcr.io (decisión del 2026-11-29, la misma que rls-local.yml).
+env:
+  SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io
+
+jobs:
+  pantallas:
+    name: Pantallas (app real)
+    # Fijo, no `ubuntu-latest`: medido en el run 50423338475 (2026-12-19), `ubuntu-latest` ya es 26.04 y
+    # `playwright install chromium` contesta «Playwright does not support chromium on ubuntu26.04-x64».
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.119.0
+
+      - name: Claves de Vault de la BD efímera
+        run: |
+          echo "MEDICAL_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+          echo "SEPA_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+
+      - name: supabase start (BD efímera + migraciones)
+        run: supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+
+      # Las claves de ESTA base, locales y de un solo uso: se pasan al build, a la app y a la siembra.
+      - name: Entorno de la base efímera
+        run: |
+          set -a; . <(supabase status -o env); set +a
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "DB_URL=$DB_URL"
+            echo "NEXT_PUBLIC_APP_URL=http://localhost:3000"
+          } >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build contra la base efímera
+        run: npm run build
+
+      - name: Navegador de Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Medidas de pantalla
+        run: npx playwright test -c playwright.pantallas.config.ts
+
+      # El recuento, aquí (que el job se ponga rojo) y en listo.py, que lee este mismo informe del artefacto
+      # (decisión del 2026-12-19: «declara Pantallas con su recuento de tests, como los demás»).
+      - name: Recuento de las medidas (cada spec corrió y pasó)
+        if: ${{ !cancelled() }}
+        run: node scripts/ci/recuento-pantallas.mjs pantallas-informe.json
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: pantallas-informe
+          path: |
+            pantallas-informe.json
+            playwright-report
+            test-results
+          if-no-files-found: ignore

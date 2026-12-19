@@ -6430,6 +6430,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      menu_del_dia_con_motivo: {
+        Args: { p_centro_id: string; p_fecha: string }
+        Returns: Json
+      }
       mes_cerrado: {
         Args: { p_anio: number; p_centro_id: string; p_mes: number }
         Returns: boolean

@@ -57,7 +57,8 @@ ficheros; se copian en este PR).
 Usa la misma lectura de aulas que Inicio.
 
 **2. El menú de comida en el menú de la profesora** → `/teacher/menu?fecha=`: el menú de ese día del centro, con día
-anterior y siguiente. Reutiliza el widget del menú de la familia (`MenuDelDiaWidget`), que lee `menu_del_dia`. La
+anterior y siguiente. Reutiliza el widget del menú de la familia (`MenuDelDiaWidget`), que lee `menu_del_dia` (desde el
+2026-12-19, `menu_del_dia_con_motivo`). La
 profesora lo lee hoy: `plantillas_menu_select` y `menu_dia_select` son `pertenece_a_centro`.
 
 **3. «Agenda» → «Citas» para todos** (dirección, superusuario, profesora y familia). Los 15 textos del censo:
@@ -93,7 +94,9 @@ Lo demás del cambio:
 En el segundo caso decía «El admin del centro aún no ha publicado el menú de este mes», que es falso.
 
 El arreglo: la consulta (`getMenuDelDia`) distingue los dos casos leyendo si hay plantilla publicada del mes. La familia
-la lee hoy (`pertenece_a_centro`). El widget dice cada uno con su texto: el primero ya existe; el segundo es nuevo,
+la lee hoy (`pertenece_a_centro`). _(Sustituido el 2026-12-19 por `menu_del_dia_con_motivo`, `20270303120000`: el motivo
+lo da la base en la misma respuesta, sin leer la plantilla con la sesión; una plantilla negada por la RLS ya no puede
+salir «no publicado». Decisiones del 2026-12-19 en `docs/specs/fallos-leidos-c/decisiones/`.)_ El widget dice cada uno con su texto: el primero ya existe; el segundo es nuevo,
 «Este día no tiene menú», en los 3 idiomas. Si esa lectura falla, no se pinta ninguno de los dos: se lanza, como el
 resto del censo C.
 

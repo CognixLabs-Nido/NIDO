@@ -14,6 +14,7 @@
 /coverage
 /test-results
 /playwright-report
+/pantallas-informe.json
 /blob-report
 /playwright/.cache
 
