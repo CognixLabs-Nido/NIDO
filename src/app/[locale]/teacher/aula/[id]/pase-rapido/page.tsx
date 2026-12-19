@@ -3,12 +3,9 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
-import {
-  PaseRapidoCliente,
-  PESTANAS_PASE,
-  type PestanaPase,
-} from '@/features/agenda-diaria/components/PaseRapidoCliente'
+import { PaseRapidoCliente } from '@/features/agenda-diaria/components/PaseRapidoCliente'
 import { hoyMadrid } from '@/features/agenda-diaria/lib/fecha'
+import { PESTANAS_PASE, type PestanaPase } from '@/features/agenda-diaria/lib/pestanas-pase'
 import { getPaseRapido } from '@/features/agenda-diaria/queries/get-pase-rapido'
 import { rolDelPersonalDelAula } from '@/features/aulas/lib/tarjetas-del-aula'
 import { getAulaById } from '@/features/aulas/queries/get-aulas'

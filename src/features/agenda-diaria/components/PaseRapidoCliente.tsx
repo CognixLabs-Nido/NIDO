@@ -15,17 +15,13 @@ import { nombreCompleto } from '@/shared/lib/nombre-completo'
 import { upsertComida } from '../actions/upsert-comida'
 import { upsertSueno } from '../actions/upsert-sueno'
 import { hoyMadrid } from '../lib/fecha'
+import { PESTANAS_PASE, type PestanaPase } from '../lib/pestanas-pase'
 import type { FilaPaseRapido, MenuDelPase, PaseRapidoState } from '../queries/get-pase-rapido'
 import type { CantidadComida, CantidadSueno, MomentoComida } from '../schemas/agenda-diaria'
 
 import { ComentarioDeLaFila } from './ComentarioDeLaFila'
 import { EscalaCinco } from './escala/EscalaCinco'
-import { MOMENTOS } from './SeccionComidas'
 import { useGuardar } from './use-guardar'
-
-/** Las cinco pestañas del pase: los cuatro momentos y la siesta (decisión 7 del 2026-12-18). */
-export const PESTANAS_PASE = [...MOMENTOS, 'siesta'] as const
-export type PestanaPase = (typeof PESTANAS_PASE)[number]
 
 type Valor = { cantidad: CantidadComida | CantidadSueno; comentario: string | null }
 type Valores = Record<string, Partial<Record<PestanaPase, Valor>>>
