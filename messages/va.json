@@ -1799,11 +1799,13 @@
         "fecha_nacimiento": "Data de naixement"
       },
       "tarjetas": {
+        "agenda": "Agenda diària",
         "asistencia": "Assistència",
+        "comedor": "Menjador",
+        "siesta": "Migdiada",
         "servicios": "Serveis",
         "familias": "Famílies",
         "autorizaciones": "Autoritzacions",
-        "pase-rapido": "Pas ràpid",
         "fotos": "Fotos"
       },
       "servicios": {
@@ -3027,7 +3029,7 @@
       "de": "Comentari de {momento}"
     },
     "siesta": {
-      "anadir_horas": "Afegir hores"
+      "no_leido": "No s’ha pogut llegir la migdiada. Recarrega la pàgina abans d’apuntar res."
     },
     "biberon": {
       "elige_antes": "Tria el tipus i si se l'ha pres sencer.",
@@ -3038,23 +3040,24 @@
       "elige_antes": "Tria pipí, caca o les dues.",
       "pulsa_cantidad": "Prem la quantitat i s'apunta amb l'hora d'ara."
     },
-    "pase_rapido": {
-      "title": "Pas ràpid",
-      "pestanas": "Moment",
+    "lista_del_dia": {
       "ausente": "Absent",
       "alergia_grave": "Al·lèrgia greu",
-      "sin_datos_badge": "Sense dades pedagògiques",
       "todo_a_quien_falta": "«{valor}» a qui està sense apuntar",
       "solo_lectura": "Només s’apunta el mateix dia: este dia ja no es pot canviar.",
       "sin_ninos": "No hi ha xiquets matriculats en esta aula.",
-      "sin_ninos_solidos": "Cap xiquet de l’aula menja menjar sòlid.",
-      "no_leido": "No s’ha pogut llegir el pas. Recarrega la pàgina abans d’apuntar res.",
-      "sin_comprobar_solidos": "No s’ha pogut comprovar si aquests xiquets prenen sòlids, així que no ixen en els menjars: {nombres}. Recarrega la pàgina abans d’apuntar-los menjar.",
-      "sin_datos_pedagogicos": "Ningú ha dit encara si aquests xiquets prenen sòlids (no tenen dades pedagògiques): {nombres}. Pregunta abans de donar-los menjar.",
       "centro_cerrado": {
         "title": "Centre tancat",
         "descripcion": "Aquest dia el centre està tancat ({tipo})."
-      },
+      }
+    },
+    "comedor": {
+      "momentos": "Moment",
+      "sin_datos_badge": "Sense dades pedagògiques",
+      "sin_ninos_solidos": "Cap xiquet de l’aula menja menjar sòlid.",
+      "no_leido": "No s’ha pogut llegir el menjador. Recarrega la pàgina abans d’apuntar res.",
+      "sin_comprobar_solidos": "No s’ha pogut comprovar si aquests xiquets prenen sòlids, així que no ixen en els menjars: {nombres}. Recarrega la pàgina abans d’apuntar-los menjar.",
+      "sin_datos_pedagogicos": "Ningú ha dit encara si aquests xiquets prenen sòlids (no tenen dades pedagògiques): {nombres}. Pregunta abans de donar-los menjar.",
       "menu": {
         "titulo": "Menú",
         "vacio": "res escrit per a este moment",

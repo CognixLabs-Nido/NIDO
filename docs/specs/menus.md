@@ -11,7 +11,7 @@ related_specs: [school-calendar, daily-agenda, attendance]
 
 # Spec — Menús mensuales + pase de lista comida por platos (Fase 4.5b)
 
-> **Sustituida en parte el 2026-12-18** por `agenda-una-pantalla.md` y [ADR-0067](../decisions/ADR-0067-una-escala-por-momento-y-una-siesta-por-dia.md): el pase de lista de comida por platos, la escala 1-5, `tipo_plato` y el batch por plato ya no existen. Una escala de palabras por momento (nada · poco · medio · mucho · todo), una fila por niño y momento, y el pase rápido sale aunque no haya menú publicado. Lo de los menús mensuales (plantilla, `menu_dia`, publicar) sigue valiendo.
+> **Sustituida en parte el 2026-12-18** por `agenda-una-pantalla.md` y [ADR-0067](../decisions/ADR-0067-una-escala-por-momento-y-una-siesta-por-dia.md): el pase de lista de comida por platos, la escala 1-5, `tipo_plato` y el batch por plato ya no existen. Una escala de palabras por momento (nada · poco · medio · mucho · todo), una fila por niño y momento, y Comedor (desde el 2026-12-19; el 2026-12-18, una pantalla con Comedor y Siesta juntas) sale aunque no haya menú publicado. Lo de los menús mensuales (plantilla, `menu_dia`, publicar) sigue valiendo.
 
 > Segunda mitad del módulo de menús. Construye los menús **mensuales** del centro sobre el calendario laboral de F4.5a, y el pase de lista de comida por platos con escala 1-5 que reutiliza `<PaseDeListaTable />` de F4.
 

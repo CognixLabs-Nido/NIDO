@@ -53,11 +53,11 @@ vi.mock('next-intl/server', () => ({
     Object.assign((k: string) => k, { has: () => true, rich: (k: string) => k }),
 }))
 
-// Desde el 2026-12-18 el pase de comidas es el pase rápido (decisión 7): los cuatro momentos y la siesta.
-const { default: PaginaPase } = await import('@/app/[locale]/teacher/aula/[id]/pase-rapido/page')
-const { PaseRapidoCliente } = await import('@/features/agenda-diaria/components/PaseRapidoCliente')
-type PropsPase = Parameters<typeof PaseRapidoCliente>[0]
-type Estado = PropsPase['estado']
+// Desde el 2026-12-19 el pase de comidas es Comedor (las ocho tarjetas): los cuatro momentos; la siesta va aparte.
+const { default: PaginaComedor } = await import('@/app/[locale]/teacher/aula/[id]/comedor/page')
+const { ComedorCliente } = await import('@/features/agenda-diaria/components/ComedorCliente')
+type PropsComedor = Parameters<typeof ComedorCliente>[0]
+type Estado = PropsComedor['estado']
 
 const HOY = hoyMadrid()
 
@@ -103,29 +103,29 @@ describe('defecto 1: niño SIN registro de datos pedagógicos', () => {
     expect(r.data, 'sin registro no se sabe: NULL').toBeNull()
   })
 
-  it('el pase lo lista MARCADO «sin datos pedagógicos», y la pantalla lo dice antes de darle de comer', async () => {
-    const el = await PaginaPase({
+  it('Comedor lo lista MARCADO «sin datos pedagógicos», y la pantalla lo dice antes de darle de comer', async () => {
+    const el = await PaginaComedor({
       params: Promise.resolve({ locale: 'es', id: pase.aulaId }),
       searchParams: Promise.resolve({ fecha: HOY, momento: 'comida' }),
     })
-    const props = propsDe<PropsPase>(el, PaseRapidoCliente)
-    expect(props, 'premisa: la página pinta el pase').toBeTruthy()
+    const props = propsDe<PropsComedor>(el, ComedorCliente)
+    expect(props, 'premisa: la página pinta Comedor').toBeTruthy()
     const s = props!.estado as Estado
     if (s.kind !== 'listo') throw new Error(`estado: ${JSON.stringify(s)}`)
 
     const filaCarla = s.filas.filter((f) => f.comeSolidos).find((f) => f.nino.id === carla)
-    expect(filaCarla, 'control: Carla sale en el pase').toBeTruthy()
+    expect(filaCarla, 'control: Carla sale en Comedor').toBeTruthy()
     expect.soft(marcaSinDatos(filaCarla), 'control: Carla tiene datos').toBe(false)
 
     const filaDani = s.filas.filter((f) => f.comeSolidos).find((f) => f.nino.id === dani)
-    expect(filaDani, 'Dani sale en el pase (con FALSE desaparecería)').toBeTruthy()
+    expect(filaDani, 'Dani sale en Comedor (con FALSE desaparecería)').toBeTruthy()
     expect.soft(marcaSinDatos(filaDani), 'Dani sale marcado: ni que sí ni que no').toBe(true)
 
     render(
-      createElement(PaseRapidoCliente, {
+      createElement(ComedorCliente, {
         aulaId: pase.aulaId,
         fecha: HOY,
-        pestanaInicial: 'comida',
+        momentoInicial: 'comida',
         estado: s,
         locale: 'es',
       })

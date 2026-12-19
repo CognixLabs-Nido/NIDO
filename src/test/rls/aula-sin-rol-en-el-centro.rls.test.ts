@@ -66,11 +66,13 @@ vi.mock('@/features/push/lib/enviar-por-idioma', () => ({
 
 const { default: PaginaAula } = await import('@/app/[locale]/teacher/aula/[id]/page')
 const subpaginas = {
+  agenda: (await import('@/app/[locale]/teacher/aula/[id]/agenda/page')).default,
   asistencia: (await import('@/app/[locale]/teacher/aula/[id]/asistencia/page')).default,
   servicios: (await import('@/app/[locale]/teacher/aula/[id]/servicios/page')).default,
   familias: (await import('@/app/[locale]/teacher/aula/[id]/familias/page')).default,
   autorizaciones: (await import('@/app/[locale]/teacher/aula/[id]/autorizaciones/page')).default,
-  'pase-rapido': (await import('@/app/[locale]/teacher/aula/[id]/pase-rapido/page')).default,
+  comedor: (await import('@/app/[locale]/teacher/aula/[id]/comedor/page')).default,
+  siesta: (await import('@/app/[locale]/teacher/aula/[id]/siesta/page')).default,
   fotos: (await import('@/app/[locale]/teacher/aula/[id]/fotos/page')).default,
 } as const
 const { getAulaById } = await import('@/features/aulas/queries/get-aulas')
@@ -82,7 +84,8 @@ const { leerPaseServiciosAula } = await import('@/features/parte-servicio/lib/le
 const { leerFamiliasDelAula } = await import('@/features/profe-centro/lib/familias')
 const { leerAutorizacionesDelAula } =
   await import('@/features/autorizaciones/queries/get-autorizaciones-del-aula')
-const { getPaseRapido } = await import('@/features/agenda-diaria/queries/get-pase-rapido')
+const { getComedor } = await import('@/features/agenda-diaria/queries/get-comedor')
+const { getSiesta } = await import('@/features/agenda-diaria/queries/get-siesta')
 const { getPublicacionesAula } = await import('@/features/fotos/queries/get-publicaciones-aula')
 const { getNinosAulaParaFotos } = await import('@/features/fotos/queries/get-ninos-etiquetables')
 const { getNinosParaRecordatorios } =
@@ -106,8 +109,8 @@ const { rolDelPersonalDelAula } = await import('@/features/aulas/lib/tarjetas-de
 /**
  * Quien NO tiene rol en el centro de un aula y abre `/teacher/aula/[id]` (decisión del 2026-12-18, «sin rol en el
  * centro del aula, la página no se sirve»). La página tomaba el rol del centro del aula y, si no lo había, le ponía
- * 'profe'. Aquí se mide qué ve: la página, las seis subpáginas, el botón Recordatorio, la agenda, y lo que trae por la
- * red cada lectura de debajo. El control positivo es la profesora del aula.
+ * 'profe'. Aquí se mide qué ve: la página, sus subpáginas (la agenda, una de ellas), el botón Recordatorio, y lo que
+ * trae por la red cada lectura de debajo. El control positivo es la profesora del aula.
  *
  *   X: U profe (su centro activo: el layout de /teacher le deja pasar). Y: curso activo, aula B con el niño K, PB
  *   profesora asignada a B, una autorización de aula y una publicación del blog de B. M: profe en X y tutora en Y de K.
@@ -292,7 +295,7 @@ describe('Sin rol en el centro del aula: qué ve en /teacher/aula/[id]', () => {
     }
   })
 
-  it('MEDICIÓN: la página, las seis subpáginas y cada lectura de debajo, como U, como PB y como M', async () => {
+  it('MEDICIÓN: la página, sus subpáginas y cada lectura de debajo, como U, como PB y como M', async () => {
     const tabla: Record<string, Record<string, unknown>> = {}
     for (const n of ['u', 'pb', 'm'] as const) {
       const fila: Record<string, unknown> = {}
@@ -301,26 +304,23 @@ describe('Sin rol en el centro del aula: qué ve en /teacher/aula/[id]', () => {
       como(n)
       fila.getAulaById = (await getAulaById(b.id))?.nombre ?? null
 
-      const pag = await abrir(() => PaginaAula({ params: params(), searchParams: searchParams() }))
+      const pag = await abrir(() => PaginaAula({ params: params() }))
       fila.pagina = tipo(pag)
       if (pag.tipo === 'servida') {
         fila.tarjetas = [
+          'agenda',
           'asistencia',
+          'comedor',
+          'siesta',
           'servicios',
           'familias',
           'autorizaciones',
-          'pase-rapido',
           'fotos',
         ].filter((t) => hayTestId(pag.el, `tarjeta-aula-${t}`))
         const rec = propsDe<{ rol: string; centroId: string }>(pag.el, NuevoRecordatorioContextual)
         fila.recordatorio = rec
           ? `${rec.rol} en ${rec.centroId === y.id ? 'Y' : rec.centroId}`
           : 'no'
-        const ag = propsDe<{
-          rol: string
-          resumenes: Array<{ nino_id?: string; nino?: { id: string } }>
-        }>(pag.el, AgendaAulaCliente)
-        fila.agenda = ag ? { rol: ag.rol, filas: ag.resumenes.length } : 'no'
       }
       fila.pagina_red = conAlgo(s[n]!.traido)
 
@@ -333,6 +333,14 @@ describe('Sin rol en el centro del aula: qué ve en /teacher/aula/[id]', () => {
           })
         )
         fila[`sub_${clave}`] = `${tipo(r)} · red: ${conAlgo(s[n]!.traido).join(',') || '-'}`
+        // La agenda tiene su pantalla desde el 2026-12-19 (antes iba debajo de las tarjetas, en la página del aula).
+        if (clave === 'agenda' && r.tipo === 'servida') {
+          const ag = propsDe<{
+            rol: string
+            resumenes: Array<{ nino_id?: string; nino?: { id: string } }>
+          }>(r.el, AgendaAulaCliente)
+          fila.agenda = ag ? { rol: ag.rol, filas: ag.resumenes.length } : 'no'
+        }
       }
 
       // Las lecturas de debajo, sin la puerta de la página: lo que la RLS deja.
@@ -342,7 +350,8 @@ describe('Sin rol en el centro del aula: qué ve en /teacher/aula/[id]', () => {
         servicios: () => leerPaseServiciosAula(s[n]!.c, b.id, y.id, HOY),
         familias: () => leerFamiliasDelAula(s[n]!.c, b.id),
         autorizaciones: () => leerAutorizacionesDelAula(s[n]!.c, b.id, y.id),
-        pase_rapido: () => getPaseRapido(b.id, HOY),
+        comedor: () => getComedor(b.id, HOY),
+        siesta: () => getSiesta(b.id, HOY),
         fotos_publicaciones: () => getPublicacionesAula(b.id, y.id),
         fotos_ninos: () => getNinosAulaParaFotos(b.id),
         recordatorio_ninos: () => getNinosParaRecordatorios(y.id),
@@ -376,9 +385,11 @@ describe('Sin rol en el centro del aula: qué ve en /teacher/aula/[id]', () => {
     // eslint-disable-next-line no-console -- la medición se lee en el log de la CI
     console.log(`MEDICION-SIN-ROL ${JSON.stringify(tabla, null, 1)}`)
 
-    // Control del espía y de la página: a la profesora del aula, la página se le sirve y la red trae a K.
+    // Control del espía y de la página: a la profesora del aula, la página se le sirve; y la agenda, que es la que lee a
+    // los niños desde el 2026-12-19 (la página del aula ya solo lleva las tarjetas), trae a K.
     expect.soft(tabla.pb!.pagina).toBe('servida')
-    expect.soft(tabla.pb!.pagina_red).toContain('K')
+    expect.soft(String(tabla.pb!.sub_agenda)).toMatch(/^servida · red: (.*,)?K(,|$)/)
+    expect.soft(tabla.pb!.agenda).toMatchObject({ rol: 'profe' })
     // U no ve nada (medido en f82d720b, antes del arreglo; RESULTADOS.md): lo sostiene la RLS de aulas_curso.
     expect.soft(tabla.u!.getAulaById).toBeNull()
     expect.soft(tabla.u!.pagina).toBe('no_encontrada')
@@ -390,15 +401,15 @@ describe('Sin rol en el centro del aula: qué ve en /teacher/aula/[id]', () => {
     expect.soft(String(tabla.u!.crear_recordatorio)).toMatch(/^falla .* filas: 0$/)
 
     // M (tutora legal en Y, profe en X): en f82d720b la página se le servía con su hijo (rol 'tutor_legal'). Sin rol
-    // de personal en el centro del aula, la página no se sirve, ni ninguna de las seis subpáginas (Asistencia y Fotos
-    // se le servían con K hasta esta puerta; Comida ya la cerraba a mano, y el Pase rápido que la sustituye entra por la
-    // función). Que la familia quede fuera: decidido (Jose, 2026-12-18).
+    // de personal en el centro del aula, la página no se sirve, ni ninguna de sus subpáginas (Asistencia y Fotos
+    // se le servían con K hasta esta puerta; Comida ya la cerraba a mano, y Comedor y Siesta, que la sustituyen, entran
+    // por la función). Que la familia quede fuera: decidido (Jose, 2026-12-18).
     expect.soft(tabla.m!.getAulaById).toBe(NOMBRE_B)
     expect.soft(tabla.m!.pagina).toBe('redirect /es/forbidden')
     expect.soft(tabla.m!.pagina_red).not.toContain('K')
     for (const clave of Object.keys(subpaginas))
       expect.soft(tabla.m![`sub_${clave}`], clave).toBe('redirect /es/forbidden · red: B')
-    // Y a la profesora del aula, las seis.
+    // Y a la profesora del aula, todas.
     for (const clave of Object.keys(subpaginas))
       expect.soft(String(tabla.pb![`sub_${clave}`]), clave).toMatch(/^servida /)
   })

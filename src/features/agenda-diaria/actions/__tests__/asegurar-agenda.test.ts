@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  * (Medido el 2026-11-25 contra el código de antes: la lectura fallida con el día sin agenda ya guardaba; el
  * diseño de «parar al no leer» habría convertido ese guardado en un «no».)
  * Se mide por las acciones que la usan (biberón y la comida, que es la misma acción en la pantalla del niño y en el
- * pase rápido desde el 2026-12-18), no por la forma del helper.
+ * Comedor desde el 2026-12-19), no por la forma del helper.
  */
 
 type Res = { data: unknown; error: { code?: string; message: string } | null }
@@ -135,7 +135,7 @@ describe('asegurarAgenda, por sus acciones: el motivo es el de verdad', () => {
     })
   })
 
-  it('la comida (pantalla y pase rápido): agenda ilegible dos veces → «no se ha podido leer»; la RLS → fuera de ventana', async () => {
+  it('la comida (pantalla y Comedor): agenda ilegible dos veces → «no se ha podido leer»; la RLS → fuera de ventana', async () => {
     const comida = { momento: 'comida' as const, cantidad: 'todo' as const, descripcion: null }
     expect(await upsertComida(NINO, FECHA, comida, MENU)).toEqual({
       success: true,

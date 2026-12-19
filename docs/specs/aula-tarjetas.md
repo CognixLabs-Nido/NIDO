@@ -3,7 +3,7 @@ feature: aula-tarjetas
 wave: 1
 status: implemented
 priority: high
-last_updated: 2026-12-18
+last_updated: 2026-12-19
 related_adrs: []
 related_specs: [profesora-ve-su-centro.md, autorizaciones-firma.md, attendance.md, menus.md]
 ---
@@ -12,9 +12,11 @@ related_specs: [profesora-ve-su-centro.md, autorizaciones-firma.md, attendance.m
 
 ## Resumen ejecutivo
 
-Al abrir un aula (`/teacher/aula/[id]`, la usan la profesora y la Dirección) hay seis tarjetas con todo lo del aula:
-Asistencia, Servicios, Familias, Autorizaciones, Comida y Fotos. La agenda del día sigue debajo y «Recordatorio» sigue
-siendo un botón. Tres de las tarjetas son nuevas o se acotan, y la consulta de cada una trae solo lo del aula: no se
+Al abrir un aula (`/teacher/aula/[id]`, la usan la profesora y la Dirección) hay ocho tarjetas con todo lo del aula:
+Agenda diaria, Asistencia, Comedor, Siesta, Servicios, Familias, Autorizaciones y Fotos. «Recordatorio» sigue siendo un
+botón. _(Hasta el 2026-12-19 eran seis, con Comida, y la agenda del día iba debajo de las tarjetas. Sustituido el
+2026-12-19 por `2026-12-19-el-aula-pasa-a-ocho-tarjetas-agenda-primero-y-el-pase-se-parte-en-comedor-y-siesta.md`: la
+agenda tiene su tarjeta, la primera, y su pantalla.)_ Tres de las tarjetas son nuevas o se acotan, y la consulta de cada una trae solo lo del aula: no se
 filtra en pantalla lo que llega del centro entero.
 
 Decisiones literales, con fecha 2026-12-18, en `docs/specs/fallos-leidos-c/decisiones/`:
@@ -25,25 +27,37 @@ Decisiones literales, con fecha 2026-12-18, en `docs/specs/fallos-leidos-c/decis
 - `2026-12-18-asistencia-y-fotos-con-la-misma-puerta-y-la-familia-en-el-aula-pendiente-de-jose.md`;
 - `2026-12-18-la-familia-no-abre-el-aula-y-el-punto-5-se-mide-y-se-propone-antes-del-codigo.md`.
 
+Y, con fecha 2026-12-19, las ocho tarjetas:
+
+- `2026-12-19-el-aula-pasa-a-ocho-tarjetas-agenda-primero-y-el-pase-se-parte-en-comedor-y-siesta.md`;
+- `2026-12-19-el-586-se-cierra-ya-y-las-ocho-tarjetas-van-en-un-pr-nuevo-con-los-nombres-internos-renombrados.md`.
+
 ## Las tarjetas, en este orden
 
-| #   | Tarjeta                | Destino                                            | Estado de partida                                   |
-| --- | ---------------------- | -------------------------------------------------- | --------------------------------------------------- |
-| 1   | Asistencia             | `/teacher/aula/[id]/asistencia`                    | Ya existe y ya consulta solo el aula.               |
-| 2   | Servicios              | `/teacher/aula/[id]/servicios` (nueva)             | Se acota: hoy la consulta trae el centro entero.    |
-| 3   | Familias               | `/teacher/aula/[id]/familias` (nueva)              | Se crea: la consulta que existe es «de mis aulas».  |
-| 4   | Autorizaciones         | `/teacher/aula/[id]/autorizaciones` (nueva)        | Se crea: la consulta que existe es del centro.      |
-| 5   | ~~Comida~~ Pase rápido | `/teacher/aula/[id]/pase-rapido` (antes `/comida`) | Sustituida el 2026-12-18: `agenda-una-pantalla.md`. |
-| 6   | Fotos                  | `/teacher/aula/[id]/fotos`                         | Ya existe y ya consulta solo el aula.               |
+Desde el 2026-12-19 (las ocho tarjetas). El nombre de la tarjeta es el título de su pantalla
+(`teacher.aula.tarjetas.<clave>`).
 
-Cada tarjeta lleva el título, un icono y el enlace. Sin contadores. Fuera: Agenda (está debajo, en la misma pantalla),
-Informes, Menú y Calendario.
+| #   | Tarjeta        | Destino                             | Qué es                                                                    |
+| --- | -------------- | ----------------------------------- | ------------------------------------------------------------------------- |
+| 1   | Agenda diaria  | `/teacher/aula/[id]/agenda`         | La agenda del día del aula, movida tal cual desde debajo de las tarjetas. |
+| 2   | Asistencia     | `/teacher/aula/[id]/asistencia`     | Ya existía y ya consultaba solo el aula.                                  |
+| 3   | Comedor        | `/teacher/aula/[id]/comedor`        | Desayuno, media mañana, comida y merienda, con el menú arriba.            |
+| 4   | Siesta         | `/teacher/aula/[id]/siesta`         | La siesta de todos, sin pestañas ni menú.                                 |
+| 5   | Servicios      | `/teacher/aula/[id]/servicios`      | Acotada al aula (#582).                                                   |
+| 6   | Familias       | `/teacher/aula/[id]/familias`       | Creada en el #582: «de mis aulas» pasa a «de esta aula».                  |
+| 7   | Autorizaciones | `/teacher/aula/[id]/autorizaciones` | Creada en el #582: del centro pasa a «de esta aula».                      |
+| 8   | Fotos          | `/teacher/aula/[id]/fotos`          | Ya existía y ya consultaba solo el aula.                                  |
+
+Comedor y Siesta sustituyen a la pantalla única que juntaba los cuatro momentos y la siesta (2026-12-18, antes
+`/comida`). Esa ruta se borró sin redirección (decisión 2 del 2026-12-19).
+
+Cada tarjeta lleva el título, un icono y el enlace. Sin contadores. Fuera: Informes, Menú y Calendario.
 
 ## Quién entra en la pantalla
 
-La página del aula y sus seis subpáginas toman el rol del CENTRO DEL AULA con `rolDelPersonalDelAula` (en
+La página del aula y sus subpáginas toman el rol del CENTRO DEL AULA con `rolDelPersonalDelAula` (en
 `src/features/aulas/lib/tarjetas-del-aula.ts`): `admin` o `profe`, y si no, `null`, y la página no se sirve
-(`/forbidden`). Comida conserva su puerta escrita a mano, equivalente, hasta el PR del censo. _(Sustituido el 2026-12-18: la página de Comida se borró y el pase rápido entra por `rolDelPersonalDelAula`; el guard cuenta 7 dentro y 0 fuera.)_
+(`/forbidden`). Comida conservaba su puerta escrita a mano hasta el PR del censo. _(Sustituido el 2026-12-18: la página de Comida se borró. Desde el 2026-12-19 las ocho subpáginas de las tarjetas entran por `rolDelPersonalDelAula`, y el guard cuenta 9 páginas dentro, la del aula y las ocho, y 0 fuera.)_
 
 - **Decidido:** sin rol en el centro del aula, la página no se sirve, y no hay rol por defecto (antes, sin rol, la
   página trataba a quien mira como `profe`).
@@ -115,7 +129,8 @@ esta aula solamente.
 
 ## Hecho (#582, mergeado el 2026-12-18)
 
-- Las seis tarjetas, en el orden de arriba, salen de `tarjetasDelAula`; la agenda debajo y «Recordatorio» como botón.
+- Las seis tarjetas salen de `tarjetasDelAula`; la agenda debajo y «Recordatorio» como botón. _(Sustituido el
+  2026-12-19: ocho tarjetas y la agenda en su pantalla; ver «Las ocho tarjetas».)_
 - Familias, Servicios y Autorizaciones, acotadas al aula: `familias_del_aula` y `listado_pase_servicios_aula` en la
   migración `20270301120000_feat_aula_tarjetas.sql`, y las autorizaciones por firma en TS bajo RLS.
 - La página del aula y sus subpáginas Asistencia, Servicios, Familias, Autorizaciones y Fotos toman el rol con
@@ -123,3 +138,15 @@ esta aula solamente.
   `src/test/guards/puertas-del-aula-desde-la-funcion.test.ts`, que además cuenta las páginas de la carpeta (6 dentro,
   Comida fuera con su motivo). Desde el 2026-12-18, 7 dentro y 0 fuera (`agenda-una-pantalla.md`).
 - La condición del botón «Recordatorio» ya no puede ser falsa: marcada en el código, se quita en el PR del censo.
+
+## Las ocho tarjetas (2026-12-19)
+
+- `TARJETAS_DEL_AULA` tiene las ocho, en el orden de arriba; `tarjetas-del-aula.test.ts` exige 8 exactas (7 sin
+  Familias).
+- La agenda del día sale de la página del aula a `/agenda`, tal cual (`?fecha`, los vínculos y `AgendaAulaCliente`). La
+  página del aula ya no lee a los niños: el aviso del centro, «Recordatorio» y las tarjetas.
+- Comedor y Siesta comparten la lectura del aula en el día (`leer-aula-del-dia.ts`) y la lista (`ListaDelDia`); Comedor
+  añade los sólidos y el menú (`getComedor`), Siesta solo los sueños (`getSiesta`).
+- `revalidatePath`: la agenda, la asistencia y las ausencias, a `/agenda`; la comida y el menú, a `/comedor`; el sueño, a
+  `/siesta`.
+- El guard de puertas cuenta 9 dentro y 0 fuera.

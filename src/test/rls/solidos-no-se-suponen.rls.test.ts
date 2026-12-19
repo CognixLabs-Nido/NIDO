@@ -31,8 +31,8 @@ import {
  * Lo que se afirma (decisión del 2026-11-23): si no se pudo leer, el niño NO cuenta como que come
  * sólidos (el valor que no hace daño) y la pantalla lo dice, nombrándolo.
  *
- * Por la PÁGINA real de la profe. Desde el 2026-12-18 el pase de comidas es el pase rápido (decisión 7): en las
- * comidas salen los que comen sólidos; en la siesta, todos. El helper de un momento, que no tenía llamador, se fue
+ * Por la PÁGINA real de la profe. Desde el 2026-12-19 el pase de comidas es Comedor (las ocho tarjetas): salen los
+ * que comen sólidos; la siesta tiene su pantalla, con todos. El helper de un momento, que no tenía llamador, se fue
  * con el pase viejo.
  */
 const sesion = vi.hoisted(
@@ -73,10 +73,10 @@ vi.mock('next-intl/server', () => ({
     Object.assign((k: string) => k, { has: () => true, rich: (k: string) => k }),
 }))
 
-const { default: PaginaPase } = await import('@/app/[locale]/teacher/aula/[id]/pase-rapido/page')
-const { PaseRapidoCliente } = await import('@/features/agenda-diaria/components/PaseRapidoCliente')
-type PropsPase = Parameters<typeof PaseRapidoCliente>[0]
-type Estado = PropsPase['estado']
+const { default: PaginaComedor } = await import('@/app/[locale]/teacher/aula/[id]/comedor/page')
+const { ComedorCliente } = await import('@/features/agenda-diaria/components/ComedorCliente')
+type PropsComedor = Parameters<typeof ComedorCliente>[0]
+type Estado = PropsComedor['estado']
 
 const HOY = hoyMadrid()
 const [ANIO, MES] = HOY.split('-').map(Number)
@@ -168,39 +168,39 @@ describe('los sólidos no se suponen', () => {
   async function estadoDeLaPagina(): Promise<Estado | Error> {
     sesion.fallidas = 0
     try {
-      const el = await PaginaPase({
+      const el = await PaginaComedor({
         params: Promise.resolve({ locale: 'es', id: aulaId }),
         searchParams: Promise.resolve({ fecha: HOY, momento: 'comida' }),
       })
-      const props = propsDe<PropsPase>(el, PaseRapidoCliente)
-      if (!props) throw new Error('la página no pinta el pase')
+      const props = propsDe<PropsComedor>(el, ComedorCliente)
+      if (!props) throw new Error('la página no pinta Comedor')
       return props.estado
     } catch (e) {
       return e as Error
     }
   }
 
-  it('control: con la lectura bien, el pase lista a Carla y no a Bruno', async () => {
+  it('control: con la lectura bien, Comedor lista a Carla y no a Bruno', async () => {
     const s = await estadoDeLaPagina()
-    expect(s, 'premisa: la página pinta el pase').not.toBeInstanceOf(Error)
+    expect(s, 'premisa: la página pinta Comedor').not.toBeInstanceOf(Error)
     if (s instanceof Error || s.kind !== 'listo') throw new Error(`estado: ${JSON.stringify(s)}`)
     const ids = enComidas(s)
     expect(ids, 'Carla come sólidos').toContain(mayor)
     expect(ids, 'Bruno es de biberón').not.toContain(bebe)
     expect(
       s.filas.map((f) => f.nino.id),
-      'en la siesta, los dos'
+      'el estado trae a los dos; la pantalla filtra'
     ).toEqual(expect.arrayContaining([bebe, mayor]))
     expect(sinComprobar(s), 'nada sin comprobar').toEqual([])
   })
 
-  it('pase rápido: si no se pudo leer, Bruno no sale en las comidas y la pantalla lo dice', async () => {
+  it('Comedor: si no se pudo leer, Bruno no sale en las comidas y la pantalla lo dice', async () => {
     sesion.fallaRpc = RPC
     const s = await estadoDeLaPagina()
     expect(sesion.fallidas, 'premisa: la llamada de los sólidos falló').toBeGreaterThan(0)
     if (s instanceof Error) {
-      // No pinta el pase: lo dice, y no ofrece nada.
-      expect(s.message).not.toBe('la página no pinta el pase')
+      // No pinta Comedor: lo dice, y no ofrece nada.
+      expect(s.message).not.toBe('la página no pinta Comedor')
       return
     }
     if (s.kind !== 'listo') throw new Error(`estado: ${JSON.stringify(s)}`)
@@ -208,12 +208,12 @@ describe('los sólidos no se suponen', () => {
     expect
       .soft(sinComprobar(s), 'la pantalla nombra a los no comprobados')
       .toEqual(expect.arrayContaining([bebe, mayor]))
-    // Y la PANTALLA: el pase pintado con lo que la página le da avisa, nombrando a Bruno.
+    // Y la PANTALLA: Comedor pintado con lo que la página le da avisa, nombrando a Bruno.
     render(
-      createElement(PaseRapidoCliente, {
+      createElement(ComedorCliente, {
         aulaId,
         fecha: HOY,
-        pestanaInicial: 'comida',
+        momentoInicial: 'comida',
         estado: s,
         locale: 'es',
       })

@@ -3,10 +3,9 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
-import { PaseRapidoCliente } from '@/features/agenda-diaria/components/PaseRapidoCliente'
+import { SiestaCliente } from '@/features/agenda-diaria/components/SiestaCliente'
 import { hoyMadrid } from '@/features/agenda-diaria/lib/fecha'
-import { PESTANAS_PASE, type PestanaPase } from '@/features/agenda-diaria/lib/pestanas-pase'
-import { getPaseRapido } from '@/features/agenda-diaria/queries/get-pase-rapido'
+import { getSiesta } from '@/features/agenda-diaria/queries/get-siesta'
 import { rolDelPersonalDelAula } from '@/features/aulas/lib/tarjetas-del-aula'
 import { getAulaById } from '@/features/aulas/queries/get-aulas'
 import { AvisoCentroDistinto } from '@/features/centros/components/AvisoCentroDistinto'
@@ -15,17 +14,14 @@ import { logger } from '@/shared/lib/logger'
 
 interface PageProps {
   params: Promise<{ locale: string; id: string }>
-  searchParams: Promise<{ fecha?: string; momento?: string }>
+  searchParams: Promise<{ fecha?: string }>
 }
 
-/**
- * El pase rápido del aula (decisión 7 del 2026-12-18: la tarjeta «Comida» pasa a «Pase rápido», con los cuatro
- * momentos y la siesta dentro). Sustituye a la página de comida.
- */
-export default async function TeacherPaseRapidoPage({ params, searchParams }: PageProps) {
+/** Siesta del aula (decisión del 2026-12-19): todos los niños, sin pestañas ni menú. */
+export default async function TeacherSiestaPage({ params, searchParams }: PageProps) {
   const { locale, id } = await params
-  const { fecha: fechaQ, momento: momentoQ } = await searchParams
-  const t = await getTranslations('agenda.pase_rapido')
+  const { fecha: fechaQ } = await searchParams
+  const t = await getTranslations('agenda.siesta')
 
   const aula = await getAulaById(id)
   if (!aula) notFound()
@@ -34,18 +30,14 @@ export default async function TeacherPaseRapidoPage({ params, searchParams }: Pa
   if (!rol) redirect(`/${locale}/forbidden`)
 
   const fecha = fechaQ && /^\d{4}-\d{2}-\d{2}$/.test(fechaQ) ? fechaQ : hoyMadrid()
-  const pestana: PestanaPase =
-    momentoQ && (PESTANAS_PASE as readonly string[]).includes(momentoQ)
-      ? (momentoQ as PestanaPase)
-      : 'comida'
 
-  // Si no se pudo leer, no se ofrece el pase: sobre filas en blanco, un clic pisaría lo apuntado, y sin las alertas
+  // Si no se pudo leer, no se ofrece apuntar: sobre filas en blanco, un clic pisaría lo apuntado, y sin las alertas
   // se pintaría «sin alergia». Se dice, y se recarga.
-  let estado: Awaited<ReturnType<typeof getPaseRapido>> | null = null
+  let estado: Awaited<ReturnType<typeof getSiesta>> | null = null
   try {
-    estado = await getPaseRapido(id, fecha)
+    estado = await getSiesta(id, fecha)
   } catch (e) {
-    logger.warn('pase rápido sin leer', e instanceof Error ? e.message : 'desconocido')
+    logger.warn('siesta sin leer', e instanceof Error ? e.message : 'desconocido')
   }
 
   return (
@@ -59,15 +51,9 @@ export default async function TeacherPaseRapidoPage({ params, searchParams }: Pa
         {aula.nombre}
       </Link>
       {estado ? (
-        <PaseRapidoCliente
-          aulaId={id}
-          fecha={fecha}
-          locale={locale}
-          pestanaInicial={pestana}
-          estado={estado}
-        />
+        <SiestaCliente aulaId={id} fecha={fecha} locale={locale} estado={estado} />
       ) : (
-        <p className="text-destructive text-sm" role="alert" data-testid="pase-rapido-no-leido">
+        <p className="text-destructive text-sm" role="alert" data-testid="siesta-no-leido">
           {t('no_leido')}
         </p>
       )}

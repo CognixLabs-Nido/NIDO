@@ -46,7 +46,9 @@ producción.
 
 ## Consecuencias
 
-- `upsertComida` y `upsertSueno` escriben por `onConflict`; el pase rápido no pisa las horas de la siesta.
-- El pase de lista de comida se sustituye por el pase rápido (`docs/specs/agenda-una-pantalla.md`).
+- `upsertComida` y `upsertSueno` escriben por `onConflict`; la pantalla de Siesta del aula no pisa las horas.
+- El pase de lista de comida se sustituye por una pantalla del aula con los cuatro momentos y la siesta
+  (`docs/specs/agenda-una-pantalla.md`). _(Sustituido el 2026-12-19: se parte en Comedor y Siesta, cada una con su
+  tarjeta; `docs/specs/aula-tarjetas.md`.)_
 - Los comentarios de las migraciones aplicadas que nombran `tipo_plato` o `calidad` no se editan (son inmutables).
 - Test: `src/test/rls/agenda-una-pantalla.rls.test.ts`.

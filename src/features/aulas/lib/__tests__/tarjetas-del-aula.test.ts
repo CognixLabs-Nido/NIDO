@@ -30,24 +30,30 @@ describe('a qué ficha del niño lleva Familias', () => {
   })
 })
 
-describe('las tarjetas del aula (decisiones del 2026-12-18)', () => {
-  it('seis, en el orden decidido, cada una a su página del aula («Comida» es ya «Pase rápido», decisión 7)', () => {
-    expect(tarjetasDelAula('/es/teacher/aula/A', true)).toEqual([
+describe('las tarjetas del aula (decisión del 2026-12-19: ocho, la agenda la primera)', () => {
+  it('ocho, en el orden decidido, cada una a su página del aula', () => {
+    const tarjetas = tarjetasDelAula('/es/teacher/aula/A', true)
+    expect(tarjetas).toHaveLength(8)
+    expect(tarjetas).toEqual([
+      { clave: 'agenda', href: '/es/teacher/aula/A/agenda' },
       { clave: 'asistencia', href: '/es/teacher/aula/A/asistencia' },
+      { clave: 'comedor', href: '/es/teacher/aula/A/comedor' },
+      { clave: 'siesta', href: '/es/teacher/aula/A/siesta' },
       { clave: 'servicios', href: '/es/teacher/aula/A/servicios' },
       { clave: 'familias', href: '/es/teacher/aula/A/familias' },
       { clave: 'autorizaciones', href: '/es/teacher/aula/A/autorizaciones' },
-      { clave: 'pase-rapido', href: '/es/teacher/aula/A/pase-rapido' },
       { clave: 'fotos', href: '/es/teacher/aula/A/fotos' },
     ])
   })
 
-  it('sin Familias para quien no la puede leer; el resto, igual', () => {
+  it('sin Familias para quien no la puede leer: siete, el resto igual y en su orden', () => {
     expect(tarjetasDelAula('/es/teacher/aula/A', false).map((t) => t.clave)).toEqual([
+      'agenda',
       'asistencia',
+      'comedor',
+      'siesta',
       'servicios',
       'autorizaciones',
-      'pase-rapido',
       'fotos',
     ])
   })

@@ -47,6 +47,6 @@ export async function cancelarAusencia(id: string): Promise<ActionResult<{ id: s
   }
 
   revalidatePath('/[locale]/family/nino/[id]', 'page')
-  revalidatePath('/[locale]/teacher/aula/[id]', 'page')
+  revalidatePath('/[locale]/teacher/aula/[id]/agenda', 'page')
   return ok({ id: data.id })
 }

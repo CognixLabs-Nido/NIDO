@@ -31,6 +31,12 @@ const SE_QUEDAN: Record<string, string> = {
   'es:teacher.agenda_diaria.ningun_aula_descripcion': 'la profesora sin aulas: su agenda diaria',
   'en:teacher.agenda_diaria.ningun_aula_descripcion': 'la profesora sin aulas: su agenda diaria',
   'va:teacher.agenda_diaria.ningun_aula_descripcion': 'la profesora sin aulas: su agenda diaria',
+  'es:teacher.aula.tarjetas.agenda':
+    'la tarjeta «Agenda diaria» del aula, que lleva a la agenda diaria',
+  'en:teacher.aula.tarjetas.agenda':
+    'la tarjeta «Agenda diaria» del aula, que lleva a la agenda diaria',
+  'va:teacher.aula.tarjetas.agenda':
+    'la tarjeta «Agenda diaria» del aula, que lleva a la agenda diaria',
   'es:family.nino.tabs.agenda': 'la sección de agenda diaria en la ficha del niño de la familia',
   'en:family.nino.tabs.agenda': 'la sección de agenda diaria en la ficha del niño de la familia',
   'va:family.nino.tabs.agenda': 'la sección de agenda diaria en la ficha del niño de la familia',

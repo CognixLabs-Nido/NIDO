@@ -20,16 +20,16 @@ import {
 } from './setup'
 
 /**
- * El pase rápido no se pasa sobre lo que no se leyó (C, 2026-11-23, heredado del pase de comidas). Si falla la
+ * Comedor y Siesta no se pasan sobre lo que no se leyó (C, 2026-11-23, heredado del pase de comidas). Si falla la
  * lectura de las comidas o de las siestas ya apuntadas, una lista con esos niños en blanco haría que un clic pisara la
  * cantidad y el comentario que nadie vio: la acción escribe por clave (agenda y momento; agenda, en la siesta).
  *
- * La cadena: la PÁGINA real con la sesión real de la profe del aula, las props que le da al pase y la acción real con
- * lo que el pase manda en un clic (`PaseRapidoCliente`: la cantidad, el comentario de la fila y el menú). El clic en la
- * pantalla no se reproduce: el pase manda eso.
+ * La cadena: la PÁGINA real con la sesión real de la profe del aula, las props que le da a la pantalla y la acción
+ * real con lo que la pantalla manda en un clic (`ComedorCliente`: la cantidad, el comentario de la fila y el menú;
+ * `SiestaCliente`: la cantidad y el comentario). El clic en la pantalla no se reproduce: la pantalla manda eso.
  *
- * Y la siesta desde el pase no pisa las horas: el pase no las enseña, así que no las manda (decisión del 2026-12-18:
- * las horas son opcionales y se ponen en la pantalla del niño).
+ * Y Siesta no pisa las horas: no las enseña, así que no las manda (decisión del 2026-12-18: las horas son opcionales
+ * y se ponen en la pantalla del niño).
  */
 const sesion = vi.hoisted(
   (): SesionConFallos => ({ actual: null, fallaTabla: null, fallaRpc: null, fallidas: 0 })
@@ -59,11 +59,14 @@ vi.mock('next-intl/server', () => ({
     Object.assign((k: string) => k, { has: () => true, rich: (k: string) => k }),
 }))
 
-const { default: PaginaPase } = await import('@/app/[locale]/teacher/aula/[id]/pase-rapido/page')
-const { PaseRapidoCliente } = await import('@/features/agenda-diaria/components/PaseRapidoCliente')
+const { default: PaginaComedor } = await import('@/app/[locale]/teacher/aula/[id]/comedor/page')
+const { default: PaginaSiesta } = await import('@/app/[locale]/teacher/aula/[id]/siesta/page')
+const { ComedorCliente } = await import('@/features/agenda-diaria/components/ComedorCliente')
+const { SiestaCliente } = await import('@/features/agenda-diaria/components/SiestaCliente')
 const { upsertComida } = await import('@/features/agenda-diaria/actions/upsert-comida')
 const { upsertSueno } = await import('@/features/agenda-diaria/actions/upsert-sueno')
-type PropsPase = Parameters<typeof PaseRapidoCliente>[0]
+type PropsComedor = Parameters<typeof ComedorCliente>[0]
+type PropsSiesta = Parameters<typeof SiestaCliente>[0]
 
 const HOY = hoyMadrid()
 const [ANIO, MES] = HOY.split('-').map(Number)
@@ -76,7 +79,7 @@ const SIESTA = {
   observaciones: 'Se despertó con el ruido',
 } as const
 
-describe('el pase rápido no se pasa sobre lo que no se leyó', () => {
+describe('Comedor y Siesta no se pasan sobre lo que no se leyó', () => {
   let centroId: string
   let aulaId: string
   let ninoId: string
@@ -86,16 +89,16 @@ describe('el pase rápido no se pasa sobre lo que no se leyó', () => {
   let admin: TestUser
 
   beforeAll(async () => {
-    const centro = await createTestCentro('Centro Pase Rapido No Pisa')
+    const centro = await createTestCentro('Centro Comedor Siesta No Pisa')
     centroId = centro.id
     const curso = await createTestCurso(centro.id)
     const aula = await createTestAula(centro.id, curso.id)
     aulaId = aula.id
-    ninoId = (await createTestNino(centro.id, 'Carla Pase No Pisa')).id
+    ninoId = (await createTestNino(centro.id, 'Carla Comedor No Pisa')).id
     await matricular(ninoId, aula.id, curso.id)
-    admin = await createTestUser({ nombre: 'Admin Pase No Pisa' })
+    admin = await createTestUser({ nombre: 'Admin Comedor No Pisa' })
     await asignarRol(admin.id, centro.id, 'admin')
-    profe = await createTestUser({ nombre: 'Profe Pase No Pisa' })
+    profe = await createTestUser({ nombre: 'Profe Comedor No Pisa' })
     await asignarRol(profe.id, centro.id, 'profe')
     await asignarProfeAula(profe.id, aula.id, curso.id)
     // Hoy, lectivo aunque la CI corra en fin de semana.
@@ -186,46 +189,66 @@ describe('el pase rápido no se pasa sobre lo que no se leyó', () => {
     return data
   }
 
-  async function pagina() {
-    return PaginaPase({
-      params: Promise.resolve({ locale: 'es', id: aulaId }),
+  const params = () => Promise.resolve({ locale: 'es', id: aulaId })
+  const paginaComedor = () =>
+    PaginaComedor({
+      params: params(),
       searchParams: Promise.resolve({ fecha: HOY, momento: 'comida' }),
     })
-  }
+  const paginaSiesta = () =>
+    PaginaSiesta({ params: params(), searchParams: Promise.resolve({ fecha: HOY }) })
 
-  it('control: con la lectura bien, el pase trae lo apuntado de Carla, comida y siesta', async () => {
-    const props = propsDe<PropsPase>(await pagina(), PaseRapidoCliente)
-    expect(props, 'premisa: la página pinta el pase').not.toBeNull()
-    const s = props!.estado
-    expect(s.kind, 'premisa: centro abierto y lista').toBe('listo')
-    if (s.kind !== 'listo') return
-    const carla = s.filas.find((f) => f.nino.id === ninoId)
-    expect(carla, 'premisa: Carla está en la lista').toBeDefined()
-    expect(carla!.comidas.comida).toEqual({
+  it('control: con la lectura bien, Comedor trae la comida de Carla y Siesta su siesta', async () => {
+    const pc = propsDe<PropsComedor>(await paginaComedor(), ComedorCliente)
+    expect(pc, 'premisa: la página pinta Comedor').not.toBeNull()
+    const c = pc!.estado
+    expect(c.kind, 'premisa: centro abierto y lista').toBe('listo')
+    if (c.kind !== 'listo') return
+    const enComedor = c.filas.find((f) => f.nino.id === ninoId)
+    expect(enComedor, 'premisa: Carla está en Comedor').toBeDefined()
+    expect(enComedor!.comidas.comida).toEqual({
       cantidad: APUNTADA.cantidad,
       comentario: APUNTADA.descripcion,
     })
-    expect(carla!.siesta).toEqual({ cantidad: SIESTA.cantidad, comentario: SIESTA.observaciones })
+
+    const ps = propsDe<PropsSiesta>(await paginaSiesta(), SiestaCliente)
+    expect(ps, 'premisa: la página pinta Siesta').not.toBeNull()
+    const z = ps!.estado
+    expect(z.kind, 'premisa: centro abierto y lista').toBe('listo')
+    if (z.kind !== 'listo') return
+    const enSiesta = z.filas.find((f) => f.nino.id === ninoId)
+    expect(enSiesta, 'premisa: Carla está en Siesta').toBeDefined()
+    expect(enSiesta!.siesta).toEqual({
+      cantidad: SIESTA.cantidad,
+      comentario: SIESTA.observaciones,
+    })
   })
 
-  it.each(['comidas', 'suenos'] as const)(
-    'si falla la lectura de %s, el pase no sale y no se pasa sobre lo apuntado',
-    async (tabla) => {
+  it.each([
+    ['comidas', 'comedor'],
+    ['suenos', 'siesta'],
+  ] as const)(
+    'si falla la lectura de %s, %s no sale y no se pasa sobre lo apuntado',
+    async (tabla, pantalla) => {
       sesion.fallaTabla = tabla
       let el: unknown
       try {
-        el = await pagina()
+        el = pantalla === 'comedor' ? await paginaComedor() : await paginaSiesta()
       } catch (e) {
         el = e
       }
       expect(sesion.fallidas, `premisa: la lectura de ${tabla} falló`).toBeGreaterThan(0)
-      const props = el instanceof Error ? null : propsDe<PropsPase>(el, PaseRapidoCliente)
-      const s = props?.estado
+      const s =
+        el instanceof Error
+          ? undefined
+          : pantalla === 'comedor'
+            ? propsDe<PropsComedor>(el, ComedorCliente)?.estado
+            : propsDe<PropsSiesta>(el, SiestaCliente)?.estado
       if (s && s.kind === 'listo' && s.filas.some((f) => f.nino.id === ninoId)) {
-        // El pase ofrece a Carla en blanco: la profe pulsa «Todo», y se manda lo que el pase manda.
+        // La pantalla ofrece a Carla en blanco: la profe pulsa «Todo», y se manda lo que la pantalla manda.
         sesion.fallaTabla = null
         const r =
-          tabla === 'comidas'
+          pantalla === 'comedor'
             ? await upsertComida(
                 ninoId,
                 HOY,
@@ -238,14 +261,14 @@ describe('el pase rápido no se pasa sobre lo que no se leyó', () => {
         expect.soft(await siesta(), 'la siesta apuntada se conserva').toEqual(SIESTA)
       } else {
         expect(el, 'la página se sirve: dice que no pudo leer').not.toBeInstanceOf(Error)
-        expect(hayTestId(el, 'pase-rapido-no-leido'), 'el pase no sale en blanco: avisa').toBe(true)
+        expect(hayTestId(el, `${pantalla}-no-leido`), 'no sale en blanco: avisa').toBe(true)
         expect(await comida(), 'nada se tocó').toEqual(APUNTADA)
         expect(await siesta(), 'nada se tocó').toEqual(SIESTA)
       }
     }
   )
 
-  it('la siesta desde el pase cambia la cantidad y el comentario, y no pisa las horas', async () => {
+  it('Siesta cambia la cantidad y el comentario, y no pisa las horas', async () => {
     expect(await siesta(), 'premisa: la siesta tiene horas').toEqual(SIESTA)
     const r = await upsertSueno(ninoId, HOY, { cantidad: 'poco', observaciones: 'Lloró un poco' })
     expect(r.success, 'el guardado corrió').toBe(true)
