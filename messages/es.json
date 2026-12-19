@@ -1201,8 +1201,8 @@
       "estado": "Estado",
       "acciones": "Acciones",
       "editar": "Editar",
-      "invitar": "Invitar al alta",
-      "borrar": "Borrar",
+      "invitar": "Invitar por correo",
+      "borrar": "Descartar",
       "nuevo_title": "Añadir alumno",
       "deteccion": {
         "ayuda": "Con el email sabremos si es una familia nueva o un hermano de una familia que ya tenemos.",
@@ -1226,6 +1226,7 @@
         "primer_apellido_nino": "Primer apellido del niño",
         "segundo_apellido_nino": "Segundo apellido del niño (si tiene)",
         "fecha_nacimiento": "Fecha de nacimiento",
+        "anio_nacimiento": "Año de nacimiento",
         "contacto": "Contacto",
         "telefono_tutor": "Teléfono",
         "email_tutor": "Email",
@@ -1242,7 +1243,7 @@
         "baja": "Baja"
       },
       "invitar_dialog": {
-        "title": "Invitar al alta",
+        "title": "Invitar a la familia por correo",
         "aula_label": "Aula",
         "aula_placeholder": "Selecciona un aula",
         "exceso": "Has llegado al máximo admitido en el aula ({capacidad} alumnos). ¿Seguro que quieres añadir otro y exceder el límite permitido?",
@@ -1252,13 +1253,18 @@
         "parentesco_ayuda": "Este tutor aún no tiene ningún vínculo del que heredar el parentesco: indica qué es del niño.",
         "parentesco_revelado": "El tutor ya tiene cuenta pero ningún vínculo del que heredar el parentesco. Indícalo y vuelve a invitar."
       },
-      "completar": "Completar (Dirección)",
+      "completar": "Rellenar el alta en su nombre",
       "reanudar": "Reanudar alta",
       "ver_ficha": "Ver ficha",
-      "completado": "Alta creada. Avisa al tutor para que active su cuenta.",
+      "completado": "Alta creada. Si el tutor no tenía cuenta en NIDO, dile que entre con «He olvidado la contraseña» para fijar la suya; si ya la tenía, le ha llegado un correo para aceptar la invitación desde su perfil.",
       "completar_dialog": {
-        "title": "Completar alta (Dirección)",
-        "descripcion": "Creas la cuenta del tutor (sin contraseña). No se envía ningún email: comunícale que entre con «He olvidado la contraseña» para fijar la suya.",
+        "title": "Rellenar el alta en nombre de la familia",
+        "descripcion": "Rellenas tú el alta en nombre de la familia. Lo que le llega al tutor depende de su correo:",
+        "casos": {
+          "sin_cuenta": "Si no tiene cuenta en NIDO, se le crea una sin contraseña y no se le envía nada: dile que entre con «He olvidado la contraseña» para fijar la suya.",
+          "cuenta_en_otro_centro": "Si ya tiene cuenta en NIDO de otro centro, le llega un correo para aceptar la invitación desde su perfil.",
+          "familia_del_centro": "Si ya es familia de este centro, el niño se añade a su familia y se le envía una notificación."
+        },
         "email_label": "Email del tutor",
         "email_placeholder": "tutor@ejemplo.com",
         "parentesco_label": "Parentesco",

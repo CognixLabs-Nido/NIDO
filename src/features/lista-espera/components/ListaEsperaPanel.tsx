@@ -1,13 +1,14 @@
 'use client'
 
 import {
+  ClipboardPenIcon,
   FileUserIcon,
   GripVerticalIcon,
+  MailIcon,
   PencilIcon,
   PlayIcon,
   Trash2Icon,
   UserPlusIcon,
-  UserRoundPenIcon,
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -38,6 +39,7 @@ import { descartarProspecto } from '../actions/descartar-prospecto'
 import { invitarAlAlta } from '../actions/invitar-al-alta'
 import { reordenarListaEspera } from '../actions/reordenar-lista-espera'
 import { resolverProspecto } from '../lib/acciones-prospecto'
+import { fechaDeNacimiento } from '../lib/fecha-de-nacimiento'
 import { superaCapacidad, type AulaConOcupacion } from '../lib/ocupacion'
 import type { ProspectoListItem } from '../queries/get-lista-espera'
 
@@ -149,7 +151,7 @@ export function ListaEsperaPanel({
               <TableRow>
                 <TableHead className="w-8" />
                 <TableHead>{t('fields.nombre_nino')}</TableHead>
-                <TableHead>{t('fields.fecha_nacimiento')}</TableHead>
+                <TableHead>{t('fields.anio_nacimiento')}</TableHead>
                 <TableHead>{t('fields.contacto')}</TableHead>
                 <TableHead>{t('estado')}</TableHead>
                 <TableHead className="text-right">{t('acciones')}</TableHead>
@@ -169,8 +171,8 @@ export function ListaEsperaPanel({
                     <GripVerticalIcon className="size-4" />
                   </TableCell>
                   <TableCell className="font-medium">{p.nombre_nino}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {p.fecha_nacimiento ?? '—'}
+                  <TableCell>
+                    <AnioDeNacimiento fecha={p.fecha_nacimiento} locale={locale} />
                   </TableCell>
                   <TableCell className="text-muted-foreground text-sm">
                     <div>{p.email_tutor ?? '—'}</div>
@@ -180,7 +182,9 @@ export function ListaEsperaPanel({
                     <FilaBadge prospecto={p} />
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center justify-end gap-1">
+                    {/* Decisión 2026-12-19: cada acción dice con palabras lo que hace; un icono que solo
+                        se explica al pasar el ratón no sirve en una tablet. */}
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
                       <FilaAcciones
                         prospecto={p}
                         aulas={aulas}
@@ -191,8 +195,9 @@ export function ListaEsperaPanel({
                         cursoId={cursoSeleccionadoId}
                         prospecto={p}
                         trigger={
-                          <Button size="icon" variant="ghost" aria-label={t('editar')}>
+                          <Button size="sm" variant="ghost">
                             <PencilIcon className="size-4" />
+                            {t('editar')}
                           </Button>
                         }
                       />
@@ -205,6 +210,21 @@ export function ListaEsperaPanel({
           </Table>
         )}
       </Card>
+    </div>
+  )
+}
+
+/**
+ * La columna «Año de nacimiento» (decisión 2026-12-19): el año, que decide a qué aula va el niño, en
+ * grande y en negrita; debajo, la fecha completa en el formato del idioma. Sin fecha válida, «—».
+ */
+function AnioDeNacimiento({ fecha, locale }: { fecha: string | null; locale: string }) {
+  const partida = fechaDeNacimiento(fecha, locale)
+  if (!partida) return <span className="text-muted-foreground">—</span>
+  return (
+    <div className="leading-tight">
+      <div className="text-foreground text-lg font-bold tabular-nums">{partida.anio}</div>
+      <div className="text-muted-foreground text-xs">{partida.completa}</div>
     </div>
   )
 }
@@ -285,11 +305,10 @@ function FilaAcciones({
               <Link
                 key={accion}
                 href={`/${locale}/alta/${prospecto.nino_id}`}
-                aria-label={t('reanudar')}
-                title={t('reanudar')}
-                className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }))}
+                className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
               >
                 <PlayIcon className="size-4" />
+                {t('reanudar')}
               </Link>
             )
           case 'ver_ficha':
@@ -297,11 +316,10 @@ function FilaAcciones({
               <Link
                 key={accion}
                 href={`/${locale}/admin/ninos/${prospecto.nino_id}`}
-                aria-label={t('ver_ficha')}
-                title={t('ver_ficha')}
-                className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }))}
+                className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }))}
               >
                 <FileUserIcon className="size-4" />
+                {t('ver_ficha')}
               </Link>
             )
         }
@@ -417,15 +435,12 @@ function InvitarBoton({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button
-        size="icon"
-        variant="ghost"
-        aria-label={t('invitar')}
-        title={t('invitar')}
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-      >
-        <UserPlusIcon className="size-4" />
+      {/* Las dos que dan de alta se distinguen de un vistazo (decisión 2026-12-19): esta, llena y con
+          el sobre, avisa a la familia por correo; la de «en su nombre», con contorno y el portapapeles,
+          la rellena la Dirección. */}
+      <Button size="sm" variant="default" disabled={disabled} onClick={() => setOpen(true)}>
+        <MailIcon className="size-4" />
+        {t('invitar')}
       </Button>
       <DialogContent className="sm:max-w-[420px]">
         <DialogHeader>
@@ -532,8 +547,9 @@ function InvitarBoton({
 }
 
 /**
- * Botón "Completar (Dirección)" (PR-3a; U-1): la Dirección PROMOCIONA el prospecto a alta real
- * en nombre del tutor SIN enviar email. Pide aula (como invitar) + nombre/apellidos del tutor +
+ * Botón «Rellenar el alta en su nombre» (antes «Completar (Dirección)»; PR-3a; U-1): la Dirección
+ * PROMOCIONA el prospecto a alta real en nombre del tutor, sin invitación (salvo a una cuenta que ya
+ * existe fuera de este centro: `altaInvitandoCuentaExistente`). Pide aula (como invitar) + nombre/apellidos del tutor +
  * email + parentesco. NO pide contraseña (D2): la cuenta se crea con una aleatoria interna; el
  * tutor fija la suya con «He olvidado la contraseña». Al confirmar, `completarEnDireccion` crea
  * cuenta + rol + vínculo + niño + matrícula PENDIENTE, y llevamos al WIZARD (`/alta/[ninoId]`) en
@@ -645,15 +661,9 @@ function CompletarBoton({
         if (!o) reset()
       }}
     >
-      <Button
-        size="icon"
-        variant="ghost"
-        aria-label={t('completar')}
-        title={t('completar')}
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-      >
-        <UserRoundPenIcon className="size-4" />
+      <Button size="sm" variant="outline" disabled={disabled} onClick={() => setOpen(true)}>
+        <ClipboardPenIcon className="size-4" />
+        {t('completar')}
       </Button>
       <DialogContent className="sm:max-w-[440px]">
         <DialogHeader>
@@ -664,7 +674,18 @@ function CompletarBoton({
           <p className="text-muted-foreground text-sm">{t('invitar_dialog.sin_aulas')}</p>
         ) : (
           <div className="space-y-4">
-            <p className="text-muted-foreground text-sm">{t('completar_dialog.descripcion')}</p>
+            {/* Decisión 2026-12-19: decía «No se envía ningún email», y si el correo ya tiene cuenta en
+                NIDO fuera de este centro sale un aviso (`altaInvitandoCuentaExistente`). Cada caso, con lo
+                que de verdad le llega al tutor. No se sabe cuál será hasta pulsar, y después tampoco se
+                dice cuál fue: decir si un correo tiene cuenta sería el oráculo de D4. */}
+            <div className="text-muted-foreground space-y-1.5 text-sm">
+              <p>{t('completar_dialog.descripcion')}</p>
+              <ul className="list-disc space-y-1 ps-5">
+                <li>{t('completar_dialog.casos.sin_cuenta')}</li>
+                <li>{t('completar_dialog.casos.cuenta_en_otro_centro')}</li>
+                <li>{t('completar_dialog.casos.familia_del_centro')}</li>
+              </ul>
+            </div>
 
             <label className="block space-y-1.5">
               <span className="text-sm font-medium">{t('invitar_dialog.aula_label')}</span>
@@ -792,13 +813,14 @@ function DescartarBoton({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <Button
-        size="icon"
+        size="sm"
         variant="ghost"
-        aria-label={t('borrar')}
+        className="text-destructive hover:text-destructive"
         disabled={disabled}
         onClick={() => setOpen(true)}
       >
-        <Trash2Icon className="text-destructive size-4" />
+        <Trash2Icon className="size-4" />
+        {t('borrar')}
       </Button>
       <DialogContent className="sm:max-w-[400px]">
         <DialogHeader>

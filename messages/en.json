@@ -1201,8 +1201,8 @@
       "estado": "Status",
       "acciones": "Actions",
       "editar": "Edit",
-      "invitar": "Invite to enrol",
-      "borrar": "Delete",
+      "invitar": "Invite by email",
+      "borrar": "Discard",
       "nuevo_title": "Add pupil",
       "deteccion": {
         "ayuda": "The email tells us whether this is a new family or a sibling of a family we already have.",
@@ -1226,6 +1226,7 @@
         "primer_apellido_nino": "Child’s first surname",
         "segundo_apellido_nino": "Child’s second surname (if any)",
         "fecha_nacimiento": "Date of birth",
+        "anio_nacimiento": "Year of birth",
         "contacto": "Contact",
         "telefono_tutor": "Phone",
         "email_tutor": "Email",
@@ -1242,7 +1243,7 @@
         "baja": "Left"
       },
       "invitar_dialog": {
-        "title": "Invite to enrolment",
+        "title": "Invite the family by email",
         "aula_label": "Classroom",
         "aula_placeholder": "Select a classroom",
         "exceso": "You've reached the maximum for this classroom ({capacidad} children). Are you sure you want to add another and exceed the limit?",
@@ -1252,13 +1253,18 @@
         "parentesco_ayuda": "This guardian has no existing relationship to inherit yet: specify how they are related to the child.",
         "parentesco_revelado": "The guardian already has an account but no relationship to inherit. Specify it and invite again."
       },
-      "completar": "Complete (Management)",
+      "completar": "Fill in on their behalf",
       "reanudar": "Resume enrolment",
       "ver_ficha": "View profile",
-      "completado": "Registration created. Tell the guardian to activate their account.",
+      "completado": "Registration created. If the guardian had no NIDO account, tell them to sign in via “Forgot your password” to set their own; if they already had one, they have been emailed to accept the invitation from their profile.",
       "completar_dialog": {
-        "title": "Complete registration (Management)",
-        "descripcion": "You create the guardian's account (no password). No email is sent: tell them to sign in via “Forgot your password” to set their own.",
+        "title": "Fill in the enrolment on the family’s behalf",
+        "descripcion": "You fill in the enrolment on the family’s behalf. What the guardian receives depends on their email:",
+        "casos": {
+          "sin_cuenta": "If they have no NIDO account, one is created without a password and nothing is sent: tell them to sign in via “Forgot your password” to set their own.",
+          "cuenta_en_otro_centro": "If they already have a NIDO account at another centre, they get an email to accept the invitation from their profile.",
+          "familia_del_centro": "If they are already a family at this centre, the child is added to their family and a notification is sent to them."
+        },
         "email_label": "Guardian's email",
         "email_placeholder": "guardian@example.com",
         "parentesco_label": "Relationship",
