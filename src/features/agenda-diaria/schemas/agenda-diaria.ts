@@ -42,7 +42,7 @@ export type AgendaCabeceraInput = z.infer<typeof agendaCabeceraInputSchema>
 
 // --- Comida -------------------------------------------------------------------
 // Una fila por niño y momento (UNIQUE (agenda_id, momento), 20270302120000): la escriben igual la pantalla
-// por niño y el pase rápido, en cada clic. `descripcion` es el comentario de ese momento.
+// por niño y Comedor, en cada clic. `descripcion` es el comentario de ese momento.
 export const comidaInputSchema = z.object({
   momento: momentoComidaEnum,
   cantidad: cantidadComidaEnum,
@@ -73,7 +73,7 @@ export type BiberonInput = z.infer<typeof biberonInputSchema>
 export const suenoInputSchema = z
   .object({
     cantidad: cantidadSuenoEnum,
-    // Sin la clave, las horas guardadas no se tocan: el pase rápido no las enseña y no las pisa.
+    // Sin la clave, las horas guardadas no se tocan: Siesta no las enseña y no las pisa.
     hora_inicio: horaSchema.nullable().optional(),
     hora_fin: horaSchema.nullable().optional(),
     observaciones: observacionesSchema.nullable(),

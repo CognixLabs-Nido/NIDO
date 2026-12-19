@@ -512,9 +512,9 @@ test.describe('Fase 5.6 — admin↔familia + ventana anulación (skip por defec
     await adminPage.getByRole('button', { name: /entrar|sign in/i }).click()
     await adminPage.waitForURL(/\/es\/admin/)
 
-    // Admin abre la vista de aula (la ruta /teacher/aula/[id] sirve a
+    // Admin abre la agenda del aula (la ruta /teacher/aula/[id]/agenda sirve a
     // ambos roles; admin la usa para supervisar).
-    await adminPage.goto(`/es/teacher/aula/${process.env.E2E_AULA_ID}`)
+    await adminPage.goto(`/es/teacher/aula/${process.env.E2E_AULA_ID}/agenda`)
 
     // Localizamos la primera card y su botón "Escribir a la familia".
     const escribirBtn = adminPage.locator('[data-testid="escribir-familia-button"]').first()

@@ -21,8 +21,8 @@ import {
 } from './setup'
 
 /**
- * El aviso «Alergia grave» (y «Medicación») en el pase de lista, la agenda del aula y el
- * comedor, con la sesión de la profe del aula y contra el esquema real.
+ * El aviso «Alergia grave» (y «Medicación») en el pase de lista, la agenda del aula, Comedor y
+ * Siesta, con la sesión de la profe del aula y contra el esquema real.
  *
  * Las cuatro consultas filtraban por `info_medica_emergencia.deleted_at`, una columna que la
  * tabla no ha tenido nunca: PostgREST contestaba 42703, el error se ignoraba y todos los niños
@@ -41,7 +41,8 @@ vi.mock('@/lib/supabase/server', () => ({
 const { getPaseDeListaAula } = await import('@/features/asistencia/queries/get-pase-de-lista-aula')
 const { getAgendasAulaDelDia } =
   await import('@/features/agenda-diaria/queries/get-agendas-aula-del-dia')
-const { getPaseRapido } = await import('@/features/agenda-diaria/queries/get-pase-rapido')
+const { getComedor } = await import('@/features/agenda-diaria/queries/get-comedor')
+const { getSiesta } = await import('@/features/agenda-diaria/queries/get-siesta')
 
 // Un miércoles sin fila en el calendario del centro: `tipo_de_dia` da 'lectivo'.
 const FECHA = '2026-06-03'
@@ -165,12 +166,16 @@ describe('El aviso de alergia grave sale en las listas del aula', () => {
     expect(de(fichaVacia.id)).toEqual({ alergia_grave: false, medicacion: false })
   })
 
-  it('pase rápido (comidas y siesta): el aviso en su niño, no en los otros', async () => {
-    const estado = await getPaseRapido(aula.id, FECHA)
+  it.each([
+    ['comedor', () => getComedor(aula.id, FECHA)],
+    ['siesta', () => getSiesta(aula.id, FECHA)],
+  ] as const)('%s: el aviso en su niño, no en los otros', async (_, leer) => {
+    const estado = await leer()
     expect(estado.kind).toBe('listo')
     if (estado.kind !== 'listo') return
-    const de = (id: string) => estado.filas.find((f) => f.nino.id === id)?.alergiaGrave
-    expect(estado.filas).toHaveLength(3)
+    const filas: Array<{ nino: { id: string }; alergiaGrave: boolean }> = estado.filas
+    const de = (id: string) => filas.find((f) => f.nino.id === id)?.alergiaGrave
+    expect(filas).toHaveLength(3)
     expect(de(conAlergia.id)).toBe(true)
     expect(de(sinFicha.id)).toBe(false)
     expect(de(fichaVacia.id)).toBe(false)

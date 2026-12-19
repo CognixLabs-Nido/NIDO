@@ -54,7 +54,7 @@ export async function batchUpsertAsistencias(
     return fail('asistencia.errors.guardar_fallo')
   }
 
-  revalidatePath('/[locale]/teacher/aula/[id]', 'page')
+  revalidatePath('/[locale]/teacher/aula/[id]/agenda', 'page')
   revalidatePath('/[locale]/admin', 'page')
   return ok({ count: count ?? rows.length })
 }

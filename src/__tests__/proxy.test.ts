@@ -1,3 +1,6 @@
+import { existsSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { PROTECTED_PREFIXES, requiredRolesFor } from '../proxy-roles'
@@ -24,16 +27,29 @@ describe('proxy — mapa de prefijos protegidos', () => {
     expect(map.get('^\\/family(\\/.*)?$')).toEqual(['tutor_legal', 'autorizado'])
   })
 
-  it('admin puede entrar a las 5 subrutas de /teacher visibles en el sidebar de admin/aulas', () => {
+  it('admin y profe entran en /teacher, el calendario, el aula y CADA subpágina del aula que existe', () => {
+    // Las subpáginas del aula se leen de la carpeta, no se escriben a mano: una lista escrita se quedó probando
+    // `/comida`, una ruta borrada, en verde sin medir nada (decisión del 2026-12-19).
+    const CARPETA_AULA = 'src/app/[locale]/teacher/aula/[id]'
+    const subpaginas = readdirSync(CARPETA_AULA, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && existsSync(join(CARPETA_AULA, d.name, 'page.tsx')))
+      .map((d) => d.name)
+    // Premisa: la carpeta es la de hoy (las ocho tarjetas y su agenda), no una vacía.
+    expect(subpaginas).toEqual(
+      expect.arrayContaining(['agenda', 'asistencia', 'comedor', 'siesta', 'servicios'])
+    )
     const aulaId = '53489738-e934-435e-9543-3881a5d151d8'
-    const subrutas = [
-      '/teacher',
-      '/teacher/calendario',
-      `/teacher/aula/${aulaId}`,
-      `/teacher/aula/${aulaId}/asistencia`,
-      `/teacher/aula/${aulaId}/comida`,
+    const rutas: Array<[string, string]> = [
+      ['/teacher', 'src/app/[locale]/teacher/page.tsx'],
+      ['/teacher/calendario', 'src/app/[locale]/teacher/calendario/page.tsx'],
+      [`/teacher/aula/${aulaId}`, `${CARPETA_AULA}/page.tsx`],
+      ...subpaginas.map((n): [string, string] => [
+        `/teacher/aula/${aulaId}/${n}`,
+        `${CARPETA_AULA}/${n}/page.tsx`,
+      ]),
     ]
-    for (const ruta of subrutas) {
+    for (const [ruta, pagina] of rutas) {
+      expect(existsSync(pagina), `${ruta} tiene su página (${pagina})`).toBe(true)
       const roles = requiredRolesFor(ruta)
       expect(roles, `proxy debería permitir ${ruta}`).not.toBeNull()
       expect(roles, `proxy debería incluir 'admin' para ${ruta}`).toContain('admin')

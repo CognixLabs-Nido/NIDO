@@ -4,15 +4,17 @@ import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import type { Database } from '@/types/db'
 
 /**
- * Las tarjetas de la pantalla del aula (decisiones del 2026-12-18), en su orden. Sin contadores. «Comida» pasó a
- * «Pase rápido», con los cuatro momentos y la siesta dentro (decisión 7 del mismo día): siguen siendo seis.
+ * Las tarjetas de la pantalla del aula, en su orden (decisión del 2026-12-19, «el aula pasa a ocho tarjetas»: la agenda
+ * la primera, y Comedor y Siesta, cada una con su pantalla). Sin contadores (2026-12-18).
  */
 export const TARJETAS_DEL_AULA = [
+  'agenda',
   'asistencia',
+  'comedor',
+  'siesta',
   'servicios',
   'familias',
   'autorizaciones',
-  'pase-rapido',
   'fotos',
 ] as const
 
@@ -20,7 +22,7 @@ export type TarjetaDelAula = (typeof TARJETAS_DEL_AULA)[number]
 
 /**
  * Las que se pintan: todas, salvo Familias a quien no la puede leer (`familias_del_aula`: asignación viva en el aula, en
- * cualquier categoría, o Dirección del centro). La agenda del día no tiene tarjeta: va debajo, en la misma pantalla.
+ * cualquier categoría, o Dirección del centro). La agenda del día es la primera, con su pantalla (2026-12-19).
  */
 export function tarjetasDelAula(
   base: string,

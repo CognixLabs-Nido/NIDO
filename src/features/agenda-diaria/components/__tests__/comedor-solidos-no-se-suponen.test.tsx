@@ -2,14 +2,14 @@ import { render, screen } from '@testing-library/react'
 import { createElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { FilaPaseRapido, PaseRapidoState } from '../../queries/get-pase-rapido'
+import type { ComedorState, FilaComedor } from '../../queries/get-comedor'
 
 /**
- * Los sólidos no se suponen (C, 2026-11-23), en unidad y en el pase rápido (antes, el pase de comidas): lo mismo
+ * Los sólidos no se suponen (C, 2026-11-23), en unidad y en Comedor (antes, el pase de comidas): lo mismo
  * que `src/test/rls/solidos-no-se-suponen.rls.test.ts` mide contra la base, aquí con un doble, para poder mutar sin
  * la CI. Si `nino_toma_comida_solida` falla, el niño no sale en las comidas (el valor que no hace daño: «no come
  * sólidos») y el estado lo nombra; la pantalla lo dice, también cuando la lista se queda vacía (no «ningún niño come
- * sólidos»). En la siesta salen todos (decisión 7 del 2026-12-18).
+ * sólidos»). La siesta tiene su pantalla y en ella salen todos (decisión del 2026-12-19).
  */
 
 const NINO = '11111111-1111-4111-8111-111111111111'
@@ -80,13 +80,13 @@ vi.mock('next-intl', () => ({
     ),
 }))
 
-const { getPaseRapido } = await import('../../queries/get-pase-rapido')
-const { PaseRapidoCliente } = await import('../PaseRapidoCliente')
+const { getComedor } = await import('../../queries/get-comedor')
+const { ComedorCliente } = await import('../ComedorCliente')
 
-type Listo = Extract<PaseRapidoState, { kind: 'listo' }>
+type Listo = Extract<ComedorState, { kind: 'listo' }>
 
 async function listo(): Promise<Listo> {
-  const s = await getPaseRapido(AULA, FECHA)
+  const s = await getComedor(AULA, FECHA)
   if (s.kind !== 'listo') throw new Error(`premisa: estado listo, salió ${s.kind}`)
   return s
 }
@@ -113,13 +113,13 @@ describe('los sólidos no se suponen', () => {
     expect(s.sinComprobarSolidos, 'NULL no es un fallo de lectura').toEqual([])
   })
 
-  it('control: si es de biberón, no sale en las comidas (sí en la siesta) y nada sin comprobar', async () => {
+  it('control: si es de biberón, no sale en las comidas (el estado lo trae) y nada sin comprobar', async () => {
     solidos = { data: false, error: null }
     const s = await listo()
     expect(enComidas(s)).toEqual([])
     expect(
       s.filas.map((f) => f.nino.id),
-      'la siesta es de todos'
+      'el estado trae a todos; la pantalla filtra'
     ).toEqual([NINO])
     expect(s.sinComprobarSolidos).toEqual([])
   })
@@ -136,10 +136,10 @@ describe('los sólidos no se suponen', () => {
 
   function pintar(s: Listo) {
     render(
-      createElement(PaseRapidoCliente, {
+      createElement(ComedorCliente, {
         aulaId: AULA,
         fecha: FECHA,
-        pestanaInicial: 'comida',
+        momentoInicial: 'comida',
         estado: s,
         locale: 'es',
       })
@@ -148,14 +148,13 @@ describe('los sólidos no se suponen', () => {
   const menu: Listo['menu'] = { kind: 'dia_sin_menu' }
   const bruno = { id: NINO, nombre: 'Bruno', apellidos: 'Biberon', foto_url: null }
   const carla = { id: 'carla', nombre: 'Carla', apellidos: 'Solidos', foto_url: null }
-  const fila = (nino: typeof bruno, o: Partial<FilaPaseRapido> = {}): FilaPaseRapido => ({
+  const fila = (nino: typeof bruno, o: Partial<FilaComedor> = {}): FilaComedor => ({
     nino,
     alergiaGrave: false,
     comeSolidos: true,
     sinDatosPedagogicos: false,
     ausente: false,
     comidas: {},
-    siesta: null,
     ...o,
   })
 
@@ -167,7 +166,7 @@ describe('los sólidos no se suponen', () => {
       sinComprobarSolidos: [bruno],
     })
     expect(screen.getByTestId('aviso-sin-comprobar-solidos').textContent).toContain('Bruno Biberon')
-    expect(screen.queryByTestId('pase-fila-' + NINO), 'Bruno no está en la comida').toBeNull()
+    expect(screen.queryByTestId('comedor-fila-' + NINO), 'Bruno no está en la comida').toBeNull()
   })
 
   it('pantalla · con otros en la lista, avisa encima de ella', () => {
@@ -197,15 +196,14 @@ describe('los sólidos no se suponen', () => {
     expect(aviso.textContent).toContain('Bruno Biberon')
     expect(aviso.textContent).not.toContain('Carla Solidos')
     expect(screen.getByText('Bruno Biberon'), 'sale en la lista').toBeTruthy()
-    expect(
-      screen.getAllByText('pase_rapido.sin_datos_badge'),
-      'su fila, y solo la suya'
-    ).toHaveLength(1)
+    expect(screen.getAllByText('comedor.sin_datos_badge'), 'su fila, y solo la suya').toHaveLength(
+      1
+    )
   })
 
   it('pantalla · control: con todos con datos, ni aviso ni etiqueta', () => {
     pintar({ kind: 'listo', menu, filas: [fila(carla)], sinComprobarSolidos: [] })
     expect(screen.queryByTestId('aviso-sin-datos-pedagogicos')).toBeNull()
-    expect(screen.queryByText('pase_rapido.sin_datos_badge')).toBeNull()
+    expect(screen.queryByText('comedor.sin_datos_badge')).toBeNull()
   })
 })
