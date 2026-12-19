@@ -61,9 +61,10 @@ export async function con(romper: string, reponer: string, fn: () => Promise<voi
 /** Entra con email y contraseña por la pantalla de login, como entra una persona. */
 export async function entrar(page: Page, email: string, password: string): Promise<void> {
   await page.goto('/es/login')
-  await page.getByLabel(/email/i).fill(email)
-  await page.getByLabel(/contraseña|password/i).fill(password)
-  await page.getByRole('button', { name: /entrar|sign in|inicia|accede/i }).click()
+  // Los textos de `auth.login` en messages/es.json.
+  await page.getByLabel('Correo electrónico', { exact: true }).fill(email)
+  await page.getByLabel('Contraseña', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
   await expect(page, 'el login de la profesora aterriza en /teacher').toHaveURL(
     /\/es\/teacher(\b|\/|$)/,
     {
