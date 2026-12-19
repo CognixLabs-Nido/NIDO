@@ -345,3 +345,25 @@ También:
 - **El orden:** la migración primero: la app de antes no llama a las funciones nuevas, y con un solo curso la
   definición única dice lo mismo que la de antes. Después la app. Las pantallas nuevas, sin la migración, lanzan
   (`LecturaFallida`), no se pintan vacías.
+
+## La prueba de Jose: lo que sigue abierto (medido el 2026-12-18 y el 2026-12-19)
+
+Dos preguntas de la prueba de Jose sin cerrar (decisión del 2026-12-19, `decisiones/2026-12-19-el-pr-siguiente-al-584-en-orden-y-los-dos-guards-de-las-migraciones-a-60-s.md`).
+Lecturas de producción en solo lectura (la escritura de control falló con 25006), contadas sin nombres; el
+2026-12-19 dieron lo mismo que el 2026-12-18.
+
+**1 · ¿Ve la profesora al resto del personal con sus aulas?** En parte. La pantalla «Centro» (US-03,
+`estructura_del_centro`) enseña una tarjeta por aula del curso activo con quién la lleva y su categoría. En CEI
+Ejemplo: 5 aulas, 6 asignaciones vivas y 1 aula sin nadie («Esta aula no tiene a nadie asignado.»). Quien no tiene aula
+no sale en ningún sitio: hoy 1 profesora con rol vivo y la admin. Es lo que dice el punto 5 de esta spec (las filas son
+las asignaciones del aula), así que no es un defecto del código, pero el «y demás» de Jose (Dirección y personal sin
+aula) no está cubierto. **Abierto, para Jose:** si la pantalla tiene que enseñar también a quien tiene rol en el
+centro y no tiene aula, y con qué datos. Es una decisión de producto y de qué ve una profesora de otras personas.
+
+**2 · ¿Puede ver el menú del día?** La opción existe y funciona («Menú», `/teacher/menu`, US-02), pero hoy no tiene
+nada que enseñar: en toda la base hay 1 plantilla de menú, mayo de 2026, publicada, con 2 días; de diciembre, 0. Con
+eso, el código dice «El admin del centro aún no ha publicado el menú de este mes.» (`getMenuDelDia` →
+`sin_plantilla_publicada`). La pantalla no se ha abierto con la sesión de una profesora: el texto sale de leer el
+código, sin medir. El 2026-12-18 se dijo «Este día no tiene menú.», y estaba mal: ese es el texto del mes con
+plantilla y el día sin menú. **Abierto, para Jose:** falta el dato, no la pantalla; para que se vea, la Dirección tiene
+que publicar el menú del mes.

@@ -4,6 +4,8 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { TOPE_DEL_ARBOL } from './tope-del-arbol'
+
 /**
  * Nada entra en audit_log que la redacción de la purga RGPD no sepa limpiar. Casi todo entra por
  * `audit_trigger_function`, cuyas tablas y columnas están en `data-model.md`. Un evento que una
@@ -22,20 +24,26 @@ function eventosDirectos(sql: string): string[] {
 }
 
 describe('audit_log: los eventos que no vienen del trigger están en el doc de la purga', () => {
-  it('cada evento escrito directamente tiene su línea en data-model.md, con la purga', () => {
-    const eventos = new Set<string>()
-    for (const f of readdirSync(MIGRACIONES).filter((n) => n.endsWith('.sql'))) {
-      for (const e of eventosDirectos(readFileSync(path.join(MIGRACIONES, f), 'utf8')))
-        eventos.add(e)
+  it(
+    'cada evento escrito directamente tiene su línea en data-model.md, con la purga',
+    { timeout: TOPE_DEL_ARBOL },
+    () => {
+      const eventos = new Set<string>()
+      for (const f of readdirSync(MIGRACIONES).filter((n) => n.endsWith('.sql'))) {
+        for (const e of eventosDirectos(readFileSync(path.join(MIGRACIONES, f), 'utf8')))
+          eventos.add(e)
+      }
+      // Premisa: el censo encuentra la entrada del superusuario (el patrón caza).
+      expect([...eventos]).toContain('entrada_superusuario')
+      const doc = readFileSync(path.join(RAIZ, 'docs/architecture/data-model.md'), 'utf8').split(
+        '\n'
+      )
+      const sinDoc = [...eventos].filter(
+        (e) => !doc.some((linea) => linea.includes(`\`${e}\``) && /purga/i.test(linea))
+      )
+      expect(sinDoc).toEqual([])
     }
-    // Premisa: el censo encuentra la entrada del superusuario (el patrón caza).
-    expect([...eventos]).toContain('entrada_superusuario')
-    const doc = readFileSync(path.join(RAIZ, 'docs/architecture/data-model.md'), 'utf8').split('\n')
-    const sinDoc = [...eventos].filter(
-      (e) => !doc.some((linea) => linea.includes(`\`${e}\``) && /purga/i.test(linea))
-    )
-    expect(sinDoc).toEqual([])
-  })
+  )
 
   it('el patrón caza un INSERT partido en líneas y no el del trigger, que no lleva tabla literal', () => {
     const directo =

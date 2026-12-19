@@ -258,7 +258,10 @@ describe('los datos pedagógicos no se guardan sobre lo que no se leyó', () => 
         expect(toast.success.mock.calls.length + toast.error.mock.calls.length).toBeGreaterThan(0),
       { timeout: 30_000 }
     )
-    expect(toast.success).toHaveBeenCalled() // premisa: el guardado corrió
+    // Premisa: el guardado llegó a la base. Un toast dice que se llamó a la acción, no que escribiera;
+    // la siesta estaba a null (`guardarPed`) y solo la escritura la pone a 13:00.
+    expect(toast.success).toHaveBeenCalled()
+    expect((await leerPed())?.siesta_horario_habitual).toBe('13:00')
   }
 
   it('Dirección, control: con la lectura bien, la pestaña abre con lo guardado y lo conserva', async () => {
@@ -266,7 +269,6 @@ describe('los datos pedagógicos no se guardan sobre lo que no se leyó', () => 
     expect(tab).not.toBeNull()
     expect(tab!.initial).toMatchObject(PED)
     await guardarEnLaPestana(tab!)
-    expect((await leerPed())?.siesta_horario_habitual).toBe('13:00')
     await intacto()
   })
 

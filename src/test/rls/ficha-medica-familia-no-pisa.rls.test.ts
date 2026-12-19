@@ -217,11 +217,13 @@ describe('la ficha del niño de la familia no guarda la ficha médica que no pud
   it('M1b · sin el permiso de ver la ficha médica, la ficha guardada sigue entera', () =>
     medir(async () => {
       await permisoMedico(false)
-      // premisa: sin el permiso, la base le niega la lectura al tutor legal
+      // premisa: sin el permiso, la base le niega la lectura al tutor legal, y por ESO: «No autorizado» es
+      // 42501 (`20270226120000`). Cualquier otro error (la ficha bloqueada, 55000; una llamada mal hecha) no
+      // sería esta premisa, y antes también le valía.
       const { error } = await sesion.actual!.rpc('get_info_medica_emergencia', {
         p_nino_id: nino.id,
         p_origen: 'ficha',
       })
-      expect(error).not.toBeNull()
+      expect(error?.code).toBe('42501')
     }))
 })
