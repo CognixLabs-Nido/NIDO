@@ -43,10 +43,6 @@ function resultadoDe(tabla: string): Resultado {
       }
     case 'aulas':
       return { data: { centro_id: CENTRO }, error: null }
-    case 'plantillas_menu_mensual':
-      return { data: { id: 'plantilla' }, error: null }
-    case 'menu_dia':
-      return { data: { id: 'menu', fecha: '2026-10-26' }, error: null }
     default:
       return { data: [], error: null }
   }
@@ -64,7 +60,14 @@ function consulta(resultado: () => Resultado): unknown {
   return q
 }
 
-const RPC: Record<string, unknown> = { tipo_de_dia: 'lectivo', nino_toma_comida_solida: true }
+const RPC: Record<string, unknown> = {
+  tipo_de_dia: 'lectivo',
+  nino_toma_comida_solida: true,
+  menu_del_dia_con_motivo: {
+    motivo: 'menu',
+    menu: { id: 'menu', plantilla_id: 'plantilla', fecha: '2026-10-26' },
+  },
+}
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({

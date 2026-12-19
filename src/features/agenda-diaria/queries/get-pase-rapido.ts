@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { aplicarMatriculaActiva } from '@/features/matriculas/lib/matricula-activa'
+import { leerMenuConMotivo } from '@/features/menus/lib/leer-menu-con-motivo'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 import type { Database } from '@/types/db'
@@ -186,35 +187,21 @@ export async function getPaseRapido(aulaId: string, fecha: string): Promise<Pase
   }
 }
 
+/**
+ * El menú del día con su motivo, en una sola lectura (`leerMenuConMotivo`, decisiones del 2026-12-19): si falla,
+ * `no_leido`, y el pase sigue. Antes leía la plantilla con la sesión, y una plantilla negada por la RLS salía
+ * «no hay menú publicado».
+ */
 async function leerMenu(
   supabase: Awaited<ReturnType<typeof createClient>>,
   centroId: string,
   fecha: string
 ): Promise<MenuDelPase> {
-  const [anio, mes] = fecha.split('-').map(Number)
-  const { data: plantilla, error } = await supabase
-    .from('plantillas_menu_mensual')
-    .select('id')
-    .eq('centro_id', centroId)
-    .eq('estado', 'publicada')
-    .eq('mes', mes)
-    .eq('anio', anio)
-    .is('deleted_at', null)
-    .maybeSingle()
-  if (error) {
-    logger.warn('pase rápido: plantilla del menú sin leer', error.message)
+  try {
+    const r = await leerMenuConMotivo(supabase, centroId, fecha)
+    return r.motivo === 'menu' ? { kind: 'menu', menu: r.menu } : { kind: r.motivo }
+  } catch (e) {
+    logger.warn('pase rápido: menú sin leer', e instanceof Error ? e.message : 'desconocido')
     return { kind: 'no_leido' }
   }
-  if (!plantilla) return { kind: 'sin_plantilla_publicada' }
-  const { data: menu, error: errMenu } = await supabase
-    .from('menu_dia')
-    .select('*')
-    .eq('plantilla_id', plantilla.id)
-    .eq('fecha', fecha)
-    .maybeSingle()
-  if (errMenu) {
-    logger.warn('pase rápido: menú del día sin leer', errMenu.message)
-    return { kind: 'no_leido' }
-  }
-  return menu ? { kind: 'menu', menu } : { kind: 'dia_sin_menu' }
 }

@@ -15,8 +15,8 @@ const FORMATO_FECHA = /^\d{4}-\d{2}-\d{2}$/
 
 /**
  * El menú de comida en el menú de la profesora (2026-12-16): el menú del centro para un día, con el día
- * anterior y el siguiente. Reutiliza el widget de la familia (`MenuDelDiaWidget`, que lee `menu_del_dia`):
- * la profesora lo lee por `pertenece_a_centro`. Sin `?fecha=` válida, hoy (hora de Madrid).
+ * anterior y el siguiente. Reutiliza el widget de la familia (`MenuDelDiaWidget`, que lee `menu_del_dia_con_motivo`
+ * desde el 2026-12-19): la profesora lo lee por `pertenece_a_centro`. Sin `?fecha=` válida, hoy (hora de Madrid).
  */
 export default async function TeacherMenuPage({ params, searchParams }: PageProps) {
   const { locale } = await params

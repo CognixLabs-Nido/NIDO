@@ -333,6 +333,8 @@ CHECKS_SIN_TESTS = {
     'RLS + audit (BD efímera)': 'suma los informes de los shards; los tests los corren los shards, que se verifican uno a uno',
     'Vigía de producción (solo lectura)': 'compara producción con la base efímera; no corre tests de vitest',
     'Aviso de rojo (issue)': 'abre un issue si algo sale rojo; no corre tests',
+    'Pantallas (app real)': 'corre Playwright, no vitest: su recuento lo hace el propio job '
+                            '(scripts/ci/recuento-pantallas.mjs) y su verde lo incluye',
 }
 GLOBS_RLS = ['src/test/rls/**/*.test.ts', 'src/test/audit/**/*.test.ts']
 GLOBS_UNIT = ['src/**/*.test.ts', 'src/**/*.test.tsx']

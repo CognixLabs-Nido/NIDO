@@ -1,4 +1,4 @@
-# Centro y Menú, medidos con sesión de profesora; «no puedo leerlo» nunca sale como «no hay» (2026-12-19)
+# 2026-12-19 · Centro y Menú, medidos con sesión de profesora; «no puedo leerlo» nunca sale como «no hay»
 
 Decisión del responsable, literal:
 

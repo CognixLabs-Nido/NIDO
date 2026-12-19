@@ -26,7 +26,8 @@ export interface PlantillaConMenus {
 /**
  * Lo que hay que decir del menú de un día (2026-12-16). `menu_del_dia` devuelve NULL en dos casos distintos, y
  * el widget los juntaba: decía «no se ha publicado el menú de este mes» también cuando sí se había publicado y
- * ese día no tenía menú, que es falso. Un fallo de lectura no es ninguno de los tres: lanza.
+ * ese día no tenía menú, que es falso. Un fallo de lectura no es ninguno de los tres: lanza. Desde el 2026-12-19 el
+ * motivo lo da la base en la misma respuesta (`menu_del_dia_con_motivo`, `leerMenuConMotivo`).
  */
 export type MenuDelDiaResultado =
   | { kind: 'menu'; menu: MenuDelDiaParaFamilia }

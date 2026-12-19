@@ -1,4 +1,4 @@
-# Las 59 en su propio PR, y el rojo de más va con ellas (2026-12-19)
+# 2026-12-19 · Las 59 en su propio PR, y el rojo de más va con ellas
 
 Decisión del responsable, literal:
 

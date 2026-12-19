@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test'
 
 export default defineConfig({
   testDir: './e2e',
+  // Las medidas de pantalla con la app real tienen su config y su job: playwright.pantallas.config.ts.
+  testIgnore: 'pantallas/**',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
