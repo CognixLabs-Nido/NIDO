@@ -13,8 +13,8 @@ import { asegurarAgenda, claveSinAgenda } from './upsert-agenda-cabecera'
 /**
  * Guarda la siesta del día de un niño: una por día (UNIQUE (agenda_id), 20270302120000). La cantidad es lo que se
  * marca de un clic; las horas y el comentario van con ella si alguien los pone. La usan igual la pantalla por niño y
- * el pase rápido. Las horas que no vienen (el pase no las enseña) no se tocan: el upsert solo escribe las columnas
- * que lleva. RLS impone la ventana de edición y los roles.
+ * Siesta. Las horas que no vienen (Siesta no las enseña) no se tocan: el upsert solo escribe las columnas que
+ * lleva. RLS impone la ventana de edición y los roles.
  */
 export async function upsertSueno(
   ninoId: string,
@@ -52,7 +52,7 @@ export async function upsertSueno(
     return fail('agenda.errors.guardar_fallo')
   }
   revalidatePath('/[locale]/teacher/aula/[id]/agenda', 'page')
-  revalidatePath('/[locale]/teacher/aula/[id]/pase-rapido', 'page')
+  revalidatePath('/[locale]/teacher/aula/[id]/siesta', 'page')
   revalidatePath('/[locale]/family/nino/[id]', 'page')
   return ok({ id: data.id })
 }

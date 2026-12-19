@@ -5,7 +5,7 @@ import type { Database } from '@/types/db'
 
 /**
  * Las tarjetas de la pantalla del aula, en su orden (decisión del 2026-12-19, «el aula pasa a ocho tarjetas»: la agenda
- * la primera, y el pase rápido se parte en Comedor y Siesta). Sin contadores (2026-12-18).
+ * la primera, y Comedor y Siesta, cada una con su pantalla). Sin contadores (2026-12-18).
  */
 export const TARJETAS_DEL_AULA = [
   'agenda',

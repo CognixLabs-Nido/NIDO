@@ -3029,7 +3029,7 @@
       "de": "Comentario de {momento}"
     },
     "siesta": {
-      "anadir_horas": "Añadir horas"
+      "no_leido": "No se ha podido leer la siesta. Recarga la página antes de apuntar nada."
     },
     "biberon": {
       "elige_antes": "Elige el tipo y si se lo ha tomado entero.",
@@ -3040,23 +3040,24 @@
       "elige_antes": "Elige pipí, caca o los dos.",
       "pulsa_cantidad": "Pulsa la cantidad y se apunta con la hora de ahora."
     },
-    "pase_rapido": {
-      "title": "Pase rápido",
-      "pestanas": "Momento",
+    "lista_del_dia": {
       "ausente": "Ausente",
       "alergia_grave": "Alergia grave",
-      "sin_datos_badge": "Sin datos pedagógicos",
       "todo_a_quien_falta": "«{valor}» a quien está sin apuntar",
       "solo_lectura": "Solo se apunta el mismo día: este día ya no se puede cambiar.",
       "sin_ninos": "No hay niños matriculados en esta aula.",
-      "sin_ninos_solidos": "Ningún niño del aula come comida sólida.",
-      "no_leido": "No se ha podido leer el pase. Recarga la página antes de apuntar nada.",
-      "sin_comprobar_solidos": "No se ha podido comprobar si estos niños toman sólidos, así que no salen en las comidas: {nombres}. Recarga la página antes de apuntarles comida.",
-      "sin_datos_pedagogicos": "Nadie ha dicho todavía si estos niños toman sólidos (no tienen datos pedagógicos): {nombres}. Pregunta antes de darles de comer.",
       "centro_cerrado": {
         "title": "Centro cerrado",
         "descripcion": "Este día el centro está cerrado ({tipo})."
-      },
+      }
+    },
+    "comedor": {
+      "momentos": "Momento",
+      "sin_datos_badge": "Sin datos pedagógicos",
+      "sin_ninos_solidos": "Ningún niño del aula come comida sólida.",
+      "no_leido": "No se ha podido leer el comedor. Recarga la página antes de apuntar nada.",
+      "sin_comprobar_solidos": "No se ha podido comprobar si estos niños toman sólidos, así que no salen en las comidas: {nombres}. Recarga la página antes de apuntarles comida.",
+      "sin_datos_pedagogicos": "Nadie ha dicho todavía si estos niños toman sólidos (no tienen datos pedagógicos): {nombres}. Pregunta antes de darles de comer.",
       "menu": {
         "titulo": "Menú",
         "vacio": "sin nada escrito para este momento",

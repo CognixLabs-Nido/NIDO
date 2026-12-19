@@ -1750,7 +1750,7 @@ Tests Fases 1–4 en `src/test/rls/`:
   - INSERT, UPDATE: solo admin del centro.
   - DELETE: bloqueado a todos (default DENY). Las plantillas se archivan con UPDATE `estado='archivada'`.
 - **Trigger BD `menu_dia_validar_fecha_en_plantilla`**: BEFORE INSERT/UPDATE comprueba que `EXTRACT(MONTH/YEAR FROM fecha)` coincide con el `mes`/`anio` de la plantilla padre. RAISE EXCEPTION con SQLSTATE `23514` (check_violation) si no. Es la red de seguridad a nivel BD; el server action valida también con Zod para mensaje UX claro.
-- **`comidas` (extensión F4.5b)**: las políticas RLS existentes de F3 NO se tocan. `menu_dia_id` forma parte del row; RLS sigue filtrando por row con el mismo criterio (ventana, profe del aula, admin). ~~`tipo_plato` y el batch del pase de lista~~ — sustituidos el 2026-12-18 (ADR-0067, `20270302120000`): una fila por agenda y momento, que el pase rápido y la ficha escriben con el mismo upsert y la misma ventana.
+- **`comidas` (extensión F4.5b)**: las políticas RLS existentes de F3 NO se tocan. `menu_dia_id` forma parte del row; RLS sigue filtrando por row con el mismo criterio (ventana, profe del aula, admin). ~~`tipo_plato` y el batch del pase de lista~~ — sustituidos el 2026-12-18 (ADR-0067, `20270302120000`): una fila por agenda y momento, que Comedor y la ficha escriben con el mismo upsert y la misma ventana (Comedor desde el 2026-12-19; el 2026-12-18, una pantalla con Comedor y Siesta juntas).
 
 ## Mensajería (Fase 5)
 

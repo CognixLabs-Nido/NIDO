@@ -71,7 +71,8 @@ const subpaginas = {
   servicios: (await import('@/app/[locale]/teacher/aula/[id]/servicios/page')).default,
   familias: (await import('@/app/[locale]/teacher/aula/[id]/familias/page')).default,
   autorizaciones: (await import('@/app/[locale]/teacher/aula/[id]/autorizaciones/page')).default,
-  'pase-rapido': (await import('@/app/[locale]/teacher/aula/[id]/pase-rapido/page')).default,
+  comedor: (await import('@/app/[locale]/teacher/aula/[id]/comedor/page')).default,
+  siesta: (await import('@/app/[locale]/teacher/aula/[id]/siesta/page')).default,
   fotos: (await import('@/app/[locale]/teacher/aula/[id]/fotos/page')).default,
 } as const
 const { getAulaById } = await import('@/features/aulas/queries/get-aulas')
@@ -83,7 +84,8 @@ const { leerPaseServiciosAula } = await import('@/features/parte-servicio/lib/le
 const { leerFamiliasDelAula } = await import('@/features/profe-centro/lib/familias')
 const { leerAutorizacionesDelAula } =
   await import('@/features/autorizaciones/queries/get-autorizaciones-del-aula')
-const { getPaseRapido } = await import('@/features/agenda-diaria/queries/get-pase-rapido')
+const { getComedor } = await import('@/features/agenda-diaria/queries/get-comedor')
+const { getSiesta } = await import('@/features/agenda-diaria/queries/get-siesta')
 const { getPublicacionesAula } = await import('@/features/fotos/queries/get-publicaciones-aula')
 const { getNinosAulaParaFotos } = await import('@/features/fotos/queries/get-ninos-etiquetables')
 const { getNinosParaRecordatorios } =
@@ -348,7 +350,8 @@ describe('Sin rol en el centro del aula: qué ve en /teacher/aula/[id]', () => {
         servicios: () => leerPaseServiciosAula(s[n]!.c, b.id, y.id, HOY),
         familias: () => leerFamiliasDelAula(s[n]!.c, b.id),
         autorizaciones: () => leerAutorizacionesDelAula(s[n]!.c, b.id, y.id),
-        pase_rapido: () => getPaseRapido(b.id, HOY),
+        comedor: () => getComedor(b.id, HOY),
+        siesta: () => getSiesta(b.id, HOY),
         fotos_publicaciones: () => getPublicacionesAula(b.id, y.id),
         fotos_ninos: () => getNinosAulaParaFotos(b.id),
         recordatorio_ninos: () => getNinosParaRecordatorios(y.id),
@@ -399,8 +402,8 @@ describe('Sin rol en el centro del aula: qué ve en /teacher/aula/[id]', () => {
 
     // M (tutora legal en Y, profe en X): en f82d720b la página se le servía con su hijo (rol 'tutor_legal'). Sin rol
     // de personal en el centro del aula, la página no se sirve, ni ninguna de sus subpáginas (Asistencia y Fotos
-    // se le servían con K hasta esta puerta; Comida ya la cerraba a mano, y el Pase rápido que la sustituye entra por la
-    // función). Que la familia quede fuera: decidido (Jose, 2026-12-18).
+    // se le servían con K hasta esta puerta; Comida ya la cerraba a mano, y Comedor y Siesta, que la sustituyen, entran
+    // por la función). Que la familia quede fuera: decidido (Jose, 2026-12-18).
     expect.soft(tabla.m!.getAulaById).toBe(NOMBRE_B)
     expect.soft(tabla.m!.pagina).toBe('redirect /es/forbidden')
     expect.soft(tabla.m!.pagina_red).not.toContain('K')

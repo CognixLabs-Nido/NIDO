@@ -3029,7 +3029,7 @@
       "de": "Comment on {momento}"
     },
     "siesta": {
-      "anadir_horas": "Add times"
+      "no_leido": "We couldn’t load the naps. Reload the page before recording anything."
     },
     "biberon": {
       "elige_antes": "Choose the type and whether they finished it.",
@@ -3040,23 +3040,24 @@
       "elige_antes": "Choose pee, poo or both.",
       "pulsa_cantidad": "Tap the amount and it is logged with the current time."
     },
-    "pase_rapido": {
-      "title": "Quick log",
-      "pestanas": "Moment",
+    "lista_del_dia": {
       "ausente": "Absent",
       "alergia_grave": "Severe allergy",
-      "sin_datos_badge": "No care details",
       "todo_a_quien_falta": "“{valor}” for everyone not yet recorded",
       "solo_lectura": "Records are made on the same day only: this day can no longer be changed.",
       "sin_ninos": "No children enrolled in this classroom.",
-      "sin_ninos_solidos": "No child in the room eats solid food.",
-      "no_leido": "We couldn’t load the log. Reload the page before recording anything.",
-      "sin_comprobar_solidos": "We couldn’t check whether these children eat solid food, so they’re not in the meals: {nombres}. Reload the page before recording a meal for them.",
-      "sin_datos_pedagogicos": "Nobody has said yet whether these children eat solid food (they have no care details): {nombres}. Check before feeding them.",
       "centro_cerrado": {
         "title": "Centre closed",
         "descripcion": "The centre is closed this day ({tipo})."
-      },
+      }
+    },
+    "comedor": {
+      "momentos": "Moment",
+      "sin_datos_badge": "No care details",
+      "sin_ninos_solidos": "No child in the room eats solid food.",
+      "no_leido": "We couldn’t load the meals. Reload the page before recording anything.",
+      "sin_comprobar_solidos": "We couldn’t check whether these children eat solid food, so they’re not in the meals: {nombres}. Reload the page before recording a meal for them.",
+      "sin_datos_pedagogicos": "Nobody has said yet whether these children eat solid food (they have no care details): {nombres}. Check before feeding them.",
       "menu": {
         "titulo": "Menu",
         "vacio": "nothing written for this moment",

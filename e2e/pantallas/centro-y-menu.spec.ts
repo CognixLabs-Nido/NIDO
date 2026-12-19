@@ -19,9 +19,10 @@ const TEXTO = {
   noSePudoLeerPagina:
     'No se ha podido leer esta página. No es que no haya nada: la lectura ha fallado.',
   aulaSinNadie: 'Esta aula no tiene a nadie asignado.',
-  paseSinPlantilla: 'Este mes no hay menú publicado.',
-  paseDiaSinMenu: 'Este día no tiene menú.',
-  paseNoLeido: 'No se ha podido leer el menú.',
+  comedorSinPlantilla: 'Este mes no hay menú publicado.',
+  comedorDiaSinMenu: 'Este día no tiene menú.',
+  comedorNoLeido: 'No se ha podido leer el menú.',
+  siestaSinNinos: 'No hay niños matriculados en esta aula.',
 }
 
 const SIN_EJECUTAR = (fn: string) => [
@@ -133,27 +134,28 @@ test.describe('Menú', () => {
   })
 })
 
-test.describe('El menú en el pase rápido', () => {
-  const pase = (aula: string, fecha: string) =>
-    `/es/teacher/aula/${aula}/pase-rapido?fecha=${fecha}&momento=comida`
+test.describe('El menú en Comedor', () => {
+  const comedor = (aula: string, fecha: string) =>
+    `/es/teacher/aula/${aula}/comedor?fecha=${fecha}&momento=comida`
 
   test('mes sin plantilla, día sin menú y día con menú: cada uno el suyo', async ({ page }) => {
     const s = await comoProfe(page)
-    await page.goto(pase(s.aulaConPersonal.id, s.diaMesSinPlantilla))
-    await expect(page.getByTestId('pase-menu-ausente')).toHaveText(TEXTO.paseSinPlantilla)
-    await page.goto(pase(s.aulaConPersonal.id, s.diaSinMenu))
-    await expect(page.getByTestId('pase-menu-ausente')).toHaveText(TEXTO.paseDiaSinMenu)
-    await page.goto(pase(s.aulaConPersonal.id, s.diaConMenu))
-    await expect(page.getByTestId('pase-menu')).toContainText(s.primeroDelMenu)
+    await page.goto(comedor(s.aulaConPersonal.id, s.diaMesSinPlantilla))
+    await expect(page.getByRole('heading', { level: 1, name: 'Comedor' })).toBeVisible()
+    await expect(page.getByTestId('comedor-menu-ausente')).toHaveText(TEXTO.comedorSinPlantilla)
+    await page.goto(comedor(s.aulaConPersonal.id, s.diaSinMenu))
+    await expect(page.getByTestId('comedor-menu-ausente')).toHaveText(TEXTO.comedorDiaSinMenu)
+    await page.goto(comedor(s.aulaConPersonal.id, s.diaConMenu))
+    await expect(page.getByTestId('comedor-menu')).toContainText(s.primeroDelMenu)
   })
 
-  test('si no se puede leer, «no se ha podido leer el menú», y el pase sale', async ({ page }) => {
+  test('si no se puede leer, «no se ha podido leer el menú», y Comedor sale', async ({ page }) => {
     const s = await comoProfe(page)
     const [romper, reponer] = SIN_EJECUTAR('menu_del_dia_con_motivo(uuid, date)')
     await con(romper, reponer, async () => {
-      await page.goto(pase(s.aulaConPersonal.id, s.diaSinMenu))
-      await expect(page.getByTestId('pase-menu-ausente')).toHaveText(TEXTO.paseNoLeido)
-      await expect(page.getByTestId('pase-rapido-no-leido')).toHaveCount(0)
+      await page.goto(comedor(s.aulaConPersonal.id, s.diaSinMenu))
+      await expect(page.getByTestId('comedor-menu-ausente')).toHaveText(TEXTO.comedorNoLeido)
+      await expect(page.getByTestId('comedor-no-leido')).toHaveCount(0)
     })
   })
 
@@ -163,8 +165,27 @@ test.describe('El menú en el pase rápido', () => {
     const s = await comoProfe(page)
     const [romper, reponer] = PLANTILLA_NEGADA
     await con(romper, reponer, async () => {
-      await page.goto(pase(s.aulaConPersonal.id, s.diaSinMenu))
-      await expect(page.getByTestId('pase-menu-ausente')).toHaveText(TEXTO.paseDiaSinMenu)
+      await page.goto(comedor(s.aulaConPersonal.id, s.diaSinMenu))
+      await expect(page.getByTestId('comedor-menu-ausente')).toHaveText(TEXTO.comedorDiaSinMenu)
+    })
+  })
+})
+
+test.describe('Siesta', () => {
+  test('su pantalla, sin pestañas ni menú: no lee el menú, y sale aunque no se pueda leer', async ({
+    page,
+  }) => {
+    const s = await comoProfe(page)
+    const [romper, reponer] = SIN_EJECUTAR('menu_del_dia_con_motivo(uuid, date)')
+    await con(romper, reponer, async () => {
+      await page.goto(`/es/teacher/aula/${s.aulaConPersonal.id}/siesta?fecha=${s.diaSinMenu}`)
+      await expect(page.getByRole('heading', { level: 1, name: 'Siesta' })).toBeVisible()
+      await expect(page.getByTestId('siesta-sin-ninos')).toHaveText(TEXTO.siestaSinNinos)
+      await expect(page.getByTestId('siesta-no-leido')).toHaveCount(0)
+      await expect(page.getByRole('tablist')).toHaveCount(0)
+      await expect(page.getByTestId('comedor-menu-ausente')).toHaveCount(0)
+      await expect(page.getByTestId('comedor-menu')).toHaveCount(0)
+      apuntar('Siesta con menu_del_dia_con_motivo sin ejecutar: sale, sin menú ni pestañas')
     })
   })
 })

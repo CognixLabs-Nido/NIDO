@@ -3,19 +3,24 @@ feature: agenda-una-pantalla
 wave: 1
 status: implemented
 priority: high
-last_updated: 2026-12-18
+last_updated: 2026-12-19
 related_adrs: [ADR-0067, ADR-0021, ADR-0022]
 related_specs: [daily-agenda.md, menus.md, aula-tarjetas.md]
 ---
 
-# Spec — La agenda en una pantalla por niño y el pase rápido
+# Spec — La agenda en una pantalla por niño, Comedor y Siesta
 
 ## Resumen ejecutivo
 
 La agenda de un niño se rellena en una sola pantalla, sin pestañas: cabecera del día, comidas (los cuatro momentos),
-siesta, biberones y pañal, una debajo de otra, y cada clic guarda. Para el aula entera, el **pase rápido**
-(`/teacher/aula/[id]/pase-rapido`) sustituye al pase de lista de comida: una pestaña por momento y otra para la
-siesta, una fila por niño y un clic por niño. Biberón y pañal no tienen pase rápido.
+siesta, biberones y pañal, una debajo de otra, y cada clic guarda. Para el aula entera, **Comedor**
+(`/teacher/aula/[id]/comedor`, una pestaña por momento) y **Siesta** (`/teacher/aula/[id]/siesta`) sustituyen al pase
+de lista de comida: una fila por niño y un clic por niño. Biberón y pañal no tienen pantalla de aula.
+
+_(Del 2026-12-18 al 2026-12-19 las dos iban juntas en una pantalla, con los cuatro momentos y la siesta como
+pestañas. Sustituido el 2026-12-19 por
+`2026-12-19-el-aula-pasa-a-ocho-tarjetas-agenda-primero-y-el-pase-se-parte-en-comedor-y-siesta.md`: se parte en dos
+pantallas, cada una con su tarjeta. Ver `aula-tarjetas.md`.)_
 
 Decisiones literales, con fecha 2026-12-18, en
 `docs/specs/fallos-leidos-c/decisiones/2026-12-18-agenda-una-pantalla-y-pase-rapido-las-diez-decisiones.md`. Las
@@ -32,7 +37,7 @@ decisiones 1 y 2 son de Jose; de la 3 a la 10, del responsable.
 | La columna `comidas.descripcion` existía y ninguna pantalla la usaba | Es el comentario de cada comida, en la ficha y en el pase                                |
 | El pase guardaba con un botón al final                               | Cada clic guarda, igual que la pantalla por niño (decisión 5)                            |
 | Los ausentes no salían en el pase                                    | Salen al final y atenuados (decisión 10)                                                 |
-| Tarjeta del aula «Comida»                                            | Tarjeta «Pase rápido», con los cuatro momentos y la siesta. Siguen siendo seis           |
+| Tarjeta del aula «Comida»                                            | Tarjetas «Comedor» y «Siesta» (2026-12-19; el 2026-12-18 fue una sola)                   |
 | El export (datos.html) dejaba en castellano valores de la agenda     | Todos los valores y campos de la agenda, traducidos en los tres idiomas (decisión 9)     |
 
 ## La escala
@@ -63,8 +68,8 @@ momento)`.
   terminada en RAISE, con LF y CRLF iguales.
 
 Las acciones escriben por esa clave: `upsertComida` con `onConflict: agenda_id,momento` y `upsertSueno` con
-`onConflict: agenda_id`. La siesta del pase no manda las horas, y PostgREST solo actualiza las columnas que van en la
-petición: el pase no pisa las horas puestas en la ficha.
+`onConflict: agenda_id`. Siesta no manda las horas, y PostgREST solo actualiza las columnas que van en la petición:
+Siesta no pisa las horas puestas en la ficha.
 
 ## Políticas RLS
 
@@ -74,10 +79,10 @@ No cambian. Las dos tablas siguen con la ventana del mismo día y la profe del n
 
 - **La ficha del niño** (`NinoAgendaPanel`): cabecera, comidas, siesta, biberones y pañal, sin pestañas. El pañal con
   caca o mixto pide la consistencia antes de guardar.
-- **El pase rápido**: entra quien tiene rol de personal en el centro del aula (`rolDelPersonalDelAula`), como las otras
-  cinco tarjetas. Solo hoy se escribe; otro día, en lectura. Las pestañas de comida enseñan a los niños que comen
-  sólidos; la de siesta, a todos. «Todo a quien falta» rellena con «todo» solo las filas de niños presentes que no
-  tienen valor.
+- **Comedor y Siesta**: entra quien tiene rol de personal en el centro del aula (`rolDelPersonalDelAula`), como las
+  otras tarjetas. Solo hoy se escribe; otro día, en lectura. Comedor enseña a los niños que comen sólidos, con el menú
+  del momento arriba; Siesta, a todos, sin pestañas ni menú. «Todo a quien falta» rellena con «todo» solo las filas de
+  niños presentes que no tienen valor.
 - **La vista de la familia**: una fila por momento y una tarjeta de siesta.
 
 ## Hecho (#583, mergeado el 2026-12-18)
@@ -108,15 +113,17 @@ No cambian. Las dos tablas siguen con la ventana del mismo día y la profe del n
 
 ## Fallos
 
-- Si falla la lectura del menú, el pase sale con el aviso de que no se pudo leer el menú (no bloquea, decisión 2).
-- Si falla cualquier otra lectura del pase (aula, matrículas, sólidos, alertas, agendas, asistencias, comidas,
-  siestas), el pase no sale y la página lo dice (`pase-rapido-no-leido`): una lista en blanco haría que un clic pisara
-  lo que nadie vio.
+- Si falla la lectura del menú, Comedor sale con el aviso de que no se pudo leer el menú (no bloquea, decisión 2).
+  Siesta no lee el menú.
+- Si falla cualquier otra lectura (aula, matrículas, alertas, agendas, asistencias; en Comedor, sólidos y comidas; en
+  Siesta, siestas), la pantalla no sale y la página lo dice (`comedor-no-leido`, `siesta-no-leido`): una lista en
+  blanco haría que un clic pisara lo que nadie vio.
 
 ## Tests
 
 - RLS (en el CI): `agenda-una-pantalla.rls.test.ts` (una comida por momento, una siesta por día, horas opcionales,
-  columnas quitadas), `pase-rapido-no-pisa.rls.test.ts`, `aula-sin-rol.rls.test.ts`, `alertas-medicas.rls.test.ts`,
+  columnas quitadas), `comedor-y-siesta-no-pisan.rls.test.ts`, `aula-sin-rol.rls.test.ts`, `alertas-medicas.rls.test.ts`,
   `solidos.rls.test.ts` y los de «sin datos pedagógicos».
-- Unit: `agenda-en-blanco.test.tsx`, `pase-rapido-no-lee-fallo-como-ausencia.test.ts`,
-  `pase-rapido-solidos-no-se-suponen.test.tsx`, el guard de puertas del aula y los del export.
+- Unit: `agenda-en-blanco.test.tsx`, `comedor-y-siesta-no-leen-fallo-como-ausencia.test.ts`,
+  `comedor-solidos-no-se-suponen.test.tsx`, el guard de puertas del aula y los del export.
+- e2e (app real, job «Pantallas»): `e2e/pantallas/centro-y-menu.spec.ts`, el menú en Comedor y Siesta sin menú.

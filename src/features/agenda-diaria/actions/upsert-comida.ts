@@ -13,7 +13,7 @@ import { asegurarAgenda, claveSinAgenda } from './upsert-agenda-cabecera'
 /**
  * Guarda la comida de un niño en un momento: una sola fila por niño y momento (UNIQUE (agenda_id, momento),
  * 20270302120000), así que marcar otra opción la cambia y lo mismo no se puede apuntar dos veces. La usan igual la
- * pantalla por niño y el pase rápido, en cada clic. `menuDiaId` lo pasa el pase cuando hay menú ese día; sin él, la
+ * pantalla por niño y Comedor, en cada clic. `menuDiaId` lo pasa Comedor cuando hay menú ese día; sin él, la
  * columna no se toca. RLS impone la ventana de edición y los roles.
  */
 export async function upsertComida(
@@ -53,7 +53,7 @@ export async function upsertComida(
     return fail('agenda.errors.guardar_fallo')
   }
   revalidatePath('/[locale]/teacher/aula/[id]/agenda', 'page')
-  revalidatePath('/[locale]/teacher/aula/[id]/pase-rapido', 'page')
+  revalidatePath('/[locale]/teacher/aula/[id]/comedor', 'page')
   revalidatePath('/[locale]/family/nino/[id]', 'page')
   return ok({ id: data.id })
 }
