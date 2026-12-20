@@ -9,6 +9,8 @@ const captureException = vi.fn()
 vi.mock('@sentry/nextjs', () => ({ captureException: (...a: unknown[]) => captureException(...a) }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
+import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+
 import { ErrorDeSeccion } from '../ErrorDeSeccion'
 import { LimiteSeccion } from '../LimiteSeccion'
 
@@ -45,7 +47,7 @@ describe('LimiteSeccion manda a Sentry lo que recoge', () => {
       </LimiteSeccion>
     )
     expect(
-      screen.getByTestId('no-se-pudo-leer-seccion'),
+      screen.getByTestId('fallo-programa-seccion'),
       'premisa: el límite lo recogió'
     ).toBeTruthy()
     expect(captureException).toHaveBeenCalledTimes(1)
@@ -59,10 +61,26 @@ describe('LimiteSeccion manda a Sentry lo que recoge', () => {
       </LimiteSeccion>
     )
     expect(
-      screen.getByTestId('no-se-pudo-leer-seccion'),
+      screen.getByTestId('fallo-programa-seccion'),
       'premisa: el límite lo recogió'
     ).toBeTruthy()
     expect(captureException).not.toHaveBeenCalled()
+  })
+
+  it('una LecturaFallida del NAVEGADOR (trae digest, el de lectura) sí llega a Sentry', () => {
+    const fallo = new LecturaFallida('prueba', { message: 'sin respuesta' })
+    expect(fallo.digest, 'premisa: la lectura trae digest').toBeTruthy()
+    conIntl(
+      <LimiteSeccion>
+        <Lanza error={fallo} />
+      </LimiteSeccion>
+    )
+    expect(
+      screen.getByTestId('no-se-pudo-leer-seccion'),
+      'premisa: el límite lo recogió'
+    ).toBeTruthy()
+    expect(captureException).toHaveBeenCalledTimes(1)
+    expect(captureException.mock.calls[0]?.[0]).toBe(fallo)
   })
 
   it('una sección que no falla no manda nada', () => {
@@ -81,7 +99,7 @@ describe('ErrorDeSeccion (el error.tsx común) manda a Sentry lo que recoge', ()
     const fallo = new Error('fallo del navegador')
     conIntl(<ErrorDeSeccion error={fallo} reset={vi.fn()} />)
     expect(
-      screen.getByTestId('no-se-pudo-leer-pagina'),
+      screen.getByTestId('fallo-programa-pagina'),
       'premisa: el cartel de la página'
     ).toBeTruthy()
     expect(captureException).toHaveBeenCalledTimes(1)
@@ -91,7 +109,7 @@ describe('ErrorDeSeccion (el error.tsx común) manda a Sentry lo que recoge', ()
   it('un fallo con digest (del servidor) no se manda otra vez desde el navegador', () => {
     conIntl(<ErrorDeSeccion error={delServidor()} reset={vi.fn()} />)
     expect(
-      screen.getByTestId('no-se-pudo-leer-pagina'),
+      screen.getByTestId('fallo-programa-pagina'),
       'premisa: el cartel de la página'
     ).toBeTruthy()
     expect(captureException).not.toHaveBeenCalled()

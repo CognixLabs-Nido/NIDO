@@ -7,6 +7,8 @@ import es from '../../../../messages/es.json'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
+import { LecturaFallida, PREFIJO_DIGEST_LECTURA } from '@/shared/lib/lectura-fallida'
+
 import { ContadorNoLeido } from '../ContadorNoLeido'
 import { ErrorDeSeccion } from '../ErrorDeSeccion'
 import { LimiteSeccion } from '../LimiteSeccion'
@@ -23,14 +25,18 @@ const conIntl = (ui: React.ReactNode) =>
     </NextIntlClientProvider>
   )
 
-function Revienta(): React.ReactNode {
-  throw new Error('LecturaFallida de prueba')
+function Revienta({ error }: { error: unknown }): React.ReactNode {
+  throw error
 }
+
+const lectura = () => new LecturaFallida('prueba', { message: 'sin respuesta' })
+/** Como llega al navegador en producción un error del servidor: sin nombre ni mensaje, solo el `digest`. */
+const delServidor = (digest: string) => Object.assign(new Error('render del servidor'), { digest })
 
 describe('pintar «no se ha podido leer»', () => {
   it('la página entera: el error.tsx común lo dice y «Reintentar» vuelve a renderizar', () => {
     const reset = vi.fn()
-    conIntl(<ErrorDeSeccion error={new Error('x')} reset={reset} />)
+    conIntl(<ErrorDeSeccion error={lectura()} reset={reset} />)
     expect(screen.getByTestId('no-se-pudo-leer-pagina')).toBeTruthy()
     expect(screen.getByText(es.common.lectura.pagina)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: es.common.lectura.reintentar }))
@@ -43,13 +49,24 @@ describe('pintar «no se ha podido leer»', () => {
       <div>
         <p>el pase de lista sigue</p>
         <LimiteSeccion>
-          <Revienta />
+          <Revienta error={lectura()} />
         </LimiteSeccion>
       </div>
     )
     expect(screen.getByText('el pase de lista sigue'), 'premisa: lo de al lado está').toBeTruthy()
     expect(screen.getByTestId('no-se-pudo-leer-seccion')).toBeTruthy()
     expect(screen.getByText(es.common.lectura.seccion)).toBeTruthy()
+  })
+
+  it('una sección cuya lectura falló en el SERVIDOR (solo llega el digest de lectura): cartel de lectura', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    conIntl(
+      <LimiteSeccion>
+        <Revienta error={delServidor(`${PREFIJO_DIGEST_LECTURA}abc`)} />
+      </LimiteSeccion>
+    )
+    expect(screen.getByTestId('no-se-pudo-leer-seccion')).toBeTruthy()
+    expect(screen.queryByTestId('fallo-programa-seccion')).toBeNull()
   })
 
   it('una sección que lee bien no pinta ningún aviso', () => {
@@ -67,5 +84,50 @@ describe('pintar «no se ha podido leer»', () => {
     const b = screen.getByTestId('contador-no-leido')
     expect(b.textContent).toBe('?')
     expect(b.getAttribute('aria-label')).toBe(es.common.lectura.contador)
+  })
+})
+
+/**
+ * Decisiones del 2026-12-20: un crash no se ve como una lectura fallida. Textos recortados; «Recargar» en la
+ * página y nada en «una parte».
+ */
+describe('un fallo del programa no se pinta como una lectura', () => {
+  it('la página: su texto y «Recargar», nunca el cartel de lectura ni «Reintentar»', () => {
+    const reset = vi.fn()
+    conIntl(<ErrorDeSeccion error={new TypeError('x is undefined')} reset={reset} />)
+    expect(screen.getByTestId('fallo-programa-pagina')).toBeTruthy()
+    expect(screen.getByText(es.common.fallo_programa.pagina)).toBeTruthy()
+    expect(screen.queryByTestId('no-se-pudo-leer-pagina')).toBeNull()
+    expect(screen.queryByRole('button', { name: es.common.lectura.reintentar })).toBeNull()
+    expect(screen.getByRole('button', { name: es.common.fallo_programa.recargar })).toBeTruthy()
+    expect(reset).not.toHaveBeenCalled()
+  })
+
+  it('la página, con un error del servidor que no es de lectura (otro digest): fallo del programa', () => {
+    conIntl(<ErrorDeSeccion error={delServidor('1234567890')} reset={vi.fn()} />)
+    expect(screen.getByTestId('fallo-programa-pagina')).toBeTruthy()
+  })
+
+  it('la página, con el digest de una lectura del servidor: el cartel de lectura', () => {
+    conIntl(<ErrorDeSeccion error={delServidor(`${PREFIJO_DIGEST_LECTURA}abc`)} reset={vi.fn()} />)
+    expect(screen.getByTestId('no-se-pudo-leer-pagina')).toBeTruthy()
+    expect(screen.queryByTestId('fallo-programa-pagina')).toBeNull()
+  })
+
+  it('una sección: su texto, sin botón, y lo de al lado se sigue viendo', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    conIntl(
+      <div>
+        <p>el pase de lista sigue</p>
+        <LimiteSeccion>
+          <Revienta error={new TypeError('x is undefined')} />
+        </LimiteSeccion>
+      </div>
+    )
+    expect(screen.getByText('el pase de lista sigue'), 'premisa: lo de al lado está').toBeTruthy()
+    const aviso = screen.getByTestId('fallo-programa-seccion')
+    expect(screen.getByText(es.common.fallo_programa.seccion)).toBeTruthy()
+    expect(aviso.querySelector('button')).toBeNull()
+    expect(screen.queryByTestId('no-se-pudo-leer-seccion')).toBeNull()
   })
 })

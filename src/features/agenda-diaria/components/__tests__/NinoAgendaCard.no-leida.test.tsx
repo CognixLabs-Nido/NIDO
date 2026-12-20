@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+
 import type { NinoAgendaResumen } from '../../types'
 import { NinoAgendaCard } from '../NinoAgendaCard'
 
@@ -87,5 +89,25 @@ describe('NinoAgendaCard: la agenda sin leer', () => {
     pintar()
     expect(await screen.findByTestId('no-se-pudo-leer-seccion')).toBeInTheDocument()
     expect(screen.queryByTestId('panel-agenda')).not.toBeInTheDocument()
+  })
+
+  it('si la acción revienta en el servidor (llega con digest): fallo del programa, sin botón y sin panel', async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.reject(Object.assign(new Error('acción'), { digest: '1234567890' }))
+    )
+    pintar()
+    const aviso = await screen.findByTestId('fallo-programa-seccion')
+    expect(aviso.querySelector('button')).toBeNull()
+    expect(screen.queryByTestId('no-se-pudo-leer-seccion')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('panel-agenda')).not.toBeInTheDocument()
+  })
+
+  it('si lo que rechaza es una lectura (su digest): el cartel de lectura', async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.reject(new LecturaFallida('prueba', { message: 'sin respuesta' }))
+    )
+    pintar()
+    expect(await screen.findByTestId('no-se-pudo-leer-seccion')).toBeInTheDocument()
+    expect(screen.queryByTestId('fallo-programa-seccion')).not.toBeInTheDocument()
   })
 })
