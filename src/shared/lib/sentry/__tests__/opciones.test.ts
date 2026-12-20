@@ -62,6 +62,7 @@ describe('opcionesSentry — qué se recoge', () => {
         'graphQL',
         'httpBodies',
         'httpHeaders',
+        'mcp',
         'queues',
         'stackFrameVariables',
         'urlQueryParams',
@@ -141,6 +142,13 @@ describe('de punta a punta con el SDK real: lo que de verdad se enviaría', () =
     })
     // Premisa: el SDK está activo con NUESTRAS opciones.
     expect(Sentry.getClient()?.getOptions().dataCollection).toEqual(RECOGIDA_DE_DATOS_APAGADA)
+    // Lo que el SDK RESUELVE, no lo que le pasamos: una categoría que añada una versión nueva
+    // (la 11.28.0 trajo `mcp`) sale aquí con su valor por defecto, que es recogerlo todo.
+    const resuelta = Sentry.getClient()?.getDataCollectionOptions()
+    expect(resuelta).toBeDefined()
+    expect(JSON.stringify(resuelta), 'una categoría del SDK queda recogiendo').not.toContain(
+      'true'
+    )
 
     Sentry.setUser({ id: 'u-1', email: 'tutor.demo@correo.test', ip_address: '203.0.113.7' })
     Sentry.setExtra('ficha', { nombre_completo: 'Niña Demo Apellido', alergias: 'frutos secos' })
