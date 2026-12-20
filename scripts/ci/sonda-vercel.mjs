@@ -5,7 +5,8 @@
 // falso (scripts/ci/receptor-sentry.mjs) antes y después de descongelar.
 //
 // Uso: node scripts/ci/sonda-vercel.mjs <variante> <congelar: si|no>     (con SENTRY_RECIBIDOS)
-//   V0 no  — control del instrumento: sin congelar, cada error llega, una vez.
+//   V0 no  — control del instrumento: sin congelar, cada error llega, una vez. Y S4: dos LecturaFallida en una
+//            petición llegan las dos.
 //   V2 si  — lo que vigila el check: congelando, el SDK registra en waitUntil y el error llega ANTES de congelar,
 //            una vez. Con @sentry/nextjs 11.1.0 (V1 de la medida, run 50549640288) no llegaba hasta descongelar.
 // Las PREMISAS (que el instrumento mide lo que dice) y las AFIRMACIONES (lo vigilado) salen con 1 si fallan.
@@ -169,6 +170,25 @@ for (const s of SONDAS) {
   resultado.medidas[s.id] = m
 }
 
+// S4 (decisión del 2026-12-20, «el digest distinto por lectura se mide en el simulacro»): una petición con DOS
+// LecturaFallida distintas; tienen que llegar las DOS, no la primera repetida. Sin congelar (V0): lo que se mide es
+// qué errores reporta Next, no cuándo salen. Control negativo (mut/cartel-digest): con un `digest` fijo, una.
+if (!congelar) {
+  await espera(6000)
+  const t0 = Date.now()
+  const r = await fetch(`http://localhost:${PUERTO}/sonda.sentry/dos-lecturas`)
+  await r.text()
+  premisa('P2_S4_dos_lecturas_existe', r.status !== 404, { status: r.status })
+  const trozos = ['sonda-lectura-1', 'sonda-lectura-2']
+  for (let i = 0; i < 20 && !trozos.every((t) => llegados(t, t0).length > 0); i++) await espera(500)
+  await espera(3000)
+  resultado.medidas.S4_dos_lecturas = {
+    status: r.status,
+    lectura_1: llegados('sonda-lectura-1', t0).length,
+    lectura_2: llegados('sonda-lectura-2', t0).length,
+  }
+}
+
 // P4: el retraso muerde: cada envío abrió una conexión nueva (si no, «llega antes» no diría nada).
 // Congelando, solo se mira en las sondas cuyo error llegó antes de congelar: es la premisa de ESE verde. Si no
 // llegó, el envío sale tras descongelar y puede reutilizar la conexión de la sonda anterior (medido con la
@@ -196,6 +216,12 @@ for (const s of SONDAS) {
     afirma(`${s.id}_llega`, m.llega_10s === true, m)
   }
   afirma(`${s.id}_una_vez`, m.veces === 1, m.veces)
+}
+if (!congelar) {
+  const m = resultado.medidas.S4_dos_lecturas
+  // Premisa de la afirmación: algo de la sonda llegó (si no llega ninguna, el instrumento no mide nada).
+  premisa('P5_S4_llega_alguna', m.lectura_1 + m.lectura_2 >= 1, m)
+  afirma('S4_dos_lecturas_llegan_las_dos', m.lectura_1 >= 1 && m.lectura_2 >= 1, m)
 }
 if (fallos.length) {
   console.error(`AFIRMACIONES QUE FALLAN en ${variante}:`, fallos.join(', '))

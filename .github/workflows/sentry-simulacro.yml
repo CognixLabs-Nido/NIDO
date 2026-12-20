@@ -18,11 +18,15 @@ on:
       - 'src/instrumentation*.ts'
       - 'sentry.*.config.ts'
       - 'src/shared/lib/sentry/**'
+      # El `digest` de LecturaFallida decide qué errores de una petición reporta Next (S4, decisión del 2026-12-20).
+      - 'src/shared/lib/lectura-fallida.ts'
       - '.github/workflows/sentry-simulacro.yml'
       - 'scripts/ci/sonda-vercel.mjs'
       - 'scripts/ci/vercel-simulado.cjs'
       - 'scripts/ci/receptor-sentry.mjs'
       - 'scripts/ci/sentry-sondas/**'
+  # A mano, para los controles negativos en una rama `mut/` sin PR (como pantallas.yml).
+  workflow_dispatch: {}
 
 concurrency:
   group: sentry-simulacro-${{ github.ref }}
