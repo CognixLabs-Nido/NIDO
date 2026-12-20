@@ -88,6 +88,8 @@ export const RECOGIDA_DE_DATOS_APAGADA: RecogidaDeDatos = {
   urlQueryParams: false,
   graphQL: { document: false, variables: false },
   genAI: { inputs: false, outputs: false },
+  // La 11.28.0 la añadió, y por defecto la recoge (entradas y salidas de un servidor MCP).
+  mcp: { inputs: false, outputs: false },
   databaseQueryData: false,
   queues: false,
   stackFrameVariables: false,
