@@ -5,7 +5,6 @@ import {
   dsnDeLaUE,
   filtrarIntegraciones,
   INTEGRACIONES_CLIENTE_PERMITIDAS,
-  INTEGRACIONES_SERVIDOR_QUITADAS,
   opcionesSentry,
   RECOGIDA_DE_DATOS_APAGADA,
 } from '../opciones'
@@ -148,16 +147,59 @@ describe('de punta a punta con el SDK real: lo que de verdad se enviaría', () =
     const resuelta = Sentry.getClient()?.getDataCollectionOptions()
     expect(resuelta).toBeDefined()
     expect(JSON.stringify(resuelta), 'una categoría del SDK queda recogiendo').not.toContain('true')
-    // Lo mismo con las integraciones: las que el cliente REAL tiene instaladas, no la lista.
-    // Ancla positiva primero: `Http` es la del servidor y `Dedupe` llegó con la 11.28.0; si
-    // falta alguna, el SDK cargado no es el que creemos y la ausencia de abajo no mide nada.
+    // Lo mismo con las integraciones, preguntando al SDK y no a nuestra lista: lo que ofrece
+    // por defecto y lo que el cliente REAL tiene instalado. Las dos listas van escritas aquí a
+    // propósito: derivadas de INTEGRACIONES_SERVIDOR_QUITADAS, quitar una de ella dejaría de
+    // preguntar por ella y el test seguiría verde (medido con McpServer). Premisa: el SDK
+    // ofrece lo que creemos; una integración nueva de otra versión la pone roja aquí.
     const cliente = Sentry.getClient()
-    for (const viva of ['Http', 'Dedupe']) {
-      expect(cliente?.getIntegrationByName(viva), `falta ${viva}`).toBeDefined()
-    }
-    for (const quitada of INTEGRACIONES_SERVIDOR_QUITADAS) {
-      expect(cliente?.getIntegrationByName(quitada), `${quitada} instalada`).toBeUndefined()
-    }
+    const ofrecidas = Sentry.getDefaultIntegrations({}).map((i) => i.name)
+    expect([...ofrecidas].sort(), 'el SDK ofrece otras integraciones').toEqual(
+      [
+        'AwsLambdaWeb',
+        'ChildProcess',
+        'Console',
+        'Context',
+        'ContextLines',
+        'ConversationId',
+        'Dedupe',
+        'EventFilters',
+        'Express',
+        'Fastify',
+        'FunctionToString',
+        'Hapi',
+        'Hono',
+        'Http',
+        'Koa',
+        'LinkedErrors',
+        'LocalVariablesAsync',
+        'McpServer',
+        'Modules',
+        'Nitro',
+        'NodeFetch',
+        'NodeSystemError',
+        'ORPC',
+        'OnUncaughtException',
+        'OnUnhandledRejection',
+        'ProcessSession',
+        'RequestData',
+        'WorkerThreads',
+      ].sort()
+    )
+    const noInstaladas = ofrecidas.filter((n) => !cliente?.getIntegrationByName(n)).sort()
+    expect(noInstaladas, 'quitadas de verdad').toEqual(
+      [
+        'AwsLambdaWeb',
+        'Console',
+        'ConversationId',
+        'Hono',
+        'LocalVariablesAsync',
+        'McpServer',
+        'Nitro',
+        'ORPC',
+        'ProcessSession',
+      ].sort()
+    )
 
     Sentry.setUser({ id: 'u-1', email: 'tutor.demo@correo.test', ip_address: '203.0.113.7' })
     Sentry.setExtra('ficha', { nombre_completo: 'Niña Demo Apellido', alergias: 'frutos secos' })
