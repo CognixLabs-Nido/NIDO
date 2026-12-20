@@ -53,7 +53,7 @@ env:
 jobs:
   shard:
     name: RLS shard ${{ matrix.shard }}/3
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # fijo, no `ubuntu-latest` (decisión del 2026-12-20, node y runner fijos)
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -92,7 +92,8 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          # Exacto, con el npm 11.21.3 que exige `devEngines` (decisión del 2026-12-20, node y runner fijos).
+          node-version: 24.24.0
           cache: npm
 
       - run: npm ci
@@ -174,7 +175,7 @@ jobs:
     name: RLS + audit (BD efímera)
     needs: shard
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # fijo, no `ubuntu-latest` (decisión del 2026-12-20, node y runner fijos)
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5

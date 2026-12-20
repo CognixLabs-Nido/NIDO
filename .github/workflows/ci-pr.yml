@@ -18,14 +18,15 @@ jobs:
   # migraciones.
   cadena:
     name: Cadena — se guardó y te digo que no
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # fijo, no `ubuntu-latest` (decisión del 2026-12-20, node y runner fijos)
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          # Exacto, con el npm 11.21.3 que exige `devEngines` (decisión del 2026-12-20, node y runner fijos).
+          node-version: 24.24.0
           cache: npm
 
       - run: npm ci
@@ -38,14 +39,15 @@ jobs:
   # nuevo fuera de `scripts/ci/fallo-que-se-pierde.lista.json`, o si sobra uno en la lista (solo encoge).
   fallo-que-se-pierde:
     name: Fallo que se pierde — el aviso que nadie mira
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # fijo, no `ubuntu-latest` (decisión del 2026-12-20, node y runner fijos)
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          # Exacto, con el npm 11.21.3 que exige `devEngines` (decisión del 2026-12-20, node y runner fijos).
+          node-version: 24.24.0
           cache: npm
 
       - run: npm ci
@@ -60,13 +62,14 @@ jobs:
   # cada PR, y sobre main cada madrugada desde `nocturna.yml`.
   checks:
     name: Typecheck, Lint, Test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # fijo, no `ubuntu-latest` (decisión del 2026-12-20, node y runner fijos)
     steps:
       - uses: actions/checkout@v5
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          # Exacto, con el npm 11.21.3 que exige `devEngines` (decisión del 2026-12-20, node y runner fijos).
+          node-version: 24.24.0
           cache: npm
 
       - run: npm ci
