@@ -2,6 +2,8 @@
 
 import { Component, type ReactNode } from 'react'
 
+import { capturarFalloDeLimite } from '@/shared/lib/sentry/capturar-fallo-de-limite'
+
 import { NoSePudoLeer } from './NoSePudoLeer'
 
 interface Props {
@@ -18,6 +20,10 @@ export class LimiteSeccion extends Component<Props, { fallo: boolean }> {
 
   static getDerivedStateFromError(): { fallo: boolean } {
     return { fallo: true }
+  }
+
+  componentDidCatch(error: unknown) {
+    capturarFalloDeLimite(error)
   }
 
   render() {

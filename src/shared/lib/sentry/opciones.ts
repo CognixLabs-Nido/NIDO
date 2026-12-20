@@ -57,6 +57,14 @@ export const INTEGRACIONES_SERVIDOR_QUITADAS: ReadonlySet<string> = new Set([
   'LocalVariablesAsync',
   'Console',
   'ConversationId',
+  // La 11.28.0 las trae por defecto y son de frameworks que aquí no hay. Una integración que
+  // no entendemos es superficie que se engancha sola; McpServer, además, recoge entradas y
+  // salidas de un servidor MCP (decisión del 2026-12-20). `Dedupe`, que también trae, se queda.
+  'AwsLambdaWeb',
+  'Hono',
+  'Nitro',
+  'McpServer',
+  'ORPC',
 ])
 
 export function filtrarIntegraciones<T extends Integracion>(runtime: Runtime, integraciones: T[]) {
@@ -80,6 +88,8 @@ export const RECOGIDA_DE_DATOS_APAGADA: RecogidaDeDatos = {
   urlQueryParams: false,
   graphQL: { document: false, variables: false },
   genAI: { inputs: false, outputs: false },
+  // La 11.28.0 la añadió, y por defecto la recoge (entradas y salidas de un servidor MCP).
+  mcp: { inputs: false, outputs: false },
   databaseQueryData: false,
   queues: false,
   stackFrameVariables: false,
