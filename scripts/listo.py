@@ -1027,6 +1027,35 @@ def autotest():
                                                True, True))
     caso('el diff de dos iguales está vacío', diferencia_de_verificadores('a\n', 'a\n', 'x' * 8), [])
 
+    # Lo declarado «sin tests» no arranca un runner (decisión del 2026-12-19). Cada camino por el que un paso puede
+    # arrancarlo, con su caso: el run, un script de npm, un guion del repo; y lo que NO cuenta: un comentario.
+    import tempfile
+    with tempfile.TemporaryDirectory() as raiz:
+        os.makedirs(os.path.join(raiz, 'scripts', 'ci'))
+        with open(os.path.join(raiz, 'scripts', 'ci', 'lanza.mjs'), 'w', encoding='utf-8') as f:
+            f.write("import { spawnSync } from 'node:child_process'\nspawnSync('npx', ['vitest', 'run'])\n")
+        with open(os.path.join(raiz, 'scripts', 'ci', 'escanea.mjs'), 'w', encoding='utf-8') as f:
+            f.write("// no corre playwright ni vitest: lee ficheros\n/* vitest tampoco */\nconsole.log(1)\n")
+        paquete = {'scripts': {'test:e2e': 'playwright test', 'medir': 'npm run test:e2e', 'build': 'next build'}}
+
+        def sin_tests(pasos, declarados=('X',), nombre='X'):
+            wfs = {'.github/workflows/w.yml': {'jobs': {'j': {'name': nombre, 'steps': pasos}}}}
+            return sin_tests_que_corren_tests(wfs, raiz, paquete, {d: 'motivo' for d in declarados})[0]
+
+        caso('sin tests: un escáner que no arranca nada → 0 problemas',
+             sin_tests([{'run': 'npm run build'}, {'run': 'node scripts/ci/escanea.mjs'}]), [])
+        caso('sin tests: «npx playwright test» en el run → rojo', len(sin_tests([{'run': 'npx playwright test'}])), 1)
+        caso('sin tests: un script de npm que llama a otro que arranca playwright → rojo',
+             'el script «test:e2e» de package.json' in ''.join(sin_tests([{'run': 'npm run medir'}])), True)
+        caso('sin tests: un guion del repo que lanza vitest → rojo',
+             'scripts/ci/lanza.mjs' in ''.join(sin_tests([{'run': 'node scripts/ci/lanza.mjs'}])), True)
+        caso('sin tests: un script de npm que no existe → rojo (no se sabe qué arranca)',
+             len(sin_tests([{'run': 'npm run no-existe'}])), 1)
+        caso('sin tests: un nombre declarado sin job → rojo', sin_tests([], declarados=('X', 'Huérfano')),
+             ['«Huérfano» está declarado sin tests y no es el nombre de ningún job de los workflows'])
+        caso('sin tests: un job que arranca playwright y NO está declarado → nada que decir',
+             sin_tests([{'run': 'npx playwright test'}], nombre='Otro', declarados=()), [])
+
     print(f'autotest: {len(fallos)} rojos' if fallos else 'autotest: todo en verde')
     return 1 if fallos else 0
 
