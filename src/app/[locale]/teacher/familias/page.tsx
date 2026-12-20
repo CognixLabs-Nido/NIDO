@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { Card, CardContent } from '@/components/ui/card'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeLaProfesora } from '@/features/centros/contexto/puertas-de-area'
 import { getFamiliasDeMisAulas } from '@/features/profe-centro/queries/get-familias-de-mis-aulas'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { nombreCompleto } from '@/shared/lib/nombre-completo'
@@ -23,8 +24,10 @@ export default async function TeacherFamiliasPage({ params }: PageProps) {
   const { locale } = await params
   const t = await getTranslations('teacher.familias')
   const tParentesco = await getTranslations('vinculo.parentesco')
-  const { centroId, rol } = await requireContextoCentro(locale)
-  if (rol !== 'profe') redirect(`/${locale}/forbidden`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDeLaProfesora(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
   const aulas = await getFamiliasDeMisAulas(centroId)
 
   return (

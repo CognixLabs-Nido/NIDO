@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDelPersonal } from '@/features/centros/contexto/puertas-de-area'
 import { AnuncioComposer } from '@/features/messaging/components/AnuncioComposer'
 import { getAulasParaAnuncio } from '@/features/messaging/queries/get-aulas-para-anuncio'
 
@@ -11,8 +12,10 @@ interface PageProps {
 export default async function NuevoAnuncioPage({ params }: PageProps) {
   const { locale } = await params
 
-  const { centroId, rol } = await requireContextoCentro(locale)
-  if (rol !== 'admin' && rol !== 'profe') redirect(`/${locale}/messages`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDelPersonal(contexto)
+  if (!rol) redirect(`/${locale}/messages`)
+  const { centroId } = contexto
 
   const aulas = await getAulasParaAnuncio(centroId)
 

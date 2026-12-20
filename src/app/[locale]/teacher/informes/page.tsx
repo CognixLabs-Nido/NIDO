@@ -13,6 +13,7 @@ import { getInformesDeMisAulas } from '@/features/informes/queries/get-informes-
 import { getPlantillasInforme } from '@/features/informes/queries/get-plantillas-informe'
 import { PERIODOS_INFORME } from '@/features/informes/types'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDelPersonal } from '@/features/centros/contexto/puertas-de-area'
 import { nombreCompleto } from '@/shared/lib/nombre-completo'
 
 interface PageProps {
@@ -28,8 +29,10 @@ export default async function TeacherInformesPage({ params }: PageProps) {
   const { locale } = await params
   const t = await getTranslations('informes')
 
-  const { centroId, rol } = await requireContextoCentro(locale)
-  if (rol !== 'profe' && rol !== 'admin') redirect(`/${locale}/forbidden`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDelPersonal(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
 
   const [aulas, plantillas, campanasData] = await Promise.all([
     getInformesDeMisAulas(centroId),

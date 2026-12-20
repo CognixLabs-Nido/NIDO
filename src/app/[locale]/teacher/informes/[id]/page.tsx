@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { InformeEditor } from '@/features/informes/components/InformeEditor'
 import { getInformeEvolucionDetalle } from '@/features/informes/queries/get-informes-profe'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDelPersonal } from '@/features/centros/contexto/puertas-de-area'
 
 interface PageProps {
   params: Promise<{ locale: string; id: string }>
@@ -22,8 +23,9 @@ export default async function TeacherInformeDetallePage({ params }: PageProps) {
   const { locale, id } = await params
   const t = await getTranslations('informes')
 
-  const { rol } = await requireContextoCentro(locale)
-  if (rol !== 'profe' && rol !== 'admin') redirect(`/${locale}/forbidden`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDelPersonal(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
 
   const informe = await getInformeEvolucionDetalle(id)
   if (!informe) redirect(`/${locale}/teacher/informes`)

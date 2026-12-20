@@ -6,6 +6,7 @@ import { getCitasRango } from '@/features/agenda/queries/get-citas-rango'
 import { getPreferenciaVistaAgenda } from '@/features/agenda/queries/get-preferencia-vista'
 import type { VistaAgenda } from '@/features/agenda/types'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeComunicaciones } from '@/features/centros/contexto/puertas-de-area'
 import { getAulasParaRecordatorios } from '@/features/recordatorios/queries/get-aulas-para-recordatorios'
 import { getNinosParaRecordatorios } from '@/features/recordatorios/queries/get-ninos-para-recordatorios'
 import { getProfesParaRecordatorios } from '@/features/recordatorios/queries/get-profes-para-recordatorios'
@@ -14,8 +15,6 @@ interface PageProps {
   params: Promise<{ locale: string }>
   searchParams: Promise<{ vista?: string; fecha?: string }>
 }
-
-type Rol = 'admin' | 'profe' | 'tutor_legal' | 'autorizado'
 
 function esVista(v: string | undefined): v is VistaAgenda {
   return v === 'dia' || v === 'semana' || v === 'mes'
@@ -27,17 +26,10 @@ export default async function AgendaPage({ params, searchParams }: PageProps) {
   const { locale } = await params
   const sp = await searchParams
 
-  const { centroId, rol: rolRaw } = await requireContextoCentro(locale)
-  if (
-    !rolRaw ||
-    (rolRaw !== 'admin' &&
-      rolRaw !== 'profe' &&
-      rolRaw !== 'tutor_legal' &&
-      rolRaw !== 'autorizado')
-  ) {
-    redirect(`/${locale}/forbidden`)
-  }
-  const rol = rolRaw as Rol
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDeComunicaciones(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
   const esStaff = rol === 'admin' || rol === 'profe'
 
   const vista: VistaAgenda = esVista(sp.vista) ? sp.vista : await getPreferenciaVistaAgenda()

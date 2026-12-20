@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server'
 import { LeyendaTiposDia } from '@/features/calendario-centro/components/LeyendaTiposDia'
 import { getCalendarioMes } from '@/features/calendario-centro/queries/get-calendario-mes'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDelPersonal } from '@/features/centros/contexto/puertas-de-area'
 import { CalendarioConEventos } from '@/features/eventos/components/CalendarioConEventos'
 import { EventoFormDialog } from '@/features/eventos/components/EventoFormDialog'
 import { getEventosMes } from '@/features/eventos/queries/get-eventos-mes'
@@ -35,8 +36,10 @@ export default async function TeacherCalendarioPage({ params, searchParams }: Pa
   const { anio: anioQ, mes: mesQ } = await searchParams
   const t = await getTranslations('calendario')
 
-  const { centroId, rol } = await requireContextoCentro(locale)
-  if (rol !== 'profe' && rol !== 'admin') redirect(`/${locale}/forbidden`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDelPersonal(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
 
   const hoy = hoyMadrid()
   const anioNum = anioQ && /^\d{4}$/.test(anioQ) ? Number(anioQ) : hoy.anio

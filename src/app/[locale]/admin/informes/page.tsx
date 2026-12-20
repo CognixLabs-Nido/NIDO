@@ -8,6 +8,7 @@ import { PlantillaInformeDialog } from '@/features/informes/components/Plantilla
 import { contarItems } from '@/features/informes/lib/estructura'
 import { getPlantillasInforme } from '@/features/informes/queries/get-plantillas-informe'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeDireccion } from '@/features/centros/contexto/puertas-de-area'
 
 interface PageProps {
   params: Promise<{ locale: string }>
@@ -21,8 +22,10 @@ export default async function AdminInformesPage({ params, searchParams }: PagePr
   const soloHistorico = (await searchParams).historico === '1'
   const t = await getTranslations('informes')
 
-  const { centroId, rol } = await requireContextoCentro(locale)
-  if (rol !== 'admin') redirect(`/${locale}/forbidden`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDeDireccion(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
 
   // --- Vista de archivadas (solo lectura) -----------------------------------
   if (soloHistorico) {

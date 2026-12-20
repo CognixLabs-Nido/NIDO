@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { NuevaPlantillaDialog } from '@/features/menus/components/NuevaPlantillaDialog'
 import { getPlantillasCentro } from '@/features/menus/queries/get-plantillas-centro'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeDireccion } from '@/features/centros/contexto/puertas-de-area'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { localeIntl } from '@/shared/lib/locale-intl'
 
@@ -20,8 +21,10 @@ export default async function AdminMenusPage({ params }: PageProps) {
   const t = await getTranslations('menus')
   const tEstado = await getTranslations('menus.estado')
 
-  const { centroId, rol } = await requireContextoCentro(locale)
-  if (rol !== 'admin') redirect(`/${locale}/forbidden`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDeDireccion(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
 
   const plantillas = await getPlantillasCentro(centroId)
 

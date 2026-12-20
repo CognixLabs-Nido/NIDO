@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { ConfirmarCentroDelAviso } from '@/features/centros/components/ConfirmarCentroDelAviso'
 import { centroDelAvisoPorConfirmar } from '@/features/centros/contexto/centro-del-aviso'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeComunicaciones } from '@/features/centros/contexto/puertas-de-area'
 import { ConversacionAdminFamiliaView } from '@/features/messaging/components/ConversacionAdminFamiliaView'
 import { ConversacionView } from '@/features/messaging/components/ConversacionView'
 import { getAdminFamiliaDetalle } from '@/features/messaging/queries/get-admin-familia-detalle'
@@ -20,7 +21,9 @@ export default async function ConversacionPage({ params, searchParams }: PagePro
   const { centro } = await searchParams
 
   const contexto = await requireContextoCentro(locale)
-  const { centroId, rol: rolRaw } = contexto
+  const rol = rolDeComunicaciones(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
   // La notificación de otro centro del usuario: primero se confirma el cambio (antes de buscar
   // la conversación, que en este centro daría «no encontrado»).
   const centroDelAviso = centroDelAvisoPorConfirmar(contexto, centro)
@@ -34,16 +37,6 @@ export default async function ConversacionPage({ params, searchParams }: PagePro
       />
     )
   }
-  if (
-    !rolRaw ||
-    (rolRaw !== 'admin' &&
-      rolRaw !== 'profe' &&
-      rolRaw !== 'tutor_legal' &&
-      rolRaw !== 'autorizado')
-  ) {
-    redirect(`/${locale}/forbidden`)
-  }
-  const rol = rolRaw as 'admin' | 'profe' | 'tutor_legal' | 'autorizado'
 
   // Dispatch por `tipo_conversacion`: la query F5 hace INNER JOIN con ninos
   // y devolvería null para admin_familia (nino_id NULL). Determinamos el

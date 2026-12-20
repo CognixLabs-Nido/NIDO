@@ -12,6 +12,7 @@ import { getAdministracionesPorAutorizacion } from '@/features/autorizaciones/qu
 import { getAutorizacionDetalle } from '@/features/autorizaciones/queries/get-autorizacion-detalle'
 import { ambitoFamiliar, esDelAmbito } from '@/features/centros/contexto/ambito-familiar'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeFamilia } from '@/features/centros/contexto/puertas-de-area'
 import { createClient } from '@/lib/supabase/server'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
@@ -24,8 +25,10 @@ export default async function FamilyAutorizacionDetallePage({ params }: PageProp
   const { locale, id } = await params
   const t = await getTranslations('autorizaciones')
 
-  const { centroId, rol } = await requireContextoCentro(locale)
-  if (rol !== 'tutor_legal' && rol !== 'autorizado') redirect(`/${locale}/forbidden`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDeFamilia(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
 
   const supabase = await createClient()
   const user = await usuarioOLanza(supabase, 'app/family/autorizaciones/[id]/page')

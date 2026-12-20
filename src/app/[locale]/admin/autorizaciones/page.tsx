@@ -16,6 +16,7 @@ import { getPlantillasCatalogo } from '@/features/autorizaciones/queries/get-pla
 import { getPlantillasParaEnviar } from '@/features/autorizaciones/queries/get-plantillas-para-enviar'
 import { getSeguimientoEnvios } from '@/features/autorizaciones/queries/get-seguimiento-envios'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeDireccion } from '@/features/centros/contexto/puertas-de-area'
 import { getAulasParaRecordatorios } from '@/features/recordatorios/queries/get-aulas-para-recordatorios'
 import { getNinosParaRecordatorios } from '@/features/recordatorios/queries/get-ninos-para-recordatorios'
 
@@ -31,8 +32,10 @@ export default async function AdminAutorizacionesPage({ params, searchParams }: 
   const soloHistorico = (await searchParams).historico === '1'
   const t = await getTranslations('autorizaciones')
 
-  const { centroId, rol, esResponsable } = await requireContextoCentro(locale)
-  if (rol !== 'admin') redirect(`/${locale}/forbidden`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDeDireccion(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId, esResponsable } = contexto
 
   if (soloHistorico) {
     return (

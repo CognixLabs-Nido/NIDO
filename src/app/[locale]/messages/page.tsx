@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { ConfirmarCentroDelAviso } from '@/features/centros/components/ConfirmarCentroDelAviso'
 import { centroDelAvisoPorConfirmar } from '@/features/centros/contexto/centro-del-aviso'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeComunicaciones } from '@/features/centros/contexto/puertas-de-area'
 import { MessagesView } from '@/features/messaging/components/MessagesView'
 import { getAdminFamiliaDetalle } from '@/features/messaging/queries/get-admin-familia-detalle'
 import { getAdminFamiliaList } from '@/features/messaging/queries/get-admin-familia-list'
@@ -55,7 +56,9 @@ export default async function MessagesPage({ params, searchParams }: PageProps) 
   } = await searchParams
 
   const contexto = await requireContextoCentro(locale)
-  const { centroId, rol: rolRaw } = contexto
+  const rol = rolDeComunicaciones(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
   // La notificación de un mensaje de otro centro del usuario: primero se confirma el cambio
   // (en este centro, el niño de `?nino=` no está en la lista y se ignoraría).
   const centroDelAviso = centroDelAvisoPorConfirmar(contexto, centroQuery)
@@ -70,16 +73,6 @@ export default async function MessagesPage({ params, searchParams }: PageProps) 
       />
     )
   }
-  if (
-    !rolRaw ||
-    (rolRaw !== 'admin' &&
-      rolRaw !== 'profe' &&
-      rolRaw !== 'tutor_legal' &&
-      rolRaw !== 'autorizado')
-  ) {
-    redirect(`/${locale}/forbidden`)
-  }
-  const rol = rolRaw as 'admin' | 'profe' | 'tutor_legal' | 'autorizado'
   const puedePublicarAnuncio = rol === 'admin' || rol === 'profe'
 
   // Admin no consume la lista de niños (no participa en conversaciones

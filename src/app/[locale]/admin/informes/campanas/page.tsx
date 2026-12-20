@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { Badge } from '@/components/ui/badge'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeDireccion } from '@/features/centros/contexto/puertas-de-area'
 import { CampanaEstadoButton } from '@/features/informes/components/CampanaEstadoButton'
 import { CampanaInformeDialog } from '@/features/informes/components/CampanaInformeDialog'
 import { PublicarLoteButton } from '@/features/informes/components/PublicarLoteButton'
@@ -24,8 +25,10 @@ export default async function AdminCampanasPage({ params, searchParams }: PagePr
   const periodoParam = (await searchParams).periodo
   const t = await getTranslations('informes')
 
-  const { centroId, rol } = await requireContextoCentro(locale)
-  if (rol !== 'admin') redirect(`/${locale}/forbidden`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDeDireccion(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
 
   const data = await getCampanasInformeCursoActivo(centroId)
 

@@ -8,6 +8,7 @@ import { getCurrentUser } from '@/features/auth/queries/get-current-user'
 import { AvisoSuperusuario } from '@/features/centros/components/AvisoSuperusuario'
 import { ConmutadorCentroServidor } from '@/features/centros/components/ConmutadorCentroServidor'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDelAreaFamilia } from '@/features/centros/contexto/puertas-de-area'
 import { getCentroLogo } from '@/features/centros/queries/get-centro-logo'
 import { MessagingBadge } from '@/features/messaging/components/MessagingBadge'
 import { countNoLeidos } from '@/features/messaging/queries/count-no-leidos'
@@ -33,10 +34,8 @@ export default async function FamilyLayout({ children, params }: LayoutProps) {
   const contexto = await requireContextoCentro(locale)
   const centroId = contexto.centroId
 
-  const rol = contexto.rol
-  if (rol !== 'tutor_legal' && rol !== 'autorizado' && rol !== 'admin') {
-    redirect(`/${locale}/forbidden`)
-  }
+  const rol = rolDelAreaFamilia(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
 
   // Gate del alta tutor-driven (P3c) a nivel de LAYOUT, POR HIJO. Solo se manda directo
   // al asistente (`/[locale]/alta/[ninoId]`, fuera de este segmento → sin bucle) cuando el

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeComunicaciones } from '@/features/centros/contexto/puertas-de-area'
 import { RecordatoriosView } from '@/features/recordatorios/components/RecordatoriosView'
 import { destinosParaRol } from '@/features/recordatorios/lib/form-helpers'
 import { getAulasParaRecordatorios } from '@/features/recordatorios/queries/get-aulas-para-recordatorios'
@@ -17,24 +18,15 @@ interface PageProps {
   params: Promise<{ locale: string }>
 }
 
-type RolRecordatorios = 'admin' | 'profe' | 'tutor_legal' | 'autorizado'
-
 export default async function RemindersPage({ params }: PageProps) {
   const { locale } = await params
 
-  const { centroId, rol: rolRaw } = await requireContextoCentro(locale)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDeComunicaciones(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
   // F6-C: los 4 roles acceden a /reminders. admin/profe CREAN y reciben;
   // tutor_legal/autorizado SOLO reciben (sin botón crear → ver RecordatoriosView).
-  if (
-    !rolRaw ||
-    (rolRaw !== 'admin' &&
-      rolRaw !== 'profe' &&
-      rolRaw !== 'tutor_legal' &&
-      rolRaw !== 'autorizado')
-  ) {
-    redirect(`/${locale}/forbidden`)
-  }
-  const rol = rolRaw as RolRecordatorios
 
   const supabase = await createClient()
   const userData = { user: await usuarioOLanza(supabase, 'app/reminders/page') }
