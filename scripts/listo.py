@@ -24,6 +24,11 @@ ejecuciones de pull_request. «Ninguna roja» no es «todo verificado». Esto co
      los shards, exactamente los ficheros del proyecto `rls` en la cabeza (sin repetir), y en el unit,
      exactamente los del proyecto `unit`.
 
+Si algún check esperado del PR no está clasificado en ESTE listo.py (un workflow nuevo que main aún no conoce),
+juzga el PR con el listo.py de la rama del PR, diciéndolo y enseñando el diff entre los dos (decisión del
+2026-12-20, `docs/specs/fallos-leidos-c/decisiones/2026-12-20-listo-sh-usa-el-listo-py-de-la-rama-si-el-de-main-no-
+conoce-un-check.md`). El veredicto es entonces el del verificador del propio PR, y lo dice.
+
 Termina en «LISTO» (exit 0) o en «NO LISTO: <motivos>» (exit 1). Si no puede comprobar algo (también un
 recuento que no se puede leer, o un check sin clasificar), exit 2: «NO VERIFICADO», nunca LISTO.
 """
@@ -608,6 +613,48 @@ def leer_ficheros(num, repo, tk):
     return [l for l in salida.splitlines() if l]
 
 
+def checks_que_no_conoce(nombres):
+    """Los checks que ESTE listo.py no tiene clasificados (ni con tests ni sin tests)."""
+    return sorted(n for n in nombres if clase_de_check(n)[0] is None)
+
+
+def diferencia_de_verificadores(local, rama, sha):
+    """El diff unificado del listo.py de este checkout contra el de la rama, para enseñarlo entero."""
+    import difflib
+    return list(difflib.unified_diff(local.splitlines(), rama.splitlines(), 'listo.py de este checkout',
+                                     f'listo.py de la rama ({sha[:8]})', lineterm=''))
+
+
+ENV_DE_LA_RAMA = 'LISTO_VERIFICADOR_DE_LA_RAMA'
+
+
+def juzgar_con_el_de_la_rama(num, repo, pr, desconocidos, tk):
+    """Decisión del 2026-12-20: si el listo.py de este checkout no conoce algún check del PR (un workflow nuevo),
+    el PR se juzga con el listo.py de su rama, diciéndolo en pantalla y enseñando en qué se diferencian. Devuelve
+    el código de salida, o None si no hay otro que usar (la rama trae el mismo: sigue este, y dará NO VERIFICADO)."""
+    sha = pr['headRefOid']
+    cont = json.loads(gh(['api', f'repos/{repo}/contents/scripts/listo.py?ref={sha}'], tk))
+    rama = base64.b64decode(cont['content']).decode()
+    local = open(os.path.abspath(__file__), encoding='utf-8').read()
+    if rama == local:
+        return None
+    print(f'El listo.py de este checkout no conoce {len(desconocidos)} check(s) del PR: {", ".join(desconocidos)}.')
+    print(f'Juzgo el PR con el listo.py de SU RAMA (cabeza {sha[:8]}): el PR se juzga con su propio verificador.')
+    print('En qué se diferencia del de este checkout:')
+    print('\n'.join(f'  {l}' for l in diferencia_de_verificadores(local, rama, sha)))
+    print(f'---- desde aquí habla el listo.py de la rama ({sha[:8]}) ----')
+    sys.stdout.flush()
+    import tempfile
+    with tempfile.NamedTemporaryFile('w', suffix='-listo.py', delete=False, encoding='utf-8') as f:
+        f.write(rama)
+    try:
+        r = subprocess.run([sys.executable, f.name, num], env=dict(os.environ, GH_TOKEN=tk, **{ENV_DE_LA_RAMA: sha}))
+    finally:
+        os.unlink(f.name)
+    print(f'---- (veredicto de arriba: el del listo.py de la rama {sha[:8]}, no el de este checkout) ----')
+    return r.returncode
+
+
 def main(argv):
     if len(argv) != 1 or not argv[0].isdigit():
         if argv == ['--autotest']:
@@ -628,6 +675,11 @@ def main(argv):
         workflows = leer_workflows(repo, pr['headRefOid'], tk)
         base = None if pr['state'] == 'MERGED' else leer_workflows(repo, pr['baseRefName'], tk)
         ficheros = leer_ficheros(num, repo, tk)
+        desconocidos = checks_que_no_conoce(checks_esperados(workflows, pr['baseRefName'], ficheros)[0])
+        if desconocidos and not os.environ.get(ENV_DE_LA_RAMA):
+            c = juzgar_con_el_de_la_rama(num, repo, pr, desconocidos, tk)
+            if c is not None:
+                return c
         print(f'ficheros del PR: {len(ficheros)}')
         def recuentos(verdes, por):
             arbol = leer_arbol(repo, pr['headRefOid'], tk)
@@ -867,6 +919,17 @@ def autotest():
     caso('Playwright: stats y tests no cuadran → NO LISTO, diciéndolo', any('stats dice' in x for x in m), True)
     m, nv, _ = verificar_recuentos(v_pw, dict(buenos, **{pw: bien_pw | {'suites': None}}), repo_pw)
     caso('Playwright: informe sin la forma → NO VERIFICADO', (m, [x.split(':')[0] for x in nv]), ([], [pw]))
+
+    # El verificador de la rama (decisión del 2026-12-20): qué checks no conoce este, y el diff que se enseña.
+    caso('no conoce: solo los sin clasificar', checks_que_no_conoce(['Typecheck, Lint, Test', 'Un job nuevo',
+                                                                     'Suite RLS (efímera) / RLS shard 1/3']),
+         ['Un job nuevo'])
+    caso('no conoce: todos clasificados → ninguno', checks_que_no_conoce(['Typecheck, Lint, Test']), [])
+    d = diferencia_de_verificadores('a\nb\n', 'a\nc\n', 'abcdef0123')
+    caso('el diff dice de dónde es cada lado y qué cambia',
+         (d[0], d[1], '-b' in d, '+c' in d), ('--- listo.py de este checkout', '+++ listo.py de la rama (abcdef01)',
+                                               True, True))
+    caso('el diff de dos iguales está vacío', diferencia_de_verificadores('a\n', 'a\n', 'x' * 8), [])
 
     print(f'autotest: {len(fallos)} rojos' if fallos else 'autotest: todo en verde')
     return 1 if fallos else 0
