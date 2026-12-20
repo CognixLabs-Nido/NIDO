@@ -5,6 +5,7 @@ import {
   dsnDeLaUE,
   filtrarIntegraciones,
   INTEGRACIONES_CLIENTE_PERMITIDAS,
+  INTEGRACIONES_SERVIDOR_QUITADAS,
   opcionesSentry,
   RECOGIDA_DE_DATOS_APAGADA,
 } from '../opciones'
@@ -147,6 +148,16 @@ describe('de punta a punta con el SDK real: lo que de verdad se enviaría', () =
     const resuelta = Sentry.getClient()?.getDataCollectionOptions()
     expect(resuelta).toBeDefined()
     expect(JSON.stringify(resuelta), 'una categoría del SDK queda recogiendo').not.toContain('true')
+    // Lo mismo con las integraciones: las que el cliente REAL tiene instaladas, no la lista.
+    // Ancla positiva primero: `Http` es la del servidor y `Dedupe` llegó con la 11.28.0; si
+    // falta alguna, el SDK cargado no es el que creemos y la ausencia de abajo no mide nada.
+    const cliente = Sentry.getClient()
+    for (const viva of ['Http', 'Dedupe']) {
+      expect(cliente?.getIntegrationByName(viva), `falta ${viva}`).toBeDefined()
+    }
+    for (const quitada of INTEGRACIONES_SERVIDOR_QUITADAS) {
+      expect(cliente?.getIntegrationByName(quitada), `${quitada} instalada`).toBeUndefined()
+    }
 
     Sentry.setUser({ id: 'u-1', email: 'tutor.demo@correo.test', ip_address: '203.0.113.7' })
     Sentry.setExtra('ficha', { nombre_completo: 'Niña Demo Apellido', alergias: 'frutos secos' })
