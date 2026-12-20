@@ -19,7 +19,9 @@ import { TarjetaSanitariaButton } from '@/features/ninos/components/TarjetaSanit
 import { EscribirAFamiliaAdminPicker } from '@/features/messaging/components/EscribirAFamiliaAdminPicker'
 import type { VinculoTutorMin } from '@/features/messaging/queries/get-vinculos-tutores-aula'
 
+import { FalloDelPrograma } from '@/shared/components/FalloDelPrograma'
 import { NoSePudoLeer } from '@/shared/components/NoSePudoLeer'
+import { rechazoEsFalloDelPrograma } from '@/shared/lib/lectura-fallida'
 import { iniciales } from '@/shared/lib/nombre-completo'
 import { fetchAgendaDelDia } from '../actions/fetch-agenda-del-dia'
 import type { AgendaCompleta, NinoAgendaResumen } from '../types'
@@ -66,12 +68,18 @@ export function NinoAgendaCard({
   const tFichaProfe = useTranslations('teacher.ficha_nino')
   const initials = iniciales(resumen.nino)
   // `null`: aún no ha llegado. 'no_leida': no se pudo leer (censo C), y no se enseñan los formularios.
-  const [agenda, setAgenda] = useState<AgendaCompleta | null | 'no_leida'>(null)
+  // 'fallo_programa': la acción reventó en el servidor; tampoco se enseñan.
+  const [agenda, setAgenda] = useState<AgendaCompleta | null | 'no_leida' | 'fallo_programa'>(null)
 
   const cargar = useCallback(() => {
     fetchAgendaDelDia(resumen.nino.id, fecha)
       .then((a) => setAgenda(a ?? 'no_leida'))
-      .catch(() => setAgenda('no_leida'))
+      // Decisión del 2026-12-20 («NinoAgendaCard distingue por el `digest`»). La lectura caída no llega aquí
+      // (`oNoLeido` la vuelve `null`). Lo que llega es la red (sin `digest`: se reintenta, cartel de lectura) o
+      // un error que la acción lanzó en el servidor (con `digest`: un fallo del programa).
+      .catch((e: unknown) =>
+        setAgenda(rechazoEsFalloDelPrograma(e) ? 'fallo_programa' : 'no_leida')
+      )
   }, [resumen.nino.id, fecha])
 
   useEffect(() => {
@@ -170,7 +178,9 @@ export function NinoAgendaCard({
       </div>
       {expanded && (
         <CardContent id={`panel-${resumen.nino.id}`} className="pt-0">
-          {agenda === 'no_leida' ? (
+          {agenda === 'fallo_programa' ? (
+            <FalloDelPrograma alcance="seccion" />
+          ) : agenda === 'no_leida' ? (
             <NoSePudoLeer alcance="seccion" reintentar={cargar} />
           ) : agenda === null ? (
             // Sin la agenda leída no se enseñan los botones: un clic sobre lo que aún no ha llegado pisaría lo que hay.

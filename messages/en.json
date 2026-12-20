@@ -28,6 +28,11 @@
       "reintentar": "Try again",
       "contador": "Could not be counted"
     },
+    "fallo_programa": {
+      "pagina": "This page failed because of an error in the program.",
+      "seccion": "This part failed because of an error in the program. The rest of the screen still works.",
+      "recargar": "Reload"
+    },
     "lectura_fallida": "What was needed could not be read. Nothing has been changed; please try again.",
     "guardado_sin_aviso": "Saved; the notice or email could not be sent."
   },

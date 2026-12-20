@@ -28,6 +28,11 @@
       "reintentar": "Reintentar",
       "contador": "No se ha podido contar"
     },
+    "fallo_programa": {
+      "pagina": "Esta página ha fallado por un error del programa.",
+      "seccion": "Esta parte ha fallado por un error del programa. El resto de la pantalla sí funciona.",
+      "recargar": "Recargar"
+    },
     "lectura_fallida": "No se ha podido leer lo que hacía falta. No se ha cambiado nada; vuelve a intentarlo.",
     "guardado_sin_aviso": "Guardado; no se ha podido enviar el aviso o el correo."
   },
