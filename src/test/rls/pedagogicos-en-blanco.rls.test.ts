@@ -196,7 +196,17 @@ describe('el formulario de datos pedagógicos sale en blanco y no inventa', () =
   })
 
   it('el ✓ sale con los tres contestados', async () => {
-    const { error } = await serviceClient
+    // Premisa (regla 13): este test parte de la fila que deja el anterior, la de solo la siesta. Sin ella el
+    // UPDATE de abajo toca 0 filas SIN error y el rojo caía lejos de su causa, en el ✓ (mutación MP, run
+    // 50414109494). Se afirma la fila y su avance sin ✓ ANTES de contestar, y que el UPDATE tocó esa fila.
+    expect(await leerPed(ninoTab), 'premisa: la fila del test anterior existe').toMatchObject({
+      siesta_horario_habitual: '13:00',
+      ...LOS_TRES,
+    })
+    const antes = propsDe<PropsAvance>(await paginaAdmin(ninoTab), AvanceAltaCard)
+    expect(antes?.pedagogicos, 'premisa: sin contestar, el avance no pone ✓').toBe(false)
+
+    const { data: tocadas, error } = await serviceClient
       .from('datos_pedagogicos_nino')
       .update({
         lactancia_estado: 'finalizada',
@@ -204,7 +214,10 @@ describe('el formulario de datos pedagógicos sale en blanco y no inventa', () =
         tipo_alimentacion: 'omnivora',
       })
       .eq('nino_id', ninoTab)
+      .is('deleted_at', null)
+      .select('nino_id')
     expect(error).toBeNull()
+    expect(tocadas, 'el UPDATE contestó la fila del niño, y solo esa').toHaveLength(1)
     const avance = propsDe<PropsAvance>(await paginaAdmin(ninoTab), AvanceAltaCard)
     expect(avance!.pedagogicos).toBe(true)
   })
