@@ -661,7 +661,9 @@ def main(argv):
             return autotest()
         if argv == ['--censo']:
             return censo_local()
-        print('uso: scripts/listo.sh <número de PR>   |   scripts/listo.sh --autotest')
+        if argv == ['--sin-tests']:
+            return sin_tests_local()
+        print('uso: scripts/listo.sh <número de PR>   |   scripts/listo.sh --autotest   |   --censo   |   --sin-tests')
         return 2
     num = argv[0]
     try:
@@ -729,6 +731,100 @@ def censo_local(raiz=None):
                     sin.append(f'{f}: {nombre}')
     print(f'censo: {n} checks, {len(sin)} sin clasificar' + (f': {", ".join(sin)}' if sin else ''))
     return 1 if sin or n == 0 else 0
+
+
+# ---------------------------------------------------------------- --sin-tests
+
+RE_RUNNER = re.compile(r'\b(vitest|playwright)\b')
+RE_NPM = re.compile(r'\bnpm\s+(?:(test|t)\b|run(?:-script)?\s+([\w:.-]+))')
+RE_GUION = re.compile(r'(?:\b(?:node|bash|sh|python3?)\s+|(?<![\w/])\./)((?:scripts|e2e)/[\w./-]+)')
+
+
+def _sin_comentarios(texto, ruta=''):
+    """El texto sin comentarios: una mención en un comentario no arranca nada (y diría que sí)."""
+    if ruta.endswith(('.js', '.mjs', '.cjs', '.ts')):
+        texto = re.sub(r'/\*.*?\*/', '', texto, flags=re.S)
+        return '\n'.join(re.sub(r'(^|\s)//.*$', r'\1', l) for l in texto.split('\n'))
+    return '\n'.join(l for l in texto.split('\n') if not l.lstrip().startswith('#'))
+
+
+def _arranca_runner(texto, raiz, paquete, vistos, ruta=''):
+    """Por qué este texto (un `run:`, un script de npm o un guion del repo) arranca vitest o playwright, o None."""
+    t = _sin_comentarios(texto, ruta)
+    m = RE_RUNNER.search(t)
+    if m:
+        return f'«{m.group(1)}» en {ruta or "el run"}'
+    for m in RE_NPM.finditer(t):
+        script = 'test' if m.group(1) else m.group(2)
+        clave = f'npm:{script}'
+        if clave in vistos:
+            continue
+        vistos.add(clave)
+        cuerpo = (paquete.get('scripts') or {}).get(script)
+        if cuerpo is None:
+            return f'npm run {script}: no está en package.json (no se sabe qué arranca)'
+        por = _arranca_runner(cuerpo, raiz, paquete, vistos, f'el script «{script}» de package.json')
+        if por:
+            return por
+    for m in RE_GUION.finditer(t):
+        rel = m.group(1)
+        if rel in vistos:
+            continue
+        vistos.add(rel)
+        fichero = os.path.join(raiz, rel)
+        if not os.path.isfile(fichero):
+            return f'{rel}: no existe (no se sabe qué arranca)'
+        por = _arranca_runner(open(fichero, encoding='utf-8').read(), raiz, paquete, vistos, rel)
+        if por:
+            return por
+    return None
+
+
+def sin_tests_que_corren_tests(workflows, raiz, paquete, declarados=None):
+    """Decisión del 2026-12-19: un check cuyo job arranca un runner de tests (vitest, playwright) no puede estar en
+    CHECKS_SIN_TESTS. Devuelve (problemas, mirados): cada nombre declarado tiene que ser un job de algún workflow
+    (si no, la declaración no mira nada) y ninguno de sus pasos puede arrancar un runner, directamente, por un script
+    de npm o por un guion del repo que lo nombre fuera de un comentario."""
+    declarados = CHECKS_SIN_TESTS if declarados is None else declarados
+    problemas, mirados = [], {}
+    for ruta, wf in sorted(workflows.items()):
+        for jid, job in ((wf or {}).get('jobs') or {}).items():
+            if job.get('uses'):
+                continue
+            for nombre in expandir_nombre(jid, job):
+                if nombre not in declarados:
+                    continue
+                mirados[nombre] = f'{ruta}: {jid}'
+                vistos = set()
+                for i, paso in enumerate(job.get('steps') or []):
+                    donde = f'{ruta}: {jid}, paso {i + 1}' + (f' «{paso["name"]}»' if paso.get('name') else '')
+                    usa = str(paso.get('uses') or '')
+                    if RE_RUNNER.search(usa):
+                        problemas.append(f'«{nombre}» está declarado sin tests y {donde} usa {usa}')
+                        continue
+                    por = _arranca_runner(str(paso.get('run') or ''), raiz, paquete, vistos)
+                    if por:
+                        problemas.append(f'«{nombre}» está declarado sin tests y {donde} arranca un runner: {por}')
+    for nombre in declarados:
+        if nombre not in mirados:
+            problemas.append(f'«{nombre}» está declarado sin tests y no es el nombre de ningún job de los workflows')
+    return problemas, mirados
+
+
+def sin_tests_local(raiz=None):
+    """Lo corre `src/test/guards/listo-recuento.test.ts`: lo declarado «sin tests» no arranca tests."""
+    raiz = raiz or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+    carpeta = os.path.join(raiz, '.github', 'workflows')
+    workflows = {f'.github/workflows/{f}': yaml.safe_load(open(os.path.join(carpeta, f), encoding='utf-8'))
+                 for f in sorted(os.listdir(carpeta)) if f.endswith(('.yml', '.yaml'))}
+    paquete = json.load(open(os.path.join(raiz, 'package.json'), encoding='utf-8'))
+    problemas, mirados = sin_tests_que_corren_tests(workflows, raiz, paquete)
+    for nombre, donde in sorted(mirados.items()):
+        print(f'  mirado: {nombre} ({donde})')
+    for p in problemas:
+        print(f'  ✗ {p}')
+    print(f'sin tests: {len(mirados)} de {len(CHECKS_SIN_TESTS)} declarados mirados, {len(problemas)} problemas')
+    return 1 if problemas or not mirados else 0
 
 
 # ---------------------------------------------------------------- --autotest

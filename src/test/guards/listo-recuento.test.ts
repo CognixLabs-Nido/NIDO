@@ -82,6 +82,18 @@ describe('listo.sh exige que cada check verde haya corrido tests', () => {
     expect(r.status).toBe(0)
   })
 
+  it('lo declarado «sin tests» no arranca vitest ni playwright', () => {
+    // Decisión del 2026-12-19: el #586 se juzgó con un verificador que él mismo había cambiado y declaró «sin
+    // tests» un check que corría Playwright. `--sin-tests` busca el job de cada nombre de CHECKS_SIN_TESTS y mira sus
+    // pasos (directamente, por un script de npm o por un guion del repo); un nombre sin job también es rojo.
+    const r = listo('--sin-tests')
+    // Premisa: se miraron los declarados, cada uno en su job (si no, el «0 problemas» no diría nada).
+    expect(r.stdout, r.stderr).toMatch(/sin tests: (\d+) de \1 declarados mirados/)
+    expect(r.stdout).toMatch(/sin tests: [1-9]\d* de/)
+    expect(r.stdout).toContain(', 0 problemas')
+    expect(r.status).toBe(0)
+  })
+
   it('el autotest de listo.py está en verde, con su control de los 0 tests', () => {
     const r = listo('--autotest')
     expect(r.stdout, r.stderr).toContain(
