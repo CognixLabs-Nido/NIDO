@@ -59,7 +59,8 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          # Exacto, con el npm 11.21.3 que exige `devEngines` (decisión del 2026-12-20, node y runner fijos).
+          node-version: 24.24.0
           cache: npm
 
       - run: npm ci

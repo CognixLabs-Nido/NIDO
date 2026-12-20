@@ -1,0 +1,123 @@
+name: Sentry (simulacro de Vercel)
+
+# Check permanente (decisiones del 2026-12-20, docs/specs/fallos-leidos-c/decisiones/2026-12-20-el-simulacro-*.md).
+# ¿Llega a Sentry un error de servidor cuando la función se congela al cerrar la respuesta, como en Vercel? Con
+# @sentry/nextjs 11.1.0 no llegaba (run 50549640288, V1) y nada lo vigilaba. La app se construye y se arranca como en
+# producción con un DSN que apunta a un receptor FALSO en este runner (o1.ingest.de.sentry.io → 127.0.0.1 por
+# /etc/hosts, HTTPS con un certificado propio que Node acepta por NODE_EXTRA_CA_CERTS). Nunca habla con el Sentry real.
+#
+# Las sondas que revientan NO viven en src/app: se copian antes del build (scripts/ci/sentry-sondas/LEEME.md).
+# Corre solo si el PR toca la versión del SDK o la forma de capturar, o el propio check.
+on:
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'next.config.*'
+      - 'instrumentation*.ts'
+      - 'src/instrumentation*.ts'
+      - 'sentry.*.config.ts'
+      - 'src/shared/lib/sentry/**'
+      - '.github/workflows/sentry-simulacro.yml'
+      - 'scripts/ci/sonda-vercel.mjs'
+      - 'scripts/ci/vercel-simulado.cjs'
+      - 'scripts/ci/receptor-sentry.mjs'
+      - 'scripts/ci/sentry-sondas/**'
+
+concurrency:
+  group: sentry-simulacro-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io
+  NEXT_PUBLIC_SENTRY_DSN: https://0123456789abcdef0123456789abcdef@o1.ingest.de.sentry.io/1
+  NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/../sentry-falso/cert.pem
+  SENTRY_RECIBIDOS: ${{ github.workspace }}/../sentry-falso/recibidos.ndjson
+
+jobs:
+  simulacro:
+    name: Sentry — el error de servidor llega antes de congelar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.119.0
+
+      - name: Claves de Vault de la BD efímera
+        run: |
+          echo "MEDICAL_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+          echo "SEPA_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+
+      - name: supabase start (BD efímera + migraciones)
+        run: supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+
+      - name: Entorno de la base efímera
+        run: |
+          set -a; . <(supabase status -o env); set +a
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "DB_URL=$DB_URL"
+            echo "NEXT_PUBLIC_APP_URL=http://localhost:3000"
+          } >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v5
+        with:
+          # Exacto, con el npm 11.21.3 que exige `devEngines` (decisión del 2026-12-20, node y runner fijos).
+          node-version: 24.24.0
+          cache: npm
+
+      - run: npm ci
+
+      - name: Receptor falso de Sentry (HTTPS en 127.0.0.1:443)
+        run: |
+          set -euo pipefail
+          D="$(dirname "$SENTRY_RECIBIDOS")"; mkdir -p "$D"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$D/key.pem" -out "$D/cert.pem" \
+            -subj "/CN=o1.ingest.de.sentry.io" \
+            -addext "subjectAltName=DNS:o1.ingest.de.sentry.io,DNS:*.ingest.de.sentry.io"
+          echo "127.0.0.1 o1.ingest.de.sentry.io" | sudo tee -a /etc/hosts
+          sudo nohup "$(command -v node)" scripts/ci/receptor-sentry.mjs "$D/cert.pem" "$D/key.pem" "$SENTRY_RECIBIDOS" 443 > "$D/receptor.log" 2>&1 &
+          for i in $(seq 1 20); do curl -s --cacert "$D/cert.pem" -o /dev/null https://o1.ingest.de.sentry.io/ && break; sleep 0.5; done
+          # Control del instrumento: un envío de Node (lo que usa el SDK del servidor), por el mismo nombre y el mismo
+          # certificado, tiene que quedar apuntado. Si no, el check no mide nada.
+          node -e "fetch('https://o1.ingest.de.sentry.io/api/1/envelope/',{method:'POST',body:'{}\n{\"type\":\"event\"}\n{\"exception\":{\"values\":[{\"type\":\"Error\",\"value\":\"control-node\"}]}}\n'}).then(r=>console.log('node',r.status))"
+          test "$(grep -c control-node "$SENTRY_RECIBIDOS")" = 1
+
+      - name: Las sondas, a src/app (solo en este build; producción no las tiene)
+        run: |
+          set -euo pipefail
+          test ! -e src/app/sonda.sentry && test ! -e src/app/api/sonda-sentry
+          cp -r scripts/ci/sentry-sondas/sonda.sentry src/app/sonda.sentry
+          mkdir -p src/app/api && cp -r scripts/ci/sentry-sondas/api/sonda-sentry src/app/api/sonda-sentry
+          find src/app/sonda.sentry src/app/api/sonda-sentry -type f
+
+      - name: Build con el DSN falso
+        run: npm run build
+
+      - name: V0 — sin congelar, cada error llega una vez (control del instrumento)
+        run: node scripts/ci/sonda-vercel.mjs V0 no
+
+      - name: V2 — congelando como Vercel, el error llega antes de congelar, una vez
+        run: node scripts/ci/sonda-vercel.mjs V2 si
+
+      - name: Lo que recibió el receptor
+        if: ${{ !cancelled() }}
+        run: |
+          D="$(dirname "$SENTRY_RECIBIDOS")"
+          cat "$D/receptor.log" || true
+          cp "$D/receptor.log" "$SENTRY_RECIBIDOS" . 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: sentry-simulacro
+          path: |
+            sonda-vercel-*.json
+            recibidos.ndjson
+            receptor.log
+          if-no-files-found: ignore

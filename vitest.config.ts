@@ -41,7 +41,7 @@ export default defineConfig({
     // Suite RLS hace muchos signInWithPassword contra Supabase Cloud Auth;
     // corriendo archivos en paralelo se dispara el rate-limit (429
     // "over_request_rate_limit") y los reintentos no llegan. Serializar
-    // archivos elimina el burst. NO paralelizar: el runner CI (ubuntu-latest)
+    // archivos elimina el burst. NO paralelizar: el runner CI (ubuntu-24.04)
     // y el Chromebook de dev son de 2 cores; paralelizar reintroduce
     // contención de CPU que hace flakear incluso tests de render síncronos.
     fileParallelism: false,
