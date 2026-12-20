@@ -27,3 +27,10 @@ Tu npm no es el 11.21.3 y npm se niega a instalar o regenerar el lock (medido el
 10: `devEngines` lee la versión de `npm_config_user_agent`, y esa variable la pone el `npx` de fuera, que es el
 npm 10. Lo que sí funciona es un npm 11.21.3 instalado de verdad, por ejemplo `npm install -g npm@11.21.3` (o
 uno descargado y llamado directamente, sin `npx` delante).
+
+### Medido al ponerlo (2026-12-20): no es solo `install`
+
+Con `devEngines` en `package.json` y npm 10.9.8, en este repo falla **cualquier** orden de npm, no solo
+`install` y `ci`: `npm run`, `npx` (también `npx prettier`), `npm exec` y `npm ls`, todas con c=1. Los binarios
+llamados directamente siguen funcionando (`node_modules/.bin/prettier`, c=0). Y `"11.21.3"` es una versión
+exacta: un npm 11.21.4 también fallaría.
