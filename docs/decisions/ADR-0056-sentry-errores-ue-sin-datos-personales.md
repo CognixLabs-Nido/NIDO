@@ -50,7 +50,7 @@ NIDO trata datos de menores (salud, fotos, recogidas, DNIs de terceros). Cualqui
 
 **Se elige la Opción A: Sentry, plan gratuito, región UE.** Las demás se descartaron solas.
 
-`@sentry/nextjs` se fija en **11.1.0**, la versión exacta. En la v11, `sendDefaultPii` **ya no existe**: lo sustituye `dataCollection`, cuyos valores por defecto lo recogen todo (IP y datos del usuario, cookies, cabeceras, cuerpos HTTP, query de las URLs, datos de las consultas a la BD y variables locales de los stack frames). Poner `sendDefaultPii: false` no haría nada.
+`@sentry/nextjs` se fija en **11.1.0**, la versión exacta (sustituida el 2026-12-20 por la **11.28.0**, también exacta: con la 11.1.0 el error de servidor no salía antes de que Vercel congelara la función; decisión `docs/specs/fallos-leidos-c/decisiones/2026-12-20-sentry-sube-a-11-28-0-en-el-590.md`). En la v11, `sendDefaultPii` **ya no existe**: lo sustituye `dataCollection`, cuyos valores por defecto lo recogen todo (IP y datos del usuario, cookies, cabeceras, cuerpos HTTP, query de las URLs, datos de las consultas a la BD y variables locales de los stack frames). Poner `sendDefaultPii: false` no haría nada.
 
 ## Qué se envía y qué no
 
@@ -70,7 +70,7 @@ Solo **eventos de error**. Ni trazas de rendimiento, ni logs, ni métricas, ni s
 Cada capa es independiente y no confía en las demás. Todo vive en `src/shared/lib/sentry/`.
 
 1. **Solo la UE.** `dsnDeLaUE` acepta únicamente DSN de `*.ingest.de.sentry.io`. Con un DSN de otra región, Sentry queda **apagado**: la región la fija el DSN, no una casilla que se pueda olvidar.
-2. **Recogida apagada.** `dataCollection` con todas sus categorías a `false` (`RECOGIDA_DE_DATOS_APAGADA`). Un test obliga a decidir sobre cualquier categoría nueva que añada el SDK.
+2. **Recogida apagada.** `dataCollection` con todas sus categorías a `false` (`RECOGIDA_DE_DATOS_APAGADA`). Un test obliga a decidir sobre cualquier categoría nueva que añada el SDK: desde el 2026-12-20 afirma que lo que el SDK resuelve (`getDataCollectionOptions()`) no recoge nada. Hasta entonces comparaba la constante con una lista escrita a mano, y la `mcp` de la 11.28.0 no lo habría puesto rojo.
 3. **Integraciones del navegador por lista de permitidas.** Solo las que capturan el error (`INTEGRACIONES_CLIENTE_PERMITIDAS`). Replay, Feedback, BrowserTracing, BrowserSession o Console quedan fuera aunque una versión futura las active por defecto. Además, `replaysSessionSampleRate` y `replaysOnErrorSampleRate` van a 0. En el servidor se quitan las sesiones (`ProcessSession`), las variables locales y la consola; el resto sostiene el aislamiento por petición. **Las sesiones no pasan por `beforeSend`** y llevan el id y la IP del usuario: lo destapó la CI de #359, donde el test de punta a punta se puso rojo (en local pasaba porque sin `release` el SDK no manda sesiones; el test fija ahora una `release`).
 4. **Sin trazas.** No hay `tracesSampleRate` ni `tracesSampler`: con `tracesSampleRate: 0` las trazas quedarían encendidas con muestreo 0. `beforeSendLog` y `beforeSendMetric` devuelven `null`.
 5. **`beforeSend` = `limpiarEvento`**, la última barrera:
@@ -103,7 +103,7 @@ Cada capa es independiente y no confía en las demás. Todo vive en `src/shared/
 
 ## Plan de implementación
 
-- [x] `@sentry/nextjs` 11.1.0, `withSentryConfig` en `next.config.ts`, `src/instrumentation.ts` y `src/instrumentation-client.ts`.
+- [x] `@sentry/nextjs` 11.1.0 (11.28.0 desde el 2026-12-20), `withSentryConfig` en `next.config.ts`, `src/instrumentation.ts` y `src/instrumentation-client.ts`.
 - [x] `src/shared/lib/sentry/` (opciones y limpieza), `logger.error` → `captureException`, `src/app/global-error.tsx`.
 - [x] Proxy: `/monitoring` fuera del matcher.
 - [ ] Cuenta de Sentry en la región UE y variables en Vercel (lo hace el responsable).

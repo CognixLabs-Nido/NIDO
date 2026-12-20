@@ -146,9 +146,7 @@ describe('de punta a punta con el SDK real: lo que de verdad se enviaría', () =
     // (la 11.28.0 trajo `mcp`) sale aquí con su valor por defecto, que es recogerlo todo.
     const resuelta = Sentry.getClient()?.getDataCollectionOptions()
     expect(resuelta).toBeDefined()
-    expect(JSON.stringify(resuelta), 'una categoría del SDK queda recogiendo').not.toContain(
-      'true'
-    )
+    expect(JSON.stringify(resuelta), 'una categoría del SDK queda recogiendo').not.toContain('true')
 
     Sentry.setUser({ id: 'u-1', email: 'tutor.demo@correo.test', ip_address: '203.0.113.7' })
     Sentry.setExtra('ficha', { nombre_completo: 'Niña Demo Apellido', alergias: 'frutos secos' })
