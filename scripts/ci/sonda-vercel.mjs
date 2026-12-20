@@ -170,10 +170,16 @@ for (const s of SONDAS) {
 }
 
 // P4: el retraso muerde: cada envío abrió una conexión nueva (si no, «llega antes» no diría nada).
+// Congelando, solo se mira en las sondas cuyo error llegó antes de congelar: es la premisa de ESE verde. Si no
+// llegó, el envío sale tras descongelar y puede reutilizar la conexión de la sonda anterior (medido con la
+// 11.1.0, run 50680842950: S3 con 0 conexiones), y P4 taparía el rojo de `waitUntil` con el suyo.
+const sondasP4 = SONDAS.filter(
+  (s) => !congelar || resultado.medidas[s.id].llega_antes_de_congelar === true
+)
 premisa(
   'P4_conexion_nueva_por_envio',
-  SONDAS.every((s) => resultado.medidas[s.id].conexiones_nuevas >= 1),
-  resultado.medidas
+  sondasP4.every((s) => resultado.medidas[s.id].conexiones_nuevas >= 1),
+  { sondas_miradas: sondasP4.map((s) => s.id), medidas: resultado.medidas }
 )
 
 const fallos = []
