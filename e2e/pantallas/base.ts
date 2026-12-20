@@ -14,11 +14,22 @@ import { expect, type Page } from '@playwright/test'
 
 export const ESTADO = path.join(process.env.RUNNER_TEMP ?? tmpdir(), 'nido-pantallas-estado.json')
 
+export interface Cuenta {
+  email: string
+  password: string
+  nombre: string
+}
+
 export interface Sembrado {
   centroId: string
   aulaConPersonal: { id: string; nombre: string }
   aulaSinNadie: { id: string; nombre: string }
-  profe: { email: string; password: string; nombre: string }
+  profe: Cuenta
+  /** Las cuentas de las puertas de cada área, sin aula ni niño: solo su rol en el centro (o ninguno). */
+  cuentas: Record<
+    'titular' | 'directora' | 'superusuario' | 'tutor' | 'autorizado' | 'sinRol',
+    Cuenta & { id: string }
+  >
   /** Mes con plantilla publicada: un día con menú y otro sin él, los dos laborables. */
   diaConMenu: string
   diaSinMenu: string
@@ -71,4 +82,19 @@ export async function entrar(page: Page, email: string, password: string): Promi
       timeout: 30_000,
     }
   )
+}
+
+/**
+ * Entra como cualquiera de las cuentas sembradas, por la pantalla de login, sin dar por hecho adónde aterriza (cada rol
+ * va a su inicio, y el superusuario puede ir a elegir centro): espera a salir de `/login`, y si sigue ahí, el login
+ * falló.
+ */
+export async function entrarComo(page: Page, cuenta: Cuenta): Promise<void> {
+  await page.goto('/es/login')
+  await page.getByLabel('Correo electrónico', { exact: true }).fill(cuenta.email)
+  await page.getByLabel('Contraseña', { exact: true }).fill(cuenta.password)
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await expect(page, `el login de ${cuenta.nombre} sale de /login`).not.toHaveURL(/\/es\/login/, {
+    timeout: 30_000,
+  })
 }

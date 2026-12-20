@@ -107,7 +107,9 @@ function contextos(ruta: string) {
     if (ts.isVariableDeclaration(p) && ts.isIdentifier(p.name)) nombres.push(p.name.text)
     else if (ts.isVariableDeclaration(p) && ts.isObjectBindingPattern(p.name))
       desestructurados.push(
-        ...p.name.elements.map((e) => (e.propertyName ?? e.name).getText()).filter((n) => n === 'rol')
+        ...p.name.elements
+          .map((e) => (e.propertyName ?? e.name).getText())
+          .filter((n) => n === 'rol')
       )
   }
   // `.rol` leído de la const del contexto, o `rol` desestructurado de ella más abajo.
