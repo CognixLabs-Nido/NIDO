@@ -8,7 +8,7 @@ import { getCurrentUser } from '@/features/auth/queries/get-current-user'
 import { AvisoSuperusuario } from '@/features/centros/components/AvisoSuperusuario'
 import { ConmutadorCentroServidor } from '@/features/centros/components/ConmutadorCentroServidor'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
-import { rolDelAreaFamilia } from '@/features/centros/contexto/puertas-de-area'
+import { rolDeFamilia } from '@/features/centros/contexto/puertas-de-area'
 import { getCentroLogo } from '@/features/centros/queries/get-centro-logo'
 import { MessagingBadge } from '@/features/messaging/components/MessagingBadge'
 import { countNoLeidos } from '@/features/messaging/queries/count-no-leidos'
@@ -34,7 +34,7 @@ export default async function FamilyLayout({ children, params }: LayoutProps) {
   const contexto = await requireContextoCentro(locale)
   const centroId = contexto.centroId
 
-  const rol = rolDelAreaFamilia(contexto)
+  const rol = rolDeFamilia(contexto)
   if (!rol) redirect(`/${locale}/forbidden`)
 
   // Gate del alta tutor-driven (P3c) a nivel de LAYOUT, POR HIJO. Solo se manda directo
@@ -42,7 +42,7 @@ export default async function FamilyLayout({ children, params }: LayoutProps) {
   // tutor legal NO tiene ningún hijo activo y sí uno en alta (primer aterrizaje). Con un
   // hijo activo el panel se ve entero: el hermano en alta sale marcado en el panel y su
   // ficha muestra «alta en curso». El rollover (activa + pendiente del curso siguiente)
-  // no cuenta como alta. admin / autorizado (sin vínculo tutor_legal) → sin redirect.
+  // no cuenta como alta. El autorizado (sin vínculo tutor_legal) → sin redirect.
   // Solo cuentan los hijos del centro activo (multicentro · Fase 2).
   const ninoPendiente = destinoGateFamilia(await estadoAltaFamilia(centroId))
   if (ninoPendiente) redirect(`/${locale}/alta/${ninoPendiente}`)
@@ -59,8 +59,8 @@ export default async function FamilyLayout({ children, params }: LayoutProps) {
     'layout: citas'
   )
 
-  // Dirección que entra en family ve sus items propios; el autorizado, los de family (todos los items se filtran por
-  // su acceso al pulsar). El rol es el de la puerta (`rolDelAreaFamilia`).
+  // El tutor legal y el autorizado ven los items de family (todos se filtran por su acceso al pulsar). El rol es el de
+  // la puerta (`rolDeFamilia`): Dirección no entra en /family (decisión del 2026-12-21).
   const items = await buildSidebarItems(
     rol,
     locale,

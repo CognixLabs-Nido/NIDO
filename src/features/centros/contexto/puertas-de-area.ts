@@ -44,18 +44,14 @@ export function rolDeLaProfesora(contexto: Contexto): 'profe' | null {
   return contexto?.rol === 'profe' ? 'profe' : null
 }
 
-/** Lo que es solo de la familia (`/family/autorizaciones`): el tutor legal y el autorizado. */
+/**
+ * El área de la familia (`/family`: el layout y sus páginas): el tutor legal y el autorizado. Dirección no entra: el
+ * proxy ya le cierra `/family` desde el #22, y las áreas no se cruzan (decisión del 2026-12-21, «Dirección se queda
+ * fuera de /family»). Su calendario es `/admin/calendario`.
+ */
 export function rolDeFamilia(contexto: Contexto): 'tutor_legal' | 'autorizado' | null {
   const rol = contexto?.rol
   return rol === 'tutor_legal' || rol === 'autorizado' ? rol : null
-}
-
-/** El área de la familia (`/family`, y su calendario): la familia, y Dirección, que la ve tal como la ve la familia. */
-export function rolDelAreaFamilia(
-  contexto: Contexto
-): 'tutor_legal' | 'autorizado' | 'admin' | null {
-  const rol = contexto?.rol
-  return rol === 'tutor_legal' || rol === 'autorizado' || rol === 'admin' ? rol : null
 }
 
 /** Las comunicaciones (`/messages`, `/citas`, `/reminders`): cualquiera con rol en el centro, de los cuatro. */

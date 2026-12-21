@@ -73,14 +73,6 @@ export function calendarioDelPersonal(rol: 'admin' | 'profe'): {
   }
 }
 
-/** El calendario del área de la familia: Dirección lo ve como Dirección; la familia, como familia. */
-export function calendarioDeFamilia(rol: 'tutor_legal' | 'autorizado' | 'admin'): {
-  esAdmin: boolean
-  esFamilia: boolean
-} {
-  return { esAdmin: rol === 'admin', esFamilia: esDeLaFamilia(rol) }
-}
-
 /** La agenda del aula: los vínculos de los tutores, solo para Dirección (su selector de tutor al escribir). */
 export function agendaDelAulaLeeVinculos(rol: 'admin' | 'profe'): boolean {
   return rol === 'admin'

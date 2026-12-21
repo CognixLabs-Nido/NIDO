@@ -4,7 +4,6 @@ import {
   accionesDeDireccion,
   agendaDelAulaLeeVinculos,
   anunciaAlCentro,
-  calendarioDeFamilia,
   calendarioDelPersonal,
   centrosDeDireccion,
   esSuperusuarioDelEstado,
@@ -76,18 +75,6 @@ describe('lo que lee y pinta cada pantalla, rol por rol', () => {
       leeNinos: false,
       ambitos: ['aula'],
     })
-  })
-
-  it('el calendario de la familia: Dirección como Dirección, la familia como familia', () => {
-    expect([
-      calendarioDeFamilia('admin'),
-      calendarioDeFamilia('tutor_legal'),
-      calendarioDeFamilia('autorizado'),
-    ]).toEqual([
-      { esAdmin: true, esFamilia: false },
-      { esAdmin: false, esFamilia: true },
-      { esAdmin: false, esFamilia: true },
-    ])
   })
 
   it('la agenda del aula: los vínculos, solo Dirección', () => {

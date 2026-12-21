@@ -122,12 +122,14 @@ test.describe('Las puertas de cada área, con sesión real', () => {
     for (const q of ['directora', 'profe'] as const) await noEntra(browser, q, ruta)
   })
 
-  test('Área de la familia (rolDelAreaFamilia): la familia y Dirección; la profe, no', async ({
+  // Dirección se queda fuera de todo /family, también del calendario (decisión del 2026-12-21): su calendario es
+  // /admin/calendario. Lo cierra el proxy antes que la página.
+  test('El calendario de la familia (rolDeFamilia): la familia; ni Dirección ni la profe', async ({
     browser,
   }) => {
     const [ruta, titulo] = ['/es/family/calendario', 'Calendario del centro']
-    for (const q of ['tutor', 'directora'] as const) await entra(browser, q, ruta, titulo)
-    await noEntra(browser, 'profe', ruta)
+    for (const q of ['tutor', 'autorizado'] as const) await entra(browser, q, ruta, titulo)
+    for (const q of ['directora', 'profe'] as const) await noEntra(browser, q, ruta)
   })
 
   test('Comunicaciones (rolDeComunicaciones): los cuatro roles; sin rol en el centro, no', async ({

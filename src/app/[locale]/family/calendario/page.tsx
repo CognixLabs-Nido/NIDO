@@ -5,8 +5,7 @@ import { getTranslations } from 'next-intl/server'
 import { LeyendaTiposDia } from '@/features/calendario-centro/components/LeyendaTiposDia'
 import { getCalendarioMes } from '@/features/calendario-centro/queries/get-calendario-mes'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
-import { calendarioDeFamilia } from '@/features/centros/contexto/lo-que-ve-cada-rol'
-import { rolDelAreaFamilia } from '@/features/centros/contexto/puertas-de-area'
+import { rolDeFamilia } from '@/features/centros/contexto/puertas-de-area'
 import { CalendarioConEventos } from '@/features/eventos/components/CalendarioConEventos'
 import { getEventosMes } from '@/features/eventos/queries/get-eventos-mes'
 
@@ -34,7 +33,7 @@ export default async function FamilyCalendarioPage({ params, searchParams }: Pag
   const t = await getTranslations('calendario')
 
   const contexto = await requireContextoCentro(locale)
-  const rol = rolDelAreaFamilia(contexto)
+  const rol = rolDeFamilia(contexto)
   if (!rol) redirect(`/${locale}/forbidden`)
   const { centroId } = contexto
 
@@ -66,7 +65,8 @@ export default async function FamilyCalendarioPage({ params, searchParams }: Pag
         overrides={overrides}
         eventos={eventos}
         locale={locale as 'es' | 'en' | 'va'}
-        {...calendarioDeFamilia(rol)}
+        esAdmin={false}
+        esFamilia
         centroId={centroId}
       />
 
