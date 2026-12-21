@@ -175,9 +175,7 @@ describe('el paso del tutor del alta no guarda el perfil que no pudo leer', () =
   }
 
   async function numeroYGuardar(p: PropsAsistente) {
-    const i = pasosAlta(p.centroTieneCid, p.centroTieneServicios, p.cursoTieneGastos).indexOf(
-      'tutor1'
-    )
+    const i = pasosAlta(p).indexOf('tutor1')
     expect(i).toBeGreaterThan(0)
     // La imagen del DNI: aquí no hay fichero en Storage que firmar, y sin ella «Siguiente» no avanza. Se da
     // por subida solo en las props del paso; los datos que se miden salen de la página, como antes.

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement, type ReactElement } from 'react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -22,8 +22,8 @@ import {
 } from './setup'
 
 /**
- * El alta no guarda lo que no pudo leer (2026-11-11). El guardado del paso del menor manda SIEMPRE
- * todos sus campos, con «vacío = no tiene»; si la lectura de la ficha de gestión fallaba, el
+ * El alta no guarda lo que no pudo leer (2026-11-11). El guardado de las pantallas del menor y de la
+ * familia (una sola hasta el 2026-12-21) manda SIEMPRE todos sus campos, con «vacío = no tiene»; si la lectura de la ficha de gestión fallaba, el
  * formulario abría con esos campos vacíos y guardar los dejaba a null, con el aviso de guardado
  * (medido antes del arreglo: DNI, observaciones, la dirección y «cómo nos conoció»). Se monta la
  * cadena entera: la PÁGINA real con el fallo metido solo en `ficha_gestion_ninos`, el formulario
@@ -100,6 +100,7 @@ vi.mock('@/features/alta/components/AcuseAltaCheckbox', () => ({ AcuseAltaCheckb
 const { default: AltaTutorPage } = await import('@/app/[locale]/alta/[ninoId]/page')
 const { AltaTutorWizard } = await import('@/features/alta/components/AltaTutorWizard')
 const { PasoMenor } = await import('@/features/alta/components/PasoMenor')
+const { PasoFamilia } = await import('@/features/alta/components/PasoFamilia')
 
 type PropsAsistente = Parameters<typeof AltaTutorWizard>[0]
 
@@ -214,25 +215,45 @@ describe('el alta no guarda lo que no pudo leer', () => {
     })
   }
 
-  /** Pinta el paso del menor con lo que la página le da, rellena lo obligatorio y guarda. */
-  async function guardarPasoMenor(p: PropsAsistente) {
+  /** «Siguiente» en una pantalla y espera a que diga algo: guardado, fallo a la vista o campo que falta. */
+  async function siguienteYEspera() {
+    // Desde el 2026-12-21 lo guarda «Siguiente». Un guardado que falla ya no sale en un toast: se queda
+    // escrito en la pantalla (la forma (3)).
+    // Cuenta desde lo que ya había: la segunda pantalla no puede darse por guardada con el aviso de la primera.
+    const antes = toast.success.mock.calls.length
+    fireEvent.click(screen.getByText('wizard.siguiente'))
+    await waitFor(
+      () =>
+        expect(
+          toast.success.mock.calls.length -
+            antes +
+            screen.queryAllByTestId('alta-guardado-fallido').length +
+            screen.queryAllByTestId('alta-falta-obligatorio').length
+        ).toBeGreaterThan(0),
+      { timeout: 30_000 }
+    )
+  }
+
+  /**
+   * Pinta, con lo que la página les da, las dos pantallas que escriben la ficha de gestión y guarda cada
+   * una. Desde el 2026-12-21 (el orden de las pantallas del alta) son dos: «Datos del menor» (identidad,
+   * DNI, SIP y dirección) y «Familia» (hermanos, estado civil, observaciones y «cómo nos conoció»). Hasta
+   * entonces todo salía de «Datos del menor».
+   */
+  async function guardarPantallas(p: PropsAsistente) {
     render(
       createElement(PasoMenor, {
         locale: p.locale,
         ninoId: p.ninoId,
         ninoNombre: p.ninoNombre,
         identidadInicial: p.identidadInicial,
-        mostrarComoNosConocio: p.mostrarComoNosConocio,
         direccionInicial: p.direccionInicial,
-        datosPedagogicosInicial: p.datosPedagogicosInicial,
-        datosPedagogicosLeidos: p.datosPedagogicosLeidos,
-        // Lo demás que «Siguiente» exige de esta pantalla (desde el 2026-12-21), dado por hecho: aquí no hay
-        // fichero del libro en Storage que firmar ni respuesta de imagen, y lo que se mide es la identidad.
-        libroFamiliaUrl: p.libroFamiliaUrl ?? 'https://almacen.test/libro.pdf',
         fotoInicialUrl: p.fotoInicialUrl,
         imagenPanel: p.imagenPanel,
         imagenSinPlantilla: p.imagenSinPlantilla,
         imagenAceptado: p.imagenAceptado,
+        // Lo demás que «Siguiente» exige de esta pantalla, dado por hecho: aquí no hay respuesta de imagen,
+        // y lo que se mide es la ficha.
         miRespuestaImagen: p.miRespuestaImagen ?? 'si',
         puedeConsentirImagen: p.puedeConsentirImagen,
         currentUserId: p.currentUserId,
@@ -243,23 +264,28 @@ describe('el alta no guarda lo que no pudo leer', () => {
         onBack: () => undefined,
       })
     )
+    await siguienteYEspera()
+    cleanup()
+
+    render(
+      createElement(PasoFamilia, {
+        locale: p.locale,
+        ninoId: p.ninoId,
+        identidadInicial: p.identidadInicial,
+        mostrarComoNosConocio: p.mostrarComoNosConocio,
+        estadoCivilInicial: p.familiaEstadoCivil,
+        // Sin fichero del libro en Storage que firmar: dado por hecho, como la respuesta de imagen arriba.
+        libroFamiliaUrl: p.libroFamiliaUrl ?? 'https://almacen.test/libro.pdf',
+        onNext: () => undefined,
+        onBack: () => undefined,
+      })
+    )
     const total = screen.queryByLabelText('menor.hermanos_total') as HTMLInputElement | null
     if (total && total.value === '') {
       fireEvent.change(total, { target: { value: '2' } })
       fireEvent.change(screen.getByLabelText('menor.hermanos_lugar'), { target: { value: '1' } })
     }
-    // Desde el 2026-12-21 la identidad la guarda «Siguiente». Un guardado que falla ya no sale en un toast:
-    // se queda escrito en la pantalla (la forma (3)).
-    fireEvent.click(screen.getByText('wizard.siguiente'))
-    await waitFor(
-      () =>
-        expect(
-          toast.success.mock.calls.length +
-            screen.queryAllByTestId('alta-guardado-fallido').length +
-            screen.queryAllByTestId('alta-falta-obligatorio').length
-        ).toBeGreaterThan(0),
-      { timeout: 30_000 }
-    )
+    await siguienteYEspera()
   }
 
   async function filaIntacta() {
@@ -281,7 +307,7 @@ describe('el alta no guarda lo que no pudo leer', () => {
     expect(p.direccionInicial.direccion_calle).toBe(LLENA.direccion_calle)
     // El guardado llega a la base (si no, «la fila sigue igual» no diría nada abajo). Los toasts dicen que la
     // acción se llamó; que la fila se escribió lo dice su `updated_at`, que avanza.
-    await guardarPasoMenor(p)
+    await guardarPantallas(p)
     expect(toast.error).not.toHaveBeenCalled()
     expect(screen.queryByTestId('alta-guardado-fallido')).toBeNull()
     expect(screen.queryByTestId('alta-falta-obligatorio')).toBeNull()
@@ -305,7 +331,7 @@ describe('el alta no guarda lo que no pudo leer', () => {
       // La página se pintó: el tutor guarda lo que ve.
       const p = buscarProps(r.el)
       if (!p) throw new Error('la página no montó el asistente')
-      await guardarPasoMenor(p)
+      await guardarPantallas(p)
     } else {
       // No se pinta un formulario sobre lo que no se leyó.
       expect(String(r.e)).toContain('no se pudo leer')

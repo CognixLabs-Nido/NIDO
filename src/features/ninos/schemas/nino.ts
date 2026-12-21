@@ -118,6 +118,91 @@ export function reglasNinoTutor(
 
 export const actualizarNinoTutorSchema = actualizarNinoTutorObject.superRefine(reglasNinoTutor)
 
+/**
+ * Las tres partes que guarda cada pantalla del alta por su cuenta (decisión del 2026-12-21, el orden de
+ * las pantallas): la identidad en «Datos del menor», el idioma en «Pedagógicos e idiomas» y lo de la
+ * familia en «Familia». Cada parte se valida ENTERA: lo obligatorio de una parte no se puede dejar fuera
+ * mandando solo un trozo. La base conserva lo que llega a NULL (`actualizar_identidad_nino_tutor`), así
+ * que guardar una parte no toca las otras.
+ */
+export const CAMPOS_IDENTIDAD_NINO = [
+  'nombre',
+  'primer_apellido',
+  'segundo_apellido',
+  'fecha_nacimiento',
+  'sexo',
+  'nacionalidad',
+  'lugar_nacimiento',
+  'dni',
+  'sip',
+] as const
+export const CAMPOS_FAMILIA_NINO = [
+  'hermanos_total',
+  'hermanos_lugar',
+  'observaciones_familia',
+  'como_nos_conocio',
+  'como_nos_conocio_otro',
+] as const
+
+const soloCampos = <K extends string>(campos: readonly K[]) =>
+  Object.fromEntries(campos.map((c) => [c, true])) as { [P in K]: true }
+
+export const identidadNinoObject = actualizarNinoTutorObject.pick(soloCampos(CAMPOS_IDENTIDAD_NINO))
+export const familiaNinoObject = actualizarNinoTutorObject.pick(soloCampos(CAMPOS_FAMILIA_NINO))
+export const familiaNinoSchema = familiaNinoObject.superRefine(reglasNinoTutor)
+const idiomaNinoSchema = actualizarNinoTutorObject.shape.idioma_principal
+
+export type IdentidadNinoInput = z.infer<typeof identidadNinoObject>
+export type FamiliaNinoInput = z.infer<typeof familiaNinoSchema>
+
+/** Lo que llega a la acción: el niño y una o más partes, con sus campos planos. */
+export type ActualizarNinoTutorParcial = { nino_id: string } & Partial<
+  Omit<ActualizarNinoTutorInput, 'nino_id'>
+>
+
+export interface PartesNinoTutor {
+  nino_id: string
+  identidad: IdentidadNinoInput | null
+  idioma_principal: ActualizarNinoTutorInput['idioma_principal'] | null
+  familia: FamiliaNinoInput | null
+}
+
+/**
+ * Reparte la entrada en sus partes. Una parte llega si trae alguno de sus campos, y entonces se valida
+ * entera; la que no trae ninguno no se toca. Sin ninguna parte, es un error: no hay nada que guardar.
+ */
+export function partesNinoTutor(
+  input: ActualizarNinoTutorParcial
+): { ok: true; data: PartesNinoTutor } | { ok: false; error: string } {
+  const id = z.string().uuid().safeParse(input.nino_id)
+  if (!id.success) return { ok: false, error: 'nino.validation.invalid' }
+  const trae = (campos: readonly string[]) =>
+    campos.some((c) => (input as Record<string, unknown>)[c] !== undefined)
+
+  let identidad: IdentidadNinoInput | null = null
+  if (trae(CAMPOS_IDENTIDAD_NINO)) {
+    const r = identidadNinoObject.safeParse(input)
+    if (!r.success)
+      return { ok: false, error: r.error.issues[0]?.message ?? 'nino.validation.invalid' }
+    identidad = r.data
+  }
+  let idioma: PartesNinoTutor['idioma_principal'] = null
+  if (input.idioma_principal !== undefined) {
+    const r = idiomaNinoSchema.safeParse(input.idioma_principal)
+    if (!r.success) return { ok: false, error: 'nino.validation.invalid' }
+    idioma = r.data
+  }
+  let familia: FamiliaNinoInput | null = null
+  if (trae(CAMPOS_FAMILIA_NINO)) {
+    const r = familiaNinoSchema.safeParse(input)
+    if (!r.success)
+      return { ok: false, error: r.error.issues[0]?.message ?? 'nino.validation.invalid' }
+    familia = r.data
+  }
+  if (!identidad && !idioma && !familia) return { ok: false, error: 'nino.validation.invalid' }
+  return { ok: true, data: { nino_id: id.data, identidad, idioma_principal: idioma, familia } }
+}
+
 // Info médica del tutor: misma forma que la admin. Gateada por la RPC
 // `set_info_medica_emergencia_cifrada_tutor` (solo `es_tutor_legal_de`; la info
 // médica es voluntaria desde F11-F, sin gate de consentimiento).
@@ -127,5 +212,5 @@ export const infoMedicaTutorSchema = infoMedicaSchema.extend({
 
 export type NinoInput = z.infer<typeof ninoSchema>
 export type InfoMedicaInput = z.infer<typeof infoMedicaSchema>
-export type ActualizarNinoTutorInput = z.infer<typeof actualizarNinoTutorSchema>
+export type ActualizarNinoTutorInput = z.infer<typeof actualizarNinoTutorObject>
 export type InfoMedicaTutorInput = z.infer<typeof infoMedicaTutorSchema>

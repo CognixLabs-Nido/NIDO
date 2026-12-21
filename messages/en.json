@@ -5078,20 +5078,20 @@
       "guardar_siguiente": "Save and continue",
       "paso": {
         "identidad": "Child's details",
-        "pedagogicos": "Pedagogical details",
+        "pedagogicos": "Pedagogical details and languages",
         "consentimientos": "Consents",
-        "medico": "Medical details",
         "imagen": "Image and photo",
         "cuenta": "Your account",
-        "acuses": "Acknowledgements",
         "menor": "Child's details",
         "tutor1": "Guardian 1",
         "tutor2": "Guardian 2",
-        "emergencia": "Emergency",
         "sepa": "Direct debit",
         "servicios": "Services",
         "gastos": "Admin fees",
-        "firma": "Signing the record"
+        "firma": "Signing the record",
+        "documentos": "Centre documents",
+        "familia": "Family",
+        "salud": "Health and emergencies"
       }
     },
     "identidad": {
@@ -5138,9 +5138,6 @@
       "tutor_papel": "Choose which legal guardian signed the paper form."
     },
     "acuses": {
-      "privacidad_titulo": "Privacy",
-      "privacidad_aceptada": "You accepted the privacy notice when creating your account.",
-      "privacidad_ver": "View privacy notice",
       "aceptado": "Accepted.",
       "imagen_aceptado": "You have authorised the image.",
       "imagen_pregunta": "Do you authorise the use of the child's image according to the centre's policy?",
@@ -5159,7 +5156,6 @@
       "direccion_numero": "Number",
       "direccion_cp": "Postcode",
       "direccion_ciudad": "City",
-      "pedagogicos_titulo": "Pedagogical details",
       "nacionalidad": "Nationality *",
       "lugar_nacimiento": "Place of birth *",
       "dni": "Child’s DNI or NIE",

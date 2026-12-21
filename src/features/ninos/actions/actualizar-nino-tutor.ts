@@ -9,7 +9,11 @@ import { logger } from '@/shared/lib/logger'
 import { leerFichaGestionDe } from '../lib/ficha-gestion'
 import { leerTarjetaSanitariaDe } from '../lib/tarjeta-sanitaria'
 import { parcheNinoDireccion } from '../lib/parche-nino'
-import { actualizarNinoTutorSchema, type ActualizarNinoTutorInput } from '../schemas/nino'
+import {
+  partesNinoTutor,
+  type ActualizarNinoTutorParcial,
+  type PartesNinoTutor,
+} from '../schemas/nino'
 
 import { fail, ok, type ActionResult } from '../../centros/types'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
@@ -37,6 +41,11 @@ import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
  * mismos CHECK), igual que cuando aprueba la cola, y no pasa por la cola: Dirección no se valida a
  * sí misma. Quién es lo decide AQUÍ el servidor (`esAdminDeCentroDeNino`), nunca el cliente; a una
  * tutora la RLS no le deja escribir la tabla (0 filas), así que este camino no le sirve de nada.
+ *
+ * **Por partes** (decisión del 2026-12-21, el orden de las pantallas del alta): cada pantalla guarda lo
+ * suyo, la identidad, el idioma o lo de la familia (`partesNinoTutor`, que valida entera cada parte que
+ * llega). Lo de una parte que no llega va a la base como NULL, que lo deja como está; con una sola parte
+ * no se lee ni se encola nada de las otras.
  */
 /**
  * La rama de Dirección: escribe la ficha con su sesión y devuelve. Va en su función (censo C,
@@ -45,7 +54,7 @@ import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
  */
 async function escribirComoDireccion(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  d: ActualizarNinoTutorInput
+  d: PartesNinoTutor
 ): Promise<ActionResult<{ id: string; pendienteValidacion: boolean }>> {
   const { data: escrita, error: errDireccion } = await supabase
     .from('ninos')
@@ -64,15 +73,15 @@ async function escribirComoDireccion(
 }
 
 export async function actualizarNinoTutor(
-  input: ActualizarNinoTutorInput
+  input: ActualizarNinoTutorParcial
 ): Promise<ActionResult<{ id: string; pendienteValidacion: boolean }>> {
   try {
-    const parsed = actualizarNinoTutorSchema.safeParse(input)
-    if (!parsed.success) {
-      return fail(parsed.error.issues[0]?.message ?? 'nino.validation.invalid')
-    }
+    const parsed = partesNinoTutor(input)
+    if (!parsed.ok) return fail(parsed.error)
 
     const d = parsed.data
+    const id = d.identidad
+    const fam = d.familia
     const supabase = await createClient()
     const user = await usuarioOLanza(supabase, 'ninos/actions/actualizar-nino-tutor')
     if (!user) return fail('nino.errors.no_autorizado')
@@ -81,25 +90,26 @@ export async function actualizarNinoTutor(
       return await escribirComoDireccion(supabase, d)
     }
 
-    const propuesta = {
-      nombre: d.nombre,
-      primer_apellido: d.primer_apellido,
+    const propuesta = id && {
+      nombre: id.nombre,
+      primer_apellido: id.primer_apellido,
       // Los dos apellidos van en pareja: el segundo llega siempre con el primero, y vacío es «no
       // tiene» (así se puede quitar). La RPC rechaza el segundo sin el primero.
-      segundo_apellido: d.segundo_apellido ?? '',
-      fecha_nacimiento: d.fecha_nacimiento,
-      sexo: d.sexo ?? null,
-      nacionalidad: d.nacionalidad,
-      lugar_nacimiento: d.lugar_nacimiento,
+      segundo_apellido: id.segundo_apellido ?? '',
+      fecha_nacimiento: id.fecha_nacimiento,
+      sexo: id.sexo ?? null,
+      nacionalidad: id.nacionalidad,
+      lugar_nacimiento: id.lugar_nacimiento,
       // Vacío = «no tiene» (así se puede quitar); NULL lo dejaría como está.
-      dni: d.dni ?? '',
+      dni: id.dni ?? '',
       // Fase 7: la tarjeta sanitaria, identidad como el DNI (con el alta validada, a la cola).
-      sip: d.sip,
+      sip: id.sip,
     }
 
     let pendienteValidacion = false
-    let identidadDirecta: typeof propuesta | null = propuesta
-    if (await altaValidada(supabase, d.nino_id)) {
+    let identidadDirecta: typeof propuesta = propuesta
+    // Sin la identidad no hay nada que pueda ir a la cola: ni se lee lo guardado.
+    if (propuesta && (await altaValidada(supabase, d.nino_id))) {
       // El DNI es de gestión: sale por `ficha_gestion_ninos` (`20270115120000`), no de la tabla; la
       // tarjeta, por `sip_de_ninos` (fase 7).
       const [{ data: identidad, error: errorLectura }, gestion, tarjeta] = await Promise.all([
@@ -148,12 +158,13 @@ export async function actualizarNinoTutor(
       p_sip: identidadDirecta?.sip ?? null,
       // Los directos: nunca a la cola (decidido el 2026-11-07).
       p_idioma_principal: d.idioma_principal,
-      p_hermanos_total: d.hermanos_total,
-      p_hermanos_lugar: d.hermanos_lugar,
-      p_observaciones_familia: d.observaciones_familia ?? null,
-      p_como_nos_conocio: d.como_nos_conocio ?? null,
+      // Los hermanos van en pareja (la RPC lo exige): los dos con la familia, o los dos NULL.
+      p_hermanos_total: fam?.hermanos_total ?? null,
+      p_hermanos_lugar: fam?.hermanos_lugar ?? null,
+      p_observaciones_familia: fam?.observaciones_familia ?? null,
+      p_como_nos_conocio: fam?.como_nos_conocio ?? null,
       p_como_nos_conocio_otro:
-        d.como_nos_conocio === 'otro' ? (d.como_nos_conocio_otro ?? '') : null,
+        fam?.como_nos_conocio === 'otro' ? (fam.como_nos_conocio_otro ?? '') : null,
     } as unknown as {
       p_nino_id: string
       p_nombre: string

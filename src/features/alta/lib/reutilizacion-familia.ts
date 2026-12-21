@@ -46,7 +46,7 @@ export interface ReutilizacionFamilia {
  * Un perfil a medias (p. ej. una familia creada por Dirección con solo el nombre) NO se
  * presenta como resuelto: se pediría lo que falta, que es justo lo que el gate exigirá.
  *
- * `sepa` NO depende de `tieneHermanos`: el mandato es de la familia desde F-2c-1 y el paso 8
+ * `sepa` NO depende de `tieneHermanos`: el mandato es de la familia desde F-2c-1 y el paso SEPA
  * ya era informativo con mandato activo, incluso en un reintento del primer hijo. Se expone
  * aquí solo para que la cabecera sepa contarlo.
  */

@@ -74,10 +74,6 @@ function renderPaso() {
         direccion_cp: '46001',
         direccion_ciudad: 'Valencia',
       }}
-      datosPedagogicosInicial={null}
-      datosPedagogicosLeidos
-      // Lo demás que «Siguiente» exige de esta pantalla, ya hecho: aquí se mide el mensaje.
-      libroFamiliaUrl="https://almacen.test/libro.pdf"
       fotoInicialUrl={null}
       imagenPanel={null}
       imagenSinPlantilla={false}

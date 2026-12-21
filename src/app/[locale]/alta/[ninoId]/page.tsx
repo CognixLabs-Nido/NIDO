@@ -341,8 +341,8 @@ export default async function AltaTutorPage({ params, searchParams }: PageProps)
 
   // El formulario no guarda la ficha médica que no pudo leer (2026-11-12, medido): con la lectura
   // fallida —o negada, sin `puede_ver_info_medica`— los pasos médicos abrían en blanco, y lo tecleado
-  // sustituía lo guardado (y lo borrado lo vaciaba) sin que nadie lo hubiera visto. Sin leerla, los
-  // pasos médicos lo dicen y no guardan; se pueden omitir.
+  // sustituía lo guardado (y lo borrado lo vaciaba) sin que nadie lo hubiera visto. Sin leerla, el
+  // paso de salud y emergencias (dos pasos hasta el 2026-12-21) lo dice y no guarda; se puede omitir.
   const medica = await leerInfoMedicaParaEditar(ninoId, 'alta')
   const medicaInicial: MedicaInicial | null = medica.leida ? medica.ficha : null
 
@@ -418,7 +418,7 @@ export default async function AltaTutorPage({ params, searchParams }: PageProps)
     : null
 
   // F-2c-2: el mandato es de la FAMILIA. Si la familia del niño YA tiene uno activo (p. ej.
-  // el 2º hijo, o un reintento del 1º), el paso 8 muestra un INFORMATIVO enmascarado
+  // el 2º hijo, o un reintento del 1º), el paso SEPA muestra un INFORMATIVO enmascarado
   // (****{ultimos4}) sin re-pedir IBAN/firma. Se resuelve por familia (RLS del tutor).
   const mandatoFamilia = ninoExtra?.familia_id
     ? await familiaTieneMandatoActivo(ninoExtra.familia_id)
@@ -512,6 +512,7 @@ export default async function AltaTutorPage({ params, searchParams }: PageProps)
         imagenPanel={imagenPanel}
         imagenSinPlantilla={imagenSinPlantilla}
         documentosCentro={documentosCentro.data}
+        centroTieneDocumentos={documentosCentro.data.length > 0}
         imagenAceptado={imagenAceptado}
         miRespuestaImagen={miRespuesta.respuesta}
         tutoresImagenPapel={tutoresImagenPapel}
