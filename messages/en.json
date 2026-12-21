@@ -5159,7 +5159,6 @@
       "direccion_numero": "Number",
       "direccion_cp": "Postcode",
       "direccion_ciudad": "City",
-      "guardar_datos": "Save details",
       "pedagogicos_titulo": "Pedagogical details",
       "nacionalidad": "Nationality *",
       "lugar_nacimiento": "Place of birth *",
@@ -5402,6 +5401,24 @@
         "descargar": "Download the signed copy (PDF)",
         "ayuda": "The details as they were on the day it was signed, with the template it was signed with."
       }
+    },
+    "guardado_fallido": {
+      "titulo": "Not saved.",
+      "reintentar": "What you typed is still on the screen. Press the button again; if it fails again, let the centre know.",
+      "desconocido": "Something went wrong while saving.",
+      "sin_conexion": "Could not connect. Check your connection."
+    },
+    "obligatorios": {
+      "marca": "(required)",
+      "nota": "Fields marked * are required to finish the enrolment.",
+      "faltan_en_pantalla": "Something required is missing on this screen. It is marked in red.",
+      "campo": "This is required to finish the enrolment.",
+      "documento": "Upload this document. It is required to finish the enrolment.",
+      "imagen_sin_respuesta": "Answer whether you authorise photos or not. It is required to finish the enrolment.",
+      "acuse_medico": "Give the confidentiality acknowledgement for medical data. It is required to finish the enrolment.",
+      "documento_por_firmar": "Sign this document. It is required to finish the enrolment.",
+      "tutor2_guardado": "A second guardian is already saved: their details must be completed to finish the enrolment.",
+      "guardado_parcial": "What you filled in has been saved. To continue, complete what is marked in red."
     }
   },
   "listaEspera": {

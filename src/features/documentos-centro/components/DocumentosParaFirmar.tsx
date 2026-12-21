@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { FirmaPad } from '@/features/autorizaciones/components/FirmaPad'
+import { frenaElAlta } from '@/features/alta/lib/regla-documentos-alta'
 import type { Database } from '@/types/db'
 
 import { firmarDocumentoCentroAction } from '../actions/firmar'
@@ -39,6 +40,13 @@ interface Props {
   documentos: DocumentoParaFirmarFila[]
   /** Modo Dirección: la firma se registra en persona, sin trazo. Lo vuelve a decidir el servidor. */
   modoDireccion: boolean
+  /**
+   * En el alta, tras pulsar «Siguiente» con alguno por firmar (decisión del 2026-12-21): el texto, ya
+   * traducido, que sale en rojo en cada documento que frena el cierre (`frenaElAlta`).
+   */
+  avisoPorFirmar?: string | null
+  /** Un fallo al firmar: el alta lo deja escrito y lo manda a Sentry. Sin él, sale un aviso. */
+  onFallo?: (clave: string) => void
 }
 
 /**
@@ -47,7 +55,14 @@ interface Props {
  * está por firmar se abre, y el botón de firmar sale después de abrirlo (decisión del 2026-11-06).
  * Abrirlo no prueba que se haya leído, y el texto no lo dice.
  */
-export function DocumentosParaFirmar({ locale, ninoId, documentos, modoDireccion }: Props) {
+export function DocumentosParaFirmar({
+  locale,
+  ninoId,
+  documentos,
+  modoDireccion,
+  avisoPorFirmar = null,
+  onFallo,
+}: Props) {
   const t = useTranslations('firmar_documentos')
   if (documentos.length === 0) return null
   return (
@@ -57,9 +72,24 @@ export function DocumentosParaFirmar({ locale, ninoId, documentos, modoDireccion
         {documentos.map((d) => (
           <li
             key={`${d.documento_id}:${d.curso_academico_id ?? ''}`}
-            className="space-y-2 rounded-lg border p-3"
+            className={
+              avisoPorFirmar && frenaElAlta(d)
+                ? 'border-destructive space-y-2 rounded-lg border p-3'
+                : 'space-y-2 rounded-lg border p-3'
+            }
           >
-            <Documento locale={locale} ninoId={ninoId} doc={d} modoDireccion={modoDireccion} />
+            <Documento
+              locale={locale}
+              ninoId={ninoId}
+              doc={d}
+              modoDireccion={modoDireccion}
+              onFallo={onFallo}
+            />
+            {avisoPorFirmar && frenaElAlta(d) && (
+              <p className="text-destructive text-sm" data-testid="documento-por-firmar">
+                {avisoPorFirmar}
+              </p>
+            )}
           </li>
         ))}
       </ul>
@@ -72,11 +102,13 @@ function Documento({
   ninoId,
   doc,
   modoDireccion,
+  onFallo,
 }: {
   locale: string
   ninoId: string
   doc: DocumentoParaFirmarFila
   modoDireccion: boolean
+  onFallo?: (clave: string) => void
 }) {
   const t = useTranslations('firmar_documentos')
   const tErrors = useTranslations()
@@ -143,6 +175,8 @@ function Documento({
       })
       if (r.success) {
         toast.success(t('firmado_ok'))
+      } else if (onFallo) {
+        onFallo(r.error)
       } else {
         toast.error(tErrors(r.error))
       }

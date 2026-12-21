@@ -1,5 +1,7 @@
 'use client'
 
+import { useState } from 'react'
+
 import { CheckCircle2Icon } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -10,6 +12,9 @@ import {
   DocumentosParaFirmar,
   type DocumentoParaFirmarFila,
 } from '@/features/documentos-centro/components/DocumentosParaFirmar'
+
+import { frenaElAlta } from '../lib/regla-documentos-alta'
+import { AvisoGuardado, useAvisoGuardado } from './AvisoGuardado'
 
 interface Props {
   locale: string
@@ -29,6 +34,9 @@ interface Props {
  * es el único camino de las normas: ni la autorización de normas ni la casilla. (2) **Privacidad**:
  * ya se aceptó al crear la cuenta (consent obligatorio en `acceptInvitationCore`); aquí solo se
  * deja constancia con enlace al aviso.
+ *
+ * Decisión del 2026-12-21: «Siguiente» no avanza con un documento obligatorio por firmar (la regla del
+ * cierre, `frenaElAlta`), y lo señala en el propio documento. Hasta entonces avanzaba siempre.
  */
 export function PasoAcuses({
   locale,
@@ -39,6 +47,20 @@ export function PasoAcuses({
   onBack,
 }: Props) {
   const t = useTranslations('alta')
+  const aviso = useAvisoGuardado('acuses')
+  const [intentado, setIntentado] = useState(false)
+  // La lista llega nueva tras cada firma (la refresca `DocumentosParaFirmar`): se mira la de ahora.
+  const porFirmar = documentosCentro.some(frenaElAlta)
+
+  function siguiente() {
+    aviso.limpiar()
+    if (porFirmar) {
+      setIntentado(true)
+      aviso.falta()
+      return
+    }
+    onNext()
+  }
 
   return (
     <div className="space-y-6">
@@ -47,6 +69,8 @@ export function PasoAcuses({
         ninoId={ninoId}
         documentos={documentosCentro}
         modoDireccion={modoDireccion}
+        avisoPorFirmar={intentado ? t('obligatorios.documento_por_firmar') : null}
+        onFallo={(clave) => aviso.fallo('documento_centro', clave)}
       />
 
       {/* Privacidad (aceptada al crear la cuenta) */}
@@ -66,11 +90,12 @@ export function PasoAcuses({
         </Link>
       </section>
 
+      <AvisoGuardado aviso={aviso.aviso?.tipo === 'falta' && !porFirmar ? null : aviso.aviso} />
       <div className="flex justify-between border-t pt-4">
         <Button type="button" variant="outline" onClick={onBack}>
           {t('wizard.atras')}
         </Button>
-        <Button type="button" onClick={onNext}>
+        <Button type="button" onClick={siguiente}>
           {t('wizard.siguiente')}
         </Button>
       </div>

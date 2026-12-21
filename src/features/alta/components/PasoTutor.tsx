@@ -1,7 +1,7 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
 import { CheckCircle2Icon, FileTextIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
+import { safeTranslateError } from '@/shared/lib/safe-translate'
 import {
   Form,
   FormControl,
@@ -29,12 +30,24 @@ import {
 import { actualizarNinoFamilia } from '../actions/actualizar-nino-familia'
 import { guardarDatosTutor } from '../actions/guardar-datos-tutor'
 import {
+  CAMPOS_TUTOR_OBLIGATORIOS,
+  camposQueFaltanTutor,
+  type CampoTutorObligatorio,
+} from '../lib/datos-tutor'
+import {
   datosTutorFields,
   estadoCivilEnum,
   type EstadoCivil,
   type TipoVinculoLegal,
 } from '../schemas/alta-documentos'
-import { SubirDocumentoPdf } from './SubirDocumentoPdf'
+import {
+  AvisoGuardado,
+  CLAVE_SIN_CONEXION,
+  CLASE_OBLIGATORIO,
+  NotaObligatorios,
+  useAvisoGuardado,
+} from './AvisoGuardado'
+import { SubirDocumentoPdf, type SubirDocumentoHandle } from './SubirDocumentoPdf'
 import type { DireccionInicial } from './PasoMenor'
 
 const ESTADO_CIVIL_OPCIONES: EstadoCivil[] = [
@@ -66,7 +79,7 @@ export interface DatosTutorInicial {
   gestionaElOtro: boolean
 }
 
-const tutorFormSchema = z.object({
+const tutorFormObject = z.object({
   email: z.string().email('alta.documentos.errors.email').max(255).optional().nullable(),
   nombre_completo: z
     .string()
@@ -80,6 +93,12 @@ const tutorFormSchema = z.object({
   direccion_ciudad: z.string().max(120).optional().nullable(),
   ...datosTutorFields,
   estado_civil_familia: estadoCivilEnum.optional().nullable(),
+})
+// Decisión del 2026-12-21: no se avanza sin lo que el cierre exige, y se señala el CAMPO. La regla es la
+// del gate (`camposQueFaltanTutor`, espejo de `privado.tutor_completo`); el PDF del DNI va aparte.
+const tutorFormSchema = tutorFormObject.superRefine((v, ctx) => {
+  for (const campo of camposQueFaltanTutor(v, { conPdf: false }))
+    ctx.addIssue({ code: 'custom', path: [campo], message: 'alta.obligatorios.campo' })
 })
 type TutorFormInput = z.infer<typeof tutorFormSchema>
 
@@ -172,42 +191,100 @@ export function PasoTutor({
     form.setValue('direccion_ciudad', direccionNino.direccion_ciudad ?? '', { shouldDirty: true })
   }
 
-  function onSubmit(values: TutorFormInput) {
+  // Decisión del 2026-12-21: «Siguiente» guarda lo de esta pantalla y no avanza sin lo que el cierre
+  // exige; un guardado que falla se queda escrito y va a Sentry. Hasta entonces todo era opcional aquí
+  // y solo el último paso decía «falta el tutor», sin decir qué.
+  const dniRef = useRef<SubirDocumentoHandle>(null)
+  const [errorDni, setErrorDni] = useState<string | null>(null)
+  const aviso = useAvisoGuardado(tipoVinculo === 'tutor_legal_principal' ? 'tutor1' : 'tutor2')
+
+  /**
+   * «Siguiente» guarda SIEMPRE lo de esta pantalla y avanza solo con lo que el cierre exige (decisión del
+   * 2026-12-21). Lo que no se guarda: un dato con la forma mal (la base lo rechazaría; se señala) y un segundo
+   * tutor en blanco, que crearía una fila que el cierre exigiría completa.
+   */
+  async function siguiente() {
+    aviso.limpiar()
+    const formOk = await form.trigger(undefined, { shouldFocus: true })
+    const values = form.getValues()
+    const formaOk = tutorFormObject.safeParse(values).success
+    const enBlanco =
+      opcional &&
+      inicial === null &&
+      camposQueFaltanTutor(values, { conPdf: false }).length === CAMPOS_TUTOR_OBLIGATORIOS.length &&
+      !values.direccion_numero?.trim() &&
+      !values.estudios?.trim() &&
+      !values.empresa?.trim()
+    // Sin el handle (un doble en un test) cuenta lo que ya estaba subido.
+    const dni = dniRef.current
     startTransition(async () => {
-      const r = await guardarDatosTutor({
-        nino_id: ninoId,
-        tipo_vinculo: tipoVinculo,
-        email: values.email || null,
-        nombre_completo: values.nombre_completo || null,
-        direccion_calle: values.direccion_calle || null,
-        direccion_numero: values.direccion_numero || null,
-        direccion_cp: values.direccion_cp || null,
-        direccion_ciudad: values.direccion_ciudad || null,
-        telefono: values.telefono || null,
-        fecha_nacimiento: values.fecha_nacimiento || null,
-        dni_numero: values.dni_numero || null,
-        estudios: values.estudios || null,
-        empresa: values.empresa || null,
-      })
-      if (!r.success) {
-        toast.error(tErrors(r.error))
-        return
-      }
-      if (mostrarEstadoCivil && values.estado_civil_familia) {
-        const ec = await actualizarNinoFamilia({
-          nino_id: ninoId,
-          estado_civil_familia: values.estado_civil_familia,
-        })
-        if (!ec.success) {
-          toast.error(tErrors(ec.error))
+      try {
+        let r: Awaited<ReturnType<typeof guardarDatosTutor>> | null = null
+        if (formaOk && !enBlanco) {
+          r = await guardarDatosTutor({
+            nino_id: ninoId,
+            tipo_vinculo: tipoVinculo,
+            email: values.email || null,
+            nombre_completo: values.nombre_completo || null,
+            direccion_calle: values.direccion_calle || null,
+            direccion_numero: values.direccion_numero || null,
+            direccion_cp: values.direccion_cp || null,
+            direccion_ciudad: values.direccion_ciudad || null,
+            telefono: values.telefono || null,
+            fecha_nacimiento: values.fecha_nacimiento || null,
+            dni_numero: values.dni_numero || null,
+            estudios: values.estudios || null,
+            empresa: values.empresa || null,
+          })
+          if (!r.success) {
+            aviso.fallo('datos', r.error)
+            return
+          }
+          if (mostrarEstadoCivil && values.estado_civil_familia) {
+            const ec = await actualizarNinoFamilia({
+              nino_id: ninoId,
+              estado_civil_familia: values.estado_civil_familia,
+            })
+            if (!ec.success) {
+              aviso.fallo('estado_civil', ec.error)
+              return
+            }
+          }
+        }
+        const subida = dni ? await dni.subirPendiente() : ({ ok: true } as const)
+        if (!subida.ok && subida.tipo === 'fallo') {
+          aviso.fallo('dni', subida.clave)
           return
         }
+        const hayDni = dni ? dni.tieneDocumento() : Boolean(inicial?.dni_url)
+        setErrorDni(!subida.ok ? subida.clave : hayDni ? null : 'alta.obligatorios.documento')
+        const enCola = r?.success === true && r.data.pendienteValidacion === true
+        if (!formOk || !subida.ok || !hayDni) {
+          // Lo guardado se dice, sin llamar «guardado» a lo que espera en la cola (decisión J).
+          if (r?.success)
+            toast.success(enCola ? t('validacion.enviado') : t('obligatorios.guardado_parcial'))
+          aviso.falta()
+          return
+        }
+        toast.success(enCola ? t('validacion.enviado') : t('tutor.guardado'))
+        onNext()
+      } catch {
+        aviso.fallo('excepcion', CLAVE_SIN_CONEXION)
       }
-      // Alta ya validada (decisión J): los datos del tutor se encolaron a validación.
-      toast.success(r.data.pendienteValidacion ? t('validacion.enviado') : t('tutor.guardado'))
-      onNext()
     })
   }
+
+  /** El asterisco sale de la misma regla que el cierre, no de una lista aparte. */
+  const marca = (campo: CampoTutorObligatorio) =>
+    (CAMPOS_TUTOR_OBLIGATORIOS as readonly string[]).includes(campo) ? CLASE_OBLIGATORIO : undefined
+
+  // Lo heredado de la familia se enseña como resumen solo si está COMPLETO: si le falta algo que el
+  // cierre exige, se abre el formulario con el campo señalado (decisión del 2026-12-21).
+  const heredadoCompleto =
+    !!inicial &&
+    camposQueFaltanTutor({ ...inicial, dni_documento_path: inicial.dni_url }).length === 0
+  // Un segundo tutor ya guardado lo exige el cierre entero: «No hay segundo tutor» ya no vale.
+  const puedeSaltar = opcional && inicial === null
 
   // Fase 6: sin poder leer sus datos personales no hay formulario. Un formulario en blanco diría «no
   // hay nada guardado» y, al guardar, pisaría lo que hay. Si es el otro tutor con su cuenta, los
@@ -236,7 +313,7 @@ export function PasoTutor({
 
   // U-3 — datos heredados de la familia: resumen de solo lectura, sin re-pedir nada. Se avanza
   // con "Continuar" (no escribe en BD: los datos YA están y el gate los da por satisfechos).
-  if (yaResuelto && !editando) {
+  if (yaResuelto && !editando && heredadoCompleto) {
     const direccion = [
       [inicial?.direccion_calle, inicial?.direccion_numero].filter(Boolean).join(' '),
       [inicial?.direccion_cp, inicial?.direccion_ciudad].filter(Boolean).join(' '),
@@ -286,13 +363,21 @@ export function PasoTutor({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          void siguiente()
+        }}
+        className="space-y-3"
+        noValidate
+      >
+        <NotaObligatorios />
         <FormField
           control={form.control}
           name="nombre_completo"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('tutor.nombre')}</FormLabel>
+              <FormLabel className={marca('nombre_completo')}>{t('tutor.nombre')}</FormLabel>
               <FormControl>
                 <Input {...field} value={field.value ?? ''} />
               </FormControl>
@@ -305,7 +390,7 @@ export function PasoTutor({
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('tutor.email')}</FormLabel>
+              <FormLabel className={marca('email')}>{t('tutor.email')}</FormLabel>
               <FormControl>
                 <Input
                   type="email"
@@ -325,7 +410,7 @@ export function PasoTutor({
           name="telefono"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('tutor.telefono')}</FormLabel>
+              <FormLabel className={marca('telefono')}>{t('tutor.telefono')}</FormLabel>
               <FormControl>
                 <Input type="tel" {...field} value={field.value ?? ''} autoComplete="tel" />
               </FormControl>
@@ -338,7 +423,9 @@ export function PasoTutor({
           name="fecha_nacimiento"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('tutor.fecha_nacimiento')}</FormLabel>
+              <FormLabel className={marca('fecha_nacimiento')}>
+                {t('tutor.fecha_nacimiento')}
+              </FormLabel>
               <FormControl>
                 <Input type="date" {...field} value={field.value ?? ''} />
               </FormControl>
@@ -351,7 +438,7 @@ export function PasoTutor({
           name="dni_numero"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('tutor.dni_numero')}</FormLabel>
+              <FormLabel className={marca('dni_numero')}>{t('tutor.dni_numero')}</FormLabel>
               <FormControl>
                 <Input type="text" {...field} value={field.value ?? ''} />
               </FormControl>
@@ -379,7 +466,9 @@ export function PasoTutor({
           name="direccion_calle"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('menor.direccion_calle')}</FormLabel>
+              <FormLabel className={marca('direccion_calle')}>
+                {t('menor.direccion_calle')}
+              </FormLabel>
               <FormControl>
                 <Input {...field} value={field.value ?? ''} />
               </FormControl>
@@ -406,7 +495,7 @@ export function PasoTutor({
             name="direccion_cp"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('menor.direccion_cp')}</FormLabel>
+                <FormLabel className={marca('direccion_cp')}>{t('menor.direccion_cp')}</FormLabel>
                 <FormControl>
                   <Input {...field} value={field.value ?? ''} />
                 </FormControl>
@@ -420,7 +509,9 @@ export function PasoTutor({
           name="direccion_ciudad"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('menor.direccion_ciudad')}</FormLabel>
+              <FormLabel className={marca('direccion_ciudad')}>
+                {t('menor.direccion_ciudad')}
+              </FormLabel>
               <FormControl>
                 <Input {...field} value={field.value ?? ''} />
               </FormControl>
@@ -496,15 +587,27 @@ export function PasoTutor({
             initialUrl={inicial?.dni_url ?? null}
             titulo={tDoc('dni_titulo')}
             ayuda={tDoc('dni_ayuda')}
+            obligatorio
+            error={errorDni ? safeTranslateError(tErrors, errorDni) : null}
+            onFallo={(r) =>
+              r.tipo === 'dato' ? setErrorDni(r.clave) : aviso.fallo('dni_boton', r.clave)
+            }
+            ref={dniRef}
           />
         </div>
 
+        {opcional && !puedeSaltar && (
+          <p className="text-muted-foreground text-xs" data-testid="tutor2-guardado">
+            {t('obligatorios.tutor2_guardado')}
+          </p>
+        )}
+        <AvisoGuardado aviso={aviso.aviso} />
         <div className="flex justify-between border-t pt-4">
           <Button type="button" variant="outline" onClick={onBack} disabled={pending}>
             {t('wizard.atras')}
           </Button>
           <div className="flex gap-2">
-            {opcional && (
+            {puedeSaltar && (
               <Button type="button" variant="ghost" onClick={onNext} disabled={pending}>
                 {t('tutor.sin_segundo')}
               </Button>

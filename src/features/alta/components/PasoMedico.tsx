@@ -15,6 +15,12 @@ import { infoMedicaSchema, type InfoMedicaInput } from '@/features/ninos/schemas
 
 import { registrarConsentimientoTutor } from '../actions/registrar-consentimiento-tutor'
 import type { MedicaInicial } from '../lib/tipos'
+import {
+  AvisoGuardado,
+  CLAVE_SIN_CONEXION,
+  CLASE_OBLIGATORIO,
+  useAvisoGuardado,
+} from './AvisoGuardado'
 
 /** Reparto de los 6 campos médicos en las dos sub-fichas del alta (G-1). */
 const CAMPOS_GENERAL: (keyof InfoMedicaInput)[] = [
@@ -76,10 +82,24 @@ export function PasoMedico({
 }: Props) {
   const t = useTranslations('alta')
   const tMed = useTranslations('medico')
-  const tErrors = useTranslations()
   const [pending, startTransition] = useTransition()
   const [consintio, setConsintio] = useState(consintioInicial)
   const [consintiendo, startConsentir] = useTransition()
+  const aviso = useAvisoGuardado(variante === 'general' ? 'medico' : 'emergencia')
+  // Decisión del 2026-12-21: el acuse lo exige el cierre, así que ni «Omitir» ni «Guardar y
+  // siguiente» avanzan sin él; la ficha médica en sí sigue siendo voluntaria.
+  const [faltaAcuse, setFaltaAcuse] = useState(false)
+  const sinAcuse = mostrarConsentimiento && !consintio
+
+  function avanzarSinGuardar() {
+    aviso.limpiar()
+    if (sinAcuse) {
+      setFaltaAcuse(true)
+      aviso.falta()
+      return
+    }
+    onNext()
+  }
 
   const campos = variante === 'general' ? CAMPOS_GENERAL : CAMPOS_EMERGENCIA
 
@@ -110,16 +130,27 @@ export function PasoMedico({
 
   function onSubmit(values: InfoMedicaInput) {
     if (fichaNoLeida) return
+    aviso.limpiar()
     // Solo envía los campos de la variante (los demás van como null → la RPC los preserva).
     const subset: Partial<InfoMedicaInput> = {}
     for (const c of campos) subset[c] = values[c]
     startTransition(async () => {
-      const r = await guardarInfoMedicaTutor({ nino_id: ninoId, ...subset })
-      if (r.success) {
+      try {
+        const r = await guardarInfoMedicaTutor({ nino_id: ninoId, ...subset })
+        if (!r.success) {
+          aviso.fallo('ficha', r.error)
+          return
+        }
         toast.success(t('medico.guardado'))
+        // Guardado siempre; avanza solo con el acuse, que lo exige el cierre.
+        if (sinAcuse) {
+          setFaltaAcuse(true)
+          aviso.falta()
+          return
+        }
         onNext()
-      } else {
-        toast.error(tErrors(r.error))
+      } catch {
+        aviso.fallo('excepcion', CLAVE_SIN_CONEXION)
       }
     })
   }
@@ -129,10 +160,11 @@ export function PasoMedico({
       const r = await registrarConsentimientoTutor({ tipo: 'datos_medicos', nino_id: ninoId })
       if (r.success) {
         setConsintio(true)
+        setFaltaAcuse(false)
         onConsentir?.()
         toast.success(t('consentimientos.otorgado'))
       } else {
-        toast.error(tErrors(r.error))
+        aviso.fallo('acuse', r.error)
       }
     })
   }
@@ -142,7 +174,9 @@ export function PasoMedico({
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
         {mostrarConsentimiento && (
           <div className="space-y-2 rounded-lg border p-4">
-            <h3 className="text-sm font-semibold">{t('consentimientos.datos_medicos_titulo')}</h3>
+            <h3 className={`text-sm font-semibold ${CLASE_OBLIGATORIO}`}>
+              {t('consentimientos.datos_medicos_titulo')}
+            </h3>
             <p className="text-muted-foreground text-sm">
               {t('consentimientos.datos_medicos_texto')}
             </p>
@@ -155,6 +189,11 @@ export function PasoMedico({
               <Button type="button" onClick={otorgarConsentimiento} disabled={consintiendo}>
                 {consintiendo ? t('wizard.guardando') : t('consentimientos.otorgar')}
               </Button>
+            )}
+            {faltaAcuse && !consintio && (
+              <p className="text-destructive text-sm" data-testid="falta-acuse-medico">
+                {t('obligatorios.acuse_medico')}
+              </p>
             )}
           </div>
         )}
@@ -173,12 +212,13 @@ export function PasoMedico({
           </>
         )}
 
+        <AvisoGuardado aviso={aviso.aviso} />
         <div className="flex justify-between border-t pt-4">
           <Button type="button" variant="outline" onClick={onBack} disabled={pending}>
             {t('wizard.atras')}
           </Button>
           <div className="flex gap-2">
-            <Button type="button" variant="ghost" onClick={onNext} disabled={pending}>
+            <Button type="button" variant="ghost" onClick={avanzarSinGuardar} disabled={pending}>
               {t('medico.omitir')}
             </Button>
             {!fichaNoLeida && (

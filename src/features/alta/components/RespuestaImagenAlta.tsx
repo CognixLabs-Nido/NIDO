@@ -18,6 +18,8 @@ interface Props {
   respuestaInicial: RespuestaImagen
   /** Aviso al padre tras contestar: la foto del niño depende de la respuesta (refresca la ruta). */
   onRespondido?: () => void
+  /** Un guardado que falló: el paso lo deja escrito y lo manda a Sentry (decisión del 2026-12-21). */
+  onFallo?: (clave: string) => void
 }
 
 /**
@@ -27,7 +29,7 @@ interface Props {
  * 7.4). Dos respuestas, cada una por su función (`otorgar_` y `denegar_consentimiento_imagen`), y se
  * puede cambiar: el «sí» retira el propio «no» y el «no», el propio «sí».
  */
-export function RespuestaImagenAlta({ ninoId, respuestaInicial, onRespondido }: Props) {
+export function RespuestaImagenAlta({ ninoId, respuestaInicial, onRespondido, onFallo }: Props) {
   const t = useTranslations('alta')
   const tErrors = useTranslations()
   const [respuesta, setRespuesta] = useState<RespuestaImagen>(respuestaInicial)
@@ -44,7 +46,8 @@ export function RespuestaImagenAlta({ ninoId, respuestaInicial, onRespondido }: 
         onRespondido?.()
         toast.success(t('acuses.aceptado'))
       } else {
-        toast.error(tErrors(r.error))
+        if (onFallo) onFallo(r.error)
+        else toast.error(tErrors(r.error))
       }
     })
   }
@@ -116,11 +119,13 @@ export function RespuestaImagenPapel({
   ninoId,
   tutores,
   onRespondido,
+  onFallo,
 }: {
   ninoId: string
   /** `null`: no se pudieron leer los tutores. */
   tutores: TutorImagenPapel[] | null
   onRespondido?: () => void
+  onFallo?: (clave: string) => void
 }) {
   const t = useTranslations('alta')
   const tErrors = useTranslations()
@@ -140,7 +145,8 @@ export function RespuestaImagenPapel({
         onRespondido?.()
         toast.success(t('acuses.aceptado'))
       } else {
-        toast.error(tErrors(r.error))
+        if (onFallo) onFallo(r.error)
+        else toast.error(tErrors(r.error))
       }
     })
   }
