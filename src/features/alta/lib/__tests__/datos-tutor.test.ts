@@ -4,6 +4,7 @@ import {
   fechaNacimientoTutorValida,
   normalizarTelefono,
   telefonoValido,
+  camposQueFaltanTutor,
   tutorCompleto,
 } from '../datos-tutor'
 import { documentoTutorValido } from '../documento-identidad'
@@ -79,5 +80,36 @@ describe('tutor completo (espejo de privado.tutor_completo)', () => {
   })
   it('sin PDF cuenta como completo solo si se pide sin PDF', () => {
     expect(tutorCompleto({ ...COMPLETO, dni_documento_path: null }, { conPdf: false })).toBe(true)
+  })
+})
+
+describe('camposQueFaltanTutor: la regla del cierre, campo a campo (decisión del 2026-12-21)', () => {
+  const COMPLETO = {
+    nombre_completo: 'Tutor Demo',
+    email: 't@correo.test',
+    telefono: '+34600000000',
+    fecha_nacimiento: '1985-01-01',
+    dni_numero: '12345678Z',
+    dni_documento_path: 'c/n/dni.pdf',
+    direccion_calle: 'Calle Demo',
+    direccion_cp: '46001',
+    direccion_ciudad: 'Ciudad Demo',
+  }
+  it('completo: no falta nada (premisa de los casos de abajo)', () => {
+    expect(camposQueFaltanTutor(COMPLETO)).toEqual([])
+  })
+  it.each(Object.keys(COMPLETO))('sin %s, falta ese y solo ese', (c) => {
+    expect(camposQueFaltanTutor({ ...COMPLETO, [c]: null })).toEqual([c])
+  })
+  it('lo que manda el formulario: vacío y espacios faltan igual que NULL', () => {
+    expect(camposQueFaltanTutor({ ...COMPLETO, telefono: '', fecha_nacimiento: '  ' })).toEqual([
+      'telefono',
+      'fecha_nacimiento',
+    ])
+  })
+  it('sin PDF, el PDF no se nombra', () => {
+    expect(
+      camposQueFaltanTutor({ ...COMPLETO, dni_documento_path: null }, { conPdf: false })
+    ).toEqual([])
   })
 })

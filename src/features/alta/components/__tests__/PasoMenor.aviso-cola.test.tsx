@@ -76,12 +76,13 @@ function renderPaso() {
       }}
       datosPedagogicosInicial={null}
       datosPedagogicosLeidos
-      libroFamiliaUrl={null}
+      // Lo demás que «Siguiente» exige de esta pantalla, ya hecho: aquí se mide el mensaje.
+      libroFamiliaUrl="https://almacen.test/libro.pdf"
       fotoInicialUrl={null}
       imagenPanel={null}
       imagenSinPlantilla={false}
       imagenAceptado={false}
-      miRespuestaImagen={null}
+      miRespuestaImagen="si"
       currentUserId="11111111-1111-4111-8111-111111111111"
       currentUserNombre="Tutor Pruebas"
       onDireccionChange={vi.fn()}
@@ -102,12 +103,13 @@ async function guardarCon(identidadEnCola: boolean, domicilioEnCola: boolean) {
     data: domicilioEnCola ? { pendienteValidacion: true } : { id: NINO },
   })
   renderPaso()
-  fireEvent.click(screen.getByText('menor.guardar_datos'))
+  // Desde el 2026-12-21 lo guarda «Siguiente».
+  fireEvent.click(screen.getByText('wizard.siguiente'))
   await waitFor(() => expect(m.toastSuccess).toHaveBeenCalledTimes(1))
   // Premisa: el formulario pasó la validación y las dos acciones contestaron lo que se monta aquí.
   expect(m.actualizarNinoTutor).toHaveBeenCalledTimes(1)
   expect(m.actualizarNinoFamilia).toHaveBeenCalledTimes(1)
-  expect(m.toastError).not.toHaveBeenCalled()
+  expect(screen.queryByTestId('alta-guardado-fallido')).toBeNull()
   return m.toastSuccess.mock.calls[0]![0]
 }
 

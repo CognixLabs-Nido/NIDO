@@ -5159,7 +5159,6 @@
       "direccion_numero": "Número",
       "direccion_cp": "Código postal",
       "direccion_ciudad": "Ciudad",
-      "guardar_datos": "Guardar datos",
       "pedagogicos_titulo": "Datos pedagógicos",
       "nacionalidad": "Nacionalidad *",
       "lugar_nacimiento": "Lugar de nacimiento *",
@@ -5402,6 +5401,24 @@
         "descargar": "Descargar la copia firmada (PDF)",
         "ayuda": "Los datos tal como estaban el día de la firma, con la plantilla con la que se firmó."
       }
+    },
+    "guardado_fallido": {
+      "titulo": "No se ha guardado.",
+      "reintentar": "Lo que has escrito sigue en la pantalla. Vuelve a pulsar el botón; si vuelve a fallar, avisa al centro.",
+      "desconocido": "Ha fallado algo al guardar.",
+      "sin_conexion": "No se ha podido conectar. Comprueba la conexión."
+    },
+    "obligatorios": {
+      "marca": "(obligatorio)",
+      "nota": "Los campos con * son obligatorios para terminar el alta.",
+      "faltan_en_pantalla": "Falta algo obligatorio en esta pantalla. Está marcado en rojo.",
+      "campo": "Este dato es obligatorio para terminar el alta.",
+      "documento": "Falta subir este documento. Es obligatorio para terminar el alta.",
+      "imagen_sin_respuesta": "Contesta si autorizas o no las fotos. Es obligatorio para terminar el alta.",
+      "acuse_medico": "Falta dar el acuse de confidencialidad de los datos médicos. Es obligatorio para terminar el alta.",
+      "documento_por_firmar": "Falta firmar este documento. Es obligatorio para terminar el alta.",
+      "tutor2_guardado": "Ya hay un segundo tutor guardado: para terminar el alta hay que completar sus datos.",
+      "guardado_parcial": "Se ha guardado lo que has rellenado. Para seguir, falta lo marcado en rojo."
     }
   },
   "listaEspera": {

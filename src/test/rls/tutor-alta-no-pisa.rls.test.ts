@@ -75,11 +75,16 @@ const { pasosAlta } = await import('@/features/alta/lib/estado-alta')
 
 type PropsAsistente = Parameters<typeof AltaTutorWizard>[0]
 
+// Desde el 2026-12-21 «Siguiente» no guarda sin lo que el cierre exige del tutor (`camposQueFaltanTutor`): el
+// perfil guardado lo trae todo, y lo que se mide sigue siendo que no se pisa lo que no se leyó.
 const TITULAR = {
   nombre_completo: 'Nombre Guardado Titular',
   direccion_calle: 'Calle Demo 1',
   direccion_cp: '28001',
   direccion_ciudad: 'Ciudad Demo',
+  telefono: '+34600000000',
+  fecha_nacimiento: '1985-01-01',
+  dni_numero: '12345678Z',
 } as const
 
 describe('el paso del tutor del alta no guarda el perfil que no pudo leer', () => {
@@ -118,7 +123,9 @@ describe('el paso del tutor del alta no guarda el perfil que no pudo leer', () =
   async function leerTitular() {
     const { data, error } = await serviceClient
       .from('familia_tutores')
-      .select('nombre_completo, direccion_calle, direccion_numero, direccion_cp, direccion_ciudad')
+      .select(
+        'nombre_completo, direccion_calle, direccion_numero, direccion_cp, direccion_ciudad, telefono, fecha_nacimiento, dni_numero'
+      )
       .eq('familia_id', nino.familia_id)
       .eq('rol_familia', 'titular')
       .is('deleted_at', null)
@@ -172,7 +179,13 @@ describe('el paso del tutor del alta no guarda el perfil que no pudo leer', () =
       'tutor1'
     )
     expect(i).toBeGreaterThan(0)
-    render(createElement(AltaTutorWizard, { ...p, pasoInicial: i }))
+    // La imagen del DNI: aquí no hay fichero en Storage que firmar, y sin ella «Siguiente» no avanza. Se da
+    // por subida solo en las props del paso; los datos que se miden salen de la página, como antes.
+    const datosTutor1 = p.datosTutor1 && {
+      ...p.datosTutor1,
+      dni_url: 'https://almacen.test/dni.pdf',
+    }
+    render(createElement(AltaTutorWizard, { ...p, datosTutor1, pasoInicial: i }))
     const numero = (await screen.findByLabelText('menor.direccion_numero')) as HTMLInputElement
     fireEvent.change(numero, { target: { value: '7' } })
     fireEvent.click(screen.getByText('wizard.guardar_siguiente'))
@@ -182,6 +195,8 @@ describe('el paso del tutor del alta no guarda el perfil que no pudo leer', () =
       { timeout: 30_000 }
     )
     expect(toast.error).not.toHaveBeenCalled() // premisa: el guardado corrió
+    expect(screen.queryByTestId('alta-guardado-fallido')).toBeNull()
+    expect(screen.queryByTestId('alta-falta-obligatorio')).toBeNull()
     expect((await leerTitular()).direccion_numero).toBe('7') // premisa: lo tecleado llegó
   }
 

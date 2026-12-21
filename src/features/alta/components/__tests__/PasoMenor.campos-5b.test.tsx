@@ -82,12 +82,13 @@ function renderPaso(over: Partial<IdentidadInicial> = {}, mostrarComo = false) {
       }}
       datosPedagogicosInicial={null}
       datosPedagogicosLeidos
-      libroFamiliaUrl={null}
+      // Lo demás que el cierre exige de esta pantalla, ya hecho: aquí se mide la identidad.
+      libroFamiliaUrl="https://almacen.test/libro.pdf"
       fotoInicialUrl={null}
       imagenPanel={null}
       imagenSinPlantilla={false}
       imagenAceptado={false}
-      miRespuestaImagen={null}
+      miRespuestaImagen="si"
       currentUserId="11111111-1111-4111-8111-111111111111"
       currentUserNombre="Tutor Pruebas"
       onDireccionChange={vi.fn()}
@@ -103,7 +104,8 @@ async function guardar() {
     data: { id: NINO, pendienteValidacion: false },
   })
   m.actualizarNinoFamilia.mockResolvedValue({ success: true, data: { id: NINO } })
-  fireEvent.click(screen.getByText('menor.guardar_datos'))
+  // Desde el 2026-12-21 la identidad la guarda «Siguiente»: el botón «Guardar datos» ya no existe.
+  fireEvent.click(screen.getByText('wizard.siguiente'))
 }
 
 beforeEach(() => {
@@ -116,7 +118,8 @@ describe('PasoMenor — los campos de la fase 5', () => {
     expect(screen.queryByTestId('pregunta-como-nos-conocio')).toBeNull()
     await guardar()
     await waitFor(() => expect(m.actualizarNinoTutor).toHaveBeenCalledTimes(1))
-    expect(m.toastError).not.toHaveBeenCalled() // premisa: el formulario pasó la validación
+    // premisa: el formulario pasó la validación (si no, la alerta de «falta» estaría en pantalla)
+    expect(screen.queryByTestId('alta-falta-obligatorio')).toBeNull()
     expect(m.actualizarNinoTutor.mock.calls[0]![0]).toMatchObject({
       como_nos_conocio: null,
       como_nos_conocio_otro: null,

@@ -14,6 +14,8 @@ import {
 } from '@/features/gastos-gestion/lib/gastos'
 import { guardarGastosEnCliente } from '@/features/gastos-gestion/lib/guardar-en-cliente'
 
+import { AvisoGuardado, CLAVE_SIN_CONEXION, useAvisoGuardado } from './AvisoGuardado'
+
 interface Props {
   locale: string
   ninoId: string
@@ -33,7 +35,6 @@ interface Props {
 export function PasoGastos({ locale, ninoId, gastos, esUltimo, onNext, onBack }: Props) {
   const t = useTranslations('gastos_gestion')
   const tAlta = useTranslations('alta')
-  const tErrors = useTranslations()
   const lista = gastos ?? []
   const [formas, setFormas] = useState<Record<string, FormaGastos | null>>(() =>
     Object.fromEntries(lista.map((g) => [g.cursoId, g.forma]))
@@ -41,35 +42,41 @@ export function PasoGastos({ locale, ninoId, gastos, esUltimo, onNext, onBack }:
   const [ficheros, setFicheros] = useState<Record<string, File | null>>({})
   const [intentado, setIntentado] = useState(false)
   const [pending, startTransition] = useTransition()
+  const aviso = useAvisoGuardado('gastos')
 
   const conForma = lista.map((g) => ({ ...g, forma: formas[g.cursoId] ?? null }))
   const completas = porContestar(conForma).length === 0
 
   function guardar() {
     setIntentado(true)
+    aviso.limpiar()
     if (!completas) {
-      toast.error(t('faltan'))
+      aviso.falta('gastos_gestion.faltan')
       return
     }
     startTransition(async () => {
-      let cola = false
-      for (const g of conForma) {
-        if (g.forma === null) continue
-        const r = await guardarGastosEnCliente({
-          locale,
-          ninoId,
-          cursoId: g.cursoId,
-          forma: g.forma,
-          justificante: ficheros[g.cursoId] ?? null,
-        })
-        if (!r.ok) {
-          toast.error(tErrors(r.error))
-          return
+      try {
+        let cola = false
+        for (const g of conForma) {
+          if (g.forma === null) continue
+          const r = await guardarGastosEnCliente({
+            locale,
+            ninoId,
+            cursoId: g.cursoId,
+            forma: g.forma,
+            justificante: ficheros[g.cursoId] ?? null,
+          })
+          if (!r.ok) {
+            aviso.fallo('gastos', r.error)
+            return
+          }
+          cola = cola || r.pendienteValidacion
         }
-        cola = cola || r.pendienteValidacion
+        toast.success(cola ? t('guardado_cola') : t('guardado'))
+        onNext()
+      } catch {
+        aviso.fallo('excepcion', CLAVE_SIN_CONEXION)
       }
-      toast.success(cola ? t('guardado_cola') : t('guardado'))
-      onNext()
     })
   }
 
@@ -101,6 +108,7 @@ export function PasoGastos({ locale, ninoId, gastos, esUltimo, onNext, onBack }:
         </div>
       )}
 
+      <AvisoGuardado aviso={aviso.aviso} />
       <div className="flex justify-between border-t pt-4">
         <Button type="button" variant="outline" onClick={onBack} disabled={pending}>
           {tAlta('wizard.atras')}

@@ -30,6 +30,7 @@ import { crearImagenAutorizacion } from '@/features/autorizaciones/actions/crear
 import { FirmarAutorizacionPanel } from '@/features/autorizaciones/components/FirmarAutorizacionPanel'
 import { DatosPedagogicosForm } from '@/features/datos-pedagogicos/components/DatosPedagogicosForm'
 import { upsertDatosPedagogicos } from '@/features/datos-pedagogicos/actions/upsert-datos-pedagogicos'
+import { datosPedagogicosInputSchema } from '@/features/datos-pedagogicos/schemas/datos-pedagogicos'
 import { actualizarNinoTutor } from '@/features/ninos/actions/actualizar-nino-tutor'
 import {
   actualizarNinoTutorObject,
@@ -37,6 +38,7 @@ import {
   reglasNinoTutor,
 } from '@/features/ninos/schemas/nino'
 import { SubirFotoNino } from '@/features/ninos/components/SubirFotoNino'
+import { safeTranslateError } from '@/shared/lib/safe-translate'
 
 import { actualizarNinoFamilia } from '../actions/actualizar-nino-familia'
 import {
@@ -44,7 +46,14 @@ import {
   RespuestaImagenPapel,
   type TutorImagenPapel,
 } from './RespuestaImagenAlta'
-import { SubirDocumentoPdf } from './SubirDocumentoPdf'
+import {
+  AvisoGuardado,
+  CLAVE_SIN_CONEXION,
+  CLASE_OBLIGATORIO,
+  NotaObligatorios,
+  useAvisoGuardado,
+} from './AvisoGuardado'
+import { SubirDocumentoPdf, type SubirDocumentoHandle } from './SubirDocumentoPdf'
 
 import type { DatosPedagogicosInput } from '@/features/datos-pedagogicos/schemas/datos-pedagogicos'
 import type { RespuestaImagen } from '../lib/respuesta-imagen'
@@ -57,14 +66,18 @@ export interface DireccionInicial {
   direccion_ciudad: string | null
 }
 
+const domicilioFields = {
+  direccion_calle: z.string().max(200).optional().nullable(),
+  direccion_numero: z.string().max(20).optional().nullable(),
+  direccion_cp: z.string().max(12).optional().nullable(),
+  direccion_ciudad: z.string().max(120).optional().nullable(),
+  direccion_provincia: z.string().max(60).optional().nullable(),
+}
+/** El domicilio se guarda aunque falte algo de la identidad: va por su propia acción. */
+const domicilioSchema = z.object(domicilioFields)
+
 const menorFormSchema = actualizarNinoTutorObject
-  .extend({
-    direccion_calle: z.string().max(200).optional().nullable(),
-    direccion_numero: z.string().max(20).optional().nullable(),
-    direccion_cp: z.string().max(12).optional().nullable(),
-    direccion_ciudad: z.string().max(120).optional().nullable(),
-    direccion_provincia: z.string().max(60).optional().nullable(),
-  })
+  .extend(domicilioFields)
   .superRefine(reglasNinoTutor)
 type MenorFormInput = z.infer<typeof menorFormSchema>
 
@@ -131,7 +144,13 @@ function aNumero(v: string): number | undefined {
  * dirección, vía service role tras autorizar), el cuestionario pedagógico (reusa
  * `DatosPedagogicosForm`), el **libro de familia** (multi-imagen → PDF), la **foto** y la
  * **autorización de imagen** (instancia lazy + firma, como el paso de imagen del flujo
- * previo). Cada bloque persiste por su cuenta; "Continuar" avanza (no finaliza el alta).
+ * previo).
+ *
+ * Decisión del 2026-12-21: «Siguiente» guarda la identidad, el domicilio, los pedagógicos y el libro
+ * de familia elegido, y no avanza mientras falte lo que el cierre exige de esta pantalla (la identidad
+ * de `datos_nino_por_completar`, el libro de familia y la respuesta de imagen), señalando el campo.
+ * Antes la identidad tenía su propio «Guardar datos» a media página y «Siguiente» no la guardaba: se
+ * podía llegar a la firma con todo tecleado y nada guardado, y solo el último paso decía «identidad».
  */
 export function PasoMenor({
   locale,
@@ -163,7 +182,6 @@ export function PasoMenor({
   const tErrors = useTranslations()
   const tPed = useTranslations('pedagogico')
   const router = useRouter()
-  const [pendingDatos, startDatos] = useTransition()
   const [pendingImagen, startImagen] = useTransition()
   const [pendingSiguiente, startSiguiente] = useTransition()
   const [imagenOmitida, setImagenOmitida] = useState(false)
@@ -183,26 +201,6 @@ export function PasoMenor({
   const onPedagogicoCambio = useCallback((valores: DatosPedagogicosInput, dirty: boolean) => {
     pedagogicoRef.current = { valores, dirty }
   }, [])
-
-  function handleSiguiente() {
-    const ped = pedagogicoRef.current
-    // Vacío/intacto → avanzar sin guardar (el paso pedagógico NO es obligatorio).
-    if (!ped.dirty || !ped.valores) {
-      onNext()
-      return
-    }
-    const valores = ped.valores
-    startSiguiente(async () => {
-      const r = await upsertDatosPedagogicos(locale, valores)
-      if (!r.success) {
-        // Solo bloquea si lo TECLEADO es inválido (p.ej. alimentación "otra" sin nota),
-        // para no perderlo; un paso pedagógico vacío nunca llega aquí.
-        toast.error(tErrors(r.error))
-        return
-      }
-      onNext()
-    })
-  }
 
   const form = useForm<MenorFormInput>({
     resolver: zodResolver(menorFormSchema),
@@ -247,57 +245,151 @@ export function PasoMenor({
     return () => sub.unsubscribe()
   }, [form, onDireccionChange])
 
-  function guardarDatos(values: MenorFormInput) {
-    startDatos(async () => {
-      const ident = await actualizarNinoTutor({
-        nino_id: values.nino_id,
-        nombre: values.nombre,
-        primer_apellido: values.primer_apellido,
-        segundo_apellido: values.segundo_apellido,
-        fecha_nacimiento: values.fecha_nacimiento,
-        sexo: values.sexo,
-        nacionalidad: values.nacionalidad,
-        idioma_principal: values.idioma_principal,
-        lugar_nacimiento: values.lugar_nacimiento,
-        dni: values.dni ?? '',
-        sip: values.sip,
-        hermanos_total: values.hermanos_total,
-        hermanos_lugar: values.hermanos_lugar,
-        observaciones_familia: values.observaciones_familia ?? '',
-        // Sin la pregunta en pantalla, NULL: lo guardado se queda como está.
-        como_nos_conocio: mostrarComoNosConocio ? (values.como_nos_conocio ?? '') : null,
-        como_nos_conocio_otro: mostrarComoNosConocio ? (values.como_nos_conocio_otro ?? '') : null,
-      })
-      if (!ident.success) {
-        toast.error(tErrors(ident.error))
-        return
-      }
-      const dir = await actualizarNinoFamilia({
-        nino_id: values.nino_id,
-        direccion_calle: values.direccion_calle ?? null,
-        direccion_numero: values.direccion_numero ?? null,
-        direccion_cp: values.direccion_cp ?? null,
-        direccion_ciudad: values.direccion_ciudad ?? null,
-        direccion_provincia: values.direccion_provincia ?? null,
-      })
-      if (!dir.success) {
-        toast.error(tErrors(dir.error))
-        return
-      }
-      // Alta ya validada: lo que cambió de la identidad y del domicilio va a la cola de Dirección y
-      // no se aplica hasta que lo apruebe; el resto se guardó. El mensaje dice qué pasó con cada
-      // parte (puerta de identidad, 2026-11-08), nunca «guardado» de algo que espera.
-      const identidadEnCola = ident.data.pendienteValidacion
-      const domicilioEnCola = dir.data.pendienteValidacion === true
-      toast.success(
-        identidadEnCola && domicilioEnCola
-          ? t('validacion.enviado_identidad_domicilio')
-          : identidadEnCola
-            ? t('validacion.enviado_identidad')
-            : domicilioEnCola
-              ? t('validacion.enviado_domicilio')
-              : t('identidad.guardado')
+  const aviso = useAvisoGuardado('menor')
+  const libroRef = useRef<SubirDocumentoHandle>(null)
+  const [errorLibro, setErrorLibro] = useState<string | null>(null)
+  const [errorImagen, setErrorImagen] = useState(false)
+  // Contestada aquí, antes de que el refresco traiga la respuesta nueva en las props.
+  const [imagenContestadaAhora, setImagenContestadaAhora] = useState(false)
+
+  /**
+   * ¿Falta la respuesta de imagen que el cierre va a pedir, y se puede dar aquí? Con la familia, la de
+   * quien cierra. En papel, la de alguno de los tutores legales con cuenta; sin ninguno, o sin poder
+   * leerlos, no se frena: eso no se arregla en esta pantalla y el cierre lo dice (`tutor_sin_cuenta`).
+   */
+  function faltaRespuestaImagen(): boolean {
+    if (!puedeConsentirImagen || imagenContestadaAhora) return false
+    if (modoDireccion)
+      return (
+        !!tutoresImagenPapel &&
+        tutoresImagenPapel.length > 0 &&
+        tutoresImagenPapel.every((tu) => tu.respuesta === null)
       )
+    return miRespuestaImagen === null
+  }
+
+  /**
+   * «Siguiente» guarda SIEMPRE lo de esta pantalla y avanza solo con lo que el cierre exige (decisión del
+   * 2026-12-21). Se guarda lo que puede guardarse solo: el domicilio, los pedagógicos y el libro elegido. La
+   * identidad, solo entera: la acción la valida entera, y la base también.
+   */
+  async function siguiente() {
+    aviso.limpiar()
+    const formOk = await form.trigger(undefined, { shouldFocus: true })
+    const values = form.getValues()
+    const domicilioValido = domicilioSchema.safeParse(values).success
+    const sinImagen = faltaRespuestaImagen()
+    setErrorImagen(sinImagen)
+    // Los pedagógicos no son obligatorios, pero lo tecleado tiene que valer (p. ej. alimentación «otra» sin
+    // nota): se comprueba aquí, como dato, para no mandarlo a Sentry como un fallo ni pisar con algo roto.
+    const ped = pedagogicoRef.current
+    const pedParse =
+      ped.dirty && ped.valores ? datosPedagogicosInputSchema.safeParse(ped.valores) : null
+    const pedInvalido =
+      pedParse && !pedParse.success
+        ? (pedParse.error.issues[0]?.message ?? 'pedagogico.validation.invalid')
+        : null
+    // Sin el handle (un doble en un test) cuenta lo que ya estaba subido.
+    const libro = libroRef.current
+
+    startSiguiente(async () => {
+      try {
+        let guardadoAlgo = false
+        let domicilioEnCola = false
+        if (domicilioValido) {
+          const dir = await actualizarNinoFamilia({
+            nino_id: values.nino_id,
+            direccion_calle: values.direccion_calle ?? null,
+            direccion_numero: values.direccion_numero ?? null,
+            direccion_cp: values.direccion_cp ?? null,
+            direccion_ciudad: values.direccion_ciudad ?? null,
+            direccion_provincia: values.direccion_provincia ?? null,
+          })
+          if (!dir.success) {
+            aviso.fallo('domicilio', dir.error)
+            return
+          }
+          guardadoAlgo = true
+          domicilioEnCola = dir.data.pendienteValidacion === true
+        }
+        // Pedagógicos: vacío o intacto no crea fila (el paso pedagógico NO es obligatorio).
+        if (ped.dirty && ped.valores && !pedInvalido) {
+          const r = await upsertDatosPedagogicos(locale, ped.valores)
+          if (!r.success) {
+            aviso.fallo('pedagogicos', r.error)
+            return
+          }
+          guardadoAlgo = true
+        }
+        const subida = libro ? await libro.subirPendiente() : ({ ok: true } as const)
+        if (!subida.ok) {
+          if (subida.tipo === 'dato') setErrorLibro(subida.clave)
+          else {
+            aviso.fallo('libro_familia', subida.clave)
+            return
+          }
+        }
+        const hayLibro = libro ? libro.tieneDocumento() : Boolean(libroFamiliaUrl)
+        if (subida.ok) setErrorLibro(hayLibro ? null : 'alta.obligatorios.documento')
+
+        let identidadEnCola = false
+        if (formOk) {
+          const ident = await actualizarNinoTutor({
+            nino_id: values.nino_id,
+            nombre: values.nombre,
+            primer_apellido: values.primer_apellido,
+            segundo_apellido: values.segundo_apellido,
+            fecha_nacimiento: values.fecha_nacimiento,
+            sexo: values.sexo,
+            nacionalidad: values.nacionalidad,
+            idioma_principal: values.idioma_principal,
+            lugar_nacimiento: values.lugar_nacimiento,
+            dni: values.dni ?? '',
+            sip: values.sip,
+            hermanos_total: values.hermanos_total,
+            hermanos_lugar: values.hermanos_lugar,
+            observaciones_familia: values.observaciones_familia ?? '',
+            // Sin la pregunta en pantalla, NULL: lo guardado se queda como está.
+            como_nos_conocio: mostrarComoNosConocio ? (values.como_nos_conocio ?? '') : null,
+            como_nos_conocio_otro: mostrarComoNosConocio
+              ? (values.como_nos_conocio_otro ?? '')
+              : null,
+          })
+          if (!ident.success) {
+            aviso.fallo('identidad', ident.error)
+            return
+          }
+          guardadoAlgo = true
+          identidadEnCola = ident.data.pendienteValidacion
+        }
+
+        if (!formOk || !hayLibro || !subida.ok || sinImagen || pedInvalido) {
+          // Lo guardado se dice, sin llamar «guardado» a lo que espera en la cola.
+          if (guardadoAlgo)
+            toast.success(
+              domicilioEnCola
+                ? t('validacion.enviado_domicilio')
+                : t('obligatorios.guardado_parcial')
+            )
+          aviso.falta(pedInvalido ?? undefined)
+          return
+        }
+        // Alta ya validada: lo que cambió de la identidad y del domicilio va a la cola de Dirección y
+        // no se aplica hasta que lo apruebe; el resto se guardó. El mensaje dice qué pasó con cada
+        // parte (puerta de identidad, 2026-11-08), nunca «guardado» de algo que espera.
+        toast.success(
+          identidadEnCola && domicilioEnCola
+            ? t('validacion.enviado_identidad_domicilio')
+            : identidadEnCola
+              ? t('validacion.enviado_identidad')
+              : domicilioEnCola
+                ? t('validacion.enviado_domicilio')
+                : t('identidad.guardado')
+        )
+        onNext()
+      } catch {
+        aviso.fallo('excepcion', CLAVE_SIN_CONEXION)
+      }
     })
   }
 
@@ -305,7 +397,7 @@ export function PasoMenor({
     startImagen(async () => {
       const r = await crearImagenAutorizacion({ nino_id: ninoId })
       if (!r.success) {
-        toast.error(tErrors(r.error))
+        aviso.fallo('imagen_documento', r.error)
         return
       }
       if (r.data.estado === 'sin_plantilla') {
@@ -314,6 +406,12 @@ export function PasoMenor({
       }
       router.refresh()
     })
+  }
+
+  function imagenRespondida() {
+    setImagenContestadaAhora(true)
+    setErrorImagen(false)
+    router.refresh()
   }
 
   const sexoItems = [
@@ -333,7 +431,15 @@ export function PasoMenor({
     <div className="space-y-6">
       {/* Filiación + dirección */}
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(guardarDatos)} className="space-y-3">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void siguiente()
+          }}
+          className="space-y-3"
+          noValidate
+        >
+          <NotaObligatorios />
           {/* Nombre editable por el tutor (PR-4c-2): la RPC `actualizar_identidad_nino_tutor`
               ya incluye `p_nombre` (COALESCE = preservar). Mismo camino whitelisteado. */}
           <FormField
@@ -341,7 +447,7 @@ export function PasoMenor({
             name="nombre"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{tNino('fields.nombre')}</FormLabel>
+                <FormLabel className={CLASE_OBLIGATORIO}>{tNino('fields.nombre')}</FormLabel>
                 <FormControl>
                   <Input {...field} />
                 </FormControl>
@@ -354,7 +460,9 @@ export function PasoMenor({
             name="primer_apellido"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{tNino('fields.primer_apellido')}</FormLabel>
+                <FormLabel className={CLASE_OBLIGATORIO}>
+                  {tNino('fields.primer_apellido')}
+                </FormLabel>
                 <FormControl>
                   <Input {...field} />
                 </FormControl>
@@ -380,7 +488,9 @@ export function PasoMenor({
             name="fecha_nacimiento"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{tNino('fields.fecha_nacimiento')}</FormLabel>
+                <FormLabel className={CLASE_OBLIGATORIO}>
+                  {tNino('fields.fecha_nacimiento')}
+                </FormLabel>
                 <FormControl>
                   <Input type="date" {...field} />
                 </FormControl>
@@ -417,7 +527,7 @@ export function PasoMenor({
             name="nacionalidad"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('menor.nacionalidad')}</FormLabel>
+                <FormLabel className={CLASE_OBLIGATORIO}>{t('menor.nacionalidad')}</FormLabel>
                 <FormControl>
                   <Input {...field} value={field.value ?? ''} />
                 </FormControl>
@@ -430,7 +540,7 @@ export function PasoMenor({
             name="lugar_nacimiento"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('menor.lugar_nacimiento')}</FormLabel>
+                <FormLabel className={CLASE_OBLIGATORIO}>{t('menor.lugar_nacimiento')}</FormLabel>
                 <FormControl>
                   <Input {...field} value={field.value ?? ''} />
                 </FormControl>
@@ -458,7 +568,7 @@ export function PasoMenor({
             name="sip"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('menor.sip')}</FormLabel>
+                <FormLabel className={CLASE_OBLIGATORIO}>{t('menor.sip')}</FormLabel>
                 <FormControl>
                   <Input {...field} value={field.value ?? ''} data-testid="menor-sip" />
                 </FormControl>
@@ -473,7 +583,7 @@ export function PasoMenor({
               name="hermanos_total"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('menor.hermanos_total')}</FormLabel>
+                  <FormLabel className={CLASE_OBLIGATORIO}>{t('menor.hermanos_total')}</FormLabel>
                   <FormControl>
                     <Input
                       type="number"
@@ -492,7 +602,7 @@ export function PasoMenor({
               name="hermanos_lugar"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('menor.hermanos_lugar')}</FormLabel>
+                  <FormLabel className={CLASE_OBLIGATORIO}>{t('menor.hermanos_lugar')}</FormLabel>
                   <FormControl>
                     <Input
                       type="number"
@@ -668,11 +778,6 @@ export function PasoMenor({
               )}
             </>
           )}
-          <div className="flex justify-end">
-            <Button type="submit" disabled={pendingDatos}>
-              {pendingDatos ? t('wizard.guardando') : t('menor.guardar_datos')}
-            </Button>
-          </div>
         </form>
       </Form>
 
@@ -703,6 +808,12 @@ export function PasoMenor({
           initialUrl={libroFamiliaUrl}
           titulo={tDoc('libro_familia_titulo')}
           ayuda={tDoc('libro_familia_ayuda')}
+          obligatorio
+          error={errorLibro ? safeTranslateError(tErrors, errorLibro) : null}
+          onFallo={(r) =>
+            r.tipo === 'dato' ? setErrorLibro(r.clave) : aviso.fallo('libro_boton', r.clave)
+          }
+          ref={libroRef}
         />
       </section>
 
@@ -728,7 +839,15 @@ export function PasoMenor({
       {/* Autorización de imagen — acuse por checkbox SIEMPRE disponible (vía B). Si el centro
           tiene plantilla, se puede además instanciar/abrir/firmar el documento real. */}
       <section className="space-y-3 border-t pt-4" data-testid="alta-imagen-autorizacion">
-        <h3 className="text-sm font-semibold">{t('imagen.autorizacion_titulo')}</h3>
+        <h3
+          className={
+            puedeConsentirImagen
+              ? `text-sm font-semibold ${CLASE_OBLIGATORIO}`
+              : 'text-sm font-semibold'
+          }
+        >
+          {t('imagen.autorizacion_titulo')}
+        </h3>
         {!puedeConsentirImagen ? (
           <p className="text-muted-foreground text-sm" data-testid="alta-imagen-solo-tutor-legal">
             {t('imagen.solo_tutor_legal')}
@@ -758,22 +877,30 @@ export function PasoMenor({
             <RespuestaImagenPapel
               ninoId={ninoId}
               tutores={tutoresImagenPapel}
-              onRespondido={() => router.refresh()}
+              onRespondido={imagenRespondida}
+              onFallo={(clave) => aviso.fallo('imagen', clave)}
             />
           ) : (
             <RespuestaImagenAlta
               ninoId={ninoId}
               respuestaInicial={miRespuestaImagen}
-              onRespondido={() => router.refresh()}
+              onRespondido={imagenRespondida}
+              onFallo={(clave) => aviso.fallo('imagen', clave)}
             />
           ))}
+        {errorImagen && (
+          <p className="text-destructive text-sm" data-testid="imagen-sin-respuesta">
+            {t('obligatorios.imagen_sin_respuesta')}
+          </p>
+        )}
       </section>
 
+      <AvisoGuardado aviso={aviso.aviso} />
       <div className="flex justify-between border-t pt-4">
         <Button type="button" variant="outline" onClick={onBack}>
           {t('wizard.atras')}
         </Button>
-        <Button type="button" onClick={handleSiguiente} disabled={pendingSiguiente}>
+        <Button type="button" onClick={() => void siguiente()} disabled={pendingSiguiente}>
           {pendingSiguiente ? t('wizard.guardando') : t('wizard.siguiente')}
         </Button>
       </div>

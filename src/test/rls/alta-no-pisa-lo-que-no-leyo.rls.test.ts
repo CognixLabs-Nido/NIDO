@@ -226,12 +226,14 @@ describe('el alta no guarda lo que no pudo leer', () => {
         direccionInicial: p.direccionInicial,
         datosPedagogicosInicial: p.datosPedagogicosInicial,
         datosPedagogicosLeidos: p.datosPedagogicosLeidos,
-        libroFamiliaUrl: p.libroFamiliaUrl,
+        // Lo demás que «Siguiente» exige de esta pantalla (desde el 2026-12-21), dado por hecho: aquí no hay
+        // fichero del libro en Storage que firmar ni respuesta de imagen, y lo que se mide es la identidad.
+        libroFamiliaUrl: p.libroFamiliaUrl ?? 'https://almacen.test/libro.pdf',
         fotoInicialUrl: p.fotoInicialUrl,
         imagenPanel: p.imagenPanel,
         imagenSinPlantilla: p.imagenSinPlantilla,
         imagenAceptado: p.imagenAceptado,
-        miRespuestaImagen: p.miRespuestaImagen,
+        miRespuestaImagen: p.miRespuestaImagen ?? 'si',
         puedeConsentirImagen: p.puedeConsentirImagen,
         currentUserId: p.currentUserId,
         currentUserNombre: p.currentUserNombre,
@@ -246,10 +248,16 @@ describe('el alta no guarda lo que no pudo leer', () => {
       fireEvent.change(total, { target: { value: '2' } })
       fireEvent.change(screen.getByLabelText('menor.hermanos_lugar'), { target: { value: '1' } })
     }
-    fireEvent.click(screen.getByText('menor.guardar_datos'))
+    // Desde el 2026-12-21 la identidad la guarda «Siguiente». Un guardado que falla ya no sale en un toast:
+    // se queda escrito en la pantalla (la forma (3)).
+    fireEvent.click(screen.getByText('wizard.siguiente'))
     await waitFor(
       () =>
-        expect(toast.success.mock.calls.length + toast.error.mock.calls.length).toBeGreaterThan(0),
+        expect(
+          toast.success.mock.calls.length +
+            screen.queryAllByTestId('alta-guardado-fallido').length +
+            screen.queryAllByTestId('alta-falta-obligatorio').length
+        ).toBeGreaterThan(0),
       { timeout: 30_000 }
     )
   }
@@ -275,6 +283,8 @@ describe('el alta no guarda lo que no pudo leer', () => {
     // acción se llamó; que la fila se escribió lo dice su `updated_at`, que avanza.
     await guardarPasoMenor(p)
     expect(toast.error).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('alta-guardado-fallido')).toBeNull()
+    expect(screen.queryByTestId('alta-falta-obligatorio')).toBeNull()
     expect(toast.success).toHaveBeenCalledWith('identidad.guardado')
     expect(new Date(await marcaDeEscritura()).getTime()).toBeGreaterThan(
       new Date(escritaAntes).getTime()

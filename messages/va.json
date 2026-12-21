@@ -5159,7 +5159,6 @@
       "direccion_numero": "Número",
       "direccion_cp": "Codi postal",
       "direccion_ciudad": "Ciutat",
-      "guardar_datos": "Desar dades",
       "pedagogicos_titulo": "Dades pedagògiques",
       "nacionalidad": "Nacionalitat *",
       "lugar_nacimiento": "Lloc de naixement *",
@@ -5402,6 +5401,24 @@
         "descargar": "Descarregar la còpia signada (PDF)",
         "ayuda": "Les dades tal com estaven el dia de la signatura, amb la plantilla amb què es va signar."
       }
+    },
+    "guardado_fallido": {
+      "titulo": "No s'ha guardat.",
+      "reintentar": "El que has escrit continua en la pantalla. Torna a prémer el botó; si torna a fallar, avisa el centre.",
+      "desconocido": "Ha fallat alguna cosa en guardar.",
+      "sin_conexion": "No s'ha pogut connectar. Comprova la connexió."
+    },
+    "obligatorios": {
+      "marca": "(obligatori)",
+      "nota": "Els camps amb * són obligatoris per a acabar l'alta.",
+      "faltan_en_pantalla": "Falta alguna cosa obligatòria en aquesta pantalla. Està marcada en roig.",
+      "campo": "Aquesta dada és obligatòria per a acabar l'alta.",
+      "documento": "Falta pujar aquest document. És obligatori per a acabar l'alta.",
+      "imagen_sin_respuesta": "Contesta si autoritzes o no les fotos. És obligatori per a acabar l'alta.",
+      "acuse_medico": "Falta donar l'acusament de confidencialitat de les dades mèdiques. És obligatori per a acabar l'alta.",
+      "documento_por_firmar": "Falta signar aquest document. És obligatori per a acabar l'alta.",
+      "tutor2_guardado": "Ja hi ha un segon tutor guardat: per a acabar l'alta cal completar les seues dades.",
+      "guardado_parcial": "S'ha guardat el que has emplenat. Per a continuar, falta el que està marcat en roig."
     }
   },
   "listaEspera": {

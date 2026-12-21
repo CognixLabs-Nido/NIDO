@@ -17,6 +17,8 @@ import {
   type Servicio,
 } from '@/features/peticion-servicios/lib/peticion'
 
+import { AvisoGuardado, CLAVE_SIN_CONEXION, useAvisoGuardado } from './AvisoGuardado'
+
 interface Props {
   locale: string
   ninoId: string
@@ -37,33 +39,38 @@ interface Props {
 export function PasoServicios({ locale, ninoId, peticion, esUltimo, onNext, onBack }: Props) {
   const t = useTranslations('peticion_servicios')
   const tAlta = useTranslations('alta')
-  const tErrors = useTranslations()
   const filas = filasServicios(peticion?.opciones ?? [])
   const [valores, setValores] = useState<Partial<Record<Servicio, string>>>(() =>
     valoresIniciales(filas, peticion?.respuestas ?? [])
   )
   const [intentado, setIntentado] = useState(false)
   const [pending, startTransition] = useTransition()
+  const aviso = useAvisoGuardado('servicios')
 
   const completas = filas.every((f) => valores[f.servicio])
 
   function guardar() {
     setIntentado(true)
+    aviso.limpiar()
     if (!completas) {
-      toast.error(t('faltan_filas'))
+      aviso.falta('peticion_servicios.faltan_filas')
       return
     }
     startTransition(async () => {
-      const r = await guardarPeticionServicios({
-        nino_id: ninoId,
-        respuestas: respuestasDeValores(filas, valores),
-      })
-      if (!r.success) {
-        toast.error(tErrors(r.error))
-        return
+      try {
+        const r = await guardarPeticionServicios({
+          nino_id: ninoId,
+          respuestas: respuestasDeValores(filas, valores),
+        })
+        if (!r.success) {
+          aviso.fallo('peticion', r.error)
+          return
+        }
+        toast.success(r.data.pendienteValidacion ? t('guardado_cola') : t('guardado'))
+        onNext()
+      } catch {
+        aviso.fallo('excepcion', CLAVE_SIN_CONEXION)
       }
-      toast.success(r.data.pendienteValidacion ? t('guardado_cola') : t('guardado'))
-      onNext()
     })
   }
 
@@ -90,6 +97,7 @@ export function PasoServicios({ locale, ninoId, peticion, esUltimo, onNext, onBa
         />
       )}
 
+      <AvisoGuardado aviso={aviso.aviso} />
       <div className="flex justify-between border-t pt-4">
         <Button type="button" variant="outline" onClick={onBack} disabled={pending}>
           {tAlta('wizard.atras')}

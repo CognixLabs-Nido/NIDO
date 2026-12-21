@@ -39,24 +39,43 @@ export interface TutorParaCierre {
   direccion_ciudad: string | null
 }
 
-const lleno = (v: string | null) => Boolean(v?.trim())
+const lleno = (v: string | null | undefined) => Boolean(v?.trim())
+
+/** Un campo que el cierre exige de un tutor. */
+export type CampoTutorObligatorio = keyof TutorParaCierre
+
+/** Los campos de texto, en el orden de la pantalla. El PDF del DNI va aparte. */
+export const CAMPOS_TUTOR_OBLIGATORIOS = [
+  'nombre_completo',
+  'email',
+  'telefono',
+  'fecha_nacimiento',
+  'dni_numero',
+  'direccion_calle',
+  'direccion_cp',
+  'direccion_ciudad',
+] as const satisfies readonly CampoTutorObligatorio[]
 
 /**
- * Espejo de `privado.tutor_completo` (`20270118120000`), que es lo que frena `marcar_matricula_lista`
- * (HINT `datos_tutor_por_completar`): D12, D14, D15 y el número del DNI. El número de la calle no
- * («s/n»), ni los estudios ni la empresa. `conPdf: false` deja fuera el PDF del DNI, que el gate de la
- * app cuenta en su bloque de documentos.
+ * Lo que le falta a un tutor para el cierre, campo a campo: la ÚNICA regla, que usan el gate
+ * (`tutorCompleto`) y el formulario del paso (decisión del 2026-12-21: «señalando el campo que falta y
+ * no el bloque»). Espejo de `privado.tutor_completo` (`20270118120000`), que es lo que frena
+ * `marcar_matricula_lista` (HINT `datos_tutor_por_completar`): D12, D14, D15 y el número del DNI. El
+ * número de la calle no («s/n»), ni los estudios ni la empresa. `conPdf: false` deja fuera el PDF del
+ * DNI, que el gate de la app cuenta en su bloque de documentos.
+ *
+ * Vacío o solo espacios cuenta como que falta: el formulario manda '' y la base guarda NULL
+ * (`guardarDatosTutor` recorta), así que los dos lados dicen lo mismo.
  */
+export function camposQueFaltanTutor(
+  t: { [K in CampoTutorObligatorio]?: string | null },
+  { conPdf = true } = {}
+): CampoTutorObligatorio[] {
+  const faltan: CampoTutorObligatorio[] = CAMPOS_TUTOR_OBLIGATORIOS.filter((c) => !lleno(t[c]))
+  if (conPdf && !lleno(t.dni_documento_path)) faltan.push('dni_documento_path')
+  return faltan
+}
+
 export function tutorCompleto(t: TutorParaCierre, { conPdf = true } = {}): boolean {
-  return (
-    lleno(t.nombre_completo) &&
-    lleno(t.email) &&
-    t.telefono !== null &&
-    t.fecha_nacimiento !== null &&
-    lleno(t.dni_numero) &&
-    (!conPdf || t.dni_documento_path !== null) &&
-    lleno(t.direccion_calle) &&
-    lleno(t.direccion_cp) &&
-    lleno(t.direccion_ciudad)
-  )
+  return camposQueFaltanTutor(t, { conPdf }).length === 0
 }
