@@ -19,6 +19,7 @@ const m = vi.hoisted(() => ({
   actualizarNinoTutor: vi.fn(),
   guardarInfoMedicaTutor: vi.fn(),
   registrarConsentimientoTutor: vi.fn(),
+  abrirFichaParaFirmar: vi.fn(),
 }))
 
 vi.mock('next-intl', () => ({
@@ -62,10 +63,18 @@ vi.mock('@/features/documentos-centro/actions/firmar', () => ({
 }))
 // Sin el handle del documento, el paso cuenta lo que ya estaba subido (`initialUrl`): así se mide aquí.
 vi.mock('../SubirDocumentoPdf', () => ({ SubirDocumentoPdf: () => <div /> }))
+vi.mock('../../actions/firmar-ficha', () => ({
+  abrirFichaParaFirmar: m.abrirFichaParaFirmar,
+  firmarFicha: vi.fn(),
+  registrarFirmaPresencial: vi.fn(),
+}))
+vi.mock('@/features/autorizaciones/components/FirmaPad', () => ({ FirmaPad: () => <div /> }))
 
 import { PasoAcuses } from '../PasoAcuses'
+import { PasoFirma } from '../PasoFirma'
 import { PasoMedico } from '../PasoMedico'
 import { PasoMenor } from '../PasoMenor'
+import { PasoSepa } from '../PasoSepa'
 import { PasoTutor } from '../PasoTutor'
 
 const NINO = '22222222-2222-4222-8222-222222222222'
@@ -379,5 +388,96 @@ describe('los documentos del centro', () => {
     ])
     siguiente()
     expect(onNext).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('el mandato y la firma: un guardado que falla va a Sentry y se queda escrito', () => {
+  function renderSepa() {
+    const onFinalizar = vi.fn()
+    render(
+      <PasoSepa
+        locale="es"
+        ninoId={NINO}
+        centroNombre="CEI Ejemplo"
+        centroDireccion="Calle Demo 1"
+        centroCid="ES00ZZZ00000000"
+        inicial={null}
+        mandatoFamilia={null}
+        firma={null}
+        onFirmaChange={vi.fn()}
+        iban="ES9121000418450200051332"
+        onIbanChange={vi.fn()}
+        titular="Tutor Pruebas"
+        onTitularChange={vi.fn()}
+        titularDocumento="12345678Z"
+        onTitularDocumentoChange={vi.fn()}
+        titularDireccion="Calle Mayor 1, Valencia"
+        onTitularDireccionChange={vi.fn()}
+        nombreTecleado="Tutor Pruebas"
+        onNombreTecleadoChange={vi.fn()}
+        modoDireccion
+        onFinalizar={onFinalizar}
+        onBack={vi.fn()}
+      />
+    )
+    return onFinalizar
+  }
+
+  it('el mandato no se guarda: va a Sentry, se queda escrito y no finaliza', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      json: async () => ({ success: false, error: 'alta.sepa.errors.guardado' }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      const onFinalizar = renderSepa()
+      fireEvent.click(screen.getByText('wizard.finalizar'))
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1)) // premisa: el envío salió
+      expect(await screen.findByTestId('alta-guardado-fallido')).toBeTruthy()
+      expect(m.loggerError).toHaveBeenCalledWith('alta: guardado fallido (sepa/mandato)', {
+        paso: 'sepa',
+        origen: 'mandato',
+        clave: 'alta.sepa.errors.guardado',
+      })
+      expect(m.toastError).not.toHaveBeenCalled()
+      expect(onFinalizar).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('el envío del mandato lanza (la red): es un fallo, no un silencio', async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError('red'))
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      renderSepa()
+      fireEvent.click(screen.getByText('wizard.finalizar'))
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+      expect(await screen.findByText('alta.guardado_fallido.sin_conexion')).toBeTruthy()
+      expect(m.loggerError).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('la ficha no se abre para firmar: va a Sentry y se queda escrito', async () => {
+    m.abrirFichaParaFirmar.mockResolvedValue({ success: false, error: 'alta.firma.errors.leer' })
+    render(
+      <PasoFirma
+        ninoId={NINO}
+        contexto="alta"
+        puedeLeerFichaMedica
+        nombreInicial="Tutor Pruebas"
+        onFirmado={vi.fn()}
+      />
+    )
+    fireEvent.click(screen.getByTestId('abrir-ficha'))
+    await waitFor(() => expect(m.abrirFichaParaFirmar).toHaveBeenCalledWith(NINO)) // premisa
+    expect(await screen.findByTestId('alta-guardado-fallido')).toBeTruthy()
+    expect(m.loggerError).toHaveBeenCalledWith('alta: guardado fallido (firma/abrir_ficha)', {
+      paso: 'firma',
+      origen: 'abrir_ficha',
+      clave: 'alta.firma.errors.leer',
+    })
+    expect(m.toastError).not.toHaveBeenCalled()
   })
 })

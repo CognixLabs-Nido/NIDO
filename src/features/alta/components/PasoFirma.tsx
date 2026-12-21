@@ -17,6 +17,7 @@ import {
 } from '../actions/firmar-ficha'
 import type { BloqueAlta } from '../lib/gate-alta'
 import type { SeccionLegible } from '../lib/ficha-legible'
+import { AvisoGuardado, CLAVE_SIN_CONEXION, useAvisoGuardado } from './AvisoGuardado'
 import type { TutorImagenPapel } from './RespuestaImagenAlta'
 
 interface Props {
@@ -66,6 +67,7 @@ export function PasoFirma({
   const t = useTranslations('alta.firma')
   const tRoot = useTranslations()
   const [pending, start] = useTransition()
+  const aviso = useAvisoGuardado('firma')
   const [ficha, setFicha] = useState<{ hash: string; secciones: SeccionLegible[] } | null>(null)
   const [nombre, setNombre] = useState(nombreInicial)
   const [firma, setFirma] = useState<string | null>(null)
@@ -110,29 +112,44 @@ export function PasoFirma({
     )
   }
 
-  const abrir = () =>
+  const abrir = () => {
+    aviso.limpiar()
     start(async () => {
-      const r = await abrirFichaParaFirmar(ninoId)
-      if (r.success) setFicha(r.data)
-      else toast.error(tRoot(r.error))
+      try {
+        const r = await abrirFichaParaFirmar(ninoId)
+        if (r.success) setFicha(r.data)
+        else aviso.fallo('abrir_ficha', r.error)
+      } catch {
+        aviso.fallo('abrir_ficha', CLAVE_SIN_CONEXION)
+      }
     })
+  }
 
   const firmar = () => {
     if (!ficha || (papel ? !tutorPapel : !firma)) return
+    aviso.limpiar()
     start(async () => {
-      const r = papel
-        ? await registrarFirmaPresencial({
-            ninoId,
-            tutorId: tutorPapel,
-            hashVisto: ficha.hash,
-            nombreTecleado: nombre,
-          })
-        : await firmarFicha({
-            ninoId,
-            hashVisto: ficha.hash,
-            nombreTecleado: nombre,
-            firmaImagen: firma,
-          })
+      let r:
+        | Awaited<ReturnType<typeof firmarFicha>>
+        | Awaited<ReturnType<typeof registrarFirmaPresencial>>
+      try {
+        r = papel
+          ? await registrarFirmaPresencial({
+              ninoId,
+              tutorId: tutorPapel,
+              hashVisto: ficha.hash,
+              nombreTecleado: nombre,
+            })
+          : await firmarFicha({
+              ninoId,
+              hashVisto: ficha.hash,
+              nombreTecleado: nombre,
+              firmaImagen: firma,
+            })
+      } catch {
+        aviso.fallo('firma', CLAVE_SIN_CONEXION)
+        return
+      }
       if (r.success) {
         toast.success(t(contexto === 'alta' ? 'firmado_alta' : 'firmado'))
         onFirmado()
@@ -151,8 +168,13 @@ export function PasoFirma({
         return
       }
       // Algo cambió entre leerla y firmarla: se vuelve a abrir, para firmar lo que hay.
-      if (r.error === 'alta.firma.errors.ficha_cambiada') setFicha(null)
-      toast.error(tRoot(r.error))
+      // No va a Sentry: no es un fallo.
+      if (r.error === 'alta.firma.errors.ficha_cambiada') {
+        setFicha(null)
+        toast.error(tRoot(r.error))
+        return
+      }
+      aviso.fallo('firma', r.error)
     })
   }
 
@@ -247,6 +269,7 @@ export function PasoFirma({
           </div>
         </>
       )}
+      <AvisoGuardado aviso={aviso.aviso} />
     </div>
   )
 }

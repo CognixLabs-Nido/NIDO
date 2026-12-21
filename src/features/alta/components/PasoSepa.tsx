@@ -21,11 +21,11 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { FirmaPad } from '@/features/autorizaciones/components/FirmaPad'
-import { safeTranslateError } from '@/shared/lib/safe-translate'
 
 import { sepaMandatoFormSchema, type SepaMandatoFormInput } from '../schemas/sepa'
 
 import type { MandatoFamiliaActivo } from '../queries/get-mandato-familia'
+import { AvisoGuardado, CLAVE_SIN_CONEXION, useAvisoGuardado } from './AvisoGuardado'
 
 export interface MandatoSepaInicial {
   /** NULL si el mandato está cerrado (`titular_mandatos`). */
@@ -125,7 +125,7 @@ export function PasoSepa({
 }: Props) {
   const t = useTranslations('alta')
   const tSepa = useTranslations('alta.sepa')
-  const tErrors = useTranslations()
+  const aviso = useAvisoGuardado('sepa')
   const [subido, setSubido] = useState<boolean>(Boolean(inicial))
   const [enCola, setEnCola] = useState(false)
   const [previewUrl, setPreviewUrl] = useState<string | null>(inicial?.documentoUrl ?? null)
@@ -155,6 +155,7 @@ export function PasoSepa({
       return
     }
 
+    aviso.limpiar()
     startTransition(async () => {
       const body = new FormData()
       body.append('iban', values.iban)
@@ -173,12 +174,12 @@ export function PasoSepa({
         })
         json = (await res.json()) as RespuestaMandato
       } catch {
-        toast.error(tSepa('errors.guardado'))
+        aviso.fallo('mandato', CLAVE_SIN_CONEXION)
         return
       }
 
       if (!json.success) {
-        toast.error(safeTranslateError(tErrors, json.error ?? 'alta.sepa.errors.guardado'))
+        aviso.fallo('mandato', json.error ?? 'alta.sepa.errors.guardado')
         return
       }
       setSubido(true)
@@ -374,6 +375,7 @@ export function PasoSepa({
           )}
         </div>
 
+        <AvisoGuardado aviso={aviso.aviso} />
         <div className="flex justify-between border-t pt-4">
           <Button type="button" variant="outline" onClick={onBack} disabled={pending}>
             {t('wizard.atras')}
