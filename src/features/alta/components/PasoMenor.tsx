@@ -151,7 +151,6 @@ export function PasoMenor({
   const form = useForm<MenorFormInput>({
     resolver: zodResolver(menorFormSchema),
     defaultValues: {
-      nino_id: ninoId,
       nombre: ninoNombre,
       primer_apellido: identidadInicial.primer_apellido ?? '',
       segundo_apellido: identidadInicial.segundo_apellido ?? '',
@@ -225,7 +224,7 @@ export function PasoMenor({
         let domicilioEnCola = false
         if (domicilioValido) {
           const dir = await actualizarNinoFamilia({
-            nino_id: values.nino_id,
+            nino_id: ninoId,
             direccion_calle: values.direccion_calle ?? null,
             direccion_numero: values.direccion_numero ?? null,
             direccion_cp: values.direccion_cp ?? null,
@@ -246,7 +245,7 @@ export function PasoMenor({
             CAMPOS_IDENTIDAD_NINO.map((c) => [c, values[c]])
           ) as Pick<MenorFormInput, (typeof CAMPOS_IDENTIDAD_NINO)[number]>
           const ident = await actualizarNinoTutor({
-            nino_id: values.nino_id,
+            nino_id: ninoId,
             ...identidad,
             dni: values.dni ?? '',
           })
