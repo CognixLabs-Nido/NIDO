@@ -65,6 +65,15 @@ jobs:
 
       - run: npm ci
 
+      # Decisiones del 2026-12-20 (un crash no se ve como una lectura fallida): las páginas que revientan a propósito
+      # no viven en src/app (scripts/ci/cartel-sondas/LEEME.md). Se copian solo para este build.
+      - name: Las sondas del cartel, a src/app (solo en este build; producción no las tiene)
+        run: |
+          set -euo pipefail
+          test ! -e 'src/app/[locale]/sonda.cartel'
+          cp -r scripts/ci/cartel-sondas/sonda.cartel 'src/app/[locale]/sonda.cartel'
+          find 'src/app/[locale]/sonda.cartel' -type f
+
       - name: Build contra la base efímera
         run: npm run build
 
