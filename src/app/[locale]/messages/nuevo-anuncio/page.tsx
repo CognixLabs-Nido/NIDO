@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { anunciaAlCentro } from '@/features/centros/contexto/lo-que-ve-cada-rol'
 import { rolDelPersonal } from '@/features/centros/contexto/puertas-de-area'
 import { AnuncioComposer } from '@/features/messaging/components/AnuncioComposer'
 import { getAulasParaAnuncio } from '@/features/messaging/queries/get-aulas-para-anuncio'
@@ -23,7 +24,7 @@ export default async function NuevoAnuncioPage({ params }: PageProps) {
     <AnuncioComposer
       locale={locale}
       centroId={centroId}
-      rolEsAdmin={rol === 'admin'}
+      rolEsAdmin={anunciaAlCentro(rol)}
       aulas={aulas}
     />
   )

@@ -4,22 +4,21 @@ import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
 import { createClient } from '@/lib/supabase/server'
-import { rolDelPersonalDelAula } from '@/features/aulas/lib/tarjetas-del-aula'
+import {
+  puedePublicarEnElAula,
+  rolDelPersonalDelAula,
+} from '@/features/aulas/lib/tarjetas-del-aula'
 import { getAulaById } from '@/features/aulas/queries/get-aulas'
 import { AvisoCentroDistinto } from '@/features/centros/components/AvisoCentroDistinto'
 import { contextoEnCentro } from '@/features/centros/contexto/get-contexto-centro'
 import { BlogAulaCliente } from '@/features/fotos/components/BlogAulaCliente'
 import { getNinosAulaParaFotos } from '@/features/fotos/queries/get-ninos-etiquetables'
 import { getPublicacionesAula } from '@/features/fotos/queries/get-publicaciones-aula'
-import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 interface PageProps {
   params: Promise<{ id: string; locale: string }>
 }
-
-/** Roles de personal del aula que pueden publicar/etiquetar (P5; espejo de F9). */
-const REDACTORES = new Set(['coordinadora', 'profesora'])
 
 /**
  * Blog del aula — vista de **staff** (F10-1). La profe (coordinadora/profesora)
@@ -42,20 +41,8 @@ export default async function FotosAulaPage({ params }: PageProps) {
   const user = await usuarioOLanza(supabase, 'app/teacher/aula/[id]/fotos/page')
   if (!user) notFound()
 
-  // ¿Puede publicar? Admin del centro o coordinadora/profesora de ESTE aula.
-  let puedePublicar = rol === 'admin'
-  if (!puedePublicar) {
-    const { data: pa, error } = await supabase
-      .from('profes_aulas')
-      .select('tipo_personal_aula')
-      .eq('profe_id', user.id)
-      .eq('aula_id', id)
-      .is('fecha_fin', null)
-      .is('deleted_at', null)
-      .maybeSingle()
-    if (error) throw new LecturaFallida('FotosAulaPage', error)
-    puedePublicar = REDACTORES.has(pa?.tipo_personal_aula ?? '')
-  }
+  // ¿Puede publicar? Lo que dice la base (`publicaciones_insert`), no una regla repetida aquí.
+  const puedePublicar = await puedePublicarEnElAula(supabase, rol, id)
 
   const [publicaciones, ninos] = await Promise.all([
     getPublicacionesAula(id, aula.centro_id),

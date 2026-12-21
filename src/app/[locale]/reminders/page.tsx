@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { listasParaCrear } from '@/features/centros/contexto/lo-que-ve-cada-rol'
 import { rolDeComunicaciones } from '@/features/centros/contexto/puertas-de-area'
 import { RecordatoriosView } from '@/features/recordatorios/components/RecordatoriosView'
 import { destinosParaRol } from '@/features/recordatorios/lib/form-helpers'
@@ -35,14 +36,14 @@ export default async function RemindersPage({ params }: PageProps) {
 
   // El form (creación) es solo para staff. Los pickers (aulas/profes) solo se
   // cargan para quien puede usarlos.
-  const esStaff = rol === 'admin' || rol === 'profe'
+  const listas = listasParaCrear(rol)
 
   const [pendientes, completados, ninos, aulas, profes] = await Promise.all([
     getRecordatoriosPendientesDeUsuario(centroId),
     getRecordatoriosCompletadosDeUsuario(centroId),
-    esStaff ? getNinosParaRecordatorios(centroId) : Promise.resolve([]),
-    esStaff ? getAulasParaRecordatorios(rol, centroId) : Promise.resolve([]),
-    rol === 'admin' ? getProfesParaRecordatorios(centroId) : Promise.resolve([]),
+    listas.ninos ? getNinosParaRecordatorios(centroId) : Promise.resolve([]),
+    listas.aulas ? getAulasParaRecordatorios(rol, centroId) : Promise.resolve([]),
+    listas.profes ? getProfesParaRecordatorios(centroId) : Promise.resolve([]),
   ])
 
   return (

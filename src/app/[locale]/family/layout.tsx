@@ -59,12 +59,10 @@ export default async function FamilyLayout({ children, params }: LayoutProps) {
     'layout: citas'
   )
 
-  // Si el usuario es admin que entra por error en family, le mostramos
-  // sus items propios; si es autorizado, los de family (todos los items
-  // se filtran por su acceso al pulsar).
-  const sidebarRol: 'admin' | 'tutor_legal' | 'autorizado' = rol === 'admin' ? 'admin' : rol
+  // Dirección que entra en family ve sus items propios; el autorizado, los de family (todos los items se filtran por
+  // su acceso al pulsar). El rol es el de la puerta (`rolDelAreaFamilia`).
   const items = await buildSidebarItems(
-    sidebarRol,
+    rol,
     locale,
     contexto,
     <MessagingBadge initialTotal={unread} centroId={centroId} />,

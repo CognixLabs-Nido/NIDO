@@ -49,7 +49,7 @@ export default async function TeacherLayout({ children, params }: LayoutProps) {
   )
 
   const items = await buildSidebarItems(
-    rol === 'admin' ? 'admin' : 'profe',
+    rol,
     locale,
     contexto,
     <MessagingBadge initialTotal={unread} centroId={centroId} />,

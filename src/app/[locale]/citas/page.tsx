@@ -6,6 +6,7 @@ import { getCitasRango } from '@/features/agenda/queries/get-citas-rango'
 import { getPreferenciaVistaAgenda } from '@/features/agenda/queries/get-preferencia-vista'
 import type { VistaAgenda } from '@/features/agenda/types'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { listasParaCrear } from '@/features/centros/contexto/lo-que-ve-cada-rol'
 import { rolDeComunicaciones } from '@/features/centros/contexto/puertas-de-area'
 import { getAulasParaRecordatorios } from '@/features/recordatorios/queries/get-aulas-para-recordatorios'
 import { getNinosParaRecordatorios } from '@/features/recordatorios/queries/get-ninos-para-recordatorios'
@@ -30,7 +31,7 @@ export default async function AgendaPage({ params, searchParams }: PageProps) {
   const rol = rolDeComunicaciones(contexto)
   if (!rol) redirect(`/${locale}/forbidden`)
   const { centroId } = contexto
-  const esStaff = rol === 'admin' || rol === 'profe'
+  const listas = listasParaCrear(rol)
 
   const vista: VistaAgenda = esVista(sp.vista) ? sp.vista : await getPreferenciaVistaAgenda()
   const fecha = sp.fecha && FORMATO_FECHA.test(sp.fecha) ? sp.fecha : ymd(new Date())
@@ -39,9 +40,9 @@ export default async function AgendaPage({ params, searchParams }: PageProps) {
 
   const [citas, ninos, aulas, profes] = await Promise.all([
     getCitasRango(centroId, desde, hasta),
-    esStaff ? getNinosParaRecordatorios(centroId) : Promise.resolve([]),
-    esStaff ? getAulasParaRecordatorios(rol, centroId) : Promise.resolve([]),
-    rol === 'admin' ? getProfesParaRecordatorios(centroId) : Promise.resolve([]),
+    listas.ninos ? getNinosParaRecordatorios(centroId) : Promise.resolve([]),
+    listas.aulas ? getAulasParaRecordatorios(rol, centroId) : Promise.resolve([]),
+    listas.profes ? getProfesParaRecordatorios(centroId) : Promise.resolve([]),
   ])
 
   return (
