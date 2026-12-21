@@ -15,6 +15,7 @@ import {
   ordenarRecogidasParaLaPuerta,
 } from '@/features/autorizaciones/queries/get-nombres-recogidas'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDelPersonal } from '@/features/centros/contexto/puertas-de-area'
 
 interface PageProps {
   params: Promise<{ locale: string }>
@@ -35,8 +36,10 @@ export default async function TeacherAutorizacionesPage({ params, searchParams }
   const soloHistorico = (await searchParams).historico === '1'
   const t = await getTranslations('autorizaciones')
 
-  const { centroId, rol } = await requireContextoCentro(locale)
-  if (rol !== 'profe' && rol !== 'admin') redirect(`/${locale}/forbidden`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDelPersonal(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
 
   if (soloHistorico) {
     return (

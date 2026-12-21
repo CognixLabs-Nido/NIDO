@@ -25,6 +25,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { createClient } from '@/lib/supabase/server'
 import { contextoEnCentro, getEstadoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { exportsDeLaFicha } from '@/features/centros/contexto/lo-que-ve-cada-rol'
 import {
   getHistoricoMatriculas,
   getInfoMedica,
@@ -109,10 +110,12 @@ export default async function NinoDetallePage({ params, searchParams }: PageProp
   // Y desde ese centro (2026-11-30, los centros no se cruzan): el export sale del centro de la sesión.
   const estado = await getEstadoCentro()
   const enSuCentro = estado.tipo === 'activo' && estado.contexto.centroId === nino.centro_id
-  const exportaComoDireccion =
-    enSuCentro && ((await contextoEnCentro(nino.centro_id))?.esResponsable ?? false)
   // La persona entera, de todos sus centros (art. 15 que llega por escrito): solo el superusuario.
-  const exportaEntera = estado.tipo === 'activo' && estado.contexto.esSuperusuario
+  const { comoDireccion: exportaComoDireccion, entera: exportaEntera } = exportsDeLaFicha(
+    estado,
+    nino.centro_id,
+    enSuCentro ? await contextoEnCentro(nino.centro_id) : null
+  )
 
   const supabase = await createClient()
   // Lo de gestión (notas de Dirección y los campos del alta) no se lee de la tabla desde

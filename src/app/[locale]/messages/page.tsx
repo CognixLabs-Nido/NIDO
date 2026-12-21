@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation'
 import { ConfirmarCentroDelAviso } from '@/features/centros/components/ConfirmarCentroDelAviso'
 import { centroDelAvisoPorConfirmar } from '@/features/centros/contexto/centro-del-aviso'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { pantallaDeMensajes } from '@/features/centros/contexto/lo-que-ve-cada-rol'
+import { rolDeComunicaciones } from '@/features/centros/contexto/puertas-de-area'
 import { MessagesView } from '@/features/messaging/components/MessagesView'
 import { getAdminFamiliaDetalle } from '@/features/messaging/queries/get-admin-familia-detalle'
 import { getAdminFamiliaList } from '@/features/messaging/queries/get-admin-familia-list'
@@ -55,7 +57,9 @@ export default async function MessagesPage({ params, searchParams }: PageProps) 
   } = await searchParams
 
   const contexto = await requireContextoCentro(locale)
-  const { centroId, rol: rolRaw } = contexto
+  const rol = rolDeComunicaciones(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
   // La notificación de un mensaje de otro centro del usuario: primero se confirma el cambio
   // (en este centro, el niño de `?nino=` no está en la lista y se ignoraría).
   const centroDelAviso = centroDelAvisoPorConfirmar(contexto, centroQuery)
@@ -70,17 +74,8 @@ export default async function MessagesPage({ params, searchParams }: PageProps) 
       />
     )
   }
-  if (
-    !rolRaw ||
-    (rolRaw !== 'admin' &&
-      rolRaw !== 'profe' &&
-      rolRaw !== 'tutor_legal' &&
-      rolRaw !== 'autorizado')
-  ) {
-    redirect(`/${locale}/forbidden`)
-  }
-  const rol = rolRaw as 'admin' | 'profe' | 'tutor_legal' | 'autorizado'
-  const puedePublicarAnuncio = rol === 'admin' || rol === 'profe'
+  const pantalla = pantallaDeMensajes(rol)
+  const puedePublicarAnuncio = pantalla.publicaAnuncios
 
   // Admin no consume la lista de niños (no participa en conversaciones
   // profe↔familia). Para tutor/profe sí.
@@ -96,17 +91,17 @@ export default async function MessagesPage({ params, searchParams }: PageProps) 
   // Censo C (2026-11-25): pantalla diaria, por sección. Cada lista y el hilo abierto: si no se leen, lo
   // dice su pestaña (`noLeidas`) y las demás siguen. `null` = no se pudo leer; una lista vacía es «no hay».
   const [ninosL, anunciosL, adminFamiliaL, tutoresL, supervisionL] = await Promise.all([
-    rol === 'admin'
+    !pantalla.lee.ninos
       ? Promise.resolve([] as Awaited<ReturnType<typeof getNinosMensajeriaParaUsuario>>)
       : oNoLeido(getNinosMensajeriaParaUsuario(centroId, rol), 'mensajes: niños'),
     oNoLeido(getAnunciosDelUsuario(centroId), 'mensajes: anuncios'),
-    rol === 'admin'
+    !pantalla.lee.adminFamilia
       ? Promise.resolve([] as Awaited<ReturnType<typeof getAdminFamiliaList>>)
       : oNoLeido(getAdminFamiliaList(rol, centroId), 'mensajes: dirección-familia'),
-    rol === 'admin'
+    pantalla.lee.tutoresDeDireccion
       ? oNoLeido(getTutoresParaAdminDireccion(centroId), 'mensajes: tutores de dirección')
       : Promise.resolve([] as TutorDireccionItem[]),
-    rol === 'admin'
+    pantalla.lee.supervision
       ? oNoLeido(getConversacionesDelUsuario(centroId), 'mensajes: supervisión')
       : Promise.resolve([] as ConversacionListItem[]),
   ])
@@ -131,7 +126,7 @@ export default async function MessagesPage({ params, searchParams }: PageProps) 
   // que el panel derecho muestre la conversación directamente sin que el
   // tutor tenga que pulsar la fila (no tendría sentido la lista de uno).
   // La sidebar también se oculta vía `mostrarListaConversaciones` (ver UI).
-  const esTutor = rol === 'tutor_legal' || rol === 'autorizado'
+  const esTutor = pantalla.esFamilia
   const ninoSeleccionado =
     ninoQuery && ninos.find((n) => n.nino_id === ninoQuery)
       ? ninoQuery
@@ -171,7 +166,7 @@ export default async function MessagesPage({ params, searchParams }: PageProps) 
   // borrado, etc.) ignoramos gracefully: pasamos `null`, render sin
   // selección (Nota C del checkpoint B).
   const tutorAdminDireccionSeleccionadoId =
-    rol === 'admin' &&
+    pantalla.esDireccion &&
     tutorQuery &&
     tutoresAdminDireccion.some((tt) => tt.usuario_id === tutorQuery)
       ? tutorQuery
@@ -201,7 +196,7 @@ export default async function MessagesPage({ params, searchParams }: PageProps) 
   // lista cargada (si el id no está, ignorar gracefully) y traer el hilo en
   // solo lectura. La RLS ya garantiza que el admin solo lee lo de su centro.
   const supervisionConvSeleccionadaId =
-    rol === 'admin' && convQuery && supervisionConversaciones.some((c) => c.id === convQuery)
+    pantalla.esDireccion && convQuery && supervisionConversaciones.some((c) => c.id === convQuery)
       ? convQuery
       : null
 
@@ -226,7 +221,7 @@ export default async function MessagesPage({ params, searchParams }: PageProps) 
 
   // Banner contextual de push (F5.5): solo para tutor/profe y cuando el
   // navegador aún está en `default`. Admin lo ve solo en /profile.
-  const mostrarPushBanner = rol !== 'admin'
+  const mostrarPushBanner = pantalla.avisoPush
 
   return (
     <div className="space-y-4">

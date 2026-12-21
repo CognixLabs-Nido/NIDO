@@ -6,6 +6,8 @@ import { getCitasRango } from '@/features/agenda/queries/get-citas-rango'
 import { getPreferenciaVistaAgenda } from '@/features/agenda/queries/get-preferencia-vista'
 import type { VistaAgenda } from '@/features/agenda/types'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { listasParaCrear } from '@/features/centros/contexto/lo-que-ve-cada-rol'
+import { rolDeComunicaciones } from '@/features/centros/contexto/puertas-de-area'
 import { getAulasParaRecordatorios } from '@/features/recordatorios/queries/get-aulas-para-recordatorios'
 import { getNinosParaRecordatorios } from '@/features/recordatorios/queries/get-ninos-para-recordatorios'
 import { getProfesParaRecordatorios } from '@/features/recordatorios/queries/get-profes-para-recordatorios'
@@ -14,8 +16,6 @@ interface PageProps {
   params: Promise<{ locale: string }>
   searchParams: Promise<{ vista?: string; fecha?: string }>
 }
-
-type Rol = 'admin' | 'profe' | 'tutor_legal' | 'autorizado'
 
 function esVista(v: string | undefined): v is VistaAgenda {
   return v === 'dia' || v === 'semana' || v === 'mes'
@@ -27,18 +27,11 @@ export default async function AgendaPage({ params, searchParams }: PageProps) {
   const { locale } = await params
   const sp = await searchParams
 
-  const { centroId, rol: rolRaw } = await requireContextoCentro(locale)
-  if (
-    !rolRaw ||
-    (rolRaw !== 'admin' &&
-      rolRaw !== 'profe' &&
-      rolRaw !== 'tutor_legal' &&
-      rolRaw !== 'autorizado')
-  ) {
-    redirect(`/${locale}/forbidden`)
-  }
-  const rol = rolRaw as Rol
-  const esStaff = rol === 'admin' || rol === 'profe'
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDeComunicaciones(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
+  const listas = listasParaCrear(rol)
 
   const vista: VistaAgenda = esVista(sp.vista) ? sp.vista : await getPreferenciaVistaAgenda()
   const fecha = sp.fecha && FORMATO_FECHA.test(sp.fecha) ? sp.fecha : ymd(new Date())
@@ -47,9 +40,9 @@ export default async function AgendaPage({ params, searchParams }: PageProps) {
 
   const [citas, ninos, aulas, profes] = await Promise.all([
     getCitasRango(centroId, desde, hasta),
-    esStaff ? getNinosParaRecordatorios(centroId) : Promise.resolve([]),
-    esStaff ? getAulasParaRecordatorios(rol, centroId) : Promise.resolve([]),
-    rol === 'admin' ? getProfesParaRecordatorios(centroId) : Promise.resolve([]),
+    listas.ninos ? getNinosParaRecordatorios(centroId) : Promise.resolve([]),
+    listas.aulas ? getAulasParaRecordatorios(listas.aulas, centroId) : Promise.resolve([]),
+    listas.profes ? getProfesParaRecordatorios(centroId) : Promise.resolve([]),
   ])
 
   return (

@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 
 import { getCalendarioMes } from '@/features/calendario-centro/queries/get-calendario-mes'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeDireccion } from '@/features/centros/contexto/puertas-de-area'
 import { EditorMenuMensual } from '@/features/menus/components/EditorMenuMensual'
 import { getPlantillaMes } from '@/features/menus/queries/get-plantilla-mes'
 
@@ -12,8 +13,10 @@ interface PageProps {
 export default async function AdminMenuEditorPage({ params }: PageProps) {
   const { locale, id } = await params
 
-  const { centroId, rol } = await requireContextoCentro(locale)
-  if (rol !== 'admin') redirect(`/${locale}/forbidden`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDeDireccion(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
 
   const plantillaConMenus = await getPlantillaMes(id)
   if (!plantillaConMenus) notFound()

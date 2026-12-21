@@ -7,6 +7,7 @@ import { getCurrentUser } from '@/features/auth/queries/get-current-user'
 import { AvisoSuperusuario } from '@/features/centros/components/AvisoSuperusuario'
 import { ConmutadorCentroServidor } from '@/features/centros/components/ConmutadorCentroServidor'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDelPersonal } from '@/features/centros/contexto/puertas-de-area'
 import { getCentroLogo } from '@/features/centros/queries/get-centro-logo'
 import { MessagingBadge } from '@/features/messaging/components/MessagingBadge'
 import { countNoLeidos } from '@/features/messaging/queries/count-no-leidos'
@@ -32,8 +33,8 @@ export default async function TeacherLayout({ children, params }: LayoutProps) {
   const contexto = await requireContextoCentro(locale)
   const centroId = contexto.centroId
 
-  const rol = contexto.rol
-  if (rol !== 'profe' && rol !== 'admin') redirect(`/${locale}/forbidden`)
+  const rol = rolDelPersonal(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
 
   const user = await oNoLeido(getCurrentUser(), 'layout: usuario')
   const centroLogo = await oNoLeido(getCentroLogo(centroId), 'layout: logo')
@@ -48,7 +49,7 @@ export default async function TeacherLayout({ children, params }: LayoutProps) {
   )
 
   const items = await buildSidebarItems(
-    rol === 'admin' ? 'admin' : 'profe',
+    rol,
     locale,
     contexto,
     <MessagingBadge initialTotal={unread} centroId={centroId} />,

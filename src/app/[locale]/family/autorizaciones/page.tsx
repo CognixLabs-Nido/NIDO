@@ -15,6 +15,7 @@ import { getMedicacionContextoFamilia } from '@/features/autorizaciones/queries/
 import { getRecogidaContextoFamilia } from '@/features/autorizaciones/queries/get-recogida-familia'
 import { ambitoFamiliar } from '@/features/centros/contexto/ambito-familiar'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeFamilia } from '@/features/centros/contexto/puertas-de-area'
 import { createClient } from '@/lib/supabase/server'
 import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
@@ -30,8 +31,10 @@ export default async function FamilyAutorizacionesPage({ params, searchParams }:
   const soloHistorico = (await searchParams).historico === '1'
   const t = await getTranslations('autorizaciones')
 
-  const { centroId, rol } = await requireContextoCentro(locale)
-  if (rol !== 'tutor_legal' && rol !== 'autorizado') redirect(`/${locale}/forbidden`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDeFamilia(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
 
   if (soloHistorico) {
     return (

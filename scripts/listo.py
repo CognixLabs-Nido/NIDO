@@ -24,6 +24,11 @@ ejecuciones de pull_request. «Ninguna roja» no es «todo verificado». Esto co
      los shards, exactamente los ficheros del proyecto `rls` en la cabeza (sin repetir), y en el unit,
      exactamente los del proyecto `unit`.
 
+Si algún check esperado del PR no está clasificado en ESTE listo.py (un workflow nuevo que main aún no conoce),
+juzga el PR con el listo.py de la rama del PR, diciéndolo y enseñando el diff entre los dos (decisión del
+2026-12-20, `docs/specs/fallos-leidos-c/decisiones/2026-12-20-listo-sh-usa-el-listo-py-de-la-rama-si-el-de-main-no-
+conoce-un-check.md`). El veredicto es entonces el del verificador del propio PR, y lo dice.
+
 Termina en «LISTO» (exit 0) o en «NO LISTO: <motivos>» (exit 1). Si no puede comprobar algo (también un
 recuento que no se puede leer, o un check sin clasificar), exit 2: «NO VERIFICADO», nunca LISTO.
 """
@@ -608,13 +613,57 @@ def leer_ficheros(num, repo, tk):
     return [l for l in salida.splitlines() if l]
 
 
+def checks_que_no_conoce(nombres):
+    """Los checks que ESTE listo.py no tiene clasificados (ni con tests ni sin tests)."""
+    return sorted(n for n in nombres if clase_de_check(n)[0] is None)
+
+
+def diferencia_de_verificadores(local, rama, sha):
+    """El diff unificado del listo.py de este checkout contra el de la rama, para enseñarlo entero."""
+    import difflib
+    return list(difflib.unified_diff(local.splitlines(), rama.splitlines(), 'listo.py de este checkout',
+                                     f'listo.py de la rama ({sha[:8]})', lineterm=''))
+
+
+ENV_DE_LA_RAMA = 'LISTO_VERIFICADOR_DE_LA_RAMA'
+
+
+def juzgar_con_el_de_la_rama(num, repo, pr, desconocidos, tk):
+    """Decisión del 2026-12-20: si el listo.py de este checkout no conoce algún check del PR (un workflow nuevo),
+    el PR se juzga con el listo.py de su rama, diciéndolo en pantalla y enseñando en qué se diferencian. Devuelve
+    el código de salida, o None si no hay otro que usar (la rama trae el mismo: sigue este, y dará NO VERIFICADO)."""
+    sha = pr['headRefOid']
+    cont = json.loads(gh(['api', f'repos/{repo}/contents/scripts/listo.py?ref={sha}'], tk))
+    rama = base64.b64decode(cont['content']).decode()
+    local = open(os.path.abspath(__file__), encoding='utf-8').read()
+    if rama == local:
+        return None
+    print(f'El listo.py de este checkout no conoce {len(desconocidos)} check(s) del PR: {", ".join(desconocidos)}.')
+    print(f'Juzgo el PR con el listo.py de SU RAMA (cabeza {sha[:8]}): el PR se juzga con su propio verificador.')
+    print('En qué se diferencia del de este checkout:')
+    print('\n'.join(f'  {l}' for l in diferencia_de_verificadores(local, rama, sha)))
+    print(f'---- desde aquí habla el listo.py de la rama ({sha[:8]}) ----')
+    sys.stdout.flush()
+    import tempfile
+    with tempfile.NamedTemporaryFile('w', suffix='-listo.py', delete=False, encoding='utf-8') as f:
+        f.write(rama)
+    try:
+        r = subprocess.run([sys.executable, f.name, num], env=dict(os.environ, GH_TOKEN=tk, **{ENV_DE_LA_RAMA: sha}))
+    finally:
+        os.unlink(f.name)
+    print(f'---- (veredicto de arriba: el del listo.py de la rama {sha[:8]}, no el de este checkout) ----')
+    return r.returncode
+
+
 def main(argv):
     if len(argv) != 1 or not argv[0].isdigit():
         if argv == ['--autotest']:
             return autotest()
         if argv == ['--censo']:
             return censo_local()
-        print('uso: scripts/listo.sh <número de PR>   |   scripts/listo.sh --autotest')
+        if argv == ['--sin-tests']:
+            return sin_tests_local()
+        print('uso: scripts/listo.sh <número de PR>   |   scripts/listo.sh --autotest   |   --censo   |   --sin-tests')
         return 2
     num = argv[0]
     try:
@@ -628,6 +677,11 @@ def main(argv):
         workflows = leer_workflows(repo, pr['headRefOid'], tk)
         base = None if pr['state'] == 'MERGED' else leer_workflows(repo, pr['baseRefName'], tk)
         ficheros = leer_ficheros(num, repo, tk)
+        desconocidos = checks_que_no_conoce(checks_esperados(workflows, pr['baseRefName'], ficheros)[0])
+        if desconocidos and not os.environ.get(ENV_DE_LA_RAMA):
+            c = juzgar_con_el_de_la_rama(num, repo, pr, desconocidos, tk)
+            if c is not None:
+                return c
         print(f'ficheros del PR: {len(ficheros)}')
         def recuentos(verdes, por):
             arbol = leer_arbol(repo, pr['headRefOid'], tk)
@@ -677,6 +731,100 @@ def censo_local(raiz=None):
                     sin.append(f'{f}: {nombre}')
     print(f'censo: {n} checks, {len(sin)} sin clasificar' + (f': {", ".join(sin)}' if sin else ''))
     return 1 if sin or n == 0 else 0
+
+
+# ---------------------------------------------------------------- --sin-tests
+
+RE_RUNNER = re.compile(r'\b(vitest|playwright)\b')
+RE_NPM = re.compile(r'\bnpm\s+(?:(test|t)\b|run(?:-script)?\s+([\w:.-]+))')
+RE_GUION = re.compile(r'(?:\b(?:node|bash|sh|python3?)\s+|(?<![\w/])\./)((?:scripts|e2e)/[\w./-]+)')
+
+
+def _sin_comentarios(texto, ruta=''):
+    """El texto sin comentarios: una mención en un comentario no arranca nada (y diría que sí)."""
+    if ruta.endswith(('.js', '.mjs', '.cjs', '.ts')):
+        texto = re.sub(r'/\*.*?\*/', '', texto, flags=re.S)
+        return '\n'.join(re.sub(r'(^|\s)//.*$', r'\1', l) for l in texto.split('\n'))
+    return '\n'.join(l for l in texto.split('\n') if not l.lstrip().startswith('#'))
+
+
+def _arranca_runner(texto, raiz, paquete, vistos, ruta=''):
+    """Por qué este texto (un `run:`, un script de npm o un guion del repo) arranca vitest o playwright, o None."""
+    t = _sin_comentarios(texto, ruta)
+    m = RE_RUNNER.search(t)
+    if m:
+        return f'«{m.group(1)}» en {ruta or "el run"}'
+    for m in RE_NPM.finditer(t):
+        script = 'test' if m.group(1) else m.group(2)
+        clave = f'npm:{script}'
+        if clave in vistos:
+            continue
+        vistos.add(clave)
+        cuerpo = (paquete.get('scripts') or {}).get(script)
+        if cuerpo is None:
+            return f'npm run {script}: no está en package.json (no se sabe qué arranca)'
+        por = _arranca_runner(cuerpo, raiz, paquete, vistos, f'el script «{script}» de package.json')
+        if por:
+            return por
+    for m in RE_GUION.finditer(t):
+        rel = m.group(1)
+        if rel in vistos:
+            continue
+        vistos.add(rel)
+        fichero = os.path.join(raiz, rel)
+        if not os.path.isfile(fichero):
+            return f'{rel}: no existe (no se sabe qué arranca)'
+        por = _arranca_runner(open(fichero, encoding='utf-8').read(), raiz, paquete, vistos, rel)
+        if por:
+            return por
+    return None
+
+
+def sin_tests_que_corren_tests(workflows, raiz, paquete, declarados=None):
+    """Decisión del 2026-12-19: un check cuyo job arranca un runner de tests (vitest, playwright) no puede estar en
+    CHECKS_SIN_TESTS. Devuelve (problemas, mirados): cada nombre declarado tiene que ser un job de algún workflow
+    (si no, la declaración no mira nada) y ninguno de sus pasos puede arrancar un runner, directamente, por un script
+    de npm o por un guion del repo que lo nombre fuera de un comentario."""
+    declarados = CHECKS_SIN_TESTS if declarados is None else declarados
+    problemas, mirados = [], {}
+    for ruta, wf in sorted(workflows.items()):
+        for jid, job in ((wf or {}).get('jobs') or {}).items():
+            if job.get('uses'):
+                continue
+            for nombre in expandir_nombre(jid, job):
+                if nombre not in declarados:
+                    continue
+                mirados[nombre] = f'{ruta}: {jid}'
+                vistos = set()
+                for i, paso in enumerate(job.get('steps') or []):
+                    donde = f'{ruta}: {jid}, paso {i + 1}' + (f' «{paso["name"]}»' if paso.get('name') else '')
+                    usa = str(paso.get('uses') or '')
+                    if RE_RUNNER.search(usa):
+                        problemas.append(f'«{nombre}» está declarado sin tests y {donde} usa {usa}')
+                        continue
+                    por = _arranca_runner(str(paso.get('run') or ''), raiz, paquete, vistos)
+                    if por:
+                        problemas.append(f'«{nombre}» está declarado sin tests y {donde} arranca un runner: {por}')
+    for nombre in declarados:
+        if nombre not in mirados:
+            problemas.append(f'«{nombre}» está declarado sin tests y no es el nombre de ningún job de los workflows')
+    return problemas, mirados
+
+
+def sin_tests_local(raiz=None):
+    """Lo corre `src/test/guards/listo-recuento.test.ts`: lo declarado «sin tests» no arranca tests."""
+    raiz = raiz or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+    carpeta = os.path.join(raiz, '.github', 'workflows')
+    workflows = {f'.github/workflows/{f}': yaml.safe_load(open(os.path.join(carpeta, f), encoding='utf-8'))
+                 for f in sorted(os.listdir(carpeta)) if f.endswith(('.yml', '.yaml'))}
+    paquete = json.load(open(os.path.join(raiz, 'package.json'), encoding='utf-8'))
+    problemas, mirados = sin_tests_que_corren_tests(workflows, raiz, paquete)
+    for nombre, donde in sorted(mirados.items()):
+        print(f'  mirado: {nombre} ({donde})')
+    for p in problemas:
+        print(f'  ✗ {p}')
+    print(f'sin tests: {len(mirados)} de {len(CHECKS_SIN_TESTS)} declarados mirados, {len(problemas)} problemas')
+    return 1 if problemas or not mirados else 0
 
 
 # ---------------------------------------------------------------- --autotest
@@ -867,6 +1015,46 @@ def autotest():
     caso('Playwright: stats y tests no cuadran → NO LISTO, diciéndolo', any('stats dice' in x for x in m), True)
     m, nv, _ = verificar_recuentos(v_pw, dict(buenos, **{pw: bien_pw | {'suites': None}}), repo_pw)
     caso('Playwright: informe sin la forma → NO VERIFICADO', (m, [x.split(':')[0] for x in nv]), ([], [pw]))
+
+    # El verificador de la rama (decisión del 2026-12-20): qué checks no conoce este, y el diff que se enseña.
+    caso('no conoce: solo los sin clasificar', checks_que_no_conoce(['Typecheck, Lint, Test', 'Un job nuevo',
+                                                                     'Suite RLS (efímera) / RLS shard 1/3']),
+         ['Un job nuevo'])
+    caso('no conoce: todos clasificados → ninguno', checks_que_no_conoce(['Typecheck, Lint, Test']), [])
+    d = diferencia_de_verificadores('a\nb\n', 'a\nc\n', 'abcdef0123')
+    caso('el diff dice de dónde es cada lado y qué cambia',
+         (d[0], d[1], '-b' in d, '+c' in d), ('--- listo.py de este checkout', '+++ listo.py de la rama (abcdef01)',
+                                               True, True))
+    caso('el diff de dos iguales está vacío', diferencia_de_verificadores('a\n', 'a\n', 'x' * 8), [])
+
+    # Lo declarado «sin tests» no arranca un runner (decisión del 2026-12-19). Cada camino por el que un paso puede
+    # arrancarlo, con su caso: el run, un script de npm, un guion del repo; y lo que NO cuenta: un comentario.
+    import tempfile
+    with tempfile.TemporaryDirectory() as raiz:
+        os.makedirs(os.path.join(raiz, 'scripts', 'ci'))
+        with open(os.path.join(raiz, 'scripts', 'ci', 'lanza.mjs'), 'w', encoding='utf-8') as f:
+            f.write("import { spawnSync } from 'node:child_process'\nspawnSync('npx', ['vitest', 'run'])\n")
+        with open(os.path.join(raiz, 'scripts', 'ci', 'escanea.mjs'), 'w', encoding='utf-8') as f:
+            f.write("// no corre playwright ni vitest: lee ficheros\n/* vitest tampoco */\nconsole.log(1)\n")
+        paquete = {'scripts': {'test:e2e': 'playwright test', 'medir': 'npm run test:e2e', 'build': 'next build'}}
+
+        def sin_tests(pasos, declarados=('X',), nombre='X'):
+            wfs = {'.github/workflows/w.yml': {'jobs': {'j': {'name': nombre, 'steps': pasos}}}}
+            return sin_tests_que_corren_tests(wfs, raiz, paquete, {d: 'motivo' for d in declarados})[0]
+
+        caso('sin tests: un escáner que no arranca nada → 0 problemas',
+             sin_tests([{'run': 'npm run build'}, {'run': 'node scripts/ci/escanea.mjs'}]), [])
+        caso('sin tests: «npx playwright test» en el run → rojo', len(sin_tests([{'run': 'npx playwright test'}])), 1)
+        caso('sin tests: un script de npm que llama a otro que arranca playwright → rojo',
+             'el script «test:e2e» de package.json' in ''.join(sin_tests([{'run': 'npm run medir'}])), True)
+        caso('sin tests: un guion del repo que lanza vitest → rojo',
+             'scripts/ci/lanza.mjs' in ''.join(sin_tests([{'run': 'node scripts/ci/lanza.mjs'}])), True)
+        caso('sin tests: un script de npm que no existe → rojo (no se sabe qué arranca)',
+             len(sin_tests([{'run': 'npm run no-existe'}])), 1)
+        caso('sin tests: un nombre declarado sin job → rojo', sin_tests([], declarados=('X', 'Huérfano')),
+             ['«Huérfano» está declarado sin tests y no es el nombre de ningún job de los workflows'])
+        caso('sin tests: un job que arranca playwright y NO está declarado → nada que decir',
+             sin_tests([{'run': 'npx playwright test'}], nombre='Otro', declarados=()), [])
 
     print(f'autotest: {len(fallos)} rojos' if fallos else 'autotest: todo en verde')
     return 1 if fallos else 0

@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeTitular } from '@/features/centros/contexto/puertas-de-area'
 import { VerDatosBloqueados } from '@/features/datos-bloqueados/components/VerDatosBloqueados'
 import { getSujetosBloqueados } from '@/features/datos-bloqueados/queries/get-datos-bloqueados'
 
@@ -17,9 +18,10 @@ interface PageProps {
 export default async function DatoBloqueadoPage({ params }: PageProps) {
   const { locale, tipo, id } = await params
   const t = await getTranslations('datos_bloqueados')
-  const { centroId, esResponsable, esSuperusuario } = await requireContextoCentro(locale)
-  // Solo la admin del centro (`privado.es_titular`): el superusuario tampoco (PR-B1).
-  if (!esResponsable || esSuperusuario) redirect(`/${locale}/forbidden`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDeTitular(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
   if (tipo !== 'nino' && tipo !== 'usuario') notFound()
 
   const sujetos = await getSujetosBloqueados(centroId)

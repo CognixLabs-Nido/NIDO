@@ -65,3 +65,21 @@ export async function puedeVerFamiliasDelAula(
   if (error) throw new LecturaFallida('aula: es_profe_de_aula', error)
   return data === true
 }
+
+/**
+ * Si quien mira puede publicar en el blog de esta aula: la regla de `publicaciones_insert` (decisión del 2026-12-21,
+ * «las dos tipo M1b preguntando a la base en vez de repetir la regla»). Dirección del centro del aula (`rol` `admin`,
+ * el `es_admin` de la política) sí; cualquier otro, si la base dice que es redactora del aula (`es_redactor_de_aula`:
+ * coordinadora o profesora con asignación viva en el curso activo). Antes la página leía `profes_aulas` a mano, sin el
+ * curso activo. Si la pregunta falla, no es «no»: lanza.
+ */
+export async function puedePublicarEnElAula(
+  supabase: SupabaseClient<Database>,
+  rol: 'admin' | 'profe',
+  aulaId: string
+): Promise<boolean> {
+  if (rol === 'admin') return true
+  const { data, error } = await supabase.rpc('es_redactor_de_aula', { p_aula_id: aulaId })
+  if (error) throw new LecturaFallida('aula: es_redactor_de_aula', error)
+  return data === true
+}

@@ -4,6 +4,10 @@ import { getTranslations } from 'next-intl/server'
 import { Card, CardContent } from '@/components/ui/card'
 import { SignOutButton } from '@/features/auth/components/SignOutButton'
 import { getEstadoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import {
+  centrosDeDireccion,
+  esSuperusuarioDelEstado,
+} from '@/features/centros/contexto/lo-que-ve-cada-rol'
 import { getNombresCentros } from '@/features/centros/queries/get-nombres-centros'
 import { DejarDireccion } from '@/features/direccion/components/DejarDireccion'
 import { ExportButton } from '@/features/export/components/ExportButton'
@@ -56,10 +60,7 @@ export default async function ProfilePage({ params }: PageProps) {
       : estado.tipo === 'elegir'
         ? estado.centros
         : []
-  const esSuper =
-    (estado.tipo === 'activo' && estado.contexto.esSuperusuario) ||
-    (estado.tipo === 'elegir' && estado.esSuperusuario)
-  const deDireccion = esSuper ? [] : centros.filter((c) => c.rol === 'admin')
+  const deDireccion = centrosDeDireccion(centros, esSuperusuarioDelEstado(estado))
   const nombresCentros = await getNombresCentros(deDireccion.map((c) => c.centroId))
   const tDireccion = await getTranslations('admin.direccion')
 

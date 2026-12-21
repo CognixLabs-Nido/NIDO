@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server'
 import { LeyendaTiposDia } from '@/features/calendario-centro/components/LeyendaTiposDia'
 import { getCalendarioMes } from '@/features/calendario-centro/queries/get-calendario-mes'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeFamilia } from '@/features/centros/contexto/puertas-de-area'
 import { CalendarioConEventos } from '@/features/eventos/components/CalendarioConEventos'
 import { getEventosMes } from '@/features/eventos/queries/get-eventos-mes'
 
@@ -31,10 +32,10 @@ export default async function FamilyCalendarioPage({ params, searchParams }: Pag
   const { anio: anioQ, mes: mesQ } = await searchParams
   const t = await getTranslations('calendario')
 
-  const { centroId, rol } = await requireContextoCentro(locale)
-  if (rol !== 'tutor_legal' && rol !== 'autorizado' && rol !== 'admin') {
-    redirect(`/${locale}/forbidden`)
-  }
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDeFamilia(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
 
   const hoy = hoyMadrid()
   const anioNum = anioQ && /^\d{4}$/.test(anioQ) ? Number(anioQ) : hoy.anio
@@ -64,8 +65,8 @@ export default async function FamilyCalendarioPage({ params, searchParams }: Pag
         overrides={overrides}
         eventos={eventos}
         locale={locale as 'es' | 'en' | 'va'}
-        esAdmin={rol === 'admin'}
-        esFamilia={rol === 'tutor_legal' || rol === 'autorizado'}
+        esAdmin={false}
+        esFamilia
         centroId={centroId}
       />
 

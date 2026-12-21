@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { Card } from '@/components/ui/card'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeTitular } from '@/features/centros/contexto/puertas-de-area'
 import {
   getAccesosBloqueados,
   getSujetosBloqueados,
@@ -22,9 +23,10 @@ interface PageProps {
 export default async function DatosBloqueadosPage({ params }: PageProps) {
   const { locale } = await params
   const t = await getTranslations('datos_bloqueados')
-  const { centroId, esResponsable, esSuperusuario } = await requireContextoCentro(locale)
-  // Solo la admin del centro (`privado.es_titular`): el superusuario tampoco (PR-B1).
-  if (!esResponsable || esSuperusuario) redirect(`/${locale}/forbidden`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDeTitular(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
 
   const sujetos = await getSujetosBloqueados(centroId)
   // El superusuario es responsable en la app, pero no titular: la BD le contesta 42501.

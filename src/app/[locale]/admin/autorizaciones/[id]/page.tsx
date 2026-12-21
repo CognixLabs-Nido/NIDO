@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 
 import { AutorizacionDetalleView } from '@/features/autorizaciones/components/AutorizacionDetalleView'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeDireccion } from '@/features/centros/contexto/puertas-de-area'
 
 interface PageProps {
   params: Promise<{ locale: string; id: string }>
@@ -10,8 +11,10 @@ interface PageProps {
 export default async function AdminAutorizacionDetallePage({ params }: PageProps) {
   const { locale, id } = await params
 
-  const { rol, esResponsable } = await requireContextoCentro(locale)
-  if (rol !== 'admin') redirect(`/${locale}/forbidden`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDeDireccion(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { esResponsable } = contexto
 
   return (
     <AutorizacionDetalleView

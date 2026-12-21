@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeTitular } from '@/features/centros/contexto/puertas-de-area'
 import {
   confirmarPeticionOlvido,
   darDeudaPorPerdida,
@@ -40,9 +41,11 @@ export default async function OlvidoPage({ params }: PageProps) {
   const { locale } = await params
   const t = await getTranslations('olvido.admin')
   const tEstado = await getTranslations('olvido.estado')
-  const { centroId, esResponsable, esSuperusuario } = await requireContextoCentro(locale)
-  if (!esResponsable) redirect(`/${locale}/forbidden`)
-  const esAdmin = !esSuperusuario
+  const contexto = await requireContextoCentro(locale)
+  if (!contexto.esResponsable) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
+  // Dar la deuda por perdida es de la admin del centro, no del superusuario: la titular.
+  const esAdmin = rolDeTitular(contexto) !== null
 
   const peticiones = await getPeticionesCentro(centroId)
   const fecha = new Intl.DateTimeFormat(localeIntl(locale), { dateStyle: 'medium' })

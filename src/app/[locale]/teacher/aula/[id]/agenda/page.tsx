@@ -10,6 +10,7 @@ import { hoyMadrid } from '@/features/agenda-diaria/lib/fecha'
 import { getAgendasAulaDelDia } from '@/features/agenda-diaria/queries/get-agendas-aula-del-dia'
 import { AvisoCentroDistinto } from '@/features/centros/components/AvisoCentroDistinto'
 import { contextoEnCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { agendaDelAulaLeeVinculos } from '@/features/centros/contexto/lo-que-ve-cada-rol'
 import {
   getVinculosTutoresAula,
   type VinculoTutorMin,
@@ -50,7 +51,7 @@ export default async function TeacherAgendaAulaPage({ params, searchParams }: Pa
     Map<string, VinculoTutorMin[]> | null | undefined,
   ] = await Promise.all([
     getAgendasAulaDelDia(id, fecha),
-    rol === 'admin'
+    agendaDelAulaLeeVinculos(rol)
       ? oNoLeido(getVinculosTutoresAula(id), 'agenda del aula: vínculos')
       : Promise.resolve(undefined),
   ])

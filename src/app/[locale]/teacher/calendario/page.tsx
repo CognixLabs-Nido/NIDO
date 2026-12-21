@@ -5,12 +5,13 @@ import { getTranslations } from 'next-intl/server'
 import { LeyendaTiposDia } from '@/features/calendario-centro/components/LeyendaTiposDia'
 import { getCalendarioMes } from '@/features/calendario-centro/queries/get-calendario-mes'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { calendarioDelPersonal } from '@/features/centros/contexto/lo-que-ve-cada-rol'
+import { rolDelPersonal } from '@/features/centros/contexto/puertas-de-area'
 import { CalendarioConEventos } from '@/features/eventos/components/CalendarioConEventos'
 import { EventoFormDialog } from '@/features/eventos/components/EventoFormDialog'
 import { getEventosMes } from '@/features/eventos/queries/get-eventos-mes'
 import { getAulasParaRecordatorios } from '@/features/recordatorios/queries/get-aulas-para-recordatorios'
 import { getNinosParaRecordatorios } from '@/features/recordatorios/queries/get-ninos-para-recordatorios'
-import type { AmbitoEvento } from '@/features/eventos/types'
 
 interface PageProps {
   params: Promise<{ locale: string }>
@@ -35,8 +36,10 @@ export default async function TeacherCalendarioPage({ params, searchParams }: Pa
   const { anio: anioQ, mes: mesQ } = await searchParams
   const t = await getTranslations('calendario')
 
-  const { centroId, rol } = await requireContextoCentro(locale)
-  if (rol !== 'profe' && rol !== 'admin') redirect(`/${locale}/forbidden`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDelPersonal(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
 
   const hoy = hoyMadrid()
   const anioNum = anioQ && /^\d{4}$/.test(anioQ) ? Number(anioQ) : hoy.anio
@@ -45,14 +48,13 @@ export default async function TeacherCalendarioPage({ params, searchParams }: Pa
       ? Number(mesQ)
       : hoy.mes
 
-  const esAdmin = rol === 'admin'
+  const { esDireccion: esAdmin, leeNinos, ambitos } = calendarioDelPersonal(rol)
   const [overrides, eventos, aulas, ninos] = await Promise.all([
     getCalendarioMes(centroId, anioNum, mesNum),
     getEventosMes(centroId, anioNum, mesNum),
-    getAulasParaRecordatorios(esAdmin ? 'admin' : 'profe', centroId),
-    esAdmin ? getNinosParaRecordatorios(centroId) : Promise.resolve([]),
+    getAulasParaRecordatorios(rol, centroId),
+    leeNinos ? getNinosParaRecordatorios(centroId) : Promise.resolve([]),
   ])
-  const ambitos: AmbitoEvento[] = esAdmin ? ['centro', 'aula', 'nino'] : ['aula']
 
   return (
     <div className="space-y-6">

@@ -9,6 +9,7 @@ import { contarCambiosPendientes } from '@/features/cambios-pendientes/queries/g
 import { AvisoSuperusuario } from '@/features/centros/components/AvisoSuperusuario'
 import { ConmutadorCentroServidor } from '@/features/centros/components/ConmutadorCentroServidor'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeDireccion } from '@/features/centros/contexto/puertas-de-area'
 import { getCentroLogo } from '@/features/centros/queries/get-centro-logo'
 import { MessagingBadge } from '@/features/messaging/components/MessagingBadge'
 import { countNoLeidos } from '@/features/messaging/queries/count-no-leidos'
@@ -34,8 +35,8 @@ export default async function AdminLayout({ children, params }: LayoutProps) {
   const contexto = await requireContextoCentro(locale)
   const centroId = contexto.centroId
 
-  const rol = contexto.rol
-  if (rol !== 'admin') redirect(`/${locale}/forbidden`)
+  const rol = rolDeDireccion(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
 
   const user = await oNoLeido(getCurrentUser(), 'layout: usuario')
   const centroLogo = await oNoLeido(getCentroLogo(centroId), 'layout: logo')

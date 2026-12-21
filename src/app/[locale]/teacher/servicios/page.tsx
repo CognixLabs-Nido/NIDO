@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { hoyMadrid } from '@/features/agenda-diaria/lib/fecha'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDelPersonal } from '@/features/centros/contexto/puertas-de-area'
 import { PaseServiciosCliente } from '@/features/parte-servicio/components/PaseServiciosCliente'
 import { getPaseServicios } from '@/features/parte-servicio/queries/get-pase-servicios'
 
@@ -20,8 +21,10 @@ export default async function TeacherServiciosPage({ params, searchParams }: Pag
   const { fecha: fechaQuery, aula } = await searchParams
   const t = await getTranslations('parte_servicio')
 
-  const { centroId, rol } = await requireContextoCentro(locale)
-  if (rol !== 'profe' && rol !== 'admin') redirect(`/${locale}/forbidden`)
+  const contexto = await requireContextoCentro(locale)
+  const rol = rolDelPersonal(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
+  const { centroId } = contexto
 
   const fecha = fechaQuery && /^\d{4}-\d{2}-\d{2}$/.test(fechaQuery) ? fechaQuery : hoyMadrid()
   const { filas, error } = await getPaseServicios(centroId, fecha)

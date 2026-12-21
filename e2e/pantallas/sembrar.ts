@@ -6,11 +6,12 @@ import { createClient } from '@supabase/supabase-js'
 
 import { CONSENT_OBLIGATORIOS, CONSENT_VERSIONS } from '../../src/shared/lib/consent-versions'
 
-import { ESTADO, type Sembrado } from './base'
+import { ESTADO, type Cuenta, type Sembrado } from './base'
 
 /**
  * Siembra de las medidas de pantalla, en la base EFÍMERA del CI: un centro con su curso activo, dos aulas (una con
- * la profesora, otra sin nadie), la profesora con su cuenta, sus acuses y su rol, y una plantilla de menú publicada
+ * la profesora, otra sin nadie), la profesora con su cuenta, sus acuses y su rol, las cuentas de las puertas de cada
+ * área (la admin, la directora, el superusuario, una tutora legal, un autorizado y alguien sin rol), y una plantilla de menú publicada
  * del mes siguiente con un día con menú y otro sin él. El mes de hoy queda SIN plantilla (el caso de diciembre).
  * Todo con nombres ficticios. Lo que los tests necesitan se escribe en `ESTADO` (un temporal del runner).
  */
@@ -115,35 +116,58 @@ export default async function sembrar(): Promise<void> {
   const aulaConPersonal = await aula('Aula Demo Pantallas Uno')
   const aulaSinNadie = await aula('Aula Demo Pantallas Dos')
 
-  const profe = {
-    email: `pantallas-${randomUUID()}@nido.test`,
-    password: `Pantallas-${randomUUID()}`,
-    nombre: 'Profe Demo Pantallas',
+  /**
+   * Una cuenta con login real y sus acuses (sin ellos no entra: la puerta del acuse), con su rol en el centro o sin
+   * ninguno. El superusuario no lleva rol (ADR-0061, `platform_admins_sin_roles`): va a `platform_admins`.
+   */
+  const cuentaCon = async (
+    nombre: string,
+    rol: 'admin' | 'directora' | 'profe' | 'tutor_legal' | 'autorizado' | null,
+    superusuario = false
+  ): Promise<Cuenta & { id: string }> => {
+    const c = {
+      email: `pantallas-${randomUUID()}@nido.test`,
+      password: `Pantallas-${randomUUID()}`,
+      nombre,
+    }
+    const creada = await svc.auth.admin.createUser({
+      email: c.email,
+      password: c.password,
+      email_confirm: true,
+      user_metadata: { idioma_preferido: 'es', nombre_completo: c.nombre },
+    })
+    if (creada.error || !creada.data.user)
+      throw new Error(`sembrar, cuenta ${nombre}: ${creada.error?.message ?? 'sin usuario'}`)
+    const id = creada.data.user.id
+    for (const tipo of CONSENT_OBLIGATORIOS)
+      hecho(
+        await svc.rpc('registrar_consentimiento', {
+          p_usuario_id: id,
+          p_tipo: tipo,
+          p_version: CONSENT_VERSIONS[tipo],
+        }),
+        `acuse ${tipo} de ${nombre}`
+      )
+    if (rol)
+      hecho(
+        await svc.from('roles_usuario').insert({ usuario_id: id, centro_id: centroId, rol }),
+        `rol de ${nombre}`
+      )
+    if (superusuario)
+      hecho(await svc.from('platform_admins').insert({ usuario_id: id }), `superusuario ${nombre}`)
+    return { ...c, id }
   }
-  const cuenta = await svc.auth.admin.createUser({
-    email: profe.email,
-    password: profe.password,
-    email_confirm: true,
-    user_metadata: { idioma_preferido: 'es', nombre_completo: profe.nombre },
-  })
-  if (cuenta.error || !cuenta.data.user)
-    throw new Error(`sembrar, cuenta de la profesora: ${cuenta.error?.message ?? 'sin usuario'}`)
-  const profeId = cuenta.data.user.id
-  for (const tipo of CONSENT_OBLIGATORIOS)
-    hecho(
-      await svc.rpc('registrar_consentimiento', {
-        p_usuario_id: profeId,
-        p_tipo: tipo,
-        p_version: CONSENT_VERSIONS[tipo],
-      }),
-      `acuse ${tipo}`
-    )
-  hecho(
-    await svc
-      .from('roles_usuario')
-      .insert({ usuario_id: profeId, centro_id: centroId, rol: 'profe' }),
-    'rol'
-  )
+
+  const { id: profeId, ...profe } = await cuentaCon('Profe Demo Pantallas', 'profe')
+  // Las de las puertas de cada área (decisión del 2026-12-21): una por cada forma de entrar.
+  const cuentas: Sembrado['cuentas'] = {
+    titular: await cuentaCon('Admin Demo Pantallas', 'admin'),
+    directora: await cuentaCon('Directora Demo Pantallas', 'directora'),
+    superusuario: await cuentaCon('Super Demo Pantallas', null, true),
+    tutor: await cuentaCon('Tutora Demo Pantallas', 'tutor_legal'),
+    autorizado: await cuentaCon('Autorizado Demo Pantallas', 'autorizado'),
+    sinRol: await cuentaCon('Sin Rol Demo Pantallas', null),
+  }
   hecho(
     await svc.from('profes_aulas').insert({
       profe_id: profeId,
@@ -190,6 +214,7 @@ export default async function sembrar(): Promise<void> {
     diaSinMenu,
     primeroDelMenu,
     diaMesSinPlantilla,
+    cuentas,
   }
   mkdirSync(path.dirname(ESTADO), { recursive: true })
   writeFileSync(ESTADO, JSON.stringify(estado))

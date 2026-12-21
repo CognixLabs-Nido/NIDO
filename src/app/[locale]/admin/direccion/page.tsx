@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { getCurrentUser } from '@/features/auth/queries/get-current-user'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { accionesDeDireccion } from '@/features/centros/contexto/lo-que-ve-cada-rol'
 import { AccionesDirectora } from '@/features/direccion/components/AccionesDirectora'
 import { CancelarInvitacionDirectora } from '@/features/direccion/components/CancelarInvitacionDirectora'
 import { DejarDireccion } from '@/features/direccion/components/DejarDireccion'
@@ -36,7 +37,7 @@ export default async function DireccionPage({ params }: PageProps) {
     getCurrentUser(),
   ])
   // Traspasa solo quien tiene la fila de admin: el superusuario gestiona, pero no traspasa.
-  const soyLaAdmin = !!miembros?.some((m) => m.rol === 'admin' && m.usuarioId === yo?.id)
+  const { soyLaAdmin, esYo } = accionesDeDireccion(miembros, yo?.id)
   const fecha = new Intl.DateTimeFormat(localeIntl(locale), { dateStyle: 'medium' })
 
   return (
@@ -61,9 +62,9 @@ export default async function DireccionPage({ params }: PageProps) {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-foreground font-medium">{m.nombre}</span>
                 {m.rol === 'admin' && <Badge variant="secondary">{t('administra')}</Badge>}
-                {m.usuarioId === yo?.id && <Badge variant="outline">{t('tu')}</Badge>}
+                {esYo(m) && <Badge variant="outline">{t('tu')}</Badge>}
               </div>
-              {m.usuarioId === yo?.id ? (
+              {esYo(m) ? (
                 <DejarDireccion
                   centroId={centroId}
                   locale={locale}

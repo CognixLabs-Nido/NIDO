@@ -7,6 +7,7 @@ import { getCurrentUser } from '@/features/auth/queries/get-current-user'
 import { AvisoSuperusuario } from '@/features/centros/components/AvisoSuperusuario'
 import { ConmutadorCentroServidor } from '@/features/centros/components/ConmutadorCentroServidor'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
+import { rolDeComunicaciones } from '@/features/centros/contexto/puertas-de-area'
 import { getCentroLogo } from '@/features/centros/queries/get-centro-logo'
 import { MessagingBadge } from '@/features/messaging/components/MessagingBadge'
 import { countNoLeidos } from '@/features/messaging/queries/count-no-leidos'
@@ -41,17 +42,8 @@ export default async function MessagesLayout({ children, params }: LayoutProps) 
   const contexto = await requireContextoCentro(locale)
   const centroId = contexto.centroId
 
-  const rolRaw = contexto.rol
-  if (
-    !rolRaw ||
-    (rolRaw !== 'admin' &&
-      rolRaw !== 'profe' &&
-      rolRaw !== 'tutor_legal' &&
-      rolRaw !== 'autorizado')
-  ) {
-    redirect(`/${locale}/forbidden`)
-  }
-  const rol = rolRaw as 'admin' | 'profe' | 'tutor_legal' | 'autorizado'
+  const rol = rolDeComunicaciones(contexto)
+  if (!rol) redirect(`/${locale}/forbidden`)
 
   const user = await oNoLeido(getCurrentUser(), 'layout: usuario')
   const centroLogo = await oNoLeido(getCentroLogo(centroId), 'layout: logo')

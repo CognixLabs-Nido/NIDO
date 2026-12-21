@@ -73,21 +73,17 @@ export default async function TeacherAulaPage({ params }: PageProps) {
       </Link>
       <header className="space-y-2">
         <h1 className="text-h1 text-foreground">{aula.nombre}</h1>
-        {/* F6-C-3: recordatorio "a las familias de esta aula", con destino + aula preseleccionados. Solo staff
-            (admin/profe) crea. Es un botón, no una tarjeta (2026-12-18).
-            OJO: esta condición YA NO PUEDE SER FALSA. Desde la puerta de arriba (rolDelPersonalDelAula, 2026-12-18)
-            `rol` solo es 'admin' o 'profe', así que el botón sale siempre que la página se sirve. No decide nada: se
-            quita en el PR del censo de las decisiones de acceso escritas en las páginas (no en este). */}
-        {(rol === 'admin' || rol === 'profe') && (
-          <div className="pt-2">
-            <NuevoRecordatorioContextual
-              locale={locale}
-              rol={rol}
-              centroId={aula.centro_id}
-              preset={{ destinatario: 'familias_aula', aula_id: id }}
-            />
-          </div>
-        )}
+        {/* F6-C-3: recordatorio "a las familias de esta aula", con destino + aula preseleccionados. Es un botón, no una
+            tarjeta (2026-12-18). Sin condición: la puerta de arriba (rolDelPersonalDelAula) solo deja pasar a quien crea
+            (Dirección o profe); la condición que tenía no podía ser falsa y se quitó (decisión del 2026-12-21). */}
+        <div className="pt-2">
+          <NuevoRecordatorioContextual
+            locale={locale}
+            rol={rol}
+            centroId={aula.centro_id}
+            preset={{ destinatario: 'familias_aula', aula_id: id }}
+          />
+        </div>
       </header>
 
       {/* Las tarjetas del aula, en este orden y sin contadores (decisiones del 2026-12-18 y del 2026-12-19: la agenda

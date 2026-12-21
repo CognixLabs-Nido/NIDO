@@ -24,6 +24,7 @@ import { ambitoFamiliar, esDelAmbito } from '@/features/centros/contexto/ambito-
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
 import { getNinoById, leerInfoMedicaParaEditar } from '@/features/ninos/queries/get-ninos'
 import { leerTarjetaSanitariaDe } from '@/features/ninos/lib/tarjeta-sanitaria'
+import { esTutorLegalDe } from '@/features/ninos/lib/es-tutor-legal'
 import { TarjetaSanitariaCard } from '@/features/ninos/components/TarjetaSanitariaCard'
 import { GastosGestionFamilia } from '@/features/gastos-gestion/components/GastosGestionFamilia'
 import { leerGastosGestion } from '@/features/gastos-gestion/queries/leer-gastos-gestion'
@@ -123,13 +124,13 @@ export default async function FamilyNinoPage({ params, searchParams }: PageProps
   const userId = userData.user?.id
 
   let permisos: Record<string, boolean> = {}
-  // Tutor legal (principal/secundario) → puede retirar la info médica voluntaria
-  // (Flag-2 / F11-F2). Mismo criterio que el gate de la RPC `es_tutor_legal_de`.
+  // Tutor legal (principal/secundario) → puede retirar la info médica voluntaria (Flag-2 / F11-F2). Lo dice la base
+  // (`es_tutor_legal_de`, la puerta de las funciones que lo exigen), no la página (decisión del 2026-12-21).
   let esTutorLegal = false
   if (userId) {
     const { data: vinculo, error: errVinculo } = await supabase
       .from('vinculos_familiares')
-      .select('permisos, tipo_vinculo')
+      .select('permisos')
       .eq('usuario_id', userId)
       .eq('nino_id', id)
       .is('deleted_at', null)
@@ -137,9 +138,7 @@ export default async function FamilyNinoPage({ params, searchParams }: PageProps
     // Sin leerlo, sin permisos y sin ser tutor legal: la ficha escondería lo que sí puede ver.
     if (errVinculo) throw new LecturaFallida('ficha del niño: vínculo', errVinculo)
     permisos = (vinculo?.permisos as Record<string, boolean> | null) ?? {}
-    esTutorLegal =
-      vinculo?.tipo_vinculo === 'tutor_legal_principal' ||
-      vinculo?.tipo_vinculo === 'tutor_legal_secundario'
+    esTutorLegal = await esTutorLegalDe(supabase, id)
   }
 
   // Fase 10b-2: la ficha firmada, al tutor legal. Con la matrícula en `lista` y la firma vigente, cambiar
