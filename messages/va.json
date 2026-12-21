@@ -3184,8 +3184,7 @@
       "guardado": "{n, plural, one {Guardat # canvi.} other {Guardats # canvis.}}",
       "descartar_cambios": "Hi ha canvis sense guardar. Canviar de dia i descartar-los?",
       "mensual": "Mensual",
-      "pedido_no": "Va demanar: no",
-      "pedido_dias_sueltos": "Va demanar: dies solts"
+      "pedido_no": "Va demanar: no"
     }
   },
   "ausencia": {
@@ -6168,19 +6167,18 @@
     },
     "opcion": {
       "no": "No",
-      "mensual": "Tots els mesos",
-      "dias_sueltos": "Dies solts"
+      "mensual": "Tots els mesos"
     },
     "respuesta": {
       "no": "No",
-      "mensual": "Tots els mesos",
-      "dias_sueltos": "Dies solts"
+      "mensual": "Tots els mesos"
     },
     "precio_mes": "{importe} al mes",
     "precio_dia": "{importe} al dia",
     "precio_sin_importe": "preu segons la tarifa del centre",
-    "intro": "Per a cada servei del centre, digueu-nos si el voleu tots els mesos, només alguns dies o no. És una petició: Direcció la revisa en validar l’alta.",
-    "dias_sueltos_aviso": "Si un dia el xiquet es queda a un servei que no heu demanat, es queda i es cobra eixe dia. Si el demaneu tots els mesos, comença el mes següent al de la seua incorporació; el mes en què entra es cobra pels dies que use.",
+    "intro": "Per a cada servei del centre, digueu-nos si el voleu tots els mesos o no. És una petició: Direcció la revisa en validar l’alta.",
+    "aviso_dia_suelto": "No cal demanar els dies solts: si un dia el xiquet es queda a un servei que no té tots els mesos, es queda i eixe dia es cobra. Això és el que costa eixe dia: {precios}.",
+    "aviso_mensual_empieza": "Si el demaneu tots els mesos, comença el mes següent al de la seua incorporació; el mes en què entra es cobra pels dies que use.",
     "sin_contestar_fila": "Tria una opció.",
     "faltan_filas": "Contesta tots els serveis per a continuar.",
     "guardado": "Serveis guardats.",

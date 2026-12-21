@@ -436,7 +436,7 @@ async function leerServiciosDeLaCola(
 
 /**
  * Una línea por servicio que cambia, `servicio_<servicio>`, con el valor como `no`, o
- * `mensual|<concepto>` / `dias_sueltos|<concepto>` (la pantalla lo traduce). Un payload que no
+ * `mensual|<concepto>` (la pantalla lo traduce). Un payload que no
  * valida no se enseña como si estuviera bien: `null`, «no se ha podido leer».
  */
 function lineasDeServicios(

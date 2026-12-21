@@ -10,7 +10,11 @@ import { ActivarMatriculaButton } from './ActivarMatriculaButton'
 import { AltaSinTerminarAcciones } from './AltaSinTerminarAcciones'
 import { ChecklistAvance } from './ChecklistAvance'
 import { PeticionServiciosDireccion } from '@/features/peticion-servicios/components/PeticionServiciosDireccion'
-import type { OpcionServicio, RespuestaServicio } from '@/features/peticion-servicios/lib/peticion'
+import {
+  ofreceServicios,
+  type OpcionServicio,
+  type RespuestaServicio,
+} from '@/features/peticion-servicios/lib/peticion'
 
 interface Props {
   estado: 'pendiente' | 'lista'
@@ -101,7 +105,7 @@ export async function AvanceAltaCard({
             {t('servicios_no_leidos')}
           </p>
         )}
-        {servicios && servicios.opciones.length > 0 && (
+        {servicios && ofreceServicios(servicios.opciones) && (
           <div className="border-t pt-3">
             <PeticionServiciosDireccion
               locale={locale}

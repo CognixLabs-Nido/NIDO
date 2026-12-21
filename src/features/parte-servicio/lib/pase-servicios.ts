@@ -25,7 +25,7 @@ export interface AlumnoListado {
 }
 
 /** Lo que pidió la familia para un servicio (fase 8b). */
-export type Pedido = 'no' | 'mensual' | 'dias_sueltos'
+export type Pedido = 'no' | 'mensual'
 
 export interface ParteDia {
   nino_id: string
@@ -52,7 +52,7 @@ function pedidosDe(v: unknown): Partial<Record<ServicioDiario, Pedido>> {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return out
   for (const s of SERVICIOS_DEL_DIA) {
     const r = (v as Record<string, unknown>)[s]
-    if (r === 'no' || r === 'mensual' || r === 'dias_sueltos') out[s] = r
+    if (r === 'no' || r === 'mensual') out[s] = r
   }
   return out
 }

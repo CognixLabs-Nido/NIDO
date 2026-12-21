@@ -31,8 +31,11 @@ type Cliente = SupabaseClient<Database>
  * Fase 8b — la petición de servicios del alta (`20270122120000` y `20270122130000`; spec
  * `docs/specs/altas-serie.md`, «8b»). Decidido el 2026-11-14:
  *
- *  - una fila por servicio que el centro tenga en Cuotas, con No / Todos los meses / Días sueltos,
- *    y solo las opciones que existen, con el precio del concepto; la petición guarda el concepto;
+ *  - una fila por servicio que el centro tenga en Cuotas, con No / Todos los meses, y solo las
+ *    opciones que existen, con el precio del concepto; la petición guarda el concepto. Desde el
+ *    2026-12-22 (`20270304120000`, Jose) un servicio no se contrata por días sueltos: «Días sueltos»
+ *    ya no es una respuesta, un servicio con solo el diario no se pregunta, y el día que el niño se
+ *    queda lo cobra el parte, como siempre (el caso de «validar» lo mide);
  *  - es una PETICIÓN: la familia nunca escribe en la facturación;
  *  - contestar cada fila es obligatorio para cerrar el alta, también en la base;
  *  - Dirección la ve al validar, la corrige y no le bloquea; validar aplica las mensuales desde el
@@ -69,6 +72,8 @@ describe('La petición de servicios del alta (8b)', () => {
   let otro: { id: string }
   /** Un tercer centro, solo para tener un concepto de servicio que no es del de la familia. */
   let ajeno: { id: string }
+  /** Un cuarto centro, con solo el diario de un servicio: no hay nada que contratar. */
+  let soloDiario: { id: string }
   let curso: { id: string }
   let aula: { id: string }
   let admin: TestUser
@@ -158,6 +163,7 @@ describe('La petición de servicios del alta (8b)', () => {
     centro = await createTestCentro('Centro Servicios 8b')
     otro = await createTestCentro('Centro Sin Servicios 8b')
     ajeno = await createTestCentro('Centro Ajeno 8b')
+    soloDiario = await createTestCentro('Centro Solo Diario 8b')
     curso = await createTestCurso(centro.id, 'activo')
     aula = await createTestAula(centro.id, curso.id)
     admin = await createTestUser({ nombre: 'Admin 8b' })
@@ -227,6 +233,13 @@ describe('La petición de servicios del alta (8b)', () => {
       importe_centimos: 9_000,
       activo: false,
     })
+    await concepto('soloDiarioMatinera', soloDiario.id, {
+      nombre: 'Matinera día (solo diario)',
+      tipo_concepto: 'diario',
+      servicio: 'matinera',
+      importe_centimos: MATINERA_DIA,
+      aplicacion: 'automatico',
+    })
     await concepto('otroComedor', ajeno.id, {
       nombre: 'Comedor de otro centro',
       servicio: 'comedor',
@@ -241,7 +254,9 @@ describe('La petición de servicios del alta (8b)', () => {
   }, 120_000)
 
   afterAll(async () => {
-    for (const id of [centro?.id, otro?.id, ajeno?.id].filter(Boolean) as string[]) {
+    for (const id of [centro?.id, otro?.id, ajeno?.id, soloDiario?.id].filter(
+      Boolean
+    ) as string[]) {
       await serviceClient.from('lineas_recibo').delete().eq('centro_id', id)
       await serviceClient.from('recibos').delete().eq('centro_id', id)
       await serviceClient.from('parte_servicio_diario').delete().eq('centro_id', id)
@@ -266,7 +281,8 @@ describe('La petición de servicios del alta (8b)', () => {
       ['comedor', 'diario', c.comedorDia, COMEDOR_DIA],
       ['matinera', 'diario', c.matineraDia, MATINERA_DIA],
     ])
-    // Matinera solo tiene diario: su fila no ofrece «todos los meses». Vespertina no sale.
+    // La base sigue dando el diario con su precio (el aviso del paso lo enseña), pero solo se
+    // pregunta lo que se contrata: matinera, con solo el diario, no tiene fila. Vespertina no sale.
     const filas = filasServicios(
       (data ?? []).map((o) => ({
         conceptoId: o.concepto_id,
@@ -276,10 +292,7 @@ describe('La petición de servicios del alta (8b)', () => {
         importeCentimos: o.importe_centimos,
       }))
     )
-    expect(filas.map((f) => [f.servicio, f.mensuales.length, f.diarios.length])).toEqual([
-      ['comedor', 2, 1],
-      ['matinera', 0, 1],
-    ])
+    expect(filas.map((f) => [f.servicio, f.mensuales.length])).toEqual([['comedor', 2]])
     // Dirección del centro lo ve; el autorizado, la profe y la Dirección de otro centro, no.
     expect((await s.admin.rpc('servicios_alta', { p_nino_id: n })).data).toHaveLength(4)
     for (const q of ['tio', 'profe', 'adminOtro'] as const)
@@ -319,14 +332,22 @@ describe('La petición de servicios del alta (8b)', () => {
 
   it('la invitación cuenta los pasos con la misma regla que la base', async () => {
     const n = await ninoEnAlta('Cuenta')
-    // La base, de verdad, como postgres: hay algo que ofrecer en un centro y nada en el otro.
+    // La base, de verdad, como postgres: lo que se contrata son los mensuales. Hay en un centro; en
+    // otro no hay nada, y en el de solo el diario hay algo ofrecido, pero nada que contratar.
     const otroNino = await createTestNino(otro.id, 'Sin servicios')
-    const base = (id: string) =>
-      Number(comoPostgres(`SELECT count(*) FROM privado.servicios_ofrecidos('${id}')`))
-    expect(base(n)).toBeGreaterThan(0)
-    expect(base(otroNino.id)).toBe(0)
+    const diarioNino = await createTestNino(soloDiario.id, 'Solo diario')
+    const base = (id: string, filtro = '') =>
+      Number(comoPostgres(`SELECT count(*) FROM privado.servicios_ofrecidos('${id}') ${filtro}`))
+    const mensuales = (id: string) => base(id, `WHERE tipo_concepto = 'mensual'`)
+    expect(base(diarioNino.id)).toBe(1) // premisa: el diario sí se ofrece
+    expect(mensuales(n)).toBeGreaterThan(0)
+    expect(mensuales(otroNino.id)).toBe(0)
+    expect(mensuales(diarioNino.id)).toBe(0)
     expect(await centroOfreceServicios(serviceClient, centro.id)).toBe(true)
     expect(await centroOfreceServicios(serviceClient, otro.id)).toBe(false)
+    expect(await centroOfreceServicios(serviceClient, soloDiario.id)).toBe(false)
+    // Y el cierre no le pide nada: sin mensual no hay servicio por contestar.
+    expect(comoPostgres(`SELECT privado.servicios_sin_contestar('${diarioNino.id}')`)).toBe('{}')
   })
 
   it('la familia guarda la petición; nadie más, y nunca una opción que no se ofrece', async () => {
@@ -334,17 +355,27 @@ describe('La petición de servicios del alta (8b)', () => {
     // El autorizado, la profe y otra Dirección: 42501.
     for (const q of ['tio', 'profe', 'adminOtro'] as const)
       expect.soft((await guardar(q, n, [resp('comedor', 'no', null)])).error?.code, q).toBe('42501')
-    // Una opción que no existe, de cuatro maneras: el diario como mensual, un concepto de otro
-    // centro, un descuento, una mensual automática, una apagada y un servicio sin conceptos.
+    // Una opción que no existe: el diario como mensual, un concepto de otro centro, un descuento,
+    // una mensual automática, una apagada, un servicio sin conceptos y uno con solo el diario.
     for (const [que, r] of [
       ['diario como mensual', resp('comedor', 'mensual', c.comedorDia!)],
       ['de otro centro', resp('comedor', 'mensual', c.otroComedor!)],
-      ['descuento', resp('comedor', 'dias_sueltos', c.dtoComedor!)],
+      ['descuento', resp('comedor', 'mensual', c.dtoComedor!)],
       ['automática', resp('comedor', 'mensual', c.comedorAuto!)],
       ['apagada', resp('comedor', 'mensual', c.comedorApagado!)],
       ['sin conceptos', resp('vespertina', 'no', null)],
+      ['solo diario', resp('matinera', 'no', null)],
     ] as const)
       expect.soft((await guardar('madre', n, [r])).error?.hint, que).toBe('opcion_no_ofrecida')
+    // «Días sueltos» ya no es una respuesta (2026-12-22), tampoco con el diario ofrecido.
+    for (const r of [
+      resp('comedor', 'dias_sueltos', c.comedorDia!),
+      resp('matinera', 'dias_sueltos', c.matineraDia!),
+    ]) {
+      const e = (await guardar('madre', n, [r])).error
+      expect.soft(e?.code, r.servicio).toBe('22023')
+      expect.soft(e?.message, r.servicio).toContain('respuesta mal formada')
+    }
     // Directa a la tabla, ni con su sesión.
     const directa = await s.madre
       .from('peticion_servicio')
@@ -355,16 +386,13 @@ describe('La petición de servicios del alta (8b)', () => {
       (await serviceClient.from('peticion_servicio').select('id').eq('nino_id', n)).data
     ).toEqual([])
 
-    const ok = await guardar('madre', n, [
-      resp('comedor', 'mensual', c.comedor5!),
-      resp('matinera', 'dias_sueltos', c.matineraDia!),
-    ])
+    const ok = await guardar('madre', n, [resp('comedor', 'mensual', c.comedor5!)])
     expect(ok.error).toBeNull()
-    expect(ok.data).toBe(2)
+    expect(ok.data).toBe(1)
     // La lee la madre y la Dirección; el autorizado y la profe, no (la profe, en su pase).
     for (const [q, n2] of [
-      ['madre', 2],
-      ['admin', 2],
+      ['madre', 1],
+      ['admin', 1],
       ['tio', 0],
       ['profe', 0],
     ] as const) {
@@ -391,7 +419,7 @@ describe('La petición de servicios del alta (8b)', () => {
     expect(data?.centro_id).toBe(centro.id) // el centro lo pone el trigger, no quien escribe
     for (const [que, servicio, respuesta, concepto] of [
       ['otro servicio', 'matinera', 'mensual', c.comedor3],
-      ['otro tipo', 'comedor', 'dias_sueltos', c.comedor3],
+      ['otro tipo', 'comedor', 'mensual', c.comedorDia],
       ['otro centro', 'comedor', 'mensual', c.otroComedor],
     ] as const)
       expect(
@@ -404,17 +432,36 @@ describe('La petición de servicios del alta (8b)', () => {
       ).toThrow(/no casa con su concepto/)
   })
 
-  it('cerrar el alta exige contestar cada servicio, en la base', async () => {
+  it('la tabla no admite días sueltos, aunque escriba quien se salta las funciones', async () => {
+    // 2026-12-22: la respuesta es «no» o «mensual». Lo sostiene el CHECK, no solo las funciones: el
+    // trigger deja pasar un diario de ese centro y servicio, y quien para es la restricción.
+    const n = await ninoEnAlta('Sin dias sueltos')
+    comoPostgres(
+      `INSERT INTO public.peticion_servicio (centro_id, nino_id, servicio, respuesta, concepto_id)
+       VALUES ('${centro.id}', '${n}', 'matinera', 'no', NULL)`
+    )
+    const leer = async () =>
+      (await serviceClient.from('peticion_servicio').select('respuesta').eq('nino_id', n).single())
+        .data?.respuesta
+    expect(await leer()).toBe('no') // premisa: la fila existe y la escritura como postgres funciona
+    expect(() =>
+      comoPostgres(
+        `UPDATE public.peticion_servicio SET respuesta = 'dias_sueltos',
+           concepto_id = '${c.matineraDia}' WHERE nino_id = '${n}'`
+      )
+    ).toThrow(/peticion_servicio_respuesta_check/)
+    expect(await leer()).toBe('no')
+  })
+
+  it('cerrar el alta exige contestar cada servicio con mensual, en la base', async () => {
     const n = await ninoEnAlta('Cierra')
     const cierra = () => s.madre.rpc('marcar_matricula_lista', { p_nino_id: n })
     let r = await cierra()
     expect(r.error?.hint).toBe('servicios_por_contestar')
-    expect(r.error?.message).toContain('comedor,matinera')
-    await guardar('madre', n, [resp('comedor', 'no', null)])
-    r = await cierra()
-    expect(r.error?.hint).toBe('servicios_por_contestar')
+    // La matinera, con solo el diario, no se pide: no hay nada que contratar.
+    expect(r.error?.message).toContain('{comedor}')
     expect(await estado(n)).toBe('pendiente')
-    await guardar('madre', n, [resp('matinera', 'no', null)])
+    await guardar('madre', n, [resp('comedor', 'no', null)])
     // 10b-3: el cierre exige también el libro, la ficha firmada y la respuesta de imagen.
     await dejarListaParaCerrar(n, madre.id)
     r = await cierra()
@@ -445,10 +492,7 @@ describe('La petición de servicios del alta (8b)', () => {
 
   it('validar: Dirección corrige, no le bloquea, y la mensual empieza el mes siguiente', async () => {
     const n = await ninoEnAlta('Valida')
-    await guardar('madre', n, [
-      resp('comedor', 'mensual', c.comedor3!),
-      resp('matinera', 'dias_sueltos', c.matineraDia!),
-    ])
+    await guardar('madre', n, [resp('comedor', 'mensual', c.comedor3!)])
     await dejarListaParaCerrar(n, madre.id)
     expect((await s.madre.rpc('marcar_matricula_lista', { p_nino_id: n })).error).toBeNull()
     // Dirección corrige antes de validar: el de 5 días. Queda a su nombre en la auditoría.

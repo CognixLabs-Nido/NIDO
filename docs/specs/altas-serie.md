@@ -288,7 +288,8 @@ Octubre 2026`. Sin tildes porque el juego de caracteres de SEPA no las garantiza
 ### Servicios (media pensión)
 
 - Media pensión es comedor más jornada extendida (matinera y tarde). En el alta, **una fila por
-  servicio** que el centro tenga en Cuotas, con _No / Todos los meses / Días sueltos_. Es una
+  servicio** que el centro tenga en Cuotas, con _No / Todos los meses / Días sueltos_ (_Días
+  sueltos_ **sustituida el 2026-12-22**: solo _No / Todos los meses_, ver «8b», «Decisiones»). Es una
   **petición**: la directora la aplica al validar (`fijar_asignaciones_concepto`). La familia nunca
   escribe en la facturación.
 
@@ -1910,6 +1911,13 @@ comprobación valenciana espera a tener la regla de una fuente oficial.
 
 ### Decisiones
 
+- **2026-12-22, de Jose y del responsable (sustituye _Días sueltos_ en lo de abajo):** un servicio se
+  contrata o no; si un día el niño se queda, se pasa lista y se cobra suelto. Vale para comedor,
+  matinera y vespertina. La pantalla ofrece solo _No / Todos los meses_; un servicio con solo el
+  diario no se pregunta; el aviso dice lo que cuesta ese día con el importe del centro; el cobro del
+  día suelto sigue saliendo del parte. Medido: «días sueltos» no contrataba nada (0 filas en
+  producción). `20270304120000`; decisión en
+  `docs/specs/fallos-leidos-c/decisiones/2026-12-22-servicios-solo-se-contratan-todos-los-meses.md`.
 - **La de partida (2026-10-29, arriba en «Servicios (media pensión)»):** una fila por servicio que el
   centro tenga en Cuotas, con _No / Todos los meses / Días sueltos_, como **petición** que la
   directora aplica al validar; la familia nunca escribe en la facturación.
@@ -2014,7 +2022,7 @@ miraba y el pase no sabía quién tenía la mensual.
 **`20270122120000` (aditiva; antes del despliegue):**
 
 - `peticion_servicio`: una fila por niño y servicio, con `respuesta` (`no`, `mensual`,
-  `dias_sueltos`) y el `concepto_id` pedido (NULL si y solo si «no»). El centro lo pone un trigger
+  `dias_sueltos`; desde `20270304120000`, solo `no` y `mensual`) y el `concepto_id` pedido (NULL si y solo si «no»). El centro lo pone un trigger
   desde el niño, y otro comprueba que el concepto es de ese centro, de ese servicio y del tipo de la
   respuesta. Auditada. RLS: la leen el tutor legal y la Dirección del centro; nadie la escribe con
   su sesión.

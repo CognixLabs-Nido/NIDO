@@ -3184,8 +3184,7 @@
       "guardado": "{n, plural, one {Guardado # cambio.} other {Guardados # cambios.}}",
       "descartar_cambios": "Hay cambios sin guardar. ¿Cambiar de día y descartarlos?",
       "mensual": "Mensual",
-      "pedido_no": "Pidió: no",
-      "pedido_dias_sueltos": "Pidió: días sueltos"
+      "pedido_no": "Pidió: no"
     }
   },
   "ausencia": {
@@ -6168,19 +6167,18 @@
     },
     "opcion": {
       "no": "No",
-      "mensual": "Todos los meses",
-      "dias_sueltos": "Días sueltos"
+      "mensual": "Todos los meses"
     },
     "respuesta": {
       "no": "No",
-      "mensual": "Todos los meses",
-      "dias_sueltos": "Días sueltos"
+      "mensual": "Todos los meses"
     },
     "precio_mes": "{importe} al mes",
     "precio_dia": "{importe} al día",
     "precio_sin_importe": "precio según la tarifa del centro",
-    "intro": "Para cada servicio del centro, dinos si lo queréis todos los meses, solo algunos días o no. Es una petición: Dirección la revisa al validar el alta.",
-    "dias_sueltos_aviso": "Si un día el niño se queda a un servicio que no habéis pedido, se queda y se cobra ese día. Si lo pedís todos los meses, empieza el mes siguiente al de su incorporación; el mes en que entra se cobra por los días que use.",
+    "intro": "Para cada servicio del centro, dinos si lo queréis todos los meses o no. Es una petición: Dirección la revisa al validar el alta.",
+    "aviso_dia_suelto": "No hace falta pedir los días sueltos: si un día el niño se queda a un servicio que no tiene todos los meses, se queda y ese día se cobra. Esto es lo que cuesta ese día: {precios}.",
+    "aviso_mensual_empieza": "Si lo pedís todos los meses, empieza el mes siguiente al de su incorporación; el mes en que entra se cobra por los días que use.",
     "sin_contestar_fila": "Elige una opción.",
     "faltan_filas": "Contesta todos los servicios para seguir.",
     "guardado": "Servicios guardados.",

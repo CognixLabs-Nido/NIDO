@@ -3184,8 +3184,7 @@
       "guardado": "{n, plural, one {Saved # change.} other {Saved # changes.}}",
       "descartar_cambios": "There are unsaved changes. Change day and discard them?",
       "mensual": "Monthly",
-      "pedido_no": "Requested: no",
-      "pedido_dias_sueltos": "Requested: some days"
+      "pedido_no": "Requested: no"
     }
   },
   "ausencia": {
@@ -6168,19 +6167,18 @@
     },
     "opcion": {
       "no": "No",
-      "mensual": "Every month",
-      "dias_sueltos": "Some days"
+      "mensual": "Every month"
     },
     "respuesta": {
       "no": "No",
-      "mensual": "Every month",
-      "dias_sueltos": "Some days"
+      "mensual": "Every month"
     },
     "precio_mes": "{importe} per month",
     "precio_dia": "{importe} per day",
     "precio_sin_importe": "price per the centre rate",
-    "intro": "For each of the centre’s services, tell us whether you want it every month, only some days, or not at all. It is a request: the management reviews it when validating the enrolment.",
-    "dias_sueltos_aviso": "If on any day your child stays for a service you did not request, they stay and that day is charged. If you request it every month, it starts the month after the start date; the starting month is charged by the days used.",
+    "intro": "For each of the centre’s services, tell us whether you want it every month or not. It is a request: the management reviews it when validating the enrolment.",
+    "aviso_dia_suelto": "You do not need to request single days: if on any day your child stays for a service they do not have every month, they stay and that day is charged. This is what that day costs: {precios}.",
+    "aviso_mensual_empieza": "If you request it every month, it starts the month after the start date; the starting month is charged by the days used.",
     "sin_contestar_fila": "Choose an option.",
     "faltan_filas": "Answer every service to continue.",
     "guardado": "Services saved.",
