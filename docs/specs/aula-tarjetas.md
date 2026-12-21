@@ -137,7 +137,7 @@ esta aula solamente.
   `rolDelPersonalDelAula`; sin `admin` ni `profe` en el centro del aula, `/forbidden`. Lo cierra el guard
   `src/test/guards/puertas-del-aula-desde-la-funcion.test.ts`, que además cuenta las páginas de la carpeta (6 dentro,
   Comida fuera con su motivo). Desde el 2026-12-18, 7 dentro y 0 fuera (`agenda-una-pantalla.md`).
-- La condición del botón «Recordatorio» ya no puede ser falsa: marcada en el código, se quita en el PR del censo.
+- La condición del botón «Recordatorio» ya no puede ser falsa: marcada en el código, se quita en el PR del censo. _(Hecho el 2026-12-21, en el PR de las 59 (#593): el botón sale sin condición.)_
 
 ## Las ocho tarjetas (2026-12-19)
 
