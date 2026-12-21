@@ -25,10 +25,10 @@ const porRol = <T>(fn: (r: Rol) => T) => Object.fromEntries(ROLES.map((r) => [r,
 describe('lo que lee y pinta cada pantalla, rol por rol', () => {
   it('Citas y Recordatorios: niños y aulas, el personal; profes, Dirección', () => {
     expect(porRol(listasParaCrear)).toEqual({
-      admin: { ninos: true, aulas: true, profes: true },
-      profe: { ninos: true, aulas: true, profes: false },
-      tutor_legal: { ninos: false, aulas: false, profes: false },
-      autorizado: { ninos: false, aulas: false, profes: false },
+      admin: { ninos: true, aulas: 'admin', profes: true },
+      profe: { ninos: true, aulas: 'profe', profes: false },
+      tutor_legal: { ninos: false, aulas: null, profes: false },
+      autorizado: { ninos: false, aulas: null, profes: false },
     })
   })
 

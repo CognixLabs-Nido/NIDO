@@ -42,7 +42,7 @@ export default async function RemindersPage({ params }: PageProps) {
     getRecordatoriosPendientesDeUsuario(centroId),
     getRecordatoriosCompletadosDeUsuario(centroId),
     listas.ninos ? getNinosParaRecordatorios(centroId) : Promise.resolve([]),
-    listas.aulas ? getAulasParaRecordatorios(rol, centroId) : Promise.resolve([]),
+    listas.aulas ? getAulasParaRecordatorios(listas.aulas, centroId) : Promise.resolve([]),
     listas.profes ? getProfesParaRecordatorios(centroId) : Promise.resolve([]),
   ])
 

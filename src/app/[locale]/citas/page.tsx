@@ -41,7 +41,7 @@ export default async function AgendaPage({ params, searchParams }: PageProps) {
   const [citas, ninos, aulas, profes] = await Promise.all([
     getCitasRango(centroId, desde, hasta),
     listas.ninos ? getNinosParaRecordatorios(centroId) : Promise.resolve([]),
-    listas.aulas ? getAulasParaRecordatorios(rol, centroId) : Promise.resolve([]),
+    listas.aulas ? getAulasParaRecordatorios(listas.aulas, centroId) : Promise.resolve([]),
     listas.profes ? getProfesParaRecordatorios(centroId) : Promise.resolve([]),
   ])
 

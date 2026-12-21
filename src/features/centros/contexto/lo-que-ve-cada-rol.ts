@@ -17,10 +17,16 @@ const esDeLaFamilia = (rol: Rol) => rol === 'tutor_legal' || rol === 'autorizado
 
 /**
  * Las listas del formulario de crear de Citas y Recordatorios (a quién se dirige): los niños y las aulas, el personal;
- * las profes, solo Dirección. La familia no crea: no se le lee nada.
+ * las profes, solo Dirección. La familia no crea: no se le lee nada. `aulas` es el rol con el que se leen (la lectura
+ * distingue Dirección de la profe) o `null`: así el rol llega estrechado a `getAulasParaRecordatorios`.
  */
-export function listasParaCrear(rol: Rol): { ninos: boolean; aulas: boolean; profes: boolean } {
-  return { ninos: esDelPersonal(rol), aulas: esDelPersonal(rol), profes: rol === 'admin' }
+export function listasParaCrear(rol: Rol): {
+  ninos: boolean
+  aulas: 'admin' | 'profe' | null
+  profes: boolean
+} {
+  const delPersonal = rol === 'admin' || rol === 'profe' ? rol : null
+  return { ninos: esDelPersonal(rol), aulas: delPersonal, profes: rol === 'admin' }
 }
 
 /**
