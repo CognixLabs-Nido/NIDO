@@ -201,9 +201,9 @@ export function PaseServiciosCliente({ centroId, locale, fecha, filas, aulaInici
                           <span className="text-primary-800 block text-[11px] font-medium">
                             {t('mensual')}
                           </span>
-                        ) : f.pedidos[s] && f.pedidos[s] !== 'mensual' ? (
+                        ) : f.pedidos[s] === 'no' ? (
                           <span className="text-muted-foreground block text-[11px]">
-                            {f.pedidos[s] === 'no' ? t('pedido_no') : t('pedido_dias_sueltos')}
+                            {t('pedido_no')}
                           </span>
                         ) : null}
                       </TableCell>

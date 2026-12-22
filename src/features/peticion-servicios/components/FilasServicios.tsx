@@ -18,11 +18,10 @@ interface Props {
 }
 
 /**
- * Fase 8b — una fila por servicio que el centro ofrece, con «No» y solo las opciones que existen:
- * cada mensual («Todos los meses», con su nombre y su precio al mes) y cada diario («Días
- * sueltos», con su precio al día). La lista la da la base (`servicios_alta`): aquí no se inventa
- * ninguna opción. Es una petición: lo dice el texto de arriba, y que «No» y «Días sueltos» no
- * cambian lo que se cobra si el niño se queda.
+ * Fase 8b — una fila por servicio que el centro ofrece con un mensual, con «No» y cada mensual
+ * («Todos los meses», con su nombre y su precio al mes). La lista la da la base (`servicios_alta`):
+ * aquí no se inventa ninguna opción. Un servicio no se contrata por días sueltos (2026-12-22): el
+ * día que el niño se queda se cobra por el parte, y su precio lo dice el aviso del paso.
  */
 export function FilasServicios({
   locale,
@@ -34,9 +33,9 @@ export function FilasServicios({
 }: Props) {
   const t = useTranslations('peticion_servicios')
 
-  function precio(o: OpcionServicio, por: 'mes' | 'dia') {
+  function precio(o: OpcionServicio) {
     if (o.importeCentimos === null) return t('precio_sin_importe')
-    return t(`precio_${por}`, { importe: formatEuros(o.importeCentimos, locale) })
+    return t('precio_mes', { importe: formatEuros(o.importeCentimos, locale) })
   }
 
   return (
@@ -48,12 +47,7 @@ export function FilasServicios({
           ...f.mensuales.map((o) => ({
             valor: `mensual:${o.conceptoId}`,
             texto: t('opcion.mensual'),
-            detalle: `${o.nombre} · ${precio(o, 'mes')}`,
-          })),
-          ...f.diarios.map((o) => ({
-            valor: `dias_sueltos:${o.conceptoId}`,
-            texto: t('opcion.dias_sueltos'),
-            detalle: f.diarios.length > 1 ? `${o.nombre} · ${precio(o, 'dia')}` : precio(o, 'dia'),
+            detalle: `${o.nombre} · ${precio(o)}`,
           })),
         ]
         return (

@@ -77,7 +77,7 @@ export function ColaCambiosPendientes({ items }: Props) {
     if (l.campo === 'estado_civil_familia') return tAlta(`tutor.estado_civil_opciones.${v}`)
     // Fase 9: transferencia o efectivo.
     if (l.campo === 'gastos_forma') return tGastos(`forma.${v}`)
-    // Fase 8b: `no`, o `mensual|<concepto>` / `dias_sueltos|<concepto>`.
+    // Fase 8b: `no`, o `mensual|<concepto>`.
     if (l.campo.startsWith('servicio_')) {
       const [respuesta, concepto] = v.split('|')
       const r = tPet(`respuesta.${respuesta}`)

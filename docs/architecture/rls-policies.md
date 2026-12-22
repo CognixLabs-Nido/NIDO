@@ -1339,6 +1339,11 @@ Migraciones `20270122120000_feat_peticion_servicios` (antes del despliegue) y
 - **`listado_pase_servicios(centro, fecha)`** da además `mensuales` y `pedidos`: lo ve quien ya veía
   el pase (Dirección y cualquier profe del centro).
 - **El cierre** (`marcar_matricula_lista`): `servicios_por_contestar`. No retroactivo.
+- **Solo «No» o «Todos los meses»** (`20270304120000`, decisión del 2026-12-22): la respuesta es `no` o
+  `mensual` en la tabla (CHECK `peticion_servicio_respuesta_check`) y en `privado.respuestas_servicio`;
+  un servicio se contesta, y el cierre lo exige, solo si tiene un mensual ofrecido
+  (`privado.servicios_sin_contestar`). `servicios_alta` sigue dando el diario con su precio, para el
+  aviso del paso. Guarda previa: 0 filas `dias_sueltos` en la tabla y en la cola.
 - Las auxiliares (`servicios_ofrecidos`, `servicios_sin_contestar`, `respuestas_servicio`,
   `escribir_respuestas_servicio`, `mes_siguiente`, `poner_mensual`, `quitar_mensual` y el trigger)
   viven en `privado`, cerradas a todas las sesiones y a `service_role`.

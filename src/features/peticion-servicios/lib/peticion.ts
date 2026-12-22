@@ -2,13 +2,15 @@ import { Constants, type Database } from '@/types/db'
 
 /**
  * Fase 8b — la petición de servicios del alta (`docs/specs/altas-serie.md`, «8b»). Una fila por
- * cada servicio que el centro tiene en Cuotas, con No / Todos los meses / Días sueltos. Es una
+ * cada servicio que el centro tiene en Cuotas con un mensual, con No / Todos los meses. Es una
  * PETICIÓN (tabla `peticion_servicio`): la familia nunca escribe en la facturación. Lo que se ofrece
  * lo dice la base (`servicios_alta`): solo las opciones que existen, con el precio del concepto.
+ * Un servicio no se contrata por días sueltos (Jose, 2026-12-22): si el niño se queda un día, se
+ * pasa lista y se cobra por el parte. Los diarios llegan solo para enseñar su precio (`preciosDelDia`).
  */
 
 export type Servicio = Database['public']['Enums']['servicio_diario']
-export type RespuestaTipo = 'no' | 'mensual' | 'dias_sueltos'
+export type RespuestaTipo = 'no' | 'mensual'
 
 /** El orden de los servicios es el del enum de la base (comedor, matinera, vespertina). */
 export const SERVICIOS: readonly Servicio[] = Constants.public.Enums.servicio_diario
@@ -30,31 +32,38 @@ export interface RespuestaServicio {
   concepto_id: string | null
 }
 
-/** Una fila de la pantalla: un servicio con sus mensuales y sus diarios. */
+/** Una fila de la pantalla: un servicio con sus mensuales. */
 export interface FilaServicio {
   servicio: Servicio
   mensuales: OpcionServicio[]
-  diarios: OpcionServicio[]
-}
-
-/** Las filas, en el orden de los servicios, solo de los servicios con alguna opción. */
-export function filasServicios(opciones: readonly OpcionServicio[]): FilaServicio[] {
-  return SERVICIOS.flatMap((servicio) => {
-    const deEste = opciones.filter((o) => o.servicio === servicio)
-    if (deEste.length === 0) return []
-    return [
-      {
-        servicio,
-        mensuales: deEste.filter((o) => o.tipo === 'mensual'),
-        diarios: deEste.filter((o) => o.tipo === 'diario'),
-      },
-    ]
-  })
 }
 
 /**
- * El valor de una opción en el grupo de botones de su fila: `no`, `mensual:<concepto>` o
- * `dias_sueltos:<concepto>`. Va el concepto porque un servicio puede tener dos mensuales.
+ * Las filas, en el orden de los servicios, solo de los servicios con algún mensual: uno con solo
+ * el diario no se pregunta (no hay nada que contratar), como en `privado.servicios_sin_contestar`.
+ */
+export function filasServicios(opciones: readonly OpcionServicio[]): FilaServicio[] {
+  return SERVICIOS.flatMap((servicio) => {
+    const mensuales = opciones.filter((o) => o.servicio === servicio && o.tipo === 'mensual')
+    return mensuales.length === 0 ? [] : [{ servicio, mensuales }]
+  })
+}
+
+/** ¿Hay algo que preguntar? Decide si sale el paso y la tarjeta de Dirección. */
+export function ofreceServicios(opciones: readonly OpcionServicio[]): boolean {
+  return filasServicios(opciones).length > 0
+}
+
+/** Los precios del día de cada servicio, en el orden de los servicios: lo que cuesta quedarse un día. */
+export function preciosDelDia(opciones: readonly OpcionServicio[]): OpcionServicio[] {
+  return SERVICIOS.flatMap((servicio) =>
+    opciones.filter((o) => o.servicio === servicio && o.tipo === 'diario')
+  )
+}
+
+/**
+ * El valor de una opción en el grupo de botones de su fila: `no` o `mensual:<concepto>`. Va el
+ * concepto porque un servicio puede tener dos mensuales.
  */
 export function valorDe(r: Pick<RespuestaServicio, 'respuesta' | 'concepto_id'>): string {
   return r.respuesta === 'no' ? 'no' : `${r.respuesta}:${r.concepto_id}`
@@ -64,9 +73,8 @@ export function valorDe(r: Pick<RespuestaServicio, 'respuesta' | 'concepto_id'>)
 export function respuestaDeValor(fila: FilaServicio, valor: string): RespuestaServicio | null {
   if (valor === 'no') return { servicio: fila.servicio, respuesta: 'no', concepto_id: null }
   const [tipo, id] = valor.split(':')
-  const opciones = tipo === 'mensual' ? fila.mensuales : tipo === 'dias_sueltos' ? fila.diarios : []
-  if (!opciones.some((o) => o.conceptoId === id)) return null
-  return { servicio: fila.servicio, respuesta: tipo as RespuestaTipo, concepto_id: id! }
+  if (tipo !== 'mensual' || !fila.mensuales.some((o) => o.conceptoId === id)) return null
+  return { servicio: fila.servicio, respuesta: 'mensual', concepto_id: id! }
 }
 
 /**

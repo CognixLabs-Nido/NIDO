@@ -39,6 +39,7 @@ import type { EstadoCivil } from '@/features/alta/schemas/alta-documentos'
 import type { ImagenPanelData, MedicaInicial } from '@/features/alta/lib/tipos'
 import { esFamiliaNuevaEnCentro } from '@/features/alta/queries/familia-nueva-en-centro'
 import { leerPeticionServicios } from '@/features/peticion-servicios/queries/leer-peticion-servicios'
+import { ofreceServicios } from '@/features/peticion-servicios/lib/peticion'
 import { leerGastosGestion } from '@/features/gastos-gestion/queries/leer-gastos-gestion'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import { logger } from '@/shared/lib/logger'
@@ -524,7 +525,7 @@ export default async function AltaTutorPage({ params, searchParams }: PageProps)
         // Sin CID no se firma ningún mandato: el wizard no monta el paso SEPA (0c, 2026-11-04).
         centroCid={centro?.identificador_acreedor?.trim() || null}
         centroTieneCid={Boolean(centro?.identificador_acreedor?.trim())}
-        centroTieneServicios={!peticion.ok || peticion.opciones.length > 0}
+        centroTieneServicios={!peticion.ok || ofreceServicios(peticion.opciones)}
         peticionServicios={
           peticion.ok ? { opciones: peticion.opciones, respuestas: peticion.respuestas } : null
         }

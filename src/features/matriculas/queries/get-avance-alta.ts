@@ -5,7 +5,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { leerFichaGestion } from '@/features/ninos/lib/ficha-gestion'
 import { leerTarjetasSanitarias } from '@/features/ninos/lib/tarjeta-sanitaria'
-import { filasServicios, sinContestar } from '@/features/peticion-servicios/lib/peticion'
+import {
+  filasServicios,
+  ofreceServicios,
+  sinContestar,
+} from '@/features/peticion-servicios/lib/peticion'
 import { leerPeticionServicios } from '@/features/peticion-servicios/queries/leer-peticion-servicios'
 import { porContestar } from '@/features/gastos-gestion/lib/gastos'
 import { leerGastosGestion } from '@/features/gastos-gestion/queries/leer-gastos-gestion'
@@ -140,7 +144,7 @@ export async function getAvanceAltas(
 
 /** La línea de servicios de un niño: la misma regla que el gate de `finalizarAlta`. */
 function servicios(p: Awaited<ReturnType<typeof leerPeticionServicios>> | undefined) {
-  if (!p?.ok || p.opciones.length === 0) return 'no_ofrece' as const
+  if (!p?.ok || !ofreceServicios(p.opciones)) return 'no_ofrece' as const
   return sinContestar(filasServicios(p.opciones), p.respuestas).length > 0
     ? ('sin_contestar' as const)
     : ('contestado' as const)

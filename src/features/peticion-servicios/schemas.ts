@@ -10,7 +10,7 @@ import { SERVICIOS, type Servicio } from './lib/peticion'
 export const respuestaServicioSchema = z
   .object({
     servicio: z.enum(SERVICIOS as [Servicio, ...Servicio[]]),
-    respuesta: z.enum(['no', 'mensual', 'dias_sueltos']),
+    respuesta: z.enum(['no', 'mensual']),
     concepto_id: z.string().uuid().nullable(),
   })
   .strict()

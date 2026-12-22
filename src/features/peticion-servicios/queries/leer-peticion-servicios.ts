@@ -42,7 +42,7 @@ export async function leerPeticionServicios(
       : []
   )
   const respuestas: RespuestaServicio[] = (contestadas.data ?? []).flatMap((r) =>
-    r.respuesta === 'no' || r.respuesta === 'mensual' || r.respuesta === 'dias_sueltos'
+    r.respuesta === 'no' || r.respuesta === 'mensual'
       ? [{ servicio: r.servicio, respuesta: r.respuesta, concepto_id: r.concepto_id }]
       : []
   )
@@ -52,7 +52,8 @@ export async function leerPeticionServicios(
 /**
  * ¿El centro ofrece algún servicio que se pueda pedir en el alta? Para contar los pasos en la
  * invitación, antes de entrar (cliente de servicio: la familia aún no tiene sesión). El mismo filtro
- * que `privado.servicios_ofrecidos`, sin el precio; `peticion-servicios.rls.test.ts` compara los dos.
+ * que `privado.servicios_ofrecidos`, sin el precio, y solo los mensuales: lo único que se contrata
+ * (2026-12-22); `peticion-servicios.rls.test.ts` compara los dos.
  */
 export async function centroOfreceServicios(service: Client, centroId: string): Promise<boolean> {
   const { data, error } = await service
@@ -65,7 +66,8 @@ export async function centroOfreceServicios(service: Client, centroId: string): 
     .eq('signo', 1)
     .eq('ambito', 'nino')
     .eq('tipo_valor', 'fijo')
-    .in('tipo_concepto', ['mensual', 'diario'])
+    .eq('tipo_concepto', 'mensual')
+    .eq('aplicacion', 'manual')
   if (error) throw new Error(`centroOfreceServicios: ${error.code ?? ''} ${error.message}`)
-  return (data ?? []).some((c) => c.tipo_concepto === 'diario' || c.aplicacion === 'manual')
+  return (data ?? []).length > 0
 }

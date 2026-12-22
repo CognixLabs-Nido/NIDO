@@ -10,12 +10,15 @@ import { guardarPeticionServicios } from '@/features/peticion-servicios/actions/
 import { FilasServicios } from '@/features/peticion-servicios/components/FilasServicios'
 import {
   filasServicios,
+  preciosDelDia,
   respuestasDeValores,
   valoresIniciales,
   type OpcionServicio,
   type RespuestaServicio,
   type Servicio,
 } from '@/features/peticion-servicios/lib/peticion'
+
+import { formatEuros } from '@/shared/lib/format-money'
 
 import { AvisoGuardado, CLAVE_SIN_CONEXION, useAvisoGuardado } from './AvisoGuardado'
 
@@ -30,8 +33,10 @@ interface Props {
 }
 
 /**
- * Fase 8b — el paso de los servicios del alta. Una fila por servicio que el centro tiene en Cuotas,
- * con No / Todos los meses / Días sueltos y el precio del concepto. Contestar cada fila es
+ * Fase 8b — el paso de los servicios del alta. Una fila por servicio que el centro tiene en Cuotas
+ * con un mensual, con No / Todos los meses y el precio del concepto. Un servicio no se contrata por
+ * días sueltos (2026-12-22): el aviso dice lo que cuesta el día que el niño se queda, con el precio
+ * del centro para este niño, porque la familia tiene derecho a saberlo al firmar. Contestar cada fila es
  * obligatorio para seguir, y la base lo vuelve a exigir al cerrar (`servicios_por_contestar`). Es
  * una petición: la Dirección la ve al validar y aplica las mensuales desde el mes siguiente al de
  * la incorporación.
@@ -40,6 +45,20 @@ export function PasoServicios({ locale, ninoId, peticion, esUltimo, onNext, onBa
   const t = useTranslations('peticion_servicios')
   const tAlta = useTranslations('alta')
   const filas = filasServicios(peticion?.opciones ?? [])
+  const diarios = preciosDelDia(peticion?.opciones ?? [])
+  const precios = diarios
+    .map((o) => {
+      const nombre =
+        diarios.filter((d) => d.servicio === o.servicio).length > 1
+          ? `${t(`servicio.${o.servicio}`)} (${o.nombre})`
+          : t(`servicio.${o.servicio}`)
+      const importe =
+        o.importeCentimos === null
+          ? t('precio_sin_importe')
+          : t('precio_dia', { importe: formatEuros(o.importeCentimos, locale) })
+      return `${nombre}: ${importe}`
+    })
+    .join('; ')
   const [valores, setValores] = useState<Partial<Record<Servicio, string>>>(() =>
     valoresIniciales(filas, peticion?.respuestas ?? [])
   )
@@ -77,7 +96,12 @@ export function PasoServicios({ locale, ninoId, peticion, esUltimo, onNext, onBa
   return (
     <div className="space-y-4">
       <p className="text-muted-foreground text-sm">{t('intro')}</p>
-      <p className="text-muted-foreground text-xs">{t('dias_sueltos_aviso')}</p>
+      {precios && (
+        <p className="text-muted-foreground text-xs" data-testid="aviso-dia-suelto">
+          {t('aviso_dia_suelto', { precios })}
+        </p>
+      )}
+      <p className="text-muted-foreground text-xs">{t('aviso_mensual_empieza')}</p>
 
       {peticion === null ? (
         <p
