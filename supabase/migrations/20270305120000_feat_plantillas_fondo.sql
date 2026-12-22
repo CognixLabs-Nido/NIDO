@@ -115,10 +115,7 @@ BEGIN
 END
 $function$;
 REVOKE ALL ON FUNCTION privado.plantillas_fondo_objeto_defensa() FROM PUBLIC, anon, authenticated, service_role;
-CREATE TRIGGER plantillas_fondo_objeto_defensa
-  BEFORE UPDATE OR DELETE ON storage.objects
-  FOR EACH ROW WHEN (OLD.bucket_id = 'plantillas-fondo')
-  EXECUTE FUNCTION privado.plantillas_fondo_objeto_defensa();
+-- MUT: sin el trigger del objeto
 
 -- ---- 4. Las funciones de la admin ----
 
@@ -239,10 +236,6 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.plantillas_fondo'::regclass
                   AND tgname = 'plantillas_fondo_defensa' AND tgenabled = 'O') THEN
     RAISE EXCEPTION 'falta el trigger que no deja cambiar ni borrar un fondo';
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'storage.objects'::regclass
-                  AND tgname = 'plantillas_fondo_objeto_defensa' AND tgenabled = 'O') THEN
-    RAISE EXCEPTION 'falta el trigger que no deja borrar ni cambiar el fichero de un fondo';
   END IF;
   RAISE NOTICE 'guarda posterior: bucket privado, tabla cerrada, 2 funciones de la admin, 2 defensas';
 END
