@@ -27,6 +27,12 @@ export const BUCKET_MANDATO_SEPA = 'mandato-sepa'
 export const BUCKET_REMESAS_FICHEROS = 'remesas-ficheros'
 /** Documentos del centro (20270101120000): privado y sin políticas; el fichero, por su sha256. */
 export const BUCKET_DOCUMENTOS_CENTRO = 'documentos-centro'
+/**
+ * El fondo de las plantillas de la ficha y del mandato (`20270305120000`): privado y sin políticas; el
+ * fichero, por su sha256. NUNCA se borra: una ficha firmada se vuelve a componer con su fondo. No entra en
+ * ningún barrido ni en el olvido (`src/test/guards/fondo-fuera-del-barrido.test.ts`).
+ */
+export const BUCKET_PLANTILLAS_FONDO = 'plantillas-fondo'
 
 /** TTL de las URLs firmadas de los buckets privados (~1 h, P4). */
 export const SIGNED_URL_TTL_SEGUNDOS = 60 * 60
@@ -83,6 +89,11 @@ export function rutaJustificanteGestion(centroId: string, ninoId: string, ext: s
 }
 
 /** Deriva la ruta de la miniatura a partir de la del original (`X.jpg` → `X_thumb.jpg`). */
+/** El fondo de una plantilla: `{centro}/{ficha|mandato}/{sha256}.pdf`. La misma expresión que el CHECK. */
+export function rutaFondo(centroId: string, tipo: 'ficha' | 'mandato', sha256: string): string {
+  return `${centroId}/${tipo}/${sha256}.pdf`
+}
+
 export function rutaThumbDe(original: string): string {
   return original.replace(/\.jpg$/, '_thumb.jpg')
 }

@@ -314,7 +314,8 @@
       "recibos": "Receipts",
       "olvido": "Deletion requests",
       "datos_bloqueados": "Blocked data",
-      "documentos_centro": "Centre documents"
+      "documentos_centro": "Centre documents",
+      "plantillas_fondo": "Form and mandate background"
     },
     "dashboard": {
       "title": "Admin dashboard",
@@ -6095,6 +6096,42 @@
       "pedir_refirma": "Ask to sign again",
       "pedir_refirma_ayuda": "{n, plural, =0 {Nobody has signed an earlier version yet.} one {# child has an earlier version signed: their family will see it as pending until they sign this one.} other {# children have an earlier version signed: their families will see it as pending until they sign this one.}}",
       "pidio_refirma": "Asked to sign again"
+    }
+  },
+  "plantillas_fondo": {
+    "pantalla": {
+      "titulo": "Form and mandate background",
+      "intro": "The school's PDF that the app writes the application form and the SEPA direct debit mandate on. Anything already signed keeps the background it was signed with.",
+      "error_carga": "The backgrounds could not be read. Reload the page.",
+      "titulo_ficha": "Application form",
+      "titulo_mandato": "SEPA direct debit mandate",
+      "vigente": "In use",
+      "vigente_detalle": "Uploaded on {fecha} · {paginas} pages · {kb} KB",
+      "huella": "Fingerprint: {huella}…",
+      "anteriores": "{n, plural, one {# earlier background, still used by the forms signed on it} other {# earlier backgrounds, still used by the forms signed on them}}.",
+      "con_fondo_ficha": "Forms signed from now on are written on this background.",
+      "con_fondo_mandato": "Mandates signed from now on are written on this background.",
+      "sin_fondo_ficha": "No background. Until you upload one, the form is signed with the app's usual layout.",
+      "sin_fondo_mandato": "No background. Until you upload one, the mandate is signed with the app's usual layout.",
+      "subir": "Upload",
+      "sustituir": "Replace",
+      "cancelar": "Cancel",
+      "fichero": "PDF",
+      "fichero_ayuda": "A 2-page A4 PDF, up to 10 MB.",
+      "subir_ayuda": "An uploaded background is never deleted: the signatures made on it need it. If you upload another one, the new one is used for the signatures that follow.",
+      "subida_ok": "Background uploaded."
+    },
+    "errors": {
+      "no_autorizado": "Only the school's admin uploads the backgrounds.",
+      "invalido": "Invalid request.",
+      "subida": "The file could not be uploaded. Try again.",
+      "guardar": "It could not be saved. Try again.",
+      "tamano": "The file is larger than 10 MB.",
+      "ya_subida": "That same file is already uploaded as the background of this document.",
+      "no_pdf": "That file is not a PDF. It has to be the document saved as PDF.",
+      "no_se_lee": "The PDF could not be opened: it may be password-protected or damaged. Save it again as a PDF without a password.",
+      "paginas": "The background has to have {esperadas} pages and the PDF you uploaded has {recibidas}.",
+      "medidas": "Page {pagina} has to measure {ancho_esperado} × {alto_esperado} mm (portrait A4) and the one in the PDF you uploaded measures {ancho_recibido} × {alto_recibido} mm."
     }
   },
   "firmar_documentos": {

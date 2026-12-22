@@ -9,6 +9,7 @@ import {
   ClipboardCheckIcon,
   ClipboardListIcon,
   CoinsIcon,
+  FileImageIcon,
   FileSignatureIcon,
   FileTextIcon,
   GraduationCapIcon,
@@ -74,6 +75,11 @@ export async function buildSidebarItems(
               href: `/${locale}/admin/documentos-centro`,
               label: t('documentos_centro'),
               icon: <FileTextIcon />,
+            },
+            {
+              href: `/${locale}/admin/plantillas-fondo`,
+              label: t('plantillas_fondo'),
+              icon: <FileImageIcon />,
             },
             { href: `/${locale}/admin/direccion`, label: t('direccion'), icon: <UserCogIcon /> },
           ]

@@ -116,6 +116,8 @@ const COLUMNAS_FUERA: Record<string, string> = {
   'mandatos_sepa.documento_path': 'mandato-sepa: su barrido es mandatos_sepa_huerfanos',
   'media.path': 'aula-fotos: su barrido es aula_fotos_huerfanas',
   'media.path_miniatura': 'aula-fotos: su barrido es aula_fotos_huerfanas',
+  'plantillas_fondo.ruta':
+    'plantillas-fondo: no se barre nunca; un fondo registrado no se borra (plantillas_fondo_objeto_defensa)',
   'remesa_ficheros.ruta': 'remesas-ficheros: su barrido es ficheros_remesa_huerfanos',
 }
 /** Las de jsonb no tienen nombre de ruta: las que guardan rutas de los 8, declaradas a mano. */
