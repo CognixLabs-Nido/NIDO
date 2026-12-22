@@ -149,7 +149,7 @@ describe('mensajeDeRechazo', () => {
         plantillas_fondo: { errors: Record<string, string> }
       }
       const e = m.plantillas_fondo.errors
-      expect(e.paginas, loc).toMatch(/\{esperadas\}.*\{recibidas\}/s)
+      expect(e.paginas, loc).toMatch(/\{esperadas\}[\s\S]*\{recibidas\}/)
       for (const v of [
         'pagina',
         'ancho_esperado',
