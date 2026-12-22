@@ -42,6 +42,8 @@ const SUBIDAS_FUERA: Record<string, string> = {
     'mandato-sepa: no es de los 8; su barrido es otro',
   'src/app/[locale]/admin/remesas/[id]/xml/route.ts': 'remesas-ficheros: no es de los 8',
   'src/app/[locale]/centro/logo/route.ts': 'centro-assets (el logo): no es de los 8',
+  'src/features/plantillas-fondo/lib/subir.ts':
+    'plantillas-fondo: la ruta la compone rutaFondo (por el sha256); no es de los 8 y no se barre nunca',
   'src/app/[locale]/fotos/upload/route.ts':
     'aula-fotos (el blog): no es de los 8; su barrido es otro',
 }

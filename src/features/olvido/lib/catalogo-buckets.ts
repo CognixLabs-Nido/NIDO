@@ -24,6 +24,10 @@ export const BUCKETS_FUERA_DEL_OLVIDO: Readonly<Record<string, string>> = {
   'mandato-sepa':
     'Prueba fiscal (el mandato firmado): no lo borra el olvido sino la retención fiscal cuando vence ' +
     '(`retencion/lib/fiscal.ts`).',
+  'plantillas-fondo':
+    'El fondo de la ficha y del mandato: del centro, no de una persona. No lo borra nadie, nunca: la base ' +
+    'no deja borrar un fondo registrado (`plantillas_fondo_objeto_defensa`), porque una ficha firmada se ' +
+    'vuelve a componer con él.',
   'recogida-adjuntos':
     'DNI de terceros en las firmas de recogida (#7): prueba con retención legal. Los borra la ' +
     'retención por tiempo (`FUENTES_RETENCION`, `dni-recogida`).',

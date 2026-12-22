@@ -16,6 +16,8 @@ const SOLO_DE_LA_ADMIN = [
   '/es/admin/centro',
   // Los documentos del centro (serie de altas, 3c): solo la admin los gestiona (J1).
   '/es/admin/documentos-centro',
+  // El fondo de la ficha y del mandato (punto 9): solo la admin lo sube, como la base.
+  '/es/admin/plantillas-fondo',
   '/es/admin/direccion',
   '/es/admin/olvido',
   '/es/admin/datos-bloqueados',

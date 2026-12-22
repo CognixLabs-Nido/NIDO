@@ -314,7 +314,8 @@
       "recibos": "Recibos",
       "olvido": "Peticiones de borrado",
       "datos_bloqueados": "Datos bloqueados",
-      "documentos_centro": "Documentos del centro"
+      "documentos_centro": "Documentos del centro",
+      "plantillas_fondo": "Fondo de la ficha y del mandato"
     },
     "dashboard": {
       "title": "Panel de administración",
@@ -6095,6 +6096,42 @@
       "pedir_refirma": "Pedir que vuelvan a firmar",
       "pedir_refirma_ayuda": "{n, plural, =0 {Nadie ha firmado todavía una versión anterior.} one {# niño tiene firmada una versión anterior: su familia la verá pendiente hasta que firme esta.} other {# niños tienen firmada una versión anterior: sus familias la verán pendiente hasta que firmen esta.}}",
       "pidio_refirma": "Pidió volver a firmar"
+    }
+  },
+  "plantillas_fondo": {
+    "pantalla": {
+      "titulo": "Fondo de la ficha y del mandato",
+      "intro": "El PDF del centro sobre el que la app escribe la ficha de solicitud y la orden de domiciliación SEPA. Lo que ya está firmado se queda con el fondo con el que se firmó.",
+      "error_carga": "No se pudieron leer los fondos. Recarga la página.",
+      "titulo_ficha": "Ficha de solicitud",
+      "titulo_mandato": "Orden de domiciliación SEPA",
+      "vigente": "En uso",
+      "vigente_detalle": "Subido el {fecha} · {paginas} páginas · {kb} KB",
+      "huella": "Huella: {huella}…",
+      "anteriores": "{n, plural, one {# fondo anterior, que siguen usando las fichas firmadas con él} other {# fondos anteriores, que siguen usando las fichas firmadas con ellos}}.",
+      "con_fondo_ficha": "Las fichas que se firmen a partir de ahora se escriben sobre este fondo.",
+      "con_fondo_mandato": "Los mandatos que se firmen a partir de ahora se escriben sobre este fondo.",
+      "sin_fondo_ficha": "Sin fondo. Mientras no subas uno, la ficha se firma con el formato de siempre de la app.",
+      "sin_fondo_mandato": "Sin fondo. Mientras no subas uno, el mandato se firma con el formato de siempre de la app.",
+      "subir": "Subir",
+      "sustituir": "Sustituir",
+      "cancelar": "Cancelar",
+      "fichero": "PDF",
+      "fichero_ayuda": "Un PDF A4 de 2 páginas, de hasta 10 MB.",
+      "subir_ayuda": "Un fondo subido no se borra nunca: las firmas hechas sobre él lo necesitan. Si subes otro, se usa el nuevo para las firmas siguientes.",
+      "subida_ok": "Fondo subido."
+    },
+    "errors": {
+      "no_autorizado": "Solo la admin del centro sube los fondos.",
+      "invalido": "Solicitud no válida.",
+      "subida": "No se pudo subir el fichero. Inténtalo de nuevo.",
+      "guardar": "No se pudo guardar. Inténtalo de nuevo.",
+      "tamano": "El fichero pasa de 10 MB.",
+      "ya_subida": "Ese mismo fichero ya está subido como fondo de este documento.",
+      "no_pdf": "Ese fichero no es un PDF. Tiene que ser el documento pasado a PDF.",
+      "no_se_lee": "No se pudo abrir el PDF: puede estar protegido con contraseña o dañado. Guárdalo de nuevo como PDF sin contraseña.",
+      "paginas": "El fondo tiene que tener {esperadas} páginas y el PDF que has subido tiene {recibidas}.",
+      "medidas": "La página {pagina} tiene que medir {ancho_esperado} × {alto_esperado} mm (A4 vertical) y la del PDF que has subido mide {ancho_recibido} × {alto_recibido} mm."
     }
   },
   "firmar_documentos": {

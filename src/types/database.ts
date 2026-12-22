@@ -4273,6 +4273,60 @@ export type Database = {
           },
         ]
       }
+      plantillas_fondo: {
+        Row: {
+          bytes: number
+          centro_id: string
+          id: string
+          paginas: number
+          plantilla_version: number
+          ruta: string
+          sha256: string
+          subida_at: string
+          subida_por: string
+          tipo: string
+        }
+        Insert: {
+          bytes: number
+          centro_id: string
+          id?: string
+          paginas: number
+          plantilla_version: number
+          ruta: string
+          sha256: string
+          subida_at?: string
+          subida_por: string
+          tipo: string
+        }
+        Update: {
+          bytes?: number
+          centro_id?: string
+          id?: string
+          paginas?: number
+          plantilla_version?: number
+          ruta?: string
+          sha256?: string
+          subida_at?: string
+          subida_por?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plantillas_fondo_centro_id_fkey"
+            columns: ["centro_id"]
+            isOneToOne: false
+            referencedRelation: "centros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plantillas_fondo_subida_por_fkey"
+            columns: ["subida_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       plantillas_informe: {
         Row: {
           archivada_at: string | null
@@ -6585,6 +6639,7 @@ export type Database = {
           sujeto_tipo: Database["public"]["Enums"]["olvido_sujeto_tipo"]
         }[]
       }
+      plantillas_fondo_admin: { Args: { p_centro_id: string }; Returns: Json }
       platform_crear_centro: {
         Args: {
           p_curso_fin: string
@@ -6809,6 +6864,17 @@ export type Database = {
           p_titular_direccion?: string
           p_titular_documento?: string
           p_user_agent: string
+        }
+        Returns: string
+      }
+      registrar_plantilla_fondo: {
+        Args: {
+          p_bytes: number
+          p_centro_id: string
+          p_paginas: number
+          p_plantilla_version: number
+          p_sha256: string
+          p_tipo: string
         }
         Returns: string
       }

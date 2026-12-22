@@ -1046,6 +1046,38 @@ Sin migración; spec `docs/specs/altas-serie.md`, «3c». `/admin/documentos-cen
   funciones no se traduce así.
 - Test: `src/test/rls/documentos-centro-pantalla.rls.test.ts`.
 
+### El fondo de la ficha y del mandato (punto 9, pieza 1: la pantalla)
+
+Migración `20270305120000_feat_plantillas_fondo`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-12-22-las-plantillas-de-la-ficha-y-del-mandato.md` y las cinco
+`2026-12-22-fondo-*.md`.
+
+- **El fondo** es el PDF del centro sobre el que se componen la ficha de solicitud v2 y el mandato SEPA v4. Lleva el
+  nombre de un centro real: no entra en el repositorio, lo sube la admin del centro.
+- **La tabla `plantillas_fondo`**: RLS sin políticas y sin privilegios para nadie, tampoco `service_role`. Solo sus
+  dos funciones, `registrar_plantilla_fondo` y `plantillas_fondo_admin` (`SECURITY DEFINER`, `EXECUTE` solo para
+  `authenticated`), que pasan por `privado.documentos_centro_puerta` (sesión y `privado.es_responsable` del centro):
+  la directora, la profe y cualquiera de fuera reciben 42501.
+- **El bucket `plantillas-fondo`**: privado, PDF, 10 MB, sin políticas. Sube el servidor con el servicio tras
+  comprobar la sesión (`usuarioResponsableEn`) y el PDF entero: que empieza por `%PDF-`, que se abre, y las páginas y
+  medidas de su plantilla (A4 vertical, 2 páginas). Un rechazo dice lo que se esperaba y lo que llegó. El fichero se
+  llama por su sha256; registrar comprueba la ruta, el tamaño y el tipo.
+- **Un fondo no cambia ni se borra nunca**, tampoco para `service_role` (no `postgres`: [su
+  llave](#la-llave-de-postgres)): ni la fila (`plantillas_fondo_defensa`, UPDATE y DELETE) ni su fichero
+  (`plantillas_fondo_objeto_defensa` en `storage.objects`, solo sobre un objeto que nombra una fila). Una ficha
+  firmada se vuelve a componer con su fondo cada vez que se descarga: un fondo borrado sería un documento firmado que
+  ya no se puede enseñar. El fichero que ninguna fila nombra (una subida cuyo registro falló) sí se borra, y lo borra
+  la propia subida.
+- **Ningún barrido llega al bucket** (medido el 2026-12-22): el barrido de huérfanos recorre una lista fija de 8
+  buckets (`BUCKETS_BARRIDOS` y `adjuntos_huerfanos`), el olvido sus `FUENTES_ADJUNTOS` y la retención sus
+  `FUENTES_RETENCION`, y ninguna nombra `plantillas-fondo`. `documentos-centro`, en cambio, sí se barre: un fondo
+  guardado allí, sin versión que lo nombre, se habría borrado a las 24 horas. El guard
+  `fondo-fuera-del-barrido.test.ts` se pone rojo si alguna lista o algún fichero que borra en Storage lo nombra, y
+  `plantillas-fondo.rls.test.ts` mide con el barrido real y con el borrado del servicio que el fondo sigue ahí.
+- **Sin fondo**, la firma sigue con la ficha v1 y el mandato v3 (decisión del 2026-12-22): un centro recién creado da
+  altas sin subir nada.
+- Test: `plantillas-fondo.rls.test.ts`, y en unit `comprobar.test.ts` y `fondo-fuera-del-barrido.test.ts`.
+
 ### Firmar los documentos del centro (serie de altas, fase 4, 4a)
 
 Migración `20270103120000_feat_firmar_documentos_centro`; spec `docs/specs/altas-serie.md`, «Fase 4».

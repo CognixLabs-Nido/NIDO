@@ -314,7 +314,8 @@
       "recibos": "Rebuts",
       "olvido": "Peticions d'esborrat",
       "datos_bloqueados": "Dades bloquejades",
-      "documentos_centro": "Documents del centre"
+      "documentos_centro": "Documents del centre",
+      "plantillas_fondo": "Fons de la fitxa i del mandat"
     },
     "dashboard": {
       "title": "Panell d'administració",
@@ -6095,6 +6096,42 @@
       "pedir_refirma": "Demanar que tornen a signar",
       "pedir_refirma_ayuda": "{n, plural, =0 {Ningú ha signat encara una versió anterior.} one {# xiquet té signada una versió anterior: la seua família la veurà pendent fins que signe esta.} other {# xiquets tenen signada una versió anterior: les seues famílies la veuran pendent fins que signen esta.}}",
       "pidio_refirma": "Va demanar tornar a signar"
+    }
+  },
+  "plantillas_fondo": {
+    "pantalla": {
+      "titulo": "Fons de la fitxa i del mandat",
+      "intro": "El PDF del centre sobre el qual l'aplicació escriu la fitxa de sol·licitud i l'ordre de domiciliació SEPA. El que ja està signat es queda amb el fons amb què es va signar.",
+      "error_carga": "No s'han pogut llegir els fons. Torna a carregar la pàgina.",
+      "titulo_ficha": "Fitxa de sol·licitud",
+      "titulo_mandato": "Ordre de domiciliació SEPA",
+      "vigente": "En ús",
+      "vigente_detalle": "Pujat el {fecha} · {paginas} pàgines · {kb} KB",
+      "huella": "Empremta: {huella}…",
+      "anteriores": "{n, plural, one {# fons anterior, que continuen usant les fitxes signades amb ell} other {# fons anteriors, que continuen usant les fitxes signades amb ells}}.",
+      "con_fondo_ficha": "Les fitxes que es signen a partir d'ara s'escriuen sobre aquest fons.",
+      "con_fondo_mandato": "Els mandats que es signen a partir d'ara s'escriuen sobre aquest fons.",
+      "sin_fondo_ficha": "Sense fons. Mentre no en pugues un, la fitxa se signa amb el format de sempre de l'aplicació.",
+      "sin_fondo_mandato": "Sense fons. Mentre no en pugues un, el mandat se signa amb el format de sempre de l'aplicació.",
+      "subir": "Pujar",
+      "sustituir": "Substituir",
+      "cancelar": "Cancel·lar",
+      "fichero": "PDF",
+      "fichero_ayuda": "Un PDF A4 de 2 pàgines, de fins a 10 MB.",
+      "subir_ayuda": "Un fons pujat no s'esborra mai: les signatures fetes sobre ell el necessiten. Si en puges un altre, s'usa el nou per a les signatures següents.",
+      "subida_ok": "Fons pujat."
+    },
+    "errors": {
+      "no_autorizado": "Només l'admin del centre puja els fons.",
+      "invalido": "Sol·licitud no vàlida.",
+      "subida": "No s'ha pogut pujar el fitxer. Torna-ho a provar.",
+      "guardar": "No s'ha pogut guardar. Torna-ho a provar.",
+      "tamano": "El fitxer passa de 10 MB.",
+      "ya_subida": "Aquest mateix fitxer ja està pujat com a fons d'aquest document.",
+      "no_pdf": "Aquest fitxer no és un PDF. Ha de ser el document passat a PDF.",
+      "no_se_lee": "No s'ha pogut obrir el PDF: pot estar protegit amb contrasenya o danyat. Torna a guardar-lo com a PDF sense contrasenya.",
+      "paginas": "El fons ha de tindre {esperadas} pàgines i el PDF que has pujat en té {recibidas}.",
+      "medidas": "La pàgina {pagina} ha de mesurar {ancho_esperado} × {alto_esperado} mm (A4 vertical) i la del PDF que has pujat mesura {ancho_recibido} × {alto_recibido} mm."
     }
   },
   "firmar_documentos": {
