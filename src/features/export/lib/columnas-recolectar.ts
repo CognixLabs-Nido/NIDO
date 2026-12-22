@@ -371,6 +371,8 @@ export const SECCIONES_RECOLECTAR = {
     metodo_firma: SALE,
     nino_id: NINO_POR_NOMBRE,
     nombre_tecleado: SALE,
+    // Punto 9 (20270306120000): el fondo del centro sobre el que se firmó la plantilla 2.
+    plantilla_fondo_id: NS_FUERA,
     plantilla_pdf_version: SALE,
     rol_firmante: SALE,
     // 10b-3: en la presencial, el tutor del papel. Aquí las firmas son las que hizo la persona (la
@@ -633,6 +635,8 @@ export const SECCIONES_RECOLECTAR = {
     metodo_firma: SALE,
     nino_id: NS_SUJETO,
     nombre_tecleado: SALE,
+    // Punto 9 (20270306120000): el fondo del centro sobre el que se firmó la plantilla 2.
+    plantilla_fondo_id: NS_FUERA,
     plantilla_pdf_version: SALE,
     rol_firmante: SALE,
     // 10b-3: el tutor legal de quien es la firma en papel; su uuid, como el del firmante, no se lee.

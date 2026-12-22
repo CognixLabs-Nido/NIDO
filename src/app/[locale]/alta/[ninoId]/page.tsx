@@ -19,6 +19,7 @@ import { leerEstadoFirmaFicha } from '@/features/alta/lib/ficha-firmada'
 import { AltaCompletadaScreen } from '@/features/alta/components/AltaCompletadaScreen'
 import { AltaTutorWizard } from '@/features/alta/components/AltaTutorWizard'
 import { getMandatoDelAlta } from '@/features/alta/queries/get-mandato-del-alta'
+import { mandatoSeFirmaSobreFondo } from '@/features/alta/lib/mandato-v3-servidor'
 import { familiaTieneMandatoActivo } from '@/features/alta/queries/get-mandato-familia'
 import { resolverEntradaAlta } from '@/features/alta/lib/entrada-alta'
 import { resolverSalidaAlta } from '@/features/alta/lib/salida-alta'
@@ -403,6 +404,8 @@ export default async function AltaTutorPage({ params, searchParams }: PageProps)
   // Sin el centro leído no se sabe si domicilia: montar el alta sin el paso SEPA le diría a la familia
   // que el centro no domicilia (C, 2026-11-23). Se lanza, como las otras lecturas de esta página.
   if (errCentro) throw new Error(`alta: no se pudo leer el centro: ${errCentro.message}`)
+  // Con fondo del mandato, el PDF sale en castellano y el paso lo dice antes de firmar (en papel no hay PDF).
+  const mandatoEnCastellano = !modoDireccion && (await mandatoSeFirmaSobreFondo(nino.centro_id))
 
   // El IBAN va cifrado (G-2bis) y no se pre-rellena: solo titular/identificador/PDF para el preview.
   // Sin leerlo, el paso diría que no hay mandato y pediría firmar otro: lanza.
@@ -525,6 +528,7 @@ export default async function AltaTutorPage({ params, searchParams }: PageProps)
         // Sin CID no se firma ningún mandato: el wizard no monta el paso SEPA (0c, 2026-11-04).
         centroCid={centro?.identificador_acreedor?.trim() || null}
         centroTieneCid={Boolean(centro?.identificador_acreedor?.trim())}
+        mandatoEnCastellano={mandatoEnCastellano}
         centroTieneServicios={!peticion.ok || ofreceServicios(peticion.opciones)}
         peticionServicios={
           peticion.ok ? { opciones: peticion.opciones, respuestas: peticion.respuestas } : null

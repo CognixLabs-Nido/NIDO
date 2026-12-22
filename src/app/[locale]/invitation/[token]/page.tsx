@@ -209,6 +209,8 @@ function AltaInvitacionFlow({
         // Pre-login el CID no viaja al cliente: solo si el centro lo tiene, para contar los pasos.
         centroCid={null}
         centroTieneCid={centroTieneCid}
+        // Sin CID en el cliente no se monta el paso SEPA: aquí no se firma ningún mandato.
+        mandatoEnCastellano={false}
         centroTieneServicios={centroTieneServicios}
         cursoTieneGastos={cursoTieneGastos}
         // Antes de entrar no se puede saber si el niño tiene documentos del centro: sus tablas y sus

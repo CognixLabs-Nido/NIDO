@@ -22,6 +22,8 @@ const SQL_DOCUMENTOS = leer('20270125130000_fix_cierra_gravedad_media.sql')
 const SQL_FICHA = leer('20270128120000_feat_ficha_firmada.sql')
 /** La 10b-3 (`20270129120000`, 2026-11-19) le añade una columna con su GRANT: de qué tutor es el papel. */
 const SQL_PUERTAS = leer('20270129120000_feat_ficha_puertas.sql')
+/** El punto 9 (`20270306120000`, 2026-12-22) le añade el fondo de la firma, CERRADO: sin GRANT. */
+const SQL_FONDO = leer('20270306120000_feat_ficha_firma_sobre_el_fondo.sql')
 
 /** Las columnas que una migración añade a `tabla` con ALTER TABLE … ADD COLUMN. */
 function columnasAnadidas(tabla: string, sql: string): string[] {
@@ -114,22 +116,29 @@ describe('las columnas cerradas de la app son las de la migración', () => {
   })
 
   it('firmas_ficha: COLUMNAS_CONTENIDO_FIRMA_FICHA = las de la función, y con los GRANT y la foto suman la tabla', () => {
-    const anadidas = columnasAnadidas('firmas_ficha', SQL_PUERTAS)
+    const anadidas = [
+      ...columnasAnadidas('firmas_ficha', SQL_PUERTAS),
+      ...columnasAnadidas('firmas_ficha', SQL_FONDO),
+    ]
     const tabla = [...columnasDelCreate('firmas_ficha', SQL_FICHA), ...anadidas]
-    // Premisa: el CREATE TABLE se lee entero (14 columnas, la foto incluida) y la 10b-3 añade una.
-    expect(anadidas).toEqual(['tutor_id'])
-    expect(tabla).toHaveLength(15)
+    // Premisa: el CREATE TABLE se lee entero (14 columnas, la foto incluida), la 10b-3 añade una y el
+    // punto 9 otra.
+    expect(anadidas).toEqual(['tutor_id', 'plantilla_fondo_id'])
+    expect(tabla).toHaveLength(16)
     expect(tabla).toContain('contenido_cifrado')
     expect([...COLUMNAS_CONTENIDO_FIRMA_FICHA].sort()).toEqual(
       columnasDeLaFuncion(SQL_FICHA).sort()
     )
-    // La foto (`contenido_cifrado`) no sale por ninguna puerta de la app: la leerá la 10c.
+    // La foto (`contenido_cifrado`) no sale por ninguna puerta de la app: la leerá la 10c. El fondo de la
+    // firma (`plantilla_fondo_id`) tampoco: sale solo por `leer_ficha_firmada`, como su sha256 y su ruta.
+    expect(SQL_FONDO).not.toMatch(/GRANT [^;]*ON public\.firmas_ficha\b/)
     expect(
       [
         ...abiertasEnElGrant('firmas_ficha', SQL_FICHA),
         ...abiertasEnElGrant('firmas_ficha', SQL_PUERTAS),
         ...COLUMNAS_CONTENIDO_FIRMA_FICHA,
         'contenido_cifrado',
+        'plantilla_fondo_id',
       ].sort()
     ).toEqual(tabla.sort())
   })

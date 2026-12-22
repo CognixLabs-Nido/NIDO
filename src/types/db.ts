@@ -71,6 +71,8 @@ export const FUNCIONES_RETURNS_TABLE = [
   'fijar_asignaciones_concepto',
   'fijar_fecha_cobro_recibos',
   'firmas_vencidas',
+  // Punto 9 (20270306120000): el fondo vigente del mandato, para el servidor.
+  'fondo_vigente_mandato',
   // Fase 9: lo que debe cada niño y la lista de Dirección. Todo `| null` hasta que la 9b lo use.
   'gastos_gestion_nino',
   'gastos_gestion_pendientes',

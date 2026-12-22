@@ -17,7 +17,11 @@ vi.mock('../mandato-pdf', async (original) => {
     },
   }
 })
-vi.mock('@/lib/supabase/admin', () => ({ createServiceRoleClient: () => ({}) }))
+// El centro sin fondo del mandato: la firma sigue por la plantilla vigente (lo de con fondo, en
+// `firmar-mandato-sobre-fondo.test.ts`).
+vi.mock('@/lib/supabase/admin', () => ({
+  createServiceRoleClient: () => ({ rpc: async () => ({ data: [], error: null }) }),
+}))
 vi.mock('@/shared/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
 
 const { FirmaNoDecodifica } = await import('../mandato-pdf')

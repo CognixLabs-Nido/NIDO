@@ -52,6 +52,7 @@ export function DomiciliacionTutorDialog({
   centroNombre,
   centroDireccion,
   centroCid,
+  enCastellano,
   titularInicial,
   trigger,
 }: {
@@ -61,6 +62,11 @@ export function DomiciliacionTutorDialog({
   centroDireccion: string
   /** El CID del centro (0c-2): sin él la página no ofrece este diálogo. */
   centroCid: string
+  /**
+   * El mandato se firmará sobre el fondo del centro y saldrá en castellano: se dice antes de firmar, en el
+   * idioma de la pantalla (decisión `2026-12-22-fondo-el-mandato-v4-esta-en-castellano.md`).
+   */
+  enCastellano: boolean
   /** Prefill del titular (el actual, al sustituir); vacío al registrar el 1º. */
   titularInicial?: string | null
   trigger: ReactElement
@@ -214,6 +220,11 @@ export function DomiciliacionTutorDialog({
               </p>
               <p className="text-muted-foreground">{tSepa('texto_legal')}</p>
             </div>
+            {enCastellano && (
+              <p className="border-accent-warm-300 bg-accent-warm-50 text-accent-warm-800 rounded-lg border p-3 text-sm">
+                {tSepa('documento_en_castellano')}
+              </p>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="nombre_tecleado_dom">{t('nombre_tecleado')}</Label>

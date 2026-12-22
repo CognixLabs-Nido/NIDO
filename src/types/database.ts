@@ -2688,6 +2688,7 @@ export type Database = {
           metodo_firma: Database["public"]["Enums"]["firma_metodo"]
           nino_id: string
           nombre_tecleado: string
+          plantilla_fondo_id: string | null
           plantilla_pdf_version: number
           rol_firmante: Database["public"]["Enums"]["tipo_vinculo"]
           tutor_id: string | null
@@ -2705,6 +2706,7 @@ export type Database = {
           metodo_firma: Database["public"]["Enums"]["firma_metodo"]
           nino_id: string
           nombre_tecleado: string
+          plantilla_fondo_id?: string | null
           plantilla_pdf_version: number
           rol_firmante: Database["public"]["Enums"]["tipo_vinculo"]
           tutor_id?: string | null
@@ -2722,6 +2724,7 @@ export type Database = {
           metodo_firma?: Database["public"]["Enums"]["firma_metodo"]
           nino_id?: string
           nombre_tecleado?: string
+          plantilla_fondo_id?: string | null
           plantilla_pdf_version?: number
           rol_firmante?: Database["public"]["Enums"]["tipo_vinculo"]
           tutor_id?: string | null
@@ -2740,6 +2743,13 @@ export type Database = {
             columns: ["nino_id"]
             isOneToOne: false
             referencedRelation: "ninos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "firmas_ficha_plantilla_fondo_id_fkey"
+            columns: ["plantilla_fondo_id"]
+            isOneToOne: false
+            referencedRelation: "plantillas_fondo"
             referencedColumns: ["id"]
           },
           {
@@ -6273,6 +6283,13 @@ export type Database = {
         Returns: {
           centro_id: string
           nino_id: string
+        }[]
+      }
+      fondo_vigente_mandato: {
+        Args: { p_centro_id: string }
+        Returns: {
+          ruta: string
+          sha256: string
         }[]
       }
       gastos_gestion_nino: {

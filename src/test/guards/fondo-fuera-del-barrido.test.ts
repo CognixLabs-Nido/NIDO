@@ -38,6 +38,8 @@ const PERMITIDOS: Record<string, string> = {
     'lo pone fuera del olvido, con el motivo: no lo borra nadie',
   'src/features/plantillas-fondo/lib/subir.ts':
     'lo sube; y borra SOLO lo que acaba de subir y no quedó registrado (ninguna fila lo nombra: la base lo deja)',
+  'src/features/plantillas-fondo/lib/bajar-fondo-de-firma.ts':
+    'lo descarga, solo con download, para recomponer la ficha v2 con el fondo de su firma; no borra',
 }
 /** De los de arriba, los que borran en Storage, y por qué. */
 const PERMITIDOS_QUE_BORRAN: Record<string, string> = {

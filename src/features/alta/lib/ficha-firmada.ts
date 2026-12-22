@@ -88,6 +88,9 @@ const fichaSchema = z.object({
   ficha: z.record(z.string(), z.unknown()),
   hash: z.string().regex(/^[0-9a-f]{64}$/),
   ficha_version: z.number().int(),
+  // La app no la usa: la firma decide la plantilla por su cuenta. Se exige para que una base sin esta clave se
+  // note, y la base dice la que de verdad usaría la firma (`20270306120000`; decisión
+  // `2026-12-22-fondo-ficha-para-firmar-dice-la-plantilla-de-verdad.md`; lo sujeta `ficha-fondo.rls.test.ts`).
   plantilla_pdf_version: z.number().int(),
 })
 

@@ -1078,6 +1078,43 @@ Migración `20270305120000_feat_plantillas_fondo`; decisiones
   altas sin subir nada.
 - Test: `plantillas-fondo.rls.test.ts`, y en unit `comprobar.test.ts` y `fondo-fuera-del-barrido.test.ts`.
 
+### La ficha firma sobre el fondo (punto 9, pieza 2)
+
+Migración `20270306120000_feat_ficha_firma_sobre_el_fondo`; decisiones
+`docs/specs/fallos-leidos-c/decisiones/2026-12-22-fondo-*.md`.
+
+- **`firmas_ficha.plantilla_fondo_id`**: el fondo sobre el que se firmó. La plantilla 1 va sin fondo y la 2 con él
+  (CHECK `firmas_ficha_fondo_por_plantilla`); FK `RESTRICT` a `plantillas_fondo`. **Cerrada para la sesión**, sin
+  `GRANT`: sale solo por `leer_ficha_firmada`, con el sha256 y la ruta del fondo (`fondo_sha256`, `fondo_ruta`; NULL
+  en la 1). La sesión sigue leyendo las diez columnas de la 10b-3. Con la columna, la tabla cruza el niño con el
+  fondo y lleva su `zz_centro_coherente` (`privado.firmas_ficha_centro_coherente`): los dos, del mismo centro, para
+  cualquier escritor (23514 HINT `centro_ajeno`).
+- **La firma** (`privado.firmar_ficha_comun`, reescrita desde su definición viva con la guarda de md5 normalizado):
+  con fondo de ficha vigente en el centro (`privado.fondo_vigente`, el último subido, cerrada a todos), la plantilla
+  del fondo y ese fondo; sin él, la 1, como antes. Nunca bloquea, y el sello no cambia: la plantilla no entra en
+  `privado.ficha_hash`. Lo firmado sigue con su fondo aunque se suba otro.
+- **Ver para firmar** (`ficha_para_firmar`, reescrita desde su definición viva con la misma guarda) dice en
+  `plantilla_pdf_version` la plantilla con la que se firmaría en ese momento, con la regla de la firma; hasta aquí
+  decía siempre la 1. Si entre ver y firmar se sube un fondo, la firma usa el nuevo: la plantilla no está en el sello.
+- **La descarga** baja el fondo con `bajarFondoDeFirma`, solo con `download`, y si sus bytes no dan el sha256 de la
+  firma no compone nada (500). La ruta de la copia, su lectura y las plantillas siguen sin Storage (10c).
+- **`fondo_vigente_mandato(centro)`** (`SECURITY DEFINER`, solo `service_role`): el sha256 y la ruta del fondo
+  vigente del mandato, para que el servidor componga el mandato v4. Una sesión, 42501. El mandato no guarda su fondo
+  (decisión `2026-12-22-fondo-el-mandato-no-guarda-su-fondo.md`): su PDF se guarda y su sha256 ya está en el sello.
+- **El mandato firma sobre el fondo** (`firmarMandatoDigital`): con fondo de mandato vigente, el servidor lo baja con
+  `bajarFondoDeFirma`, compone la plantilla 4 y la registra con `plantilla_pdf_version = 4` y `documento_idioma =
+'es'`, que es la lengua del documento del centro (decisión `2026-12-22-fondo-el-mandato-v4-esta-en-castellano.md`);
+  la pantalla lo dice antes de firmar, en es, en y va (`alta.sepa.documento_en_castellano`, en el paso SEPA del alta y
+  en el diálogo de Recibos; no en el alta en papel). Sin fondo, la v3 en el idioma de la página, como antes. **Si el
+  centro tiene fondo y no se puede leer** (la consulta falla, Storage no lo da o su sha256 no casa), la firma no
+  entra: nada se sube ni se registra, `logger.error` y la familia ve el error de guardado de siempre (decisión
+  `2026-12-22-fondo-del-mandato-que-no-se-lee-no-firma.md`). La base solo pide `plantilla_pdf_version >= 1`, y el
+  sello que recalcula lleva la plantilla y el idioma.
+- Test: `ficha-fondo.rls.test.ts` y `mandato-v4-sobre-fondo.rls.test.ts` (la base acepta la plantilla 4 en castellano
+  y el fichero es esa plantilla sobre ese fondo), y en unit `bajar-fondo-de-firma.test.ts`, `plantillas.test.ts`,
+  `firmar-mandato-sobre-fondo.test.ts`, y `ficha-pdf/__tests__/v2.test.ts` y `mandato-pdf-v4.test.ts` (el dorado, el
+  determinismo y cada dato en su sitio).
+
 ### Firmar los documentos del centro (serie de altas, fase 4, 4a)
 
 Migración `20270103120000_feat_firmar_documentos_centro`; spec `docs/specs/altas-serie.md`, «Fase 4».

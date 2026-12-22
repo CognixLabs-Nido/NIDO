@@ -94,6 +94,11 @@ interface Props {
    */
   centroTieneCid: boolean
   /**
+   * El mandato se firmaría sobre el fondo del centro y saldría en castellano: el paso lo dice antes de firmar
+   * (decisión `2026-12-22-fondo-el-mandato-v4-esta-en-castellano.md`).
+   */
+  mandatoEnCastellano: boolean
+  /**
    * Fase 8b: si el centro ofrece algún servicio en Cuotas, para contar los pasos (en la invitación,
    * antes de entrar, también llega solo esto).
    */
@@ -177,6 +182,7 @@ export function AltaTutorWizard({
   centroDireccion,
   centroCid,
   centroTieneCid,
+  mandatoEnCastellano,
   centroTieneServicios,
   peticionServicios = null,
   cursoTieneGastos,
@@ -480,6 +486,7 @@ export function AltaTutorWizard({
             centroNombre={centroNombre}
             centroDireccion={centroDireccion}
             centroCid={cidDelAlta}
+            mandatoEnCastellano={mandatoEnCastellano}
             inicial={mandatoSepaInicial}
             mandatoFamilia={mandatoFamilia}
             firma={sepaFirma}
