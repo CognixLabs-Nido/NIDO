@@ -12,3 +12,6 @@ Literal:
 
 - La admin del centro sube el fondo desde la app. Nadie escribe a mano en producción la fila ni el fichero.
 - Primer commit del PR: la pantalla (tabla, bucket, subida, comprobación). Después, la ficha v2 y el mandato v4.
+  _Lo de «después, en este PR» quedó sustituido el 2026-12-22 por
+  [2026-12-22-fondo-la-composicion-va-en-un-pr-nuevo.md](2026-12-22-fondo-la-composicion-va-en-un-pr-nuevo.md):
+  el #597 se mergeó con la pantalla sola._
