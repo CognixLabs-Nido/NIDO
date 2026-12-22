@@ -1110,8 +1110,10 @@ Migración `20270306120000_feat_ficha_firma_sobre_el_fondo`; decisiones
   entra: nada se sube ni se registra, `logger.error` y la familia ve el error de guardado de siempre (decisión
   `2026-12-22-fondo-del-mandato-que-no-se-lee-no-firma.md`). La base solo pide `plantilla_pdf_version >= 1`, y el
   sello que recalcula lleva la plantilla y el idioma.
-- Test: `ficha-fondo.rls.test.ts`, y en unit `bajar-fondo-de-firma.test.ts`, `plantillas.test.ts` y
-  `firmar-mandato-sobre-fondo.test.ts`.
+- Test: `ficha-fondo.rls.test.ts` y `mandato-v4-sobre-fondo.rls.test.ts` (la base acepta la plantilla 4 en castellano
+  y el fichero es esa plantilla sobre ese fondo), y en unit `bajar-fondo-de-firma.test.ts`, `plantillas.test.ts`,
+  `firmar-mandato-sobre-fondo.test.ts`, y `ficha-pdf/__tests__/v2.test.ts` y `mandato-pdf-v4.test.ts` (el dorado, el
+  determinismo y cada dato en su sitio).
 
 ### Firmar los documentos del centro (serie de altas, fase 4, 4a)
 
