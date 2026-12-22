@@ -27,7 +27,7 @@ import {
  * estado entero (`upsertDatosPedagogicos`, por `nino_id`). Con la lectura fallida abría con los
  * valores por defecto, y guardar una hora de siesta devolvía la lactancia y el control de esfínteres a
  * su defecto y vaciaba las observaciones (medido en la sonda). Por dos caminos, el mismo helper
- * (`getDatosPedagogicos`): el paso del menor del alta (tutor legal) y la pestaña pedagógica de la
+ * (`getDatosPedagogicos`): el paso de pedagógicos del alta (tutor legal) y la pestaña pedagógica de la
  * ficha de Dirección. La PÁGINA real con la sesión real, el formulario con lo que ella le da, la
  * acción real, y la fila leída después con service_role. Si la pantalla ofrece guardar, se guarda.
  */
@@ -175,7 +175,7 @@ describe('los datos pedagógicos no se guardan sobre lo que no se leyó', () => 
     fireEvent.change(campo, { target: { value: '13:00' } })
   }
 
-  // ---------- el paso del menor del alta (tutor legal) ----------
+  // ---------- el paso de pedagógicos del alta (tutor legal) ----------
 
   async function asistente(falla: boolean) {
     await guardarPed()
@@ -192,9 +192,7 @@ describe('los datos pedagógicos no se guardan sobre lo que no se leyó', () => 
     if (falla) expect(sesion.fallidas).toBeGreaterThan(0) // premisa: el fallo entró
     sesion.fallaTabla = null
     if (!p) throw new Error('la página no montó el asistente')
-    const i = pasosAlta(p.centroTieneCid, p.centroTieneServicios, p.cursoTieneGastos).indexOf(
-      'menor'
-    )
+    const i = pasosAlta(p).indexOf('pedagogicos')
     expect(i).toBeGreaterThan(0)
     render(createElement(AltaTutorWizard, { ...p, pasoInicial: i }))
   }
@@ -207,7 +205,7 @@ describe('los datos pedagógicos no se guardan sobre lo que no se leyó', () => 
     })
   }
 
-  it('alta, control: con la lectura bien, el paso del menor abre con lo guardado y lo conserva', async () => {
+  it('alta, control: con la lectura bien, el paso de pedagógicos abre con lo guardado y lo conserva', async () => {
     await asistente(false)
     const obs = (await screen.findByLabelText(
       'fields.lactancia_observaciones'

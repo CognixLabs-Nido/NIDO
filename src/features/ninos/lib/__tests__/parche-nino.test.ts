@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { parcheNinoDireccion } from '../parche-nino'
+import {
+  CAMPOS_FAMILIA_NINO,
+  CAMPOS_IDENTIDAD_NINO,
+  type ActualizarNinoTutorInput,
+  type PartesNinoTutor,
+} from '../../schemas/nino'
+import { parcheNinoDireccion as parcheDePartes } from '../parche-nino'
 
 /**
  * El parche que escribe la Dirección (fase 5b) aplica la MISMA regla que
@@ -25,6 +31,19 @@ const BASE = {
   como_nos_conocio: null,
   como_nos_conocio_otro: null,
 }
+
+/** Las tres partes de una entrada completa, sin pasar por el esquema: se prueba el parche solo. */
+function partes(x: ActualizarNinoTutorInput): PartesNinoTutor {
+  const de = (campos: readonly string[]) =>
+    Object.fromEntries(campos.map((c) => [c, x[c as keyof ActualizarNinoTutorInput]]))
+  return {
+    nino_id: x.nino_id,
+    identidad: de(CAMPOS_IDENTIDAD_NINO) as PartesNinoTutor['identidad'],
+    idioma_principal: x.idioma_principal,
+    familia: de(CAMPOS_FAMILIA_NINO) as PartesNinoTutor['familia'],
+  }
+}
+const parcheNinoDireccion = (x: ActualizarNinoTutorInput) => parcheDePartes(partes(x))
 
 describe('parcheNinoDireccion — la regla de la función de la tutora', () => {
   it('recorta y pone en pareja los apellidos; el segundo vacío es «no tiene»', () => {
@@ -78,5 +97,31 @@ describe('parcheNinoDireccion — la regla de la función de la tutora', () => {
     expect(
       parcheNinoDireccion({ ...BASE, como_nos_conocio: 'internet', como_nos_conocio_otro: 'no' })
     ).toMatchObject({ como_nos_conocio: 'internet', como_nos_conocio_otro: null })
+  })
+
+  it('una parte que no llega no entra en el parche: cada pantalla guarda solo la suya (2026-12-21)', () => {
+    const todo = partes({ ...BASE, observaciones_familia: 'x', como_nos_conocio: 'internet' })
+    const soloFamilia = parcheDePartes({ ...todo, identidad: null, idioma_principal: null })
+    expect(Object.keys(soloFamilia).sort()).toEqual(
+      [
+        'como_nos_conocio',
+        'como_nos_conocio_otro',
+        'hermanos_lugar',
+        'hermanos_total',
+        'observaciones_familia',
+      ].sort()
+    )
+    expect(parcheDePartes({ ...todo, identidad: null, familia: null })).toEqual({
+      idioma_principal: 'es',
+    })
+    const soloIdentidad = parcheDePartes({ ...todo, idioma_principal: null, familia: null })
+    for (const k of [
+      'idioma_principal',
+      'hermanos_total',
+      'hermanos_lugar',
+      'observaciones_familia',
+    ])
+      expect.soft(k in soloIdentidad, k).toBe(false)
+    expect(soloIdentidad).toMatchObject({ primer_apellido: 'Demo', sip: '12345678' })
   })
 })

@@ -19,27 +19,14 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 
-import { actualizarNinoFamilia } from '../actions/actualizar-nino-familia'
 import { guardarDatosTutor } from '../actions/guardar-datos-tutor'
 import {
   CAMPOS_TUTOR_OBLIGATORIOS,
   camposQueFaltanTutor,
   type CampoTutorObligatorio,
 } from '../lib/datos-tutor'
-import {
-  datosTutorFields,
-  estadoCivilEnum,
-  type EstadoCivil,
-  type TipoVinculoLegal,
-} from '../schemas/alta-documentos'
+import { datosTutorFields, type TipoVinculoLegal } from '../schemas/alta-documentos'
 import {
   AvisoGuardado,
   CLAVE_SIN_CONEXION,
@@ -49,15 +36,6 @@ import {
 } from './AvisoGuardado'
 import { SubirDocumentoPdf, type SubirDocumentoHandle } from './SubirDocumentoPdf'
 import type { DireccionInicial } from './PasoMenor'
-
-const ESTADO_CIVIL_OPCIONES: EstadoCivil[] = [
-  'casados',
-  'separados',
-  'divorciados',
-  'pareja_de_hecho',
-  'soltero',
-  'viudo',
-]
 
 export interface DatosTutorInicial {
   email: string | null
@@ -92,7 +70,6 @@ const tutorFormObject = z.object({
   direccion_cp: z.string().max(12).optional().nullable(),
   direccion_ciudad: z.string().max(120).optional().nullable(),
   ...datosTutorFields,
-  estado_civil_familia: estadoCivilEnum.optional().nullable(),
 })
 // Decisión del 2026-12-21: no se avanza sin lo que el cierre exige, y se señala el CAMPO. La regla es la
 // del gate (`camposQueFaltanTutor`, espejo de `privado.tutor_completo`); el PDF del DNI va aparte.
@@ -107,9 +84,6 @@ interface Props {
   ninoId: string
   tipoVinculo: TipoVinculoLegal
   inicial: DatosTutorInicial | null
-  estadoCivilInicial: EstadoCivil | null
-  /** Solo el tutor 1 captura el estado civil de la familia (1 valor por familia). */
-  mostrarEstadoCivil: boolean
   /** El email del tutor 1 es el de su cuenta → read-only. El del tutor 2 es editable. */
   emailReadonly: boolean
   /** El tutor 2 es OPCIONAL: se puede saltar sin guardar. */
@@ -128,10 +102,10 @@ interface Props {
 }
 
 /**
- * Pasos 4 y 5 del alta (G-1) — datos del tutor 1 (principal) y del tutor 2 (secundario,
- * OPCIONAL y sin cuenta). Un submit: `guardarDatosTutor` (upsert de `familia_tutores`) y, solo
- * para el tutor 1, `actualizarNinoFamilia` con `estado_civil_familia` (1 valor por familia,
- * decisión F). El DNI (2 caras → PDF) lo sube `SubirDocumentoPdf` a su ruta. El tutor 2 se
+ * Pasos 6 y 7 del alta — datos del tutor 1 (principal) y del tutor 2 (secundario, OPCIONAL y sin
+ * cuenta). Un submit: `guardarDatosTutor` (upsert de `familia_tutores`). El estado civil de la familia
+ * se preguntaba aquí, al tutor 1, hasta el 2026-12-21: desde entonces va en la pantalla «Familia»
+ * (`PasoFamilia`). El DNI (2 caras → PDF) lo sube `SubirDocumentoPdf` a su ruta. El tutor 2 se
  * salta limpio con "No hay segundo tutor" (avanza sin escribir nada).
  */
 export function PasoTutor({
@@ -139,8 +113,6 @@ export function PasoTutor({
   ninoId,
   tipoVinculo,
   inicial,
-  estadoCivilInicial,
-  mostrarEstadoCivil,
   emailReadonly,
   opcional,
   yaResuelto = false,
@@ -177,7 +149,6 @@ export function PasoTutor({
       dni_numero: inicial?.dni_numero ?? '',
       estudios: inicial?.estudios ?? '',
       empresa: inicial?.empresa ?? '',
-      estado_civil_familia: estadoCivilInicial,
     },
   })
 
@@ -239,16 +210,6 @@ export function PasoTutor({
           if (!r.success) {
             aviso.fallo('datos', r.error)
             return
-          }
-          if (mostrarEstadoCivil && values.estado_civil_familia) {
-            const ec = await actualizarNinoFamilia({
-              nino_id: ninoId,
-              estado_civil_familia: values.estado_civil_familia,
-            })
-            if (!ec.success) {
-              aviso.fallo('estado_civil', ec.error)
-              return
-            }
           }
         }
         const subida = dni ? await dni.subirPendiente() : ({ ok: true } as const)
@@ -549,33 +510,6 @@ export function PasoTutor({
             )}
           />
         </div>
-
-        {mostrarEstadoCivil && (
-          <FormField
-            control={form.control}
-            name="estado_civil_familia"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('tutor.estado_civil')}</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value ?? undefined}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder={t('tutor.estado_civil_placeholder')} />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {ESTADO_CIVIL_OPCIONES.map((e) => (
-                      <SelectItem key={e} value={e}>
-                        {t(`tutor.estado_civil_opciones.${e}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        )}
 
         {/* DNI (2 caras → PDF) */}
         <div className="border-t pt-4">

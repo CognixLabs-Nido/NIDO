@@ -22,13 +22,14 @@ import {
 } from './setup'
 
 /**
- * El alta no guarda la ficha médica que no pudo leer (2026-11-12). El guardado de los pasos médicos
- * manda sus tres campos: `null` no toca, lo tecleado sustituye y lo borrado (`''`) vacía. Si la
+ * El alta no guarda la ficha médica que no pudo leer (2026-11-12). El guardado de los pasos médicos (uno
+ * solo, «Salud y emergencias», desde el 2026-12-21) manda sus campos (tres cada uno; los seis juntos desde
+ * entonces): `null` no toca, lo tecleado sustituye y lo borrado (`''`) vacía. Si la
  * lectura de la ficha fallaba, o se le negaba al tutor (sin `puede_ver_info_medica`), los pasos
  * abrían en blanco y lo que se tecleaba pisaba lo guardado sin que nadie lo hubiera visto (medido
  * antes del arreglo: «alergias graves» sustituida, «notas de emergencia» vaciada, con el aviso de
  * guardado). Se monta la cadena entera: la PÁGINA real, el ASISTENTE real con lo que ella le da,
- * abierto en el paso de emergencia, la acción real con la sesión real del tutor legal, y la ficha
+ * abierto en el paso de salud y emergencias (uno solo desde el 2026-12-21), la acción real con la sesión real del tutor legal, y la ficha
  * leída después. Lo que se afirma es la ficha, no cómo se evita: si el paso ofrece guardar, se guarda.
  */
 const sesion = vi.hoisted(() => ({
@@ -214,14 +215,12 @@ describe('el alta no guarda la ficha médica que no pudo leer', () => {
     return p
   }
 
-  /** El asistente, con lo que le da la página, abierto en el paso de emergencia. */
+  /** El asistente, con lo que le da la página, abierto en el paso de salud y emergencias. */
   function pintarEmergencia(p: PropsAsistente) {
-    const i = pasosAlta(p.centroTieneCid, p.centroTieneServicios, p.cursoTieneGastos).indexOf(
-      'emergencia'
-    )
+    const i = pasosAlta(p).indexOf('salud')
     expect(i).toBeGreaterThan(0)
     render(createElement(AltaTutorWizard, { ...p, pasoInicial: i }))
-    // premisa: el asistente está en el paso de emergencia (el botón de omitir sale siempre)
+    // premisa: el asistente está en el paso de salud (el botón de omitir sale siempre)
     expect(screen.getByText('medico.omitir')).toBeDefined()
   }
 

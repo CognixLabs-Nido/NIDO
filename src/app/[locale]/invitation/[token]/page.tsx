@@ -169,7 +169,7 @@ function AltaInvitacionFlow({
           fecha_nacimiento: null,
           sexo: null,
           nacionalidad: null,
-          // Sin contestar: el paso del menor propone el castellano, no el idioma de la pantalla (2026-12-03).
+          // Sin contestar: «Pedagógicos e idiomas» propone el castellano, no el idioma de la pantalla (2026-12-03).
           idioma_principal: null,
           lugar_nacimiento: null,
           dni: null,
@@ -211,6 +211,10 @@ function AltaInvitacionFlow({
         centroTieneCid={centroTieneCid}
         centroTieneServicios={centroTieneServicios}
         cursoTieneGastos={cursoTieneGastos}
+        // Antes de entrar no se puede saber si el niño tiene documentos del centro: sus tablas y sus
+        // funciones no se abren a nadie sin sesión, tampoco al servicio. Se cuenta el paso; si el niño
+        // no tiene ninguno, en `/alta` el total baja en uno (2026-12-21).
+        centroTieneDocumentos
         mandatoSepaInicial={null}
         mandatoFamilia={null}
         currentUserId=""

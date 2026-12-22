@@ -9,8 +9,13 @@ import type { DocumentoParaFirmarFila } from '@/features/documentos-centro/compo
  * lo que el cierre va a exigir, señalando el campo; un guardado que falla va a Sentry y se queda escrito.
  * Lo medido en producción: el alta de prueba llegó a la firma con la identidad del niño sin guardar y
  * los dos tutores sin fecha de nacimiento, y solo el último paso lo dijo, por bloques.
+ *
+ * Decisión del mismo día (el orden de las pantallas): el niño se reparte en tres pantallas (datos del
+ * menor, pedagógicos e idiomas, familia) y la ficha médica va en una. Cada pantalla nueva guarda SU parte
+ * y frena con lo suyo: aquí se mide pantalla a pantalla.
  */
 const m = vi.hoisted(() => ({
+  upsertDatosPedagogicos: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   loggerError: vi.fn(),
@@ -49,7 +54,7 @@ vi.mock('@/features/autorizaciones/actions/crear-imagen', () => ({
   crearImagenAutorizacion: vi.fn(),
 }))
 vi.mock('@/features/datos-pedagogicos/actions/upsert-datos-pedagogicos', () => ({
-  upsertDatosPedagogicos: vi.fn(),
+  upsertDatosPedagogicos: m.upsertDatosPedagogicos,
 }))
 vi.mock('@/features/autorizaciones/components/FirmarAutorizacionPanel', () => ({
   FirmarAutorizacionPanel: () => <div />,
@@ -70,10 +75,12 @@ vi.mock('../../actions/firmar-ficha', () => ({
 }))
 vi.mock('@/features/autorizaciones/components/FirmaPad', () => ({ FirmaPad: () => <div /> }))
 
-import { PasoAcuses } from '../PasoAcuses'
+import { PasoDocumentos } from '../PasoDocumentos'
+import { PasoFamilia } from '../PasoFamilia'
 import { PasoFirma } from '../PasoFirma'
 import { PasoMedico } from '../PasoMedico'
 import { PasoMenor } from '../PasoMenor'
+import { PasoPedagogicos } from '../PasoPedagogicos'
 import { PasoSepa } from '../PasoSepa'
 import { PasoTutor } from '../PasoTutor'
 
@@ -106,8 +113,6 @@ function renderTutor(
       ninoId={NINO}
       tipoVinculo={opcional ? 'tutor_legal_secundario' : 'tutor_legal_principal'}
       inicial={inicial}
-      estadoCivilInicial={null}
-      mostrarEstadoCivil={false}
       emailReadonly={!opcional}
       opcional={opcional}
       direccionNino={null}
@@ -118,42 +123,37 @@ function renderTutor(
   return onNext
 }
 
-function renderMenor({
-  libro = 'https://almacen.test/libro.pdf' as string | null,
-  respuesta = 'si' as 'si' | 'no' | null,
-  onNext = vi.fn(),
-} = {}) {
+const IDENTIDAD = {
+  primer_apellido: 'Demo',
+  segundo_apellido: null,
+  fecha_nacimiento: '2024-03-15',
+  sexo: null,
+  nacionalidad: 'española',
+  idioma_principal: 'es',
+  lugar_nacimiento: 'Valencia',
+  dni: null,
+  sip: '12345678',
+  hermanos_total: 1,
+  hermanos_lugar: 1,
+  direccion_provincia: null,
+  observaciones_familia: null,
+  como_nos_conocio: null,
+  como_nos_conocio_otro: null,
+}
+
+function renderMenor({ respuesta = 'si' as 'si' | 'no' | null, onNext = vi.fn() } = {}) {
   render(
     <PasoMenor
       locale="es"
       ninoId={NINO}
       ninoNombre="Niño Demo 1"
-      identidadInicial={{
-        primer_apellido: 'Demo',
-        segundo_apellido: null,
-        fecha_nacimiento: '2024-03-15',
-        sexo: null,
-        nacionalidad: 'española',
-        idioma_principal: 'es',
-        lugar_nacimiento: 'Valencia',
-        dni: null,
-        sip: '12345678',
-        hermanos_total: 1,
-        hermanos_lugar: 1,
-        direccion_provincia: null,
-        observaciones_familia: null,
-        como_nos_conocio: null,
-        como_nos_conocio_otro: null,
-      }}
+      identidadInicial={IDENTIDAD}
       direccionInicial={{
         direccion_calle: 'Mayor',
         direccion_numero: '1',
         direccion_cp: '46001',
         direccion_ciudad: 'Valencia',
       }}
-      datosPedagogicosInicial={null}
-      datosPedagogicosLeidos
-      libroFamiliaUrl={libro}
       fotoInicialUrl={null}
       imagenPanel={null}
       imagenSinPlantilla={false}
@@ -162,6 +162,41 @@ function renderMenor({
       currentUserId="11111111-1111-4111-8111-111111111111"
       currentUserNombre="Tutor Pruebas"
       onDireccionChange={vi.fn()}
+      onNext={onNext}
+      onBack={vi.fn()}
+    />
+  )
+  return onNext
+}
+
+function renderFamilia({
+  libro = 'https://almacen.test/libro.pdf' as string | null,
+  hermanos = 1 as number | null,
+  onNext = vi.fn(),
+} = {}) {
+  render(
+    <PasoFamilia
+      locale="es"
+      ninoId={NINO}
+      identidadInicial={{ ...IDENTIDAD, hermanos_total: hermanos, hermanos_lugar: hermanos }}
+      mostrarComoNosConocio={false}
+      estadoCivilInicial="casados"
+      libroFamiliaUrl={libro}
+      onNext={onNext}
+      onBack={vi.fn()}
+    />
+  )
+  return onNext
+}
+
+function renderPedagogicos(onNext = vi.fn()) {
+  render(
+    <PasoPedagogicos
+      locale="es"
+      ninoId={NINO}
+      idiomaInicial={null}
+      datosPedagogicosInicial={null}
+      datosPedagogicosLeidos
       onNext={onNext}
       onBack={vi.fn()}
     />
@@ -247,20 +282,33 @@ describe('el tutor: lo que el cierre exige, campo a campo', () => {
   })
 })
 
-describe('el niño: «Siguiente» guarda la identidad', () => {
-  it('con todo: guarda la identidad y el domicilio y avanza', async () => {
+describe('datos del menor: «Siguiente» guarda la identidad', () => {
+  it('con todo: guarda la identidad, SOLO la identidad, y el domicilio, y avanza', async () => {
     const onNext = renderMenor()
     siguiente()
     await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1))
     expect(m.actualizarNinoTutor).toHaveBeenCalledTimes(1)
+    const enviado = m.actualizarNinoTutor.mock.calls[0]![0] as Record<string, unknown>
+    expect(enviado).toMatchObject({ nino_id: NINO, lugar_nacimiento: 'Valencia', sip: '12345678' })
+    // El idioma y lo de la familia los guardan sus pantallas: aquí no viajan.
+    for (const k of [
+      'idioma_principal',
+      'hermanos_total',
+      'hermanos_lugar',
+      'observaciones_familia',
+    ])
+      expect.soft(enviado[k], k).toBeUndefined()
     expect(m.actualizarNinoFamilia).toHaveBeenCalledTimes(1)
   })
 
-  it('sin libro de familia: guarda la identidad, no avanza y lo dice en el documento', async () => {
-    const onNext = renderMenor({ libro: null })
+  it('el SIP vacío: guarda el domicilio, no la identidad, no avanza y lo señala en el campo', async () => {
+    const onNext = renderMenor()
+    fireEvent.change(screen.getByTestId('menor-sip'), { target: { value: '' } })
     siguiente()
+    expect(await screen.findByText('nino.validation.sip_requerido')).toBeTruthy()
     await screen.findByTestId('alta-falta-obligatorio')
-    expect(m.actualizarNinoTutor).toHaveBeenCalledTimes(1)
+    expect(m.actualizarNinoFamilia).toHaveBeenCalledTimes(1)
+    expect(m.actualizarNinoTutor).not.toHaveBeenCalled()
     expect(onNext).not.toHaveBeenCalled()
   })
 
@@ -306,14 +354,85 @@ describe('el niño: «Siguiente» guarda la identidad', () => {
   })
 })
 
-describe('el acuse médico', () => {
+describe('pedagógicos e idiomas', () => {
+  it('guarda el idioma (con el castellano propuesto), solo esa parte, y avanza', async () => {
+    const onNext = renderPedagogicos()
+    siguiente()
+    await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1))
+    expect(m.actualizarNinoTutor).toHaveBeenCalledWith({ nino_id: NINO, idioma_principal: 'es' })
+    // Sin tocar el cuestionario no se crea fila: es opcional.
+    expect(m.upsertDatosPedagogicos).not.toHaveBeenCalled()
+  })
+
+  it('el idioma no se guarda: va a Sentry, se queda escrito y no avanza', async () => {
+    m.actualizarNinoTutor.mockResolvedValue({ success: false, error: 'nino.errors.guardar_fallo' })
+    const onNext = renderPedagogicos()
+    siguiente()
+    await screen.findByTestId('alta-guardado-fallido')
+    expect(m.loggerError).toHaveBeenCalledWith('alta: guardado fallido (pedagogicos/idioma)', {
+      paso: 'pedagogicos',
+      origen: 'idioma',
+      clave: 'nino.errors.guardar_fallo',
+    })
+    expect(onNext).not.toHaveBeenCalled()
+  })
+})
+
+describe('familia: los hermanos y el libro de familia', () => {
+  it('con todo: guarda lo de la familia, SOLO eso, y el estado civil, y avanza', async () => {
+    const onNext = renderFamilia()
+    siguiente()
+    await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1))
+    expect(m.actualizarNinoTutor).toHaveBeenCalledTimes(1)
+    const enviado = m.actualizarNinoTutor.mock.calls[0]![0] as Record<string, unknown>
+    expect(enviado).toMatchObject({ nino_id: NINO, hermanos_total: 1, hermanos_lugar: 1 })
+    for (const k of ['nombre', 'primer_apellido', 'sip', 'lugar_nacimiento', 'idioma_principal'])
+      expect.soft(enviado[k], k).toBeUndefined()
+    expect(m.actualizarNinoFamilia).toHaveBeenCalledWith({
+      nino_id: NINO,
+      estado_civil_familia: 'casados',
+    })
+  })
+
+  it('sin libro de familia: guarda lo de la familia, no avanza y lo dice', async () => {
+    const onNext = renderFamilia({ libro: null })
+    siguiente()
+    await screen.findByTestId('alta-falta-obligatorio')
+    expect(m.actualizarNinoTutor).toHaveBeenCalledTimes(1)
+    expect(onNext).not.toHaveBeenCalled()
+  })
+
+  it('sin los hermanos: guarda el estado civil, no lo de la familia, no avanza y señala el campo', async () => {
+    const onNext = renderFamilia({ hermanos: null })
+    siguiente()
+    expect(await screen.findAllByText('nino.validation.hermanos_requeridos')).toHaveLength(2)
+    await screen.findByTestId('alta-falta-obligatorio')
+    expect(m.actualizarNinoFamilia).toHaveBeenCalledTimes(1)
+    expect(m.actualizarNinoTutor).not.toHaveBeenCalled()
+    expect(onNext).not.toHaveBeenCalled()
+  })
+
+  it('lo de la familia no se guarda: va a Sentry, se queda escrito y no avanza', async () => {
+    m.actualizarNinoTutor.mockResolvedValue({ success: false, error: 'nino.errors.guardar_fallo' })
+    const onNext = renderFamilia()
+    siguiente()
+    await screen.findByTestId('alta-guardado-fallido')
+    expect(m.loggerError).toHaveBeenCalledWith('alta: guardado fallido (familia/familia)', {
+      paso: 'familia',
+      origen: 'familia',
+      clave: 'nino.errors.guardar_fallo',
+    })
+    expect(onNext).not.toHaveBeenCalled()
+  })
+})
+
+describe('salud y emergencias: una pantalla, la ficha entera y el acuse', () => {
   function renderMedico(consintio: boolean) {
     const onNext = vi.fn()
     render(
       <PasoMedico
         ninoId={NINO}
         inicial={null}
-        variante="general"
         mostrarConsentimiento
         consintioInicial={consintio}
         onNext={onNext}
@@ -339,6 +458,24 @@ describe('el acuse médico', () => {
     expect(onNext).not.toHaveBeenCalled()
   })
 
+  it('con el acuse, «Guardar y siguiente» guarda los seis campos de una vez y avanza', async () => {
+    m.guardarInfoMedicaTutor.mockResolvedValue({ success: true, data: {} })
+    const onNext = renderMedico(true)
+    guardarSiguiente()
+    await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1))
+    expect(Object.keys(m.guardarInfoMedicaTutor.mock.calls[0]![0]).sort()).toEqual(
+      [
+        'alergias_graves',
+        'alergias_leves',
+        'medicacion_habitual',
+        'medico_familia',
+        'nino_id',
+        'notas_emergencia',
+        'telefono_emergencia',
+      ].sort()
+    )
+  })
+
   it('con el acuse, «Omitir» avanza', () => {
     const onNext = renderMedico(true)
     fireEvent.click(screen.getByText('medico.omitir'))
@@ -362,7 +499,7 @@ describe('los documentos del centro', () => {
   function renderAcuses(documentos: DocumentoParaFirmarFila[]) {
     const onNext = vi.fn()
     render(
-      <PasoAcuses
+      <PasoDocumentos
         locale="es"
         ninoId={NINO}
         documentosCentro={documentos}
@@ -372,6 +509,12 @@ describe('los documentos del centro', () => {
     )
     return onNext
   }
+
+  it('sin la nota de privacidad repetida (2026-12-21)', () => {
+    renderAcuses([doc('firmado')])
+    expect(screen.getByText('wizard.siguiente')).toBeTruthy() // premisa: la pantalla se pintó
+    expect(screen.queryByText('acuses.privacidad_titulo')).toBeNull()
+  })
 
   it('uno obligatorio por firmar: no avanza y lo marca en el documento', async () => {
     const onNext = renderAcuses([doc('por_firmar')])

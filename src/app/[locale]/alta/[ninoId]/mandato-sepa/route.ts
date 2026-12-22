@@ -48,7 +48,7 @@ const CLAVES = {
 }
 
 /**
- * El mandato SEPA del paso 8 del alta. Desde el 2026-11-22 (cierre del mandato,
+ * El mandato SEPA del alta. Desde el 2026-11-22 (cierre del mandato,
  * `docs/specs/mandato-sepa-cierre.md`) el móvil manda los datos y el trazo, y el PDF lo compone el
  * SERVIDOR (`firmarMandatoDigital`): su sha256 entra en el sello v3, el fichero se llama por el sello
  * y se sube sin `upsert`. Antes lo componía el navegador y aquí solo se miraba que fuera un PDF.

@@ -9,12 +9,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 import type { BloqueAlta } from '../lib/gate-alta'
 import { PASO_MIN_AUTENTICADO, pasosAlta, type PasoAlta } from '../lib/estado-alta'
-import { PasoAcuses } from './PasoAcuses'
 import { PasoCuenta } from './PasoCuenta'
+import { PasoDocumentos } from './PasoDocumentos'
+import { PasoFamilia } from './PasoFamilia'
 import { PasoFirma } from './PasoFirma'
 import { PasoGastos } from './PasoGastos'
 import { PasoMedico } from './PasoMedico'
 import { PasoMenor, type DireccionInicial } from './PasoMenor'
+import { PasoPedagogicos } from './PasoPedagogicos'
 import { PasoSepa, type MandatoSepaInicial } from './PasoSepa'
 import { PasoServicios } from './PasoServicios'
 import { PasoTutor, type DatosTutorInicial } from './PasoTutor'
@@ -64,6 +66,11 @@ interface Props {
   /** Los documentos del centro que le tocan al niño (fase 4; las normas, entre ellos); en la
    *  invitación no hay. */
   documentosCentro?: DocumentoParaFirmarFila[]
+  /**
+   * Si el niño tiene algún documento del centro, para contar los pasos: sin ninguno no hay paso
+   * «Documentos del centro» (2026-12-21). En `/alta` es `documentosCentro.length > 0`.
+   */
+  centroTieneDocumentos: boolean
   /** ¿El niño puede salir en fotos? (un «sí» vigente y ningún «no», desde la 10a-2). */
   imagenAceptado: boolean
   /** La respuesta de quien hace el alta a la imagen (fase 10, 10a-2). */
@@ -73,7 +80,7 @@ interface Props {
   familiaEstadoCivil: EstadoCivil | null
   datosTutor1: DatosTutorInicial | null
   datosTutor2: DatosTutorInicial | null
-  /** Datos del centro (acreedor) y mandato SEPA previo para el paso 8 (G-2). */
+  /** Datos del centro (acreedor) y mandato SEPA previo para el paso SEPA (G-2). */
   centroNombre: string
   centroDireccion: string
   /**
@@ -101,7 +108,7 @@ interface Props {
   /** Los gastos del curso del alta y lo ya contestado; `null` si no se pudo leer. En `/alta`. */
   gastosGestion?: GastosCurso[] | null
   mandatoSepaInicial: MandatoSepaInicial | null
-  /** F-2c-2: mandato SEPA activo de la FAMILIA (o null). Si existe → paso 8 informativo. */
+  /** F-2c-2: mandato SEPA activo de la FAMILIA (o null). Si existe → paso SEPA informativo. */
   mandatoFamilia: MandatoFamiliaActivo | null
   currentUserId: string
   currentUserNombre: string
@@ -134,12 +141,11 @@ const SIN_REUTILIZACION: ReutilizacionFamilia = {
 }
 
 /**
- * Wizard de alta del tutor (F11-G) — 8 pasos guardables/reanudables, DOS entradas al
- * MISMO componente: `/invitation/[token]` (paso `cuenta`, pre-login) y `/alta/[ninoId]`
- * (pasos 2-8, post-login; reanudación). En `/alta` el paso `cuenta` es inalcanzable
- * (`PASO_MIN_AUTENTICADO`). El último paso (`sepa`: IBAN + mandato SEPA, G-2) finaliza el
- * alta (`finalizarAlta`, matrícula → 'lista') tanto al guardar el mandato como al omitirlo,
- * y la ruta sirve la pantalla "pendiente de validación".
+ * Wizard de alta del tutor (F11-G) — pasos guardables, DOS entradas al MISMO componente:
+ * `/invitation/[token]` (paso `cuenta`, pre-login) y `/alta/[ninoId]` (el resto, post-login). En
+ * `/alta` el paso `cuenta` es inalcanzable (`PASO_MIN_AUTENTICADO`) y se empieza siempre por el
+ * siguiente, con cada pantalla rellena con lo guardado. Los pasos y su orden: `PASOS_ALTA` (decisión
+ * del 2026-12-21). El último, `firma`, cierra el alta.
  */
 export function AltaTutorWizard({
   locale,
@@ -160,6 +166,7 @@ export function AltaTutorWizard({
   imagenPanel,
   imagenSinPlantilla,
   documentosCentro = [],
+  centroTieneDocumentos,
   imagenAceptado,
   miRespuestaImagen,
   tutoresImagenPapel = null,
@@ -186,14 +193,13 @@ export function AltaTutorWizard({
   const t = useTranslations('alta')
   const router = useRouter()
   const searchParams = useSearchParams()
-  // Sin CID del centro el paso `sepa` no se monta: el último es `emergencia`, que finaliza.
-  // Los pasos se fijan UNA vez, al empezar (decisión del 2026-11-04): sin CID el alta tiene 7 desde
-  // el principio («1 de 7»), también en la invitación, y no cambian aunque la página se vuelva a
-  // pintar con otro dato del centro a mitad del alta. Sin CID el último es `emergencia`; los
-  // índices de los demás no cambian (`sepa` es el último).
-  // Fase 10b-2: la familia termina firmando la ficha; desde la 10b-3, también el alta en papel, con la
-  // firma del tutor legal que firmó el papel registrada por Dirección.
-  const [pasos] = useState(() => pasosAlta(centroTieneCid, centroTieneServicios, cursoTieneGastos))
+  // Los pasos se fijan UNA vez, al montar (decisión del 2026-11-04): no cambian aunque la página se
+  // vuelva a pintar con otro dato del centro a mitad del alta. Sin CID no hay `sepa`; sin servicios,
+  // `servicios`; sin gastos, `gastos`; sin documentos del niño, `documentos` (2026-12-21). El último
+  // es siempre `firma`, también en el alta en papel (10b-3).
+  const [pasos] = useState(() =>
+    pasosAlta({ centroTieneCid, centroTieneServicios, cursoTieneGastos, centroTieneDocumentos })
+  )
   const conSepa = pasos.includes('sepa')
   const conServicios = pasos.includes('servicios')
   const conGastos = pasos.includes('gastos')
@@ -216,7 +222,7 @@ export function AltaTutorWizard({
   // aún no se ha intentado o el último intento fue completo (PR-4b).
   const [faltan, setFaltan] = useState<BloqueAlta[] | null>(null)
 
-  // SEPA (paso 8): su estado tecleado vive ELEVADO aquí, en el contenedor, para que
+  // SEPA: su estado tecleado vive ELEVADO aquí, en el contenedor, para que
   // sobreviva al desmontaje del paso al navegar (BUG 2 / PR-4a-2). Solo memoria: NO se
   // persiste a BD; el mandato se registra igual que antes al finalizar (misma RPC/cifrado).
   const sepaTitularInicial =
@@ -230,10 +236,9 @@ export function AltaTutorWizard({
   const [sepaDocumento, setSepaDocumento] = useState('')
   const [sepaDireccion, setSepaDireccion] = useState(() => direccionDe(datosTutor1))
 
-  // MÉDICO (pasos `medico` + `emergencia`): su estado tecleado vive ELEVADO aquí, igual que
-  // SEPA (BUG 2 / PR-4a-2) y la dirección del niño (PR-4d). Los dos pasos médicos se desmontan
-  // al navegar; sin elevar, lo tecleado y no guardado se perdía al retroceder (BUG 5a). Solo
-  // memoria: cada paso sigue persistiendo su subconjunto a BD por su cuenta (NULL=preserva).
+  // SALUD (paso `salud`): su estado tecleado vive ELEVADO aquí, igual que SEPA (BUG 2 / PR-4a-2) y la
+  // dirección del niño (PR-4d). El paso se desmonta al navegar; sin elevar, lo tecleado y no guardado
+  // se perdía al retroceder (BUG 5a). Solo memoria: el paso persiste a BD por su cuenta.
   const [medicaValores, setMedicaValores] = useState<MedicaInicial>(
     () =>
       medicaInicial ?? {
@@ -245,8 +250,7 @@ export function AltaTutorWizard({
         telefono_emergencia: null,
       }
   )
-  // Cada paso médico sincroniza SOLO su subconjunto (general/emergencia); se fusionan sin
-  // pisarse. Estable (useCallback) para no re-suscribir el watch de `PasoMedico` en cada render.
+  // Estable (useCallback) para no re-suscribir el watch de `PasoMedico` en cada render.
   const mergeMedica = useCallback((subset: Partial<MedicaInicial>) => {
     setMedicaValores((prev) => ({ ...prev, ...subset }))
   }, [])
@@ -341,8 +345,8 @@ export function AltaTutorWizard({
           />
         )}
 
-        {paso === 'acuses' && (
-          <PasoAcuses
+        {paso === 'documentos' && (
+          <PasoDocumentos
             locale={locale}
             ninoId={ninoId}
             documentosCentro={documentosCentro}
@@ -358,11 +362,7 @@ export function AltaTutorWizard({
             ninoId={ninoId}
             ninoNombre={ninoNombre}
             identidadInicial={identidadInicial}
-            mostrarComoNosConocio={mostrarComoNosConocio}
             direccionInicial={direccionInicial}
-            datosPedagogicosInicial={datosPedagogicosInicial}
-            datosPedagogicosLeidos={datosPedagogicosLeidos}
-            libroFamiliaUrl={libroFamiliaUrl}
             fotoInicialUrl={fotoInicialUrl}
             imagenPanel={imagenPanel}
             imagenSinPlantilla={imagenSinPlantilla}
@@ -379,14 +379,37 @@ export function AltaTutorWizard({
           />
         )}
 
+        {paso === 'pedagogicos' && (
+          <PasoPedagogicos
+            locale={locale}
+            ninoId={ninoId}
+            idiomaInicial={identidadInicial.idioma_principal}
+            datosPedagogicosInicial={datosPedagogicosInicial}
+            datosPedagogicosLeidos={datosPedagogicosLeidos}
+            onNext={goNext}
+            onBack={goBack}
+          />
+        )}
+
+        {paso === 'familia' && (
+          <PasoFamilia
+            locale={locale}
+            ninoId={ninoId}
+            identidadInicial={identidadInicial}
+            mostrarComoNosConocio={mostrarComoNosConocio}
+            estadoCivilInicial={familiaEstadoCivil}
+            libroFamiliaUrl={libroFamiliaUrl}
+            onNext={goNext}
+            onBack={goBack}
+          />
+        )}
+
         {paso === 'tutor1' && (
           <PasoTutor
             locale={locale}
             ninoId={ninoId}
             tipoVinculo="tutor_legal_principal"
             inicial={datosTutor1}
-            estadoCivilInicial={familiaEstadoCivil}
-            mostrarEstadoCivil
             emailReadonly
             opcional={false}
             yaResuelto={reutilizacion.tutor}
@@ -402,8 +425,6 @@ export function AltaTutorWizard({
             ninoId={ninoId}
             tipoVinculo="tutor_legal_secundario"
             inicial={datosTutor2}
-            estadoCivilInicial={null}
-            mostrarEstadoCivil={false}
             emailReadonly={false}
             opcional
             // Tutor 2 solo se da por resuelto si REALMENTE hay uno guardado en la familia;
@@ -415,28 +436,15 @@ export function AltaTutorWizard({
           />
         )}
 
-        {paso === 'medico' && (
+        {paso === 'salud' && (
           <PasoMedico
             ninoId={ninoId}
             inicial={medicaValores}
             onCambio={mergeMedica}
-            variante="general"
             fichaNoLeida={!medicaLeida}
             mostrarConsentimiento
             consintioInicial={consintio}
             onConsentir={() => setConsintio(true)}
-            onNext={goNext}
-            onBack={goBack}
-          />
-        )}
-
-        {paso === 'emergencia' && (
-          <PasoMedico
-            ninoId={ninoId}
-            inicial={medicaValores}
-            onCambio={mergeMedica}
-            variante="emergencia"
-            fichaNoLeida={!medicaLeida}
             esUltimo={!conFirma && !conSepa && !conServicios && !conGastos}
             onNext={conSepa || conServicios || conGastos ? goNext : terminar}
             onBack={goBack}

@@ -80,9 +80,6 @@ function renderPaso(props: {
         direccion_cp: null,
         direccion_ciudad: null,
       }}
-      datosPedagogicosInicial={null}
-      datosPedagogicosLeidos
-      libroFamiliaUrl={null}
       fotoInicialUrl={null}
       imagenPanel={props.imagenPanel ?? null}
       imagenSinPlantilla={false}

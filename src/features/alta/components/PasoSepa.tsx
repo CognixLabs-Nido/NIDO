@@ -54,7 +54,7 @@ interface Props {
   centroCid: string
   inicial: MandatoSepaInicial | null
   /**
-   * F-2c-2: mandato SEPA activo de la FAMILIA (o null). Si existe, el paso 8 es INFORMATIVO
+   * F-2c-2: mandato SEPA activo de la FAMILIA (o null). Si existe, el paso SEPA es INFORMATIVO
    * (domiciliación ya activa, enmascarada `****{ultimos4}`): no re-pide IBAN/firma ni llama al
    * route de registro; el mandato de la familia ya cubre a este niño. Solo se finaliza.
    */
@@ -91,7 +91,7 @@ interface Props {
 }
 
 /**
- * Paso 8 del alta (F11-G-2) — IBAN + mandato SEPA Core. El tutor 1 (titular) introduce el
+ * Paso SEPA del alta (F11-G-2) — IBAN + mandato SEPA Core. El tutor 1 (titular) introduce el
  * IBAN (validado por estructura y dígitos de control), revisa el texto del mandato (acreedor
  * = centro, adeudo recurrente) y firma con trazo (`FirmaPad`). Manda los datos y el trazo a la
  * ruta del mandato; desde el 2026-11-22 el PDF, el identificador y el sello los hace el SERVIDOR

@@ -22,27 +22,25 @@ import {
   useAvisoGuardado,
 } from './AvisoGuardado'
 
-/** Reparto de los 6 campos médicos en las dos sub-fichas del alta (G-1). */
-const CAMPOS_GENERAL: (keyof InfoMedicaInput)[] = [
+/**
+ * Los 6 campos de la ficha médica, en una sola pantalla (decisión del 2026-12-21, el orden de las
+ * pantallas). Hasta entonces se repartían en dos pasos, «Datos médicos» y «Emergencias».
+ */
+const CAMPOS_SALUD: (keyof InfoMedicaInput)[] = [
+  'alergias_graves',
   'medicacion_habitual',
   'alergias_leves',
-  'medico_familia',
-]
-const CAMPOS_EMERGENCIA: (keyof InfoMedicaInput)[] = [
-  'alergias_graves',
   'notas_emergencia',
+  'medico_familia',
   'telefono_emergencia',
 ]
 
 interface Props {
   ninoId: string
   inicial: MedicaInicial | null
-  /** `general` (medicación/alergias leves/médico) | `emergencia` (alergias graves/notas/tel). */
-  variante: 'general' | 'emergencia'
   /**
-   * BUG 5a: sincroniza en vivo el subconjunto de esta variante hacia el contenedor, para que
-   * lo tecleado sobreviva al desmontaje del paso al navegar (mismo patrón que la dirección del
-   * niño en `PasoMenor`). El contenedor fusiona general + emergencia sin pisarse.
+   * BUG 5a: sincroniza en vivo lo tecleado hacia el contenedor, para que sobreviva al desmontaje del
+   * paso al navegar (mismo patrón que la dirección del niño en `PasoMenor`).
    */
   onCambio?: (valores: Partial<InfoMedicaInput>) => void
   /**
@@ -50,7 +48,7 @@ interface Props {
    * tecleado sustituiría lo guardado y lo borrado lo vaciaría, sobre algo que nadie ha visto.
    */
   fichaNoLeida?: boolean
-  /** El acuse de confidencialidad de datos médicos (obligatorio para cerrar) va en `general`. */
+  /** El acuse de confidencialidad de datos médicos (obligatorio para cerrar). */
   mostrarConsentimiento?: boolean
   consintioInicial?: boolean
   onConsentir?: () => void
@@ -61,16 +59,14 @@ interface Props {
 }
 
 /**
- * Pasos 6 (general + acuse) y 7 (emergencia) del alta (G-1) — ficha médica VOLUNTARIA
- * (art. 7.4), cifrada vía `guardarInfoMedicaTutor` (RPC, NULL=preserva, gate
- * `es_tutor_legal_de`). Reusa `InfoMedicaFields` con un subconjunto de campos por
- * `variante`, así cada paso escribe lo suyo sin pisar lo otro (NULL=preserva). El acuse de
- * datos médicos (paso 6) reusa `registrarConsentimientoTutor`.
+ * Paso 8 del alta — **Salud y emergencias**: la ficha médica VOLUNTARIA (art. 7.4), cifrada vía
+ * `guardarInfoMedicaTutor` (RPC, NULL=preserva, gate `es_tutor_legal_de`), con `InfoMedicaFields`, y el
+ * acuse de datos médicos, que reusa `registrarConsentimientoTutor`. Hasta el 2026-12-21 eran dos pasos
+ * (general con el acuse, y emergencia), cada uno con la mitad de los campos.
  */
 export function PasoMedico({
   ninoId,
   inicial,
-  variante,
   fichaNoLeida = false,
   onCambio,
   mostrarConsentimiento = false,
@@ -85,7 +81,7 @@ export function PasoMedico({
   const [pending, startTransition] = useTransition()
   const [consintio, setConsintio] = useState(consintioInicial)
   const [consintiendo, startConsentir] = useTransition()
-  const aviso = useAvisoGuardado(variante === 'general' ? 'medico' : 'emergencia')
+  const aviso = useAvisoGuardado('salud')
   // Decisión del 2026-12-21: el acuse lo exige el cierre, así que ni «Omitir» ni «Guardar y
   // siguiente» avanzan sin él; la ficha médica en sí sigue siendo voluntaria.
   const [faltaAcuse, setFaltaAcuse] = useState(false)
@@ -101,7 +97,7 @@ export function PasoMedico({
     onNext()
   }
 
-  const campos = variante === 'general' ? CAMPOS_GENERAL : CAMPOS_EMERGENCIA
+  const campos = CAMPOS_SALUD
 
   const form = useForm<InfoMedicaInput>({
     resolver: zodResolver(infoMedicaSchema),
@@ -115,8 +111,8 @@ export function PasoMedico({
     },
   })
 
-  // BUG 5a: sincroniza el subconjunto de la variante hacia el contenedor en cada cambio, para
-  // que el estado sobreviva al desmontaje al navegar. Solo reacciona a los campos propios.
+  // BUG 5a: sincroniza lo tecleado hacia el contenedor en cada cambio, para que el estado sobreviva al
+  // desmontaje al navegar.
   useEffect(() => {
     if (!onCambio) return
     const sub = form.watch((v, { name }) => {
@@ -131,7 +127,6 @@ export function PasoMedico({
   function onSubmit(values: InfoMedicaInput) {
     if (fichaNoLeida) return
     aviso.limpiar()
-    // Solo envía los campos de la variante (los demás van como null → la RPC los preserva).
     const subset: Partial<InfoMedicaInput> = {}
     for (const c of campos) subset[c] = values[c]
     startTransition(async () => {

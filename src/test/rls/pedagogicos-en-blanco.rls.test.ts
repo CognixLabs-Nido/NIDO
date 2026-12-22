@@ -30,7 +30,7 @@ import {
  * del alta solo sale con los tres contestados.
  *
  * Por los dos caminos que escriben, con la página real y la sesión real, la acción real y la fila
- * leída después con service_role: la pestaña de Dirección y el paso del menor del alta (tutor legal).
+ * leída después con service_role: la pestaña de Dirección y el paso de pedagógicos del alta (tutor legal).
  */
 const sesion = vi.hoisted(
   (): SesionConFallos => ({ actual: null, fallaTabla: null, fallaRpc: null, fallidas: 0 })
@@ -234,9 +234,7 @@ describe('el formulario de datos pedagógicos sale en blanco y no inventa', () =
     )
     if (!p) throw new Error('la página no montó el asistente')
     expect(p.datosPedagogicosInicial, 'premisa: sin valores de partida').toBeNull()
-    const i = pasosAlta(p.centroTieneCid, p.centroTieneServicios, p.cursoTieneGastos).indexOf(
-      'menor'
-    )
+    const i = pasosAlta(p).indexOf('pedagogicos')
     expect(i).toBeGreaterThan(0)
     render(createElement(AltaTutorWizard, { ...p, pasoInicial: i }))
     await teclearSiesta()

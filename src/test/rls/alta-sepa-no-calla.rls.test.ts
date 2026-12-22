@@ -120,9 +120,7 @@ describe('el alta no calla el SEPA cuando no pudo leer el centro', () => {
     const p = propsDe<PropsAsistente>(await pagina(false), AltaTutorWizard)
     expect(p, 'premisa: la página monta el asistente').not.toBeNull()
     expect(p!.centroTieneCid).toBe(true)
-    expect(pasosAlta(p!.centroTieneCid, p!.centroTieneServicios, p!.cursoTieneGastos)).toContain(
-      'sepa'
-    )
+    expect(pasosAlta(p!)).toContain('sepa')
   })
 
   it('si falla la lectura del centro, no se monta el alta como si el centro no domiciliara', async () => {

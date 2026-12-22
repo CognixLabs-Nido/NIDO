@@ -5078,20 +5078,20 @@
       "guardar_siguiente": "Guarda i continua",
       "paso": {
         "identidad": "Dades del xiquet",
-        "pedagogicos": "Dades pedagògiques",
+        "pedagogicos": "Dades pedagògiques i idiomes",
         "consentimientos": "Consentiments",
-        "medico": "Dades mèdiques",
         "imagen": "Imatge i foto",
         "cuenta": "El teu compte",
-        "acuses": "Acusaments",
         "menor": "Dades del menor",
         "tutor1": "Tutor/a 1",
         "tutor2": "Tutor/a 2",
-        "emergencia": "Emergències",
         "sepa": "Domiciliació bancària",
         "servicios": "Serveis",
         "gastos": "Despeses de gestió",
-        "firma": "Firma de la fitxa"
+        "firma": "Firma de la fitxa",
+        "documentos": "Documents del centre",
+        "familia": "Família",
+        "salud": "Salut i emergències"
       }
     },
     "identidad": {
@@ -5138,9 +5138,6 @@
       "tutor_papel": "Tria quin tutor legal va firmar el paper."
     },
     "acuses": {
-      "privacidad_titulo": "Privacitat",
-      "privacidad_aceptada": "Vas acceptar l'avís de privacitat en crear el teu compte.",
-      "privacidad_ver": "Veure avís de privacitat",
       "aceptado": "Acceptat.",
       "imagen_aceptado": "Has autoritzat la imatge.",
       "imagen_pregunta": "Autoritzes l'ús de la imatge del menor segons la política del centre?",
@@ -5159,7 +5156,6 @@
       "direccion_numero": "Número",
       "direccion_cp": "Codi postal",
       "direccion_ciudad": "Ciutat",
-      "pedagogicos_titulo": "Dades pedagògiques",
       "nacionalidad": "Nacionalitat *",
       "lugar_nacimiento": "Lloc de naixement *",
       "dni": "DNI o NIE del menor",

@@ -400,3 +400,79 @@ describe('actualizarNinoTutor — fase 7, la tarjeta sanitaria', () => {
     expect(updateSpy).toHaveBeenCalledWith(expect.objectContaining({ sip: '12345678' }))
   })
 })
+
+describe('actualizarNinoTutor — por partes, una por pantalla (2026-12-21)', () => {
+  const FAMILIA = { nino_id: NINO, hermanos_total: 3, hermanos_lugar: 2 }
+
+  it('solo la familia: a la base, la identidad y el idioma en NULL; con el alta validada, nada a la cola', async () => {
+    gate.validada = true
+    const { fake, rpcSpy } = makeFake()
+    createClientMock.mockReturnValue(fake)
+
+    const r = await actualizarNinoTutor(FAMILIA)
+
+    expect(r).toEqual({ success: true, data: { id: NINO, pendienteValidacion: false } })
+    expect(registrarSpy).not.toHaveBeenCalled()
+    expect(rpcSpy).toHaveBeenCalledTimes(1)
+    const args = rpcSpy.mock.calls[0]![1] as Record<string, unknown>
+    expect(args).toMatchObject({ p_hermanos_total: 3, p_hermanos_lugar: 2 })
+    for (const k of [
+      'p_nombre',
+      'p_primer_apellido',
+      'p_sip',
+      'p_lugar_nacimiento',
+      'p_idioma_principal',
+    ])
+      expect.soft(args[k], k).toBeNull()
+  })
+
+  it('solo el idioma: los hermanos van los dos en NULL, que la base deja como están', async () => {
+    const { fake, rpcSpy } = makeFake()
+    createClientMock.mockReturnValue(fake)
+
+    expect((await actualizarNinoTutor({ nino_id: NINO, idioma_principal: 'va' })).success).toBe(
+      true
+    )
+    expect(rpcSpy.mock.calls[0]![1]).toMatchObject({
+      p_idioma_principal: 'va',
+      p_hermanos_total: null,
+      p_hermanos_lugar: null,
+      p_sip: null,
+    })
+  })
+
+  it('una parte se valida entera: la identidad sin la tarjeta no se guarda, aunque falte solo eso', async () => {
+    const { fake, rpcSpy } = makeFake()
+    createClientMock.mockReturnValue(fake)
+    // La identidad sin la tarjeta, y sin las otras dos partes.
+    const soloIdentidad = Object.fromEntries(
+      Object.entries(ENVIADO).filter(
+        ([k]) => !['hermanos_total', 'hermanos_lugar', 'idioma_principal', 'sip'].includes(k)
+      )
+    ) as Parameters<typeof actualizarNinoTutor>[0]
+
+    expect(await actualizarNinoTutor(soloIdentidad)).toEqual({
+      success: false,
+      error: 'nino.validation.sip_requerido',
+    })
+    expect(await actualizarNinoTutor({ nino_id: NINO, hermanos_total: 2 })).toEqual({
+      success: false,
+      error: 'nino.validation.hermanos_requeridos',
+    })
+    expect(await actualizarNinoTutor({ nino_id: NINO })).toEqual({
+      success: false,
+      error: 'nino.validation.invalid',
+    })
+    expect(rpcSpy).not.toHaveBeenCalled()
+  })
+
+  it('Dirección con solo la familia: el parche no lleva nada de la identidad', async () => {
+    direccion.es = true
+    const { fake, updateSpy, rpcSpy } = makeFake()
+    createClientMock.mockReturnValue(fake)
+
+    expect((await actualizarNinoTutor(FAMILIA)).success).toBe(true)
+    expect(rpcSpy).not.toHaveBeenCalled()
+    expect(updateSpy).toHaveBeenCalledWith({ hermanos_total: 3, hermanos_lugar: 2 })
+  })
+})

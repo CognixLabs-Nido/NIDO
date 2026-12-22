@@ -16,7 +16,7 @@ export interface MandatoFamiliaActivo {
 /**
  * F-2c-2 — ¿la FAMILIA tiene un mandato SEPA activo? (camino del TUTOR en el wizard de
  * alta). Resuelve `mandatos_sepa` por `familia_id` (el mandato es de la familia desde
- * F-2c-1) y devuelve solo lo necesario para el INFORMATIVO del paso 8: los últimos 4
+ * F-2c-1) y devuelve solo lo necesario para el INFORMATIVO del paso SEPA: los últimos 4
  * dígitos (enmascarado `****1234`), el titular y el identificador. NUNCA devuelve el IBAN
  * completo ni el cifrado. Devuelve `null` si la familia no tiene mandato activo; si no se pudo leer, lanza
  * `LecturaFallida` (censo C, 2026-11-26): antes era `null` también, «sin mandato», y se pedía firmar otro.

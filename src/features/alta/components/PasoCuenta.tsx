@@ -55,7 +55,7 @@ interface Props {
 }
 
 /**
- * Paso 1 del alta de 8 (G-1) — creación de la cuenta del TUTOR 1, REUSANDO
+ * Paso 1 del alta (G-1) — creación de la cuenta del TUTOR 1, REUSANDO
  * `acceptInvitationCore` (crea usuario + rol + vínculo + login server-side). A
  * diferencia de `AcceptInvitationForm` (que redirige al panel por rol), aquí —tras el
  * login— navegamos a `/alta/[ninoId]`, donde el MISMO wizard reanuda en el paso 2 ya

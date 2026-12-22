@@ -1,7 +1,7 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -18,7 +18,6 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import {
   Select,
   SelectContent,
@@ -28,17 +27,9 @@ import {
 } from '@/components/ui/select'
 import { crearImagenAutorizacion } from '@/features/autorizaciones/actions/crear-imagen'
 import { FirmarAutorizacionPanel } from '@/features/autorizaciones/components/FirmarAutorizacionPanel'
-import { DatosPedagogicosForm } from '@/features/datos-pedagogicos/components/DatosPedagogicosForm'
-import { upsertDatosPedagogicos } from '@/features/datos-pedagogicos/actions/upsert-datos-pedagogicos'
-import { datosPedagogicosInputSchema } from '@/features/datos-pedagogicos/schemas/datos-pedagogicos'
 import { actualizarNinoTutor } from '@/features/ninos/actions/actualizar-nino-tutor'
-import {
-  actualizarNinoTutorObject,
-  COMO_NOS_CONOCIO,
-  reglasNinoTutor,
-} from '@/features/ninos/schemas/nino'
+import { CAMPOS_IDENTIDAD_NINO, identidadNinoObject } from '@/features/ninos/schemas/nino'
 import { SubirFotoNino } from '@/features/ninos/components/SubirFotoNino'
-import { safeTranslateError } from '@/shared/lib/safe-translate'
 
 import { actualizarNinoFamilia } from '../actions/actualizar-nino-familia'
 import {
@@ -53,9 +44,7 @@ import {
   NotaObligatorios,
   useAvisoGuardado,
 } from './AvisoGuardado'
-import { SubirDocumentoPdf, type SubirDocumentoHandle } from './SubirDocumentoPdf'
 
-import type { DatosPedagogicosInput } from '@/features/datos-pedagogicos/schemas/datos-pedagogicos'
 import type { RespuestaImagen } from '../lib/respuesta-imagen'
 import type { IdentidadInicial, ImagenPanelData } from '../lib/tipos'
 
@@ -76,9 +65,8 @@ const domicilioFields = {
 /** El domicilio se guarda aunque falte algo de la identidad: va por su propia acción. */
 const domicilioSchema = z.object(domicilioFields)
 
-const menorFormSchema = actualizarNinoTutorObject
-  .extend(domicilioFields)
-  .superRefine(reglasNinoTutor)
+/** La identidad (una parte entera, `identidadNinoObject`) y el domicilio, que se guardan por separado. */
+const menorFormSchema = identidadNinoObject.extend(domicilioFields)
 type MenorFormInput = z.infer<typeof menorFormSchema>
 
 interface Props {
@@ -86,13 +74,7 @@ interface Props {
   ninoId: string
   ninoNombre: string
   identidadInicial: IdentidadInicial
-  /** Fase 5b: «cómo nos has conocido», solo a familias nuevas en el centro (lo decide la página). */
-  mostrarComoNosConocio?: boolean
   direccionInicial: DireccionInicial
-  datosPedagogicosInicial: DatosPedagogicosInput | null
-  /** `false`: no se pudieron leer; no se ofrece el formulario, que pisaría lo guardado. */
-  datosPedagogicosLeidos: boolean
-  libroFamiliaUrl: string | null
   fotoInicialUrl: string | null
   imagenPanel: ImagenPanelData | null
   imagenSinPlantilla: boolean
@@ -120,48 +102,26 @@ interface Props {
   onBack: () => void
 }
 
-// Sin contestar (NULL), se PROPONE el castellano, a la vista y cambiable: «cuando inicias el alta seleccionas el
-// idioma. Pero el castellano es el principal» (Jose, 2026-12-03). Lo que se guarda es lo que la persona confirma
-// al guardar este paso; la columna ya no lo rellena sola.
-function idiomaValido(v: string | null): 'es' | 'en' | 'va' {
-  return v === 'en' || v === 'va' ? v : 'es'
-}
-
-function comoInicial(v: string | null): (typeof COMO_NOS_CONOCIO)[number] | '' {
-  return (COMO_NOS_CONOCIO as readonly string[]).includes(v ?? '')
-    ? (v as (typeof COMO_NOS_CONOCIO)[number])
-    : ''
-}
-
-/** Un `<input type="number">` da texto: vacío → sin valor (el esquema lo pide), si no, número. */
-function aNumero(v: string): number | undefined {
-  return v === '' ? undefined : Number(v)
-}
-
 /**
- * Paso 3 del alta (G-1) — **Datos del menor**. Agrupa: filiación + dirección (un submit:
- * `actualizarNinoTutor` para la identidad whitelisteada + `actualizarNinoFamilia` para la
- * dirección, vía service role tras autorizar), el cuestionario pedagógico (reusa
- * `DatosPedagogicosForm`), el **libro de familia** (multi-imagen → PDF), la **foto** y la
- * **autorización de imagen** (instancia lazy + firma, como el paso de imagen del flujo
- * previo).
+ * Paso 3 del alta — **Datos del menor**: la identidad (con el SIP y el DNI), la dirección, la **foto** y
+ * la **autorización de imagen** (instancia lazy + firma, como el paso de imagen del flujo previo). La
+ * identidad va por `actualizarNinoTutor` (solo su parte) y la dirección por `actualizarNinoFamilia`.
  *
- * Decisión del 2026-12-21: «Siguiente» guarda la identidad, el domicilio, los pedagógicos y el libro
- * de familia elegido, y no avanza mientras falte lo que el cierre exige de esta pantalla (la identidad
- * de `datos_nino_por_completar`, el libro de familia y la respuesta de imagen), señalando el campo.
- * Antes la identidad tenía su propio «Guardar datos» a media página y «Siguiente» no la guardaba: se
- * podía llegar a la firma con todo tecleado y nada guardado, y solo el último paso decía «identidad».
+ * Decisión del 2026-12-21 (el punto 7): «Siguiente» guarda lo de esta pantalla y no avanza mientras
+ * falte lo que el cierre exige de ella (la identidad de `datos_nino_por_completar` y la respuesta de
+ * imagen), señalando el campo. Antes la identidad tenía su propio «Guardar datos» a media página y
+ * «Siguiente» no la guardaba.
+ *
+ * Decisión del mismo día (el orden de las pantallas): hasta entonces esta pantalla llevaba también los
+ * pedagógicos y el idioma (ahora `PasoPedagogicos`) y los hermanos, el libro de familia, las
+ * observaciones y «cómo nos conociste» (ahora `PasoFamilia`).
  */
 export function PasoMenor({
   locale,
   ninoId,
   ninoNombre,
   identidadInicial,
-  mostrarComoNosConocio = false,
   direccionInicial,
-  datosPedagogicosInicial,
-  datosPedagogicosLeidos,
-  libroFamiliaUrl,
   fotoInicialUrl,
   imagenPanel,
   imagenSinPlantilla,
@@ -178,9 +138,6 @@ export function PasoMenor({
 }: Props) {
   const t = useTranslations('alta')
   const tNino = useTranslations('admin.ninos')
-  const tDoc = useTranslations('alta.documentos')
-  const tErrors = useTranslations()
-  const tPed = useTranslations('pedagogico')
   const router = useRouter()
   const [pendingImagen, startImagen] = useTransition()
   const [pendingSiguiente, startSiguiente] = useTransition()
@@ -191,36 +148,18 @@ export function PasoMenor({
   // prop nueva tras su `router.refresh()`.
   const imagenOk = imagenAceptado
 
-  // Datos pedagógicos elevados del sub-form. Antes su único guardado era el botón propio
-  // (desacoplado de "Continuar") → si el tutor rellenaba y avanzaba, se perdía. Ahora se
-  // persiste al avanzar. `dirty` = el tutor tocó algo (si no, no se crea fila: es opcional).
-  const pedagogicoRef = useRef<{ valores: DatosPedagogicosInput | null; dirty: boolean }>({
-    valores: null,
-    dirty: false,
-  })
-  const onPedagogicoCambio = useCallback((valores: DatosPedagogicosInput, dirty: boolean) => {
-    pedagogicoRef.current = { valores, dirty }
-  }, [])
-
   const form = useForm<MenorFormInput>({
     resolver: zodResolver(menorFormSchema),
     defaultValues: {
-      nino_id: ninoId,
       nombre: ninoNombre,
       primer_apellido: identidadInicial.primer_apellido ?? '',
       segundo_apellido: identidadInicial.segundo_apellido ?? '',
       fecha_nacimiento: identidadInicial.fecha_nacimiento ?? '',
       sexo: identidadInicial.sexo,
       nacionalidad: identidadInicial.nacionalidad ?? '',
-      idioma_principal: idiomaValido(identidadInicial.idioma_principal),
       lugar_nacimiento: identidadInicial.lugar_nacimiento ?? '',
       dni: identidadInicial.dni ?? '',
       sip: identidadInicial.sip ?? '',
-      hermanos_total: identidadInicial.hermanos_total ?? undefined,
-      hermanos_lugar: identidadInicial.hermanos_lugar ?? undefined,
-      observaciones_familia: identidadInicial.observaciones_familia ?? '',
-      como_nos_conocio: comoInicial(identidadInicial.como_nos_conocio),
-      como_nos_conocio_otro: identidadInicial.como_nos_conocio_otro ?? '',
       direccion_provincia: identidadInicial.direccion_provincia,
       direccion_calle: direccionInicial.direccion_calle,
       direccion_numero: direccionInicial.direccion_numero,
@@ -246,8 +185,6 @@ export function PasoMenor({
   }, [form, onDireccionChange])
 
   const aviso = useAvisoGuardado('menor')
-  const libroRef = useRef<SubirDocumentoHandle>(null)
-  const [errorLibro, setErrorLibro] = useState<string | null>(null)
   const [errorImagen, setErrorImagen] = useState(false)
   // Contestada aquí, antes de que el refresco traiga la respuesta nueva en las props.
   const [imagenContestadaAhora, setImagenContestadaAhora] = useState(false)
@@ -270,8 +207,8 @@ export function PasoMenor({
 
   /**
    * «Siguiente» guarda SIEMPRE lo de esta pantalla y avanza solo con lo que el cierre exige (decisión del
-   * 2026-12-21). Se guarda lo que puede guardarse solo: el domicilio, los pedagógicos y el libro elegido. La
-   * identidad, solo entera: la acción la valida entera, y la base también.
+   * 2026-12-21). El domicilio se guarda solo; la identidad, solo entera: la acción la valida entera, y la
+   * base también.
    */
   async function siguiente() {
     aviso.limpiar()
@@ -280,17 +217,6 @@ export function PasoMenor({
     const domicilioValido = domicilioSchema.safeParse(values).success
     const sinImagen = faltaRespuestaImagen()
     setErrorImagen(sinImagen)
-    // Los pedagógicos no son obligatorios, pero lo tecleado tiene que valer (p. ej. alimentación «otra» sin
-    // nota): se comprueba aquí, como dato, para no mandarlo a Sentry como un fallo ni pisar con algo roto.
-    const ped = pedagogicoRef.current
-    const pedParse =
-      ped.dirty && ped.valores ? datosPedagogicosInputSchema.safeParse(ped.valores) : null
-    const pedInvalido =
-      pedParse && !pedParse.success
-        ? (pedParse.error.issues[0]?.message ?? 'pedagogico.validation.invalid')
-        : null
-    // Sin el handle (un doble en un test) cuenta lo que ya estaba subido.
-    const libro = libroRef.current
 
     startSiguiente(async () => {
       try {
@@ -298,7 +224,7 @@ export function PasoMenor({
         let domicilioEnCola = false
         if (domicilioValido) {
           const dir = await actualizarNinoFamilia({
-            nino_id: values.nino_id,
+            nino_id: ninoId,
             direccion_calle: values.direccion_calle ?? null,
             direccion_numero: values.direccion_numero ?? null,
             direccion_cp: values.direccion_cp ?? null,
@@ -312,48 +238,16 @@ export function PasoMenor({
           guardadoAlgo = true
           domicilioEnCola = dir.data.pendienteValidacion === true
         }
-        // Pedagógicos: vacío o intacto no crea fila (el paso pedagógico NO es obligatorio).
-        if (ped.dirty && ped.valores && !pedInvalido) {
-          const r = await upsertDatosPedagogicos(locale, ped.valores)
-          if (!r.success) {
-            aviso.fallo('pedagogicos', r.error)
-            return
-          }
-          guardadoAlgo = true
-        }
-        const subida = libro ? await libro.subirPendiente() : ({ ok: true } as const)
-        if (!subida.ok) {
-          if (subida.tipo === 'dato') setErrorLibro(subida.clave)
-          else {
-            aviso.fallo('libro_familia', subida.clave)
-            return
-          }
-        }
-        const hayLibro = libro ? libro.tieneDocumento() : Boolean(libroFamiliaUrl)
-        if (subida.ok) setErrorLibro(hayLibro ? null : 'alta.obligatorios.documento')
-
         let identidadEnCola = false
         if (formOk) {
+          // Solo la parte de la identidad: el idioma y lo de la familia los guardan sus pantallas.
+          const identidad = Object.fromEntries(
+            CAMPOS_IDENTIDAD_NINO.map((c) => [c, values[c]])
+          ) as Pick<MenorFormInput, (typeof CAMPOS_IDENTIDAD_NINO)[number]>
           const ident = await actualizarNinoTutor({
-            nino_id: values.nino_id,
-            nombre: values.nombre,
-            primer_apellido: values.primer_apellido,
-            segundo_apellido: values.segundo_apellido,
-            fecha_nacimiento: values.fecha_nacimiento,
-            sexo: values.sexo,
-            nacionalidad: values.nacionalidad,
-            idioma_principal: values.idioma_principal,
-            lugar_nacimiento: values.lugar_nacimiento,
+            nino_id: ninoId,
+            ...identidad,
             dni: values.dni ?? '',
-            sip: values.sip,
-            hermanos_total: values.hermanos_total,
-            hermanos_lugar: values.hermanos_lugar,
-            observaciones_familia: values.observaciones_familia ?? '',
-            // Sin la pregunta en pantalla, NULL: lo guardado se queda como está.
-            como_nos_conocio: mostrarComoNosConocio ? (values.como_nos_conocio ?? '') : null,
-            como_nos_conocio_otro: mostrarComoNosConocio
-              ? (values.como_nos_conocio_otro ?? '')
-              : null,
           })
           if (!ident.success) {
             aviso.fallo('identidad', ident.error)
@@ -363,7 +257,7 @@ export function PasoMenor({
           identidadEnCola = ident.data.pendienteValidacion
         }
 
-        if (!formOk || !hayLibro || !subida.ok || sinImagen || pedInvalido) {
+        if (!formOk || sinImagen) {
           // Lo guardado se dice, sin llamar «guardado» a lo que espera en la cola.
           if (guardadoAlgo)
             toast.success(
@@ -371,7 +265,7 @@ export function PasoMenor({
                 ? t('validacion.enviado_domicilio')
                 : t('obligatorios.guardado_parcial')
             )
-          aviso.falta(pedInvalido ?? undefined)
+          aviso.falta()
           return
         }
         // Alta ya validada: lo que cambió de la identidad y del domicilio va a la cola de Dirección y
@@ -421,11 +315,6 @@ export function PasoMenor({
     { value: null, label: tNino('sexo_opciones.no_contesta') },
   ]
   const omitirImagen = imagenSinPlantilla || imagenOmitida
-  const comoItems = COMO_NOS_CONOCIO.map((c) => ({
-    value: c,
-    label: t(`menor.como_nos_conocio_opciones.${c}`),
-  }))
-  const comoElegido = form.watch('como_nos_conocio')
 
   return (
     <div className="space-y-6">
@@ -577,70 +466,6 @@ export function PasoMenor({
               </FormItem>
             )}
           />
-          <div className="grid grid-cols-2 gap-3">
-            <FormField
-              control={form.control}
-              name="hermanos_total"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={CLASE_OBLIGATORIO}>{t('menor.hermanos_total')}</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      min={1}
-                      max={20}
-                      value={field.value ?? ''}
-                      onChange={(e) => field.onChange(aNumero(e.target.value))}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="hermanos_lugar"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={CLASE_OBLIGATORIO}>{t('menor.hermanos_lugar')}</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      min={1}
-                      max={20}
-                      value={field.value ?? ''}
-                      onChange={(e) => field.onChange(aNumero(e.target.value))}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          <p className="text-muted-foreground text-xs">{t('menor.hermanos_ayuda')}</p>
-          <FormField
-            control={form.control}
-            name="idioma_principal"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{tNino('fields.idioma_principal')}</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="es">Español</SelectItem>
-                    <SelectItem value="en">English</SelectItem>
-                    <SelectItem value="va">Valencià</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
           <h3 className="border-t pt-4 text-sm font-semibold">{t('menor.direccion_titulo')}</h3>
           <FormField
             control={form.control}
@@ -709,113 +534,8 @@ export function PasoMenor({
               </FormItem>
             )}
           />
-
-          <FormField
-            control={form.control}
-            name="observaciones_familia"
-            render={({ field }) => (
-              <FormItem className="border-t pt-4">
-                <FormLabel>{t('menor.observaciones')}</FormLabel>
-                {/* Decidido el 2026-11-10: lo médico no va aquí, va en la ficha médica. */}
-                <p
-                  className="text-muted-foreground text-xs"
-                  data-testid="aviso-observaciones-medico"
-                >
-                  {t('menor.observaciones_aviso')}
-                </p>
-                <FormControl>
-                  <Textarea {...field} value={field.value ?? ''} rows={3} maxLength={1000} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          {mostrarComoNosConocio && (
-            <>
-              <FormField
-                control={form.control}
-                name="como_nos_conocio"
-                render={({ field }) => (
-                  <FormItem data-testid="pregunta-como-nos-conocio">
-                    <FormLabel>{t('menor.como_nos_conocio')}</FormLabel>
-                    <Select
-                      items={comoItems}
-                      value={field.value || null}
-                      onValueChange={(v) => field.onChange(v ?? '')}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder={t('menor.como_nos_conocio_placeholder')} />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {comoItems.map((item) => (
-                          <SelectItem key={item.value} value={item.value}>
-                            {item.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              {comoElegido === 'otro' && (
-                <FormField
-                  control={form.control}
-                  name="como_nos_conocio_otro"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('menor.como_nos_conocio_otro')}</FormLabel>
-                      <FormControl>
-                        <Input {...field} value={field.value ?? ''} maxLength={200} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              )}
-            </>
-          )}
         </form>
       </Form>
-
-      {/* Datos pedagógicos */}
-      <section className="space-y-3 border-t pt-4">
-        <h3 className="text-sm font-semibold">{t('menor.pedagogicos_titulo')}</h3>
-        {datosPedagogicosLeidos ? (
-          <DatosPedagogicosForm
-            ninoId={ninoId}
-            locale={locale}
-            initial={datosPedagogicosInicial}
-            onCambio={onPedagogicoCambio}
-            ocultarGuardar
-          />
-        ) : (
-          <p className="text-destructive text-sm" role="alert" data-testid="pedagogicos-no-leidos">
-            {tPed('no_leidos_alta')}
-          </p>
-        )}
-      </section>
-
-      {/* Libro de familia */}
-      <section className="space-y-3 border-t pt-4">
-        <SubirDocumentoPdf
-          locale={locale}
-          ninoId={ninoId}
-          endpoint="libro-familia"
-          initialUrl={libroFamiliaUrl}
-          titulo={tDoc('libro_familia_titulo')}
-          ayuda={tDoc('libro_familia_ayuda')}
-          obligatorio
-          error={errorLibro ? safeTranslateError(tErrors, errorLibro) : null}
-          onFallo={(r) =>
-            r.tipo === 'dato' ? setErrorLibro(r.clave) : aviso.fallo('libro_boton', r.clave)
-          }
-          ref={libroRef}
-        />
-      </section>
 
       {/* Foto del niño. La subida depende del consentimiento de imagen, que se otorga JUSTO
           debajo: se bloquea el botón mientras falte y se dice por qué, en vez de dejar que

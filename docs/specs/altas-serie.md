@@ -1537,7 +1537,8 @@ le piden). Lo demás de la función no cambia.
 - El paso del menor pregunta lugar de nacimiento, DNI o NIE (opcional, con la letra comprobada),
   hermanos (total y lugar), provincia, observaciones (con el aviso de que lo médico va en la ficha
   médica) y, a las familias nuevas, «¿cómo nos has conocido?». Obligatorios marcados: lugar,
-  nacionalidad y hermanos.
+  nacionalidad y hermanos. _(Desde el 2026-12-21, los hermanos, las observaciones y «cómo nos has
+  conocido» van en la pantalla «Familia»: `fallos-leidos-c/decisiones/2026-12-21-el-orden-de-las-pantallas-del-alta.md`.)_
 - Con el alta validada, el lugar de nacimiento y el DNI van a la cola (puerta de identidad); los
   hermanos, las observaciones y «cómo nos conoció», directos.
 - La provincia viaja con el domicilio (`actualizarNinoFamilia`); en la cola, el parche de domicilio
@@ -1672,7 +1673,8 @@ no pudo leer.**
   asistente. Medido antes: «Guardar» del paso del menor dejaba a null el DNI, las observaciones, la
   dirección y «cómo nos conoció», con el aviso de guardado.
 - **La ficha médica en el alta** (`leerInfoMedicaParaEditar`): si no se lee —falla, o se le niega al
-  tutor sin `puede_ver_info_medica`—, los dos pasos médicos lo dicen y no guardan; se pueden omitir,
+  tutor sin `puede_ver_info_medica`—, los dos pasos médicos (uno solo desde el 2026-12-21) lo dicen y
+  no guardan; se pueden omitir,
   y el acuse sigue. Medido antes: guardar sin tocar no pisaba (`null` no toca), pero lo tecleado
   sustituía lo guardado y lo borrado lo vaciaba, sobre algo que nadie había visto, con el aviso de
   guardado. El camino sin fallo simulado es el tutor legal sin el permiso: la escritura del tutor solo

@@ -5078,20 +5078,20 @@
       "guardar_siguiente": "Guardar y continuar",
       "paso": {
         "identidad": "Datos del niño",
-        "pedagogicos": "Datos pedagógicos",
+        "pedagogicos": "Datos pedagógicos e idiomas",
         "consentimientos": "Consentimientos",
-        "medico": "Datos médicos",
         "imagen": "Imagen y foto",
         "cuenta": "Tu cuenta",
-        "acuses": "Acuses",
         "menor": "Datos del menor",
         "tutor1": "Tutor/a 1",
         "tutor2": "Tutor/a 2",
-        "emergencia": "Emergencias",
         "sepa": "Domiciliación bancaria",
         "servicios": "Servicios",
         "gastos": "Gastos de gestión",
-        "firma": "Firma de la ficha"
+        "firma": "Firma de la ficha",
+        "documentos": "Documentos del centro",
+        "familia": "Familia",
+        "salud": "Salud y emergencias"
       }
     },
     "identidad": {
@@ -5138,9 +5138,6 @@
       "tutor_papel": "Elige qué tutor legal firmó el papel."
     },
     "acuses": {
-      "privacidad_titulo": "Privacidad",
-      "privacidad_aceptada": "Aceptaste el aviso de privacidad al crear tu cuenta.",
-      "privacidad_ver": "Ver aviso de privacidad",
       "aceptado": "Aceptado.",
       "imagen_aceptado": "Has autorizado la imagen.",
       "imagen_pregunta": "¿Autorizas el uso de la imagen del menor según la política del centro?",
@@ -5159,7 +5156,6 @@
       "direccion_numero": "Número",
       "direccion_cp": "Código postal",
       "direccion_ciudad": "Ciudad",
-      "pedagogicos_titulo": "Datos pedagógicos",
       "nacionalidad": "Nacionalidad *",
       "lugar_nacimiento": "Lugar de nacimiento *",
       "dni": "DNI o NIE del menor",
