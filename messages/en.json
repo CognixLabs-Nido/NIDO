@@ -6119,7 +6119,12 @@
       "fichero": "PDF",
       "fichero_ayuda": "A 2-page A4 PDF, up to 10 MB.",
       "subir_ayuda": "An uploaded background is never deleted: the signatures made on it need it. If you upload another one, the new one is used for the signatures that follow.",
-      "subida_ok": "Background uploaded."
+      "subida_ok": "Background uploaded.",
+      "ver_vista_previa": "See how it looks",
+      "vista_previa_titulo": "Preview with sample data",
+      "vista_previa_ayuda": "This is how the document will look, with made-up data. Check that each item falls in its box and covers nothing printed. If anything is out of place, do not save it: the background has a different layout and needs to be reported.",
+      "vista_previa_abrir": "Open the preview in another tab",
+      "guardar_tras_ver": "Looks right: save"
     },
     "errors": {
       "no_autorizado": "Only the school's admin uploads the backgrounds.",
@@ -6131,7 +6136,8 @@
       "no_pdf": "That file is not a PDF. It has to be the document saved as PDF.",
       "no_se_lee": "The PDF could not be opened: it may be password-protected or damaged. Save it again as a PDF without a password.",
       "paginas": "The background has to have {esperadas} pages and the PDF you uploaded has {recibidas}.",
-      "medidas": "Page {pagina} has to measure {ancho_esperado} × {alto_esperado} mm (portrait A4) and the one in the PDF you uploaded measures {ancho_recibido} × {alto_recibido} mm."
+      "medidas": "Page {pagina} has to measure {ancho_esperado} × {alto_esperado} mm (portrait A4) and the one in the PDF you uploaded measures {ancho_recibido} × {alto_recibido} mm.",
+      "vista_previa": "The preview could not be prepared with this background, and it cannot be saved without seeing it. Try another PDF."
     }
   },
   "firmar_documentos": {

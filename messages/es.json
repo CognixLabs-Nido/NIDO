@@ -6119,7 +6119,12 @@
       "fichero": "PDF",
       "fichero_ayuda": "Un PDF A4 de 2 páginas, de hasta 10 MB.",
       "subir_ayuda": "Un fondo subido no se borra nunca: las firmas hechas sobre él lo necesitan. Si subes otro, se usa el nuevo para las firmas siguientes.",
-      "subida_ok": "Fondo subido."
+      "subida_ok": "Fondo subido.",
+      "ver_vista_previa": "Ver cómo queda",
+      "vista_previa_titulo": "Vista previa con datos de ejemplo",
+      "vista_previa_ayuda": "Así quedará el documento con datos inventados. Mira que cada dato caiga en su casilla y que no tape nada del impreso. Si algo sale torcido, no lo guardes: el fondo tiene otra maqueta y hay que avisar.",
+      "vista_previa_abrir": "Abrir la vista previa en otra pestaña",
+      "guardar_tras_ver": "Se ve bien: guardar"
     },
     "errors": {
       "no_autorizado": "Solo la admin del centro sube los fondos.",
@@ -6131,7 +6136,8 @@
       "no_pdf": "Ese fichero no es un PDF. Tiene que ser el documento pasado a PDF.",
       "no_se_lee": "No se pudo abrir el PDF: puede estar protegido con contraseña o dañado. Guárdalo de nuevo como PDF sin contraseña.",
       "paginas": "El fondo tiene que tener {esperadas} páginas y el PDF que has subido tiene {recibidas}.",
-      "medidas": "La página {pagina} tiene que medir {ancho_esperado} × {alto_esperado} mm (A4 vertical) y la del PDF que has subido mide {ancho_recibido} × {alto_recibido} mm."
+      "medidas": "La página {pagina} tiene que medir {ancho_esperado} × {alto_esperado} mm (A4 vertical) y la del PDF que has subido mide {ancho_recibido} × {alto_recibido} mm.",
+      "vista_previa": "No se pudo preparar la vista previa con este fondo, y sin verla no se guarda. Prueba con otro PDF."
     }
   },
   "firmar_documentos": {

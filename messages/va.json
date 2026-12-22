@@ -6119,7 +6119,12 @@
       "fichero": "PDF",
       "fichero_ayuda": "Un PDF A4 de 2 pàgines, de fins a 10 MB.",
       "subir_ayuda": "Un fons pujat no s'esborra mai: les signatures fetes sobre ell el necessiten. Si en puges un altre, s'usa el nou per a les signatures següents.",
-      "subida_ok": "Fons pujat."
+      "subida_ok": "Fons pujat.",
+      "ver_vista_previa": "Veure com queda",
+      "vista_previa_titulo": "Vista prèvia amb dades d’exemple",
+      "vista_previa_ayuda": "Així quedarà el document amb dades inventades. Mira que cada dada caiga en la seua casella i que no tape res de l’imprés. Si alguna cosa ix torta, no el guardes: el fons té una altra maqueta i cal avisar.",
+      "vista_previa_abrir": "Obrir la vista prèvia en una altra pestanya",
+      "guardar_tras_ver": "Es veu bé: guardar"
     },
     "errors": {
       "no_autorizado": "Només l'admin del centre puja els fons.",
@@ -6131,7 +6136,8 @@
       "no_pdf": "Aquest fitxer no és un PDF. Ha de ser el document passat a PDF.",
       "no_se_lee": "No s'ha pogut obrir el PDF: pot estar protegit amb contrasenya o danyat. Torna a guardar-lo com a PDF sense contrasenya.",
       "paginas": "El fons ha de tindre {esperadas} pàgines i el PDF que has pujat en té {recibidas}.",
-      "medidas": "La pàgina {pagina} ha de mesurar {ancho_esperado} × {alto_esperado} mm (A4 vertical) i la del PDF que has pujat mesura {ancho_recibido} × {alto_recibido} mm."
+      "medidas": "La pàgina {pagina} ha de mesurar {ancho_esperado} × {alto_esperado} mm (A4 vertical) i la del PDF que has pujat mesura {ancho_recibido} × {alto_recibido} mm.",
+      "vista_previa": "No s’ha pogut preparar la vista prèvia amb aquest fons, i sense veure-la no es guarda. Prova amb un altre PDF."
     }
   },
   "firmar_documentos": {
