@@ -5,8 +5,8 @@
 
 Literal:
 
-> 2 · La pantalla entra en este PR, en su propio commit y antes del resto. Sin ella habría que escribir en
-> producción a mano, y eso no lo hacemos.
+> «2 · La pantalla entra en este PR, en su propio commit y antes del resto. Sin ella habría que escribir en
+> producción a mano, y eso no lo hacemos.»
 
 ## Lo que obliga
 

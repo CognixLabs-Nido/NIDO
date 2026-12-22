@@ -5,8 +5,8 @@
 
 Literal:
 
-> · El paso de .docx a PDF no lo tienes resuelto: dices que se hace desde Word y aquí no hay LibreOffice. De eso
-> me encargo yo: le paso a Jose los dos PDF convertidos cuando la pantalla esté lista, y él los sube.
+> «· El paso de .docx a PDF no lo tienes resuelto: dices que se hace desde Word y aquí no hay LibreOffice. De eso
+> me encargo yo: le paso a Jose los dos PDF convertidos cuando la pantalla esté lista, y él los sube.»
 
 ## Lo que obliga
 

@@ -5,8 +5,8 @@
 
 Literal:
 
-> 1 · Si el centro no tiene fondo, sigue firmando con v1/v3, como recomiendas. Lo nuevo no puede convertir en
-> error algo que hoy funciona, y un centro recién creado tiene que poder dar altas antes de subir nada.
+> «1 · Si el centro no tiene fondo, sigue firmando con v1/v3, como recomiendas. Lo nuevo no puede convertir en
+> error algo que hoy funciona, y un centro recién creado tiene que poder dar altas antes de subir nada.»
 
 ## Lo que obliga
 
