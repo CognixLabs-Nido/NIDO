@@ -556,9 +556,25 @@ describe('finalizarAlta · la petición de servicios (fase 8b)', () => {
   const CM = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
   const CD = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
   const MD = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
-  // Lo que ofrece un centro con comedor (mensual y diario) y matinera (solo diario), con las
-  // columnas de `servicios_alta`.
+  const C5 = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+  const MM = 'ffffffff-ffff-4fff-8fff-ffffffffffff'
+  // Lo que ofrece un centro con comedor (dos mensuales y el diario) y matinera (mensual y diario),
+  // con las columnas de `servicios_alta`. Desde el 2026-12-22 solo se pregunta lo que tiene mensual.
   const ofrece = (): Fila[] => [
+    {
+      concepto_id: C5,
+      servicio: 'comedor',
+      tipo_concepto: 'mensual',
+      nombre: 'Comedor 5 días',
+      importe_centimos: 17500,
+    },
+    {
+      concepto_id: MM,
+      servicio: 'matinera',
+      tipo_concepto: 'mensual',
+      nombre: 'Matinera mensual',
+      importe_centimos: 3000,
+    },
     {
       concepto_id: CM,
       servicio: 'comedor',
@@ -614,6 +630,15 @@ describe('finalizarAlta · la petición de servicios (fase 8b)', () => {
       error: 'alta.errors.incompleto',
       faltan: ['servicios'],
     })
+  })
+
+  it('un servicio con solo el diario no se pregunta: sin contestarlo, finaliza', async () => {
+    const estado = altaCompleta()
+    estado.serviciosAlta = ofrece().filter((o) => o.concepto_id !== MM)
+    // Premisa: la matinera sigue ofrecida (su diario), y no está contestada.
+    expect(estado.serviciosAlta.some((o) => o.servicio === 'matinera')).toBe(true)
+    estado.peticion_servicio = [{ servicio: 'comedor', respuesta: 'mensual', concepto_id: CM }]
+    expect(await cierra(estado)).toEqual({ r: { success: true, data: { id: NINO } }, cerro: true })
   })
 
   it('si la lectura de lo que se ofrece falla, no se cierra: vacía diría «nada que contestar»', async () => {
