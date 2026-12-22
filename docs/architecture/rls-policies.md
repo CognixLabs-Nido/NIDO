@@ -1101,7 +1101,17 @@ Migración `20270306120000_feat_ficha_firma_sobre_el_fondo`; decisiones
 - **`fondo_vigente_mandato(centro)`** (`SECURITY DEFINER`, solo `service_role`): el sha256 y la ruta del fondo
   vigente del mandato, para que el servidor componga el mandato v4. Una sesión, 42501. El mandato no guarda su fondo
   (decisión `2026-12-22-fondo-el-mandato-no-guarda-su-fondo.md`): su PDF se guarda y su sha256 ya está en el sello.
-- Test: `ficha-fondo.rls.test.ts`, y en unit `bajar-fondo-de-firma.test.ts` y `plantillas.test.ts`.
+- **El mandato firma sobre el fondo** (`firmarMandatoDigital`): con fondo de mandato vigente, el servidor lo baja con
+  `bajarFondoDeFirma`, compone la plantilla 4 y la registra con `plantilla_pdf_version = 4` y `documento_idioma =
+'es'`, que es la lengua del documento del centro (decisión `2026-12-22-fondo-el-mandato-v4-esta-en-castellano.md`);
+  la pantalla lo dice antes de firmar, en es, en y va (`alta.sepa.documento_en_castellano`, en el paso SEPA del alta y
+  en el diálogo de Recibos; no en el alta en papel). Sin fondo, la v3 en el idioma de la página, como antes. **Si el
+  centro tiene fondo y no se puede leer** (la consulta falla, Storage no lo da o su sha256 no casa), la firma no
+  entra: nada se sube ni se registra, `logger.error` y la familia ve el error de guardado de siempre (decisión
+  `2026-12-22-fondo-del-mandato-que-no-se-lee-no-firma.md`). La base solo pide `plantilla_pdf_version >= 1`, y el
+  sello que recalcula lleva la plantilla y el idioma.
+- Test: `ficha-fondo.rls.test.ts`, y en unit `bajar-fondo-de-firma.test.ts`, `plantillas.test.ts` y
+  `firmar-mandato-sobre-fondo.test.ts`.
 
 ### Firmar los documentos del centro (serie de altas, fase 4, 4a)
 
