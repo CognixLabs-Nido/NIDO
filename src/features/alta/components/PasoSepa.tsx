@@ -52,6 +52,11 @@ interface Props {
    * (el wizard no lo monta), así que aquí siempre lo hay.
    */
   centroCid: string
+  /**
+   * El mandato se firmará sobre el fondo del centro y saldrá en castellano: se dice antes de firmar, en el
+   * idioma de la pantalla (decisión `2026-12-22-fondo-el-mandato-v4-esta-en-castellano.md`).
+   */
+  mandatoEnCastellano: boolean
   inicial: MandatoSepaInicial | null
   /**
    * F-2c-2: mandato SEPA activo de la FAMILIA (o null). Si existe, el paso SEPA es INFORMATIVO
@@ -104,6 +109,7 @@ export function PasoSepa({
   centroNombre,
   centroDireccion,
   centroCid,
+  mandatoEnCastellano,
   inicial,
   mandatoFamilia,
   firma,
@@ -351,6 +357,11 @@ export function PasoSepa({
           </p>
           <p className="text-muted-foreground">{tSepa('texto_legal')}</p>
         </div>
+        {mandatoEnCastellano && !modoDireccion && (
+          <p className="border-accent-warm-300 bg-accent-warm-50 text-accent-warm-800 rounded-lg border p-3 text-sm">
+            {tSepa('documento_en_castellano')}
+          </p>
+        )}
 
         <div className="space-y-2">
           <Label htmlFor="nombre_tecleado">{tSepa('nombre_tecleado_label')}</Label>

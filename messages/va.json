@@ -5288,7 +5288,8 @@
       "documento_ayuda": "Del titular del compte. Si és un document estranger, escriu-lo tal qual.",
       "direccion_label": "Adreça del titular",
       "acreedor_cid_label": "Identificador de creditor",
-      "pendiente": "Enviat a Direcció: el canvi de la domiciliació s’aplicarà quan el valide."
+      "pendiente": "Enviat a Direcció: el canvi de la domiciliació s’aplicarà quan el valide.",
+      "documento_en_castellano": "El document del centre està en castellà: el mandat que vas a firmar es genera en castellà."
     },
     "validacion": {
       "enviado": "Canvi enviat a validació de direcció.",

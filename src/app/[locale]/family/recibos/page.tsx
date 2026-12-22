@@ -6,6 +6,7 @@ import { getTranslations } from 'next-intl/server'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { mandatoSeFirmaSobreFondo } from '@/features/alta/lib/mandato-v3-servidor'
 import { familiaTieneMandatoActivo } from '@/features/alta/queries/get-mandato-familia'
 import { ambitoFamiliar, familiaDelUsuarioEn } from '@/features/centros/contexto/ambito-familiar'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
@@ -50,17 +51,20 @@ export default async function FamilyRecibosPage({ params }: PageProps) {
     centroDireccion: string
     /** Sin CID del centro no se firma ningún mandato (0c): no se ofrece domiciliar. */
     centroCid: string | null
+    /** Con fondo del mandato, el PDF sale en castellano y el diálogo lo dice antes de firmar. */
+    enCastellano: boolean
     userId: string
     mandato: Awaited<ReturnType<typeof familiaTieneMandatoActivo>>
   } | null = null
   if (familia && user) {
-    const [{ data: centro, error: errCentro }, mandato] = await Promise.all([
+    const [{ data: centro, error: errCentro }, mandato, enCastellano] = await Promise.all([
       supabase
         .from('centros')
         .select('nombre, direccion, identificador_acreedor')
         .eq('id', familia.centroId)
         .maybeSingle(),
       familiaTieneMandatoActivo(familia.familiaId),
+      mandatoSeFirmaSobreFondo(familia.centroId),
     ])
     // Sin el centro leído, sin CID: no se ofrecería domiciliar, como si el centro no domiciliara.
     if (errCentro) throw new LecturaFallida('recibos de la familia: centro', errCentro)
@@ -68,6 +72,7 @@ export default async function FamilyRecibosPage({ params }: PageProps) {
       centroNombre: centro?.nombre ?? '',
       centroDireccion: centro?.direccion ?? '',
       centroCid: centro?.identificador_acreedor?.trim() || null,
+      enCastellano,
       userId: user.id,
       mandato,
     }
@@ -122,6 +127,7 @@ export default async function FamilyRecibosPage({ params }: PageProps) {
                       centroNombre={dom.centroNombre}
                       centroDireccion={dom.centroDireccion}
                       centroCid={dom.centroCid}
+                      enCastellano={dom.enCastellano}
                       titularInicial={dom.mandato.titular}
                       trigger={
                         <Button variant="outline" size="sm">
@@ -144,6 +150,7 @@ export default async function FamilyRecibosPage({ params }: PageProps) {
                       centroNombre={dom.centroNombre}
                       centroDireccion={dom.centroDireccion}
                       centroCid={dom.centroCid}
+                      enCastellano={dom.enCastellano}
                       trigger={
                         <Button variant="outline" size="sm">
                           <LandmarkIcon className="size-4" />

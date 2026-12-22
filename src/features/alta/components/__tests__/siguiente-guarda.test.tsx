@@ -544,6 +544,7 @@ describe('el mandato y la firma: un guardado que falla va a Sentry y se queda es
         centroNombre="CEI Ejemplo"
         centroDireccion="Calle Demo 1"
         centroCid="ES00ZZZ00000000"
+        mandatoEnCastellano={false}
         inicial={null}
         mandatoFamilia={null}
         firma={null}

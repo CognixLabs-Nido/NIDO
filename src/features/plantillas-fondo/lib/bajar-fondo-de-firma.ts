@@ -11,8 +11,12 @@ import { BUCKET_PLANTILLAS_FONDO } from '@/shared/lib/adjuntos/storage'
  * siguen sin Storage (fase 10c): este módulo es lo único que lo toca, solo con `download`, y lo vigila
  * `ficha-pdf/__tests__/plantillas.test.ts` (nada de URL firmadas, públicas ni subidas).
  *
- * La ruta y el sha256 salen de la firma, nunca del navegador. Si los bytes no dan el sha256 de la firma, lanza:
- * componer sobre otro fondo daría un documento que no es el que se firmó.
+ * También baja el fondo vigente del mandato al firmarlo (`firmarMandatoDigital`), con la ruta y el sha256 que da
+ * `fondo_vigente_mandato`.
+ *
+ * La ruta y el sha256 salen de la firma (o de la base, en el mandato), nunca del navegador. Si los bytes no dan
+ * ese sha256, lanza: componer sobre otro fondo daría un documento que no es el que se firmó (o, en el mandato,
+ * uno distinto del que el centro subió).
  */
 
 export class FondoNoDisponible extends Error {}

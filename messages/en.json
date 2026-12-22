@@ -5288,7 +5288,8 @@
       "documento_ayuda": "Of the account holder. If it is a foreign document, type it exactly as it is.",
       "direccion_label": "Account holder's address",
       "acreedor_cid_label": "Creditor identifier",
-      "pendiente": "Sent to the school management: the direct debit change will apply once they approve it."
+      "pendiente": "Sent to the school management: the direct debit change will apply once they approve it.",
+      "documento_en_castellano": "The school's document is in Spanish: the mandate you are about to sign will be generated in Spanish."
     },
     "validacion": {
       "enviado": "Change sent to management for validation.",

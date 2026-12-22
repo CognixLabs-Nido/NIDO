@@ -9,8 +9,11 @@ import { BUCKET_MANDATO_SEPA } from '@/shared/lib/adjuntos/storage'
 import { logger } from '@/shared/lib/logger'
 import type { Database } from '@/types/db'
 
+import { bajarFondoDeFirma } from '@/features/plantillas-fondo/lib/bajar-fondo-de-firma'
+
 import { normalizarIban } from './iban'
 import { FirmaNoDecodifica, generarMandatoPdf } from './mandato-pdf'
+import { generarMandatoPdfV4 } from './mandato-pdf-v4'
 import {
   IDIOMAS_MANDATO,
   PLANTILLA_PDF_MANDATO_VIGENTE,
@@ -27,6 +30,61 @@ import {
 import { escrituraSecundariaFallida } from '@/shared/lib/tras-escritura'
 
 const sha256 = (b: Uint8Array | string) => createHash('sha256').update(b).digest('hex')
+
+/** La plantilla del mandato sobre el fondo del centro (`plantillas_fondo.plantilla_version` del mandato). */
+export const PLANTILLA_PDF_MANDATO_SOBRE_FONDO = 4
+
+/** El fondo vigente del mandato no se pudo leer o bajar: la firma no entra (nunca cae a v3). */
+export class FondoMandatoIlegible extends Error {}
+
+/**
+ * Lo que dice la base del fondo vigente del mandato del centro: su ruta y su sha256, o null si no hay
+ * (`fondo_vigente_mandato`, solo para `service_role`). Lanza `FondoMandatoIlegible` si la lectura falla: un
+ * fallo no es «no hay fondo» (decisión `2026-12-22-fondo-del-mandato-que-no-se-lee-no-firma.md`).
+ */
+export async function fondoVigenteDelMandato(
+  centroId: string
+): Promise<{ ruta: string; sha256: string } | null> {
+  const { data, error } = await createServiceRoleClient().rpc('fondo_vigente_mandato', {
+    p_centro_id: centroId,
+  })
+  if (error || !Array.isArray(data)) throw new FondoMandatoIlegible(error?.message ?? 'sin filas')
+  const f = data[0]
+  if (!f) return null
+  if (!f.ruta || !f.sha256) throw new FondoMandatoIlegible('fila sin ruta o sin sha256')
+  return { ruta: f.ruta, sha256: f.sha256 }
+}
+
+/**
+ * Para la pantalla de firma: si el mandato se firmaría ahora sobre el fondo del centro y saldría, por tanto, en
+ * castellano (decisión `2026-12-22-fondo-el-mandato-v4-esta-en-castellano.md`: no se firma a ciegas un documento en
+ * otra lengua). Si no se puede leer, avisa: decir de más que el documento está en castellano no hace firmar a
+ * ciegas, y la firma lo vuelve a leer y, si sigue sin poder, no entra.
+ */
+export async function mandatoSeFirmaSobreFondo(centroId: string): Promise<boolean> {
+  try {
+    return (await fondoVigenteDelMandato(centroId)) !== null
+  } catch (e) {
+    logger.warn('mandato: no se pudo leer si hay fondo; la pantalla avisa del castellano', e)
+    return true
+  }
+}
+
+/** El error de una firma que no entra porque el fondo no se pudo usar: el de guardado de siempre. */
+function errorDeFondo(e: unknown, identificador: string): ResultadoFirmaMandato {
+  logger.error('mandato: el fondo del centro no se pudo usar; la firma no entra', e)
+  return {
+    error: {
+      name: 'PostgrestError',
+      message: 'fondo del mandato ilegible',
+      details: '',
+      hint: 'fondo',
+      code: '',
+    } as PostgrestError,
+    mandatoId: null,
+    identificador,
+  }
+}
 
 export interface FirmaMandatoDigital {
   familiaId: string
@@ -56,6 +114,11 @@ export interface ResultadoFirmaMandato {
 }
 
 /**
+ * Con fondo vigente del mandato en el centro, el PDF es la plantilla 4 sobre ese fondo, en castellano
+ * (`documento_idioma = 'es'`, decisión `2026-12-22-fondo-el-mandato-v4-esta-en-castellano.md`); sin fondo, la
+ * plantilla vigente en el idioma de la página, como hasta ahora (`2026-12-22-fondo-sin-subir-se-firma-con-v1-y-v3.md`).
+ * Si hay fondo y no se puede leer, bajar o componer, la firma no entra: nada se sube ni se registra.
+ *
  * Un mandato digital v3 (2026-11-22, cierre del mandato: `docs/specs/mandato-sepa-cierre.md`). El
  * servidor genera el identificador, compone el PDF (determinista, con la plantilla vigente), calcula
  * su sha256 y el sello del texto canónico v3, y sube el PDF con el NOMBRE DEL SELLO
@@ -78,25 +141,52 @@ export async function firmarMandatoDigital(
   const titular = f.titular.trim()
   const titularDocumento = f.titularDocumento.trim()
   const titularDireccion = f.titularDireccion.trim()
-  const plantilla = PLANTILLA_PDF_MANDATO_VIGENTE
+
+  let fondo: Uint8Array | null
+  try {
+    const vigente = await fondoVigenteDelMandato(f.centroId)
+    fondo = vigente ? await bajarFondoDeFirma(vigente) : null
+  } catch (e) {
+    return errorDeFondo(e, identificador)
+  }
+  const plantilla = fondo ? PLANTILLA_PDF_MANDATO_SOBRE_FONDO : PLANTILLA_PDF_MANDATO_VIGENTE
+  const idioma: IdiomaMandato = fondo ? 'es' : f.idioma
 
   let pdf: Uint8Array
   try {
-    pdf = generarMandatoPdf({
-      identificadorMandato: identificador,
-      iban,
-      titular,
-      titularDocumento,
-      titularDireccion,
-      acreedorNombre: f.acreedor.nombre,
-      acreedorDireccion: f.acreedor.direccion,
-      acreedorCid: f.acreedor.cid,
-      firmaDataUrl: f.firmaImagen,
-      fechaFirmaIso,
-      idioma: f.idioma,
-      plantillaVersion: plantilla,
-    })
+    pdf = fondo
+      ? await generarMandatoPdfV4(
+          {
+            identificadorMandato: identificador,
+            iban,
+            titular,
+            titularDocumento,
+            titularDireccion,
+            acreedorDireccion: f.acreedor.direccion,
+            acreedorCid: f.acreedor.cid,
+            firmaDataUrl: f.firmaImagen,
+            fechaFirmaIso,
+            nombreTecleado: f.nombreTecleado.trim(),
+          },
+          fondo
+        )
+      : generarMandatoPdf({
+          identificadorMandato: identificador,
+          iban,
+          titular,
+          titularDocumento,
+          titularDireccion,
+          acreedorNombre: f.acreedor.nombre,
+          acreedorDireccion: f.acreedor.direccion,
+          acreedorCid: f.acreedor.cid,
+          firmaDataUrl: f.firmaImagen,
+          fechaFirmaIso,
+          idioma,
+          plantillaVersion: plantilla,
+        })
   } catch (e) {
+    // Un fondo que pdf-lib no sabe componer es un fondo que no se puede usar: la firma no entra.
+    if (fondo && !(e instanceof FirmaNoDecodifica)) return errorDeFondo(e, identificador)
     // Solo el trazo que no se puede pintar (`FirmaNoDecodifica`): la familia vuelve a firmar. Nada se
     // ha subido ni registrado. Cualquier otro fallo sigue su camino.
     if (!(e instanceof FirmaNoDecodifica)) throw e
@@ -125,7 +215,7 @@ export async function firmarMandatoDigital(
       acreedorDireccion: f.acreedor.direccion,
       fechaFirmaIso,
       documentoSha256,
-      idioma: f.idioma,
+      idioma,
       plantillaPdfVersion: plantilla,
     })
   )
@@ -167,7 +257,7 @@ export async function firmarMandatoDigital(
     p_acreedor_cid: f.acreedor.cid,
     p_acreedor_nombre: f.acreedor.nombre,
     p_documento_sha256: documentoSha256,
-    p_documento_idioma: f.idioma,
+    p_documento_idioma: idioma,
     p_plantilla_pdf_version: plantilla,
     p_acreedor_direccion: f.acreedor.direccion,
   }
@@ -201,6 +291,8 @@ export function errorDeFirmaMandato(
   claves: { noAutorizado: string; otroIban: string; guardado: string; subida: string }
 ): { clave: string; status: number } {
   if (error.hint === 'firma') return { clave: 'alta.sepa.errors.firma', status: 400 }
+  // El fondo no se pudo usar: el error de guardado de siempre, sin clave nueva (el aviso ya fue a Sentry).
+  if (error.hint === 'fondo') return { clave: claves.guardado, status: 500 }
   if (error.hint === 'subida')
     return error.code === '42501'
       ? { clave: claves.noAutorizado, status: 403 }

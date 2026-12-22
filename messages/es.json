@@ -5288,7 +5288,8 @@
       "documento_ayuda": "Del titular de la cuenta. Si es un documento extranjero, escríbelo tal cual.",
       "direccion_label": "Dirección del titular",
       "acreedor_cid_label": "Identificador de acreedor",
-      "pendiente": "Enviado a Dirección: el cambio de la domiciliación se aplicará cuando lo valide."
+      "pendiente": "Enviado a Dirección: el cambio de la domiciliación se aplicará cuando lo valide.",
+      "documento_en_castellano": "El documento del centro está en castellano: el mandato que vas a firmar se genera en castellano."
     },
     "validacion": {
       "enviado": "Cambio enviado a validación de dirección.",
