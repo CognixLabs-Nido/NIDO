@@ -60,6 +60,8 @@ vi.mock('@/features/centros/contexto/roles-del-usuario', () => ({
 }))
 vi.mock('@/lib/supabase/admin', () => ({
   createServiceRoleClient: () => ({
+    // El centro no tiene fondo del mandato: se firma la v3.
+    rpc: async () => ({ data: [], error: null }),
     storage: {
       from: () => ({
         remove: async (paths: string[]) => {
