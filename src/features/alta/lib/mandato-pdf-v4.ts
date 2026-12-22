@@ -11,8 +11,8 @@ import { FirmaNoDecodifica } from './mandato-pdf'
  * «pago único», sin la línea del alumno y con solo la fecha de la firma.
  *
  * DETERMINISTA, como la 3: con los mismos datos sellados y el mismo fondo sale el mismo fichero, byte a byte
- * (`updateMetadata: false`). Sus bytes entran en el sello (`documento_sha256`), y el sha256 del fondo va en
- * la fila. Este fichero NO SE TOCA una vez publicado: un cambio es una plantilla nueva. Las posiciones están
+ * (`updateMetadata: false`). Sus bytes entran en el sello (`documento_sha256`) y el fondo va dentro, así que
+ * la fila no guarda el fondo (decisión `2026-12-22-fondo-el-mandato-no-guarda-su-fondo.md`). Este fichero NO SE TOCA una vez publicado: un cambio es una plantilla nueva. Las posiciones están
  * medidas sobre el fondo del mandato del curso 2026/2027 (A4 vertical, 2 páginas); un fondo con otra maqueta
  * pide una plantilla nueva. El fondo está en castellano: la plantilla también, firme desde el idioma que firme.
  *
