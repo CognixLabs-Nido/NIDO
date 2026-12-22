@@ -1,5 +1,7 @@
-import { PDFDocument, StandardFonts, rgb, type Color, type PDFFont, type PDFPage } from 'pdf-lib'
+import { jsPDF } from 'jspdf'
+import { PDFDocument, rgb, type Color, type PDFPage } from 'pdf-lib'
 
+import { CARLITO_BOLD_B64, CARLITO_REGULAR_B64 } from '../fuentes/carlito'
 import type { CopiaFichaFirmada } from './tipos'
 
 /**
@@ -13,17 +15,25 @@ import type { CopiaFichaFirmada } from './tipos'
  * el fondo de su firma (su sha256 va en la firma y se comprueba antes de componer). Y no lee nada vivo:
  * ni traducciones, ni `Intl`, ni helpers compartidos. Las posiciones están medidas sobre el fondo de la
  * ficha del curso 2026/2027 (A4 vertical, 2 páginas); un fondo con otra maqueta pide una plantilla nueva.
+ *
+ * El texto va en Carlito, la letra del fondo (decisión `2026-12-22-fondo-se-tapa-y-la-admin-ve-la-vista-previa.md`):
+ * pdf-lib no incrusta una TTF sin fontkit, que no es dependencia del repo, así que jspdf escribe el texto en una
+ * capa transparente, con la fuente en subconjunto, y pdf-lib la estampa sobre cada página. Los rectángulos que
+ * tapan, las rayas y el trazo de la firma los pinta pdf-lib debajo.
  */
 
 const ALTO = 841.89
-const NEGRO = rgb(0.12, 0.12, 0.14)
-const GRIS = rgb(0.4, 0.4, 0.44)
+/** Un color de texto, en 0-255 (lo que pide jspdf). */
+type Tinta = readonly [number, number, number]
+const NEGRO: Tinta = [31, 31, 36]
+const GRIS: Tinta = [102, 102, 112]
+/** El verde de los rótulos del fondo y el gris de su texto (medidos en el PDF). */
+const VERDE_ROTULO: Tinta = [0x5b, 0xa5, 0x24]
+const GRIS_FONDO: Tinta = [0x3b, 0x3b, 0x3b]
 const RAYA = rgb(0.82, 0.82, 0.85)
 const BLANCO = rgb(1, 1, 1)
-/** El verde claro de las celdas de cabecera del fondo, y el verde de sus rótulos (medidos en el PDF). */
+/** El verde claro de las celdas de cabecera del fondo (medido en el PDF). */
 const VERDE_CELDA = rgb(0.918, 0.957, 0.882)
-const VERDE_ROTULO = rgb(0x5b / 255, 0xa5 / 255, 0x24 / 255)
-const GRIS_FONDO = rgb(0x3b / 255, 0x3b / 255, 0x3b / 255)
 
 /** Una caja medida con y desde ARRIBA (como la mide un visor); `y()` la pasa a la de pdf-lib. */
 interface Caja {
@@ -229,26 +239,92 @@ const unir = (sep: string, ...partes: unknown[]) =>
     .filter(Boolean)
     .join(sep)
 
-/** Lo que la fuente estándar (WinAnsi) no codifica sale como «?». */
-function limpio(texto: string, font: PDFFont): string {
-  let out = ''
-  for (const ch of texto) {
-    try {
-      font.widthOfTextAtSize(ch, 10)
-      out += ch
-    } catch {
-      out += '?'
-    }
-  }
-  return out
+interface Trazo {
+  pagina: number
+  texto: string
+  x: number
+  /** La base de la línea, desde ABAJO (como pdf-lib). */
+  y: number
+  size: number
+  negrita: boolean
+  tinta: Tinta
 }
 
-function partir(texto: string, font: PDFFont, size: number, max: number): string[] {
+/** Un jspdf con las dos Carlito, en pt. La fecha y el id fijos: la capa sale igual byte a byte. */
+function lienzo(ancho: number, alto: number): jsPDF {
+  const j = new jsPDF({ unit: 'pt', format: [ancho, alto], compress: true })
+  j.setCreationDate(new Date(Date.UTC(2000, 0, 1)))
+  j.setFileId('00000000000000000000000000000000')
+  j.addFileToVFS('Carlito-Regular.ttf', CARLITO_REGULAR_B64)
+  j.addFont('Carlito-Regular.ttf', 'Carlito', 'normal')
+  j.addFileToVFS('Carlito-Bold.ttf', CARLITO_BOLD_B64)
+  j.addFont('Carlito-Bold.ttf', 'Carlito', 'bold')
+  return j
+}
+
+/** El texto de la plantilla: se mide y se apunta mientras se compone, y se estampa al final. */
+function crearCapa() {
+  const medidor = lienzo(595.28, ALTO)
+  const trazos: Trazo[] = []
+  const usar = (j: jsPDF, negrita: boolean) => j.setFont('Carlito', negrita ? 'bold' : 'normal')
+  const glifos = (negrita: boolean): Record<number, number> => {
+    usar(medidor, negrita)
+    return (
+      medidor.getFont().metadata as { cmap: { unicode: { codeMap: Record<number, number> } } }
+    ).cmap.unicode.codeMap
+  }
+  const tiene = { normal: glifos(false), negrita: glifos(true) }
+  /** Lo que Carlito no tiene (un emoji, otra escritura) sale como «?». */
+  const limpio = (texto: string, negrita = false): string => {
+    const mapa = negrita ? tiene.negrita : tiene.normal
+    let out = ''
+    for (const ch of texto) out += mapa[ch.codePointAt(0) ?? 0] === undefined ? '?' : ch
+    return out
+  }
+  return {
+    limpio,
+    ancho(texto: string, size: number, negrita = false): number {
+      usar(medidor, negrita)
+      return medidor.getStringUnitWidth(texto) * size
+    },
+    escribir(
+      pagina: number,
+      texto: string,
+      o: Omit<Trazo, 'pagina' | 'texto' | 'negrita'> & { negrita?: boolean }
+    ) {
+      const negrita = o.negrita ?? false
+      trazos.push({ ...o, pagina, texto: limpio(texto, negrita), negrita })
+    },
+    async estampar(doc: PDFDocument) {
+      const paginas = doc.getPages()
+      const medidas = paginas.map((p) => p.getSize())
+      const j = lienzo(medidas[0].width, medidas[0].height)
+      medidas.slice(1).forEach((m) => j.addPage([m.width, m.height]))
+      for (const t of trazos) {
+        j.setPage(t.pagina + 1)
+        usar(j, t.negrita)
+        j.setFontSize(t.size)
+        j.setTextColor(t.tinta[0], t.tinta[1], t.tinta[2])
+        j.text(t.texto, t.x, medidas[t.pagina].height - t.y)
+      }
+      const capa = await PDFDocument.load(j.output('arraybuffer'), { updateMetadata: false })
+      const estampas = await doc.embedPdf(
+        capa,
+        paginas.map((_, i) => i)
+      )
+      paginas.forEach((p, i) => p.drawPage(estampas[i], { x: 0, y: 0 }))
+    },
+  }
+}
+type Capa = ReturnType<typeof crearCapa>
+
+function partir(texto: string, capa: Capa, size: number, max: number, negrita = false): string[] {
+  const ancho = (t: string) => capa.ancho(t, size, negrita)
   const out: string[] = []
   let linea = ''
   for (const palabra of texto.split(/\s+/).filter(Boolean)) {
     const prueba = linea ? `${linea} ${palabra}` : palabra
-    if (font.widthOfTextAtSize(prueba, size) <= max) {
+    if (ancho(prueba) <= max) {
       linea = prueba
       continue
     }
@@ -256,7 +332,7 @@ function partir(texto: string, font: PDFFont, size: number, max: number): string
     linea = ''
     let trozo = ''
     for (const ch of palabra) {
-      if (font.widthOfTextAtSize(trozo + ch, size) <= max) trozo += ch
+      if (ancho(trozo + ch) <= max) trozo += ch
       else {
         out.push(trozo)
         trozo = ch
@@ -283,9 +359,9 @@ export async function componerFichaFirmadaV2(
 
   const doc = await PDFDocument.load(fondo, { updateMetadata: false })
   if (doc.getPageCount() !== 2) throw new Error('el fondo de la ficha no tiene 2 páginas')
-  const normal = await doc.embedFont(StandardFonts.Helvetica)
-  const negrita = await doc.embedFont(StandardFonts.HelveticaBold)
+  const capa = crearCapa()
   const [p1, p2] = doc.getPages()
+  const num = (p: PDFPage) => doc.getPages().indexOf(p)
   const desbordes: Desborde[] = []
 
   const tapar = (
@@ -299,36 +375,34 @@ export async function componerFichaFirmadaV2(
 
   /** Escribe en una celda: 10 pt si cabe en una línea; si no, más pequeño y en dos; si ni así, al anexo. */
   const celda = (p: PDFPage, caja: Caja, rotulo: string, bruto: string) => {
-    const texto = limpio(bruto, normal)
+    const texto = capa.limpio(bruto)
     if (!texto) return
     for (const size of [10, 9, 8]) {
-      if (normal.widthOfTextAtSize(texto, size) <= caja.ancho) {
-        p.drawText(texto, { x: caja.x, y: y(caja.raya - 3), size, font: normal, color: NEGRO })
+      if (capa.ancho(texto, size) <= caja.ancho) {
+        capa.escribir(num(p), texto, { x: caja.x, y: y(caja.raya - 3), size, tinta: NEGRO })
         return
       }
     }
     for (const size of [8, 7]) {
-      const lineas = partir(texto, normal, size, caja.ancho)
+      const lineas = partir(texto, capa, size, caja.ancho)
       if (lineas.length <= 2 && (size + 1) * lineas.length <= caja.libre) {
         lineas.forEach((l, i) =>
-          p.drawText(l, {
+          capa.escribir(num(p), l, {
             x: caja.x,
             y: y(caja.raya - 3 - (lineas.length - 1 - i) * (size + 1)),
             size,
-            font: normal,
-            color: NEGRO,
+            tinta: NEGRO,
           })
         )
         return
       }
     }
     desbordes.push({ rotulo, texto })
-    p.drawText('(sigue en el anexo)', {
+    capa.escribir(num(p), '(sigue en el anexo)', {
       x: caja.x,
       y: y(caja.raya - 3),
       size: 8,
-      font: normal,
-      color: GRIS,
+      tinta: GRIS,
     })
   }
 
@@ -376,12 +450,12 @@ export async function componerFichaFirmadaV2(
     tapar(p1, h.x0, h.y0, h.x1 - h.x0, h.y1 - h.y0, VERDE_CELDA)
     const t = `Tutor/a ${i + 1}`
     const size = 11
-    p1.drawText(t, {
-      x: h.centro - negrita.widthOfTextAtSize(t, size) / 2,
+    capa.escribir(0, t, {
+      x: h.centro - capa.ancho(t, size, true) / 2,
       y: y(581.5),
       size,
-      font: negrita,
-      color: VERDE_ROTULO,
+      negrita: true,
+      tinta: VERDE_ROTULO,
     })
   })
   const tutor = (t: Record<string, unknown> | undefined, i: 0 | 1) => {
@@ -422,12 +496,11 @@ export async function componerFichaFirmadaV2(
   // Solo la fecha, sin lugar (decisión del 2026-12-22): se tapa la línea impresa entera, con su año.
   const lf = P2.lugarYFecha
   tapar(p2, lf.x, lf.y, lf.ancho, lf.alto)
-  p2.drawText(limpio(`Fecha: ${fechaLarga(c.firmadoAt)}`, normal), {
+  capa.escribir(1, `Fecha: ${fechaLarga(c.firmadoAt)}`, {
     x: 60.1,
     y: y(lf.base),
     size: 11,
-    font: normal,
-    color: GRIS_FONDO,
+    tinta: GRIS_FONDO,
   })
 
   let trazo = false
@@ -449,12 +522,11 @@ export async function componerFichaFirmadaV2(
       }
     }
   }
-  p2.drawText(limpio(c.nombreTecleado, normal), {
+  capa.escribir(1, capa.limpio(c.nombreTecleado), {
     x: P2.nombreFirma.x,
     y: y(P2.nombreFirma.base),
     size: 9,
-    font: normal,
-    color: NEGRO,
+    tinta: NEGRO,
   })
 
   // ── El anexo: lo que el impreso no tiene sitio para enseñar ──
@@ -469,17 +541,17 @@ export async function componerFichaFirmadaV2(
     pagina = doc.addPage(A4)
     cursor = ALTO - MARGEN
   }
-  const texto = (t: string, size: number, font: PDFFont, color = NEGRO) => {
-    for (const l of partir(limpio(t, font), font, size, ANCHO)) {
+  const texto = (t: string, size: number, negrita: boolean, tinta: Tinta = NEGRO) => {
+    for (const l of partir(capa.limpio(t, negrita), capa, size, ANCHO, negrita)) {
       sitio(size + 4)
-      pagina.drawText(l, { x: MARGEN, y: cursor - size, size, font, color })
+      capa.escribir(num(pagina), l, { x: MARGEN, y: cursor - size, size, negrita, tinta })
       cursor -= size + 4
     }
   }
   const titulo = (t: string) => {
     sitio(40)
     cursor -= 10
-    texto(t, 12, negrita)
+    texto(t, 12, true)
     pagina.drawLine({
       start: { x: MARGEN, y: cursor + 1 },
       end: { x: A4[0] - MARGEN, y: cursor + 1 },
@@ -489,37 +561,36 @@ export async function componerFichaFirmadaV2(
     cursor -= 4
   }
   const fila = (rotulo: string, v: string) => {
-    const lineas = partir(limpio(v || '—', normal), normal, 9, ANCHO - 170)
+    const lineas = partir(capa.limpio(v || '—'), capa, 9, ANCHO - 170)
     sitio(13)
-    pagina.drawText(limpio(rotulo, normal), {
+    capa.escribir(num(pagina), capa.limpio(rotulo), {
       x: MARGEN,
       y: cursor - 9,
       size: 9,
-      font: normal,
-      color: GRIS,
+      tinta: GRIS,
     })
     for (const l of lineas) {
       sitio(13)
-      pagina.drawText(l, { x: MARGEN + 170, y: cursor - 9, size: 9, font: normal, color: NEGRO })
+      capa.escribir(num(pagina), l, { x: MARGEN + 170, y: cursor - 9, size: 9, tinta: NEGRO })
       cursor -= 13
     }
   }
   const bloque = (o: Record<string, unknown>, campos: string[]) =>
     campos.forEach((k) => fila(ROTULOS[k] ?? k, valor(o[k], k)))
   const varios = (items: Record<string, unknown>[], campos: string[], vacio: string) => {
-    if (items.length === 0) return texto(vacio, 9, normal, GRIS)
+    if (items.length === 0) return texto(vacio, 9, false, GRIS)
     items.forEach((it, i) => {
       if (i > 0) cursor -= 6
       bloque(it, campos)
     })
   }
 
-  texto('Anexo de la ficha firmada', 16, negrita)
+  texto('Anexo de la ficha firmada', 16, true)
   cursor -= 2
   texto(
     'Lo que se firmó y el impreso del centro no tiene sitio para enseñar. Todo sale de la copia guardada en la firma, que da el sello.',
     9,
-    normal,
+    false,
     GRIS
   )
   titulo('La firma')
@@ -588,15 +659,14 @@ export async function componerFichaFirmadaV2(
 
   // El pie, en todas las páginas: el sello y la página, para que una hoja suelta diga de qué firma es.
   const paginas = doc.getPages()
-  paginas.forEach((p, i) =>
-    p.drawText(
-      limpio(
-        `Ficha firmada el ${instante(c.firmadoAt)} · sello ${c.contenidoSha256} · página ${i + 1} de ${paginas.length}`,
-        normal
-      ),
-      { x: 56, y: 18, size: 6.5, font: normal, color: GRIS }
+  paginas.forEach((_, i) =>
+    capa.escribir(
+      i,
+      `Ficha firmada el ${instante(c.firmadoAt)} · sello ${c.contenidoSha256} · página ${i + 1} de ${paginas.length}`,
+      { x: 56, y: 18, size: 6.5, tinta: GRIS }
     )
   )
 
+  await capa.estampar(doc)
   return doc.save({ useObjectStreams: false })
 }
