@@ -10,6 +10,7 @@
 --   descarga, así que la firma tiene que decir sobre qué fondo. La plantilla 1 va sin fondo y la 2 con él
 --   (CHECK), y un fondo nombrado por una firma no se borra (FK RESTRICT, además de su propia defensa).
 --   La columna queda CERRADA para la sesión, como la foto: solo sale por `leer_ficha_firmada`.
+--   Con ella la tabla cruza el niño con el fondo, y lleva su `zz_centro_coherente`: los dos, del mismo centro.
 -- - `privado.fondo_vigente(centro, tipo)`: el último subido, con el orden de `plantillas_fondo_admin`.
 -- - `privado.firmar_ficha_comun`: con fondo de ficha vigente, plantilla 2 y ese fondo; sin él, la 1, como hoy.
 --   Nunca bloquea. El sello no cambia: la plantilla no entra en `privado.ficha_hash`.
@@ -68,6 +69,23 @@ ALTER TABLE public.firmas_ficha ADD CONSTRAINT firmas_ficha_fondo_por_plantilla 
   OR (plantilla_pdf_version = 2 AND plantilla_fondo_id IS NOT NULL));
 COMMENT ON COLUMN public.firmas_ficha.plantilla_fondo_id IS
   '2026-12-22, punto 9: el fondo del centro sobre el que se firmó la ficha (plantilla 2); NULL en la 1. La descarga lo vuelve a bajar y comprueba su sha256. Cerrada para la sesión: sale solo por leer_ficha_firmada.';
+
+-- ---- 1b. El niño y el fondo, del mismo centro ----
+-- Con la columna, `firmas_ficha` (sin `centro_id`) nombra dos cosas con centro: es una tabla de cruce de
+-- `privado.centro_coherente_cruces()`, y la regla de `zz_centro_coherente` (`20270108120000`) le pide su
+-- comprobación. Misma forma que las que generó aquella migración: la lee `centro-coherente.rls.test.ts`.
+CREATE FUNCTION privado.firmas_ficha_centro_coherente() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $f$
+BEGIN
+  IF NEW.nino_id IS NOT NULL AND NEW.plantilla_fondo_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.ninos a, public.plantillas_fondo b
+     WHERE a.id = NEW.nino_id AND b.id = NEW.plantilla_fondo_id AND a.centro_id IS DISTINCT FROM b.centro_id) THEN
+    RAISE EXCEPTION 'public.firmas_ficha: nino_id y plantilla_fondo_id no son del mismo centro' USING ERRCODE = '23514', HINT = 'centro_ajeno';
+  END IF;
+  RETURN NEW;
+END
+$f$;
+REVOKE ALL ON FUNCTION privado.firmas_ficha_centro_coherente() FROM PUBLIC, anon, authenticated, service_role;
+CREATE TRIGGER zz_centro_coherente BEFORE INSERT OR UPDATE OF nino_id, plantilla_fondo_id ON public.firmas_ficha
+  FOR EACH ROW EXECUTE FUNCTION privado.firmas_ficha_centro_coherente();
 
 -- ---- 2. El fondo vigente ----
 CREATE OR REPLACE FUNCTION privado.fondo_vigente(p_centro_id uuid, p_tipo text)
@@ -303,6 +321,14 @@ BEGIN
                   AND conname = 'firmas_ficha_fondo_por_plantilla' AND convalidated) THEN
     RAISE EXCEPTION 'falta el CHECK que ata la plantilla al fondo';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'zz_centro_coherente' AND tgenabled = 'O'
+                  AND tgrelid = 'public.firmas_ficha'::regclass
+                  AND tgfoid = 'privado.firmas_ficha_centro_coherente()'::regprocedure)
+     OR has_function_privilege('authenticated', 'privado.firmas_ficha_centro_coherente()', 'EXECUTE')
+     OR has_function_privilege('service_role', 'privado.firmas_ficha_centro_coherente()', 'EXECUTE')
+     OR has_function_privilege('anon', 'privado.firmas_ficha_centro_coherente()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'firmas_ficha sin su zz_centro_coherente (el niño y el fondo, del mismo centro)';
+  END IF;
   -- La sesión sigue leyendo de firmas_ficha las diez de la 10b-3, y ninguna más.
   SELECT string_agg(column_name::text, ',' ORDER BY column_name) INTO v
     FROM information_schema.column_privileges
@@ -344,6 +370,6 @@ BEGIN
      OR has_table_privilege('service_role', 'public.plantillas_fondo', 'SELECT') THEN
     RAISE EXCEPTION 'public.plantillas_fondo tiene privilegios para alguien';
   END IF;
-  RAISE NOTICE 'guarda posterior: la columna con su FK y su CHECK, la sesión con sus diez columnas, 5 funciones en su sitio';
+  RAISE NOTICE 'guarda posterior: la columna con su FK, su CHECK y su centro coherente, la sesión con sus diez columnas, 5 funciones en su sitio';
 END
 $guarda$;

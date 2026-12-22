@@ -262,6 +262,25 @@ describe('la ficha firma sobre el fondo del centro (punto 9)', () => {
     )
   })
 
+  it('la base no deja firmar sobre el fondo de otro centro (zz_centro_coherente)', () => {
+    const meter = (fondo: string) =>
+      comoPostgres(
+        `BEGIN;
+         INSERT INTO public.firmas_ficha
+           (nino_id, firmante_id, rol_firmante, metodo_firma, nombre_tecleado, firma_imagen, ficha_version,
+            plantilla_pdf_version, contenido_cifrado, contenido_sha256, plantilla_fondo_id)
+         VALUES ('${N1}', '${tutorUno.id}', 'tutor_legal_principal', 'digital', 'Firma Demo',
+                 'data:image/png;base64,iVBORw0KGgo=', 1, 2, '\\x00'::bytea, repeat('0', 64), '${fondo}')
+         RETURNING plantilla_pdf_version;
+         ROLLBACK;`
+      )
+    // Premisa: la misma fila con el fondo de su centro entra; solo cambia de quién es el fondo.
+    expect(meter(fondoUno.id)).toBe('2')
+    expect(() => meter(fondoOtro.id)).toThrow(
+      /nino_id y plantilla_fondo_id no son del mismo centro/
+    )
+  })
+
   it('la sesión no lee de la tabla el fondo de la firma (sí las columnas de siempre)', async () => {
     const abierta = await s.dos.from('firmas_ficha').select('id').eq('nino_id', N2)
     expect(abierta.error).toBeNull()

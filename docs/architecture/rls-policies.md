@@ -1086,7 +1086,9 @@ Migración `20270306120000_feat_ficha_firma_sobre_el_fondo`; decisiones
 - **`firmas_ficha.plantilla_fondo_id`**: el fondo sobre el que se firmó. La plantilla 1 va sin fondo y la 2 con él
   (CHECK `firmas_ficha_fondo_por_plantilla`); FK `RESTRICT` a `plantillas_fondo`. **Cerrada para la sesión**, sin
   `GRANT`: sale solo por `leer_ficha_firmada`, con el sha256 y la ruta del fondo (`fondo_sha256`, `fondo_ruta`; NULL
-  en la 1). La sesión sigue leyendo las diez columnas de la 10b-3.
+  en la 1). La sesión sigue leyendo las diez columnas de la 10b-3. Con la columna, la tabla cruza el niño con el
+  fondo y lleva su `zz_centro_coherente` (`privado.firmas_ficha_centro_coherente`): los dos, del mismo centro, para
+  cualquier escritor (23514 HINT `centro_ajeno`).
 - **La firma** (`privado.firmar_ficha_comun`, reescrita desde su definición viva con la guarda de md5 normalizado):
   con fondo de ficha vigente en el centro (`privado.fondo_vigente`, el último subido, cerrada a todos), la plantilla
   del fondo y ese fondo; sin él, la 1, como antes. Nunca bloquea, y el sello no cambia: la plantilla no entra en
