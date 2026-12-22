@@ -25,6 +25,8 @@ export const FICHA_DE_EJEMPLO: CopiaFichaFirmada = {
   fichaVersion: 1,
   plantillaPdfVersion: 2,
   contenidoSha256: '0'.repeat(64),
+  // La vista previa compone con el fichero que se va a subir: no hay firma que diga su fondo.
+  fondo: null,
   ficha: {
     version: 1,
     nino: {

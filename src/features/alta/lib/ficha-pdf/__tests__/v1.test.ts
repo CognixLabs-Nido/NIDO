@@ -32,6 +32,7 @@ export const COPIA: CopiaFichaFirmada = {
   fichaVersion: 1,
   plantillaPdfVersion: 1,
   contenidoSha256: 'c'.repeat(64),
+  fondo: null,
   ficha: {
     version: 1,
     nino: {

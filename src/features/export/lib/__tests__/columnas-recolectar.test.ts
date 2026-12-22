@@ -623,7 +623,9 @@ describe('la red del export: lo que recolectar.ts pide a cada tabla y lo que ent
     // ip_address, user_agent y metodo_firma en sus dos secciones, e id, nino_id y pedida_por en la
     // de las peticiones de volver a firmar. Desde el 2026-11-19, 171: las 2 `tutor_id` de la 10b-3
     // entran (por R5 aquí; por R4 en la base) y las 12 `_por` salen (solo las miraba R4 por el nombre).
-    expect(n).toBe(171)
+    // Desde el 2026-12-22, 173: las 2 `plantilla_fondo_id` del punto 9 (por R5), una en cada sección de
+    // la ficha firmada.
+    expect(n).toBe(173)
   })
 
   it('lo que sale sin repasar es lo del 2026-11-01, y solo mengua', () => {
