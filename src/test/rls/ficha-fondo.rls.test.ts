@@ -105,18 +105,26 @@ describe('la ficha firma sobre el fondo del centro (punto 9)', () => {
     if (o.error) throw new Error(`imagen: ${o.error.message}`)
   }
 
-  /** La firma de la ficha, por el camino de verdad: ver y firmar. Devuelve el id de la firma. */
-  async function firmar(N: string, c: Cliente, nombre: string): Promise<string> {
+  /**
+   * La firma de la ficha, por el camino de verdad: ver y firmar. Devuelve el id de la firma y la plantilla que
+   * dijo `ficha_para_firmar` al verla (decisión `2026-12-22-fondo-ficha-para-firmar-dice-la-plantilla-de-verdad.md`).
+   */
+  async function firmar(
+    N: string,
+    c: Cliente,
+    nombre: string
+  ): Promise<{ firma: string; dicha: number }> {
     const v = await c.rpc('ficha_para_firmar', { p_nino_id: N })
     if (v.error) throw new Error(`ver: ${v.error.message}`)
+    const visto = v.data as { hash: string; plantilla_pdf_version: number }
     const f = await c.rpc('firmar_ficha', {
       p_nino_id: N,
-      p_hash_visto: (v.data as { hash: string }).hash,
+      p_hash_visto: visto.hash,
       p_nombre_tecleado: nombre,
       p_firma_imagen: 'data:image/png;base64,iVBORw0KGgo=',
     })
     if (f.error) throw new Error(`firmar: ${f.error.message}`)
-    return f.data as string
+    return { firma: f.data as string, dicha: visto.plantilla_pdf_version }
   }
 
   const fila = (firma: string) =>
@@ -189,8 +197,10 @@ describe('la ficha firma sobre el fondo del centro (punto 9)', () => {
   })
 
   it('sin fondo de ficha se firma con la plantilla 1, sin fondo, y la copia se compone como siempre', async () => {
-    const firma = await firmar(N1, s.uno, 'Tutor Fondo Uno')
+    const { firma, dicha } = await firmar(N1, s.uno, 'Tutor Fondo Uno')
     expect(fila(firma)).toBe('1|-')
+    // Ver para firmar dijo la plantilla con la que se firmó.
+    expect(dicha).toBe(1)
     const r = await s.uno.rpc('leer_ficha_firmada', { p_firma_id: firma })
     expect(r.error).toBeNull()
     const d = r.data as Record<string, unknown>
@@ -204,8 +214,10 @@ describe('la ficha firma sobre el fondo del centro (punto 9)', () => {
   it('con fondo de ficha se firma con la plantilla 2 y ese fondo; la descarga lo baja, da su sha256 y compone', async () => {
     fondoUno = await subir(s.dir, centro.id, 'ficha')
     expect(vigente(centro.id, 'ficha')).toBe(fondoUno.id)
-    const firma = await firmar(N2, s.dos, 'Tutor Fondo Dos')
+    const { firma, dicha } = await firmar(N2, s.dos, 'Tutor Fondo Dos')
     expect(fila(firma)).toBe(`2|${fondoUno.id}`)
+    // Ver para firmar dijo la 2, la que de verdad se usó; hasta esta migración decía la 1.
+    expect(dicha).toBe(2)
     const r = await s.dos.rpc('leer_ficha_firmada', { p_firma_id: firma })
     expect(r.error).toBeNull()
     const copia = copiaFichaFirmadaSchema.parse(r.data)

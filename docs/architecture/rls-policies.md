@@ -1091,6 +1091,9 @@ Migración `20270306120000_feat_ficha_firma_sobre_el_fondo`; decisiones
   con fondo de ficha vigente en el centro (`privado.fondo_vigente`, el último subido, cerrada a todos), la plantilla
   del fondo y ese fondo; sin él, la 1, como antes. Nunca bloquea, y el sello no cambia: la plantilla no entra en
   `privado.ficha_hash`. Lo firmado sigue con su fondo aunque se suba otro.
+- **Ver para firmar** (`ficha_para_firmar`, reescrita desde su definición viva con la misma guarda) dice en
+  `plantilla_pdf_version` la plantilla con la que se firmaría en ese momento, con la regla de la firma; hasta aquí
+  decía siempre la 1. Si entre ver y firmar se sube un fondo, la firma usa el nuevo: la plantilla no está en el sello.
 - **La descarga** baja el fondo con `bajarFondoDeFirma`, solo con `download`, y si sus bytes no dan el sha256 de la
   firma no compone nada (500). La ruta de la copia, su lectura y las plantillas siguen sin Storage (10c).
 - **`fondo_vigente_mandato(centro)`** (`SECURITY DEFINER`, solo `service_role`): el sha256 y la ruta del fondo

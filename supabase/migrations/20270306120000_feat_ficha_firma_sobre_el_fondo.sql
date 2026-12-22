@@ -14,10 +14,12 @@
 -- - `privado.firmar_ficha_comun`: con fondo de ficha vigente, plantilla 2 y ese fondo; sin él, la 1, como hoy.
 --   Nunca bloquea. El sello no cambia: la plantilla no entra en `privado.ficha_hash`.
 -- - `public.leer_ficha_firmada`: devuelve además el sha256 y la ruta del fondo de la firma (NULL en la 1).
+-- - `public.ficha_para_firmar`: `plantilla_pdf_version` es la que usaría la firma en ese momento, con la misma
+--   regla; hasta aquí decía siempre la 1.
 -- - `public.fondo_vigente_mandato(centro)`: el sha256 y la ruta del fondo vigente del mandato, solo para
 --   service_role (el servidor compone el mandato v4). `plantillas_fondo` sigue sin privilegios para nadie.
 --
--- Las dos funciones se reescriben desde su definición VIVA en producción (leída el 2026-12-22), y la guarda
+-- Las tres funciones se reescriben desde su definición VIVA en producción (leída el 2026-12-22), y la guarda
 -- previa comprueba su md5 normalizado. Sin orden con el despliegue: la app de hoy no lee las claves nuevas y
 -- sin fondo subido todo firma como antes. La aplica el responsable por SQL Editor, copiando el fichero. Tras
 -- aplicar: registrar en supabase_migrations.schema_migrations.
@@ -49,6 +51,11 @@ BEGIN
     INTO v_md5 FROM pg_proc p WHERE p.oid = to_regprocedure('public.leer_ficha_firmada(uuid)');
   IF v_md5 IS DISTINCT FROM '20add741628b8981a672e1ac90d858ce' THEN
     RAISE EXCEPTION 'public.leer_ficha_firmada no es la viva del 2026-12-22: %', coalesce(v_md5, 'falta');
+  END IF;
+  SELECT md5(regexp_replace(regexp_replace(replace(p.prosrc, E'\r', ''), '--[^\n]*', '', 'g'), '\s+', ' ', 'g'))
+    INTO v_md5 FROM pg_proc p WHERE p.oid = to_regprocedure('public.ficha_para_firmar(uuid)');
+  IF v_md5 IS DISTINCT FROM '4302feaee6ba3645daa27e6eb81417fb' THEN
+    RAISE EXCEPTION 'public.ficha_para_firmar no es la viva del 2026-12-22: %', coalesce(v_md5, 'falta');
   END IF;
 END
 $guarda$;
@@ -226,6 +233,50 @@ BEGIN
     'fondo_sha256', v_fondo_sha256, 'fondo_ruta', v_fondo_ruta);
 END $function$;
 
+-- ---- 4b. Ver para firmar dice la plantilla con la que se firmaría (desde la viva) ----
+-- La misma regla que la firma (paso 3): la del fondo de ficha vigente y, sin él, la de siempre. Decisión
+-- `2026-12-22-fondo-ficha-para-firmar-dice-la-plantilla-de-verdad.md`. Solo cambia esa clave: el campo se
+-- queda porque la app de hoy lo exige (`fichaSchema`).
+CREATE OR REPLACE FUNCTION public.ficha_para_firmar(p_nino_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_ficha jsonb;
+  v_rol text;
+  v_centro uuid := privado.centro_de_nino(p_nino_id);
+  v_bloqueada date;
+BEGIN
+  IF auth.uid() IS NOT NULL AND public.es_admin(v_centro) AND NOT public.is_superadmin() THEN
+    SELECT CASE WHEN bool_or(r.rol::text = 'admin') THEN 'admin' ELSE 'directora' END INTO v_rol
+      FROM public.roles_usuario r
+     WHERE r.usuario_id = auth.uid() AND r.centro_id = v_centro AND r.deleted_at IS NULL
+       AND r.rol::text IN ('admin', 'directora');
+  ELSE
+    PERFORM privado.puerta_firma_tutor(p_nino_id);
+    v_rol := 'tutor_legal';
+  END IF;
+
+  v_bloqueada := privado.ficha_medica_bloqueada_desde(p_nino_id);
+  IF v_bloqueada IS NOT NULL THEN
+    RAISE EXCEPTION 'ficha médica bloqueada desde %', v_bloqueada
+      USING ERRCODE = 'object_not_in_prerequisite_state', DETAIL = v_bloqueada::text;
+  END IF;
+
+  v_ficha := privado.ficha_canonica(p_nino_id, 1);
+  INSERT INTO public.lecturas_ficha_medica (nino_id, centro_id, lector_id, rol_lector, origen, campos)
+  SELECT p_nino_id, v_centro, auth.uid(), v_rol, 'alta',
+         COALESCE(ARRAY(SELECT k FROM jsonb_each_text(CASE WHEN jsonb_typeof(v_ficha->'medico') = 'object' THEN v_ficha->'medico' ELSE '{}'::jsonb END) e(k, v)
+                         WHERE v IS NOT NULL ORDER BY k), '{}');
+  RETURN jsonb_build_object(
+    'ficha', v_ficha, 'hash', privado.ficha_hash(v_ficha),
+    'ficha_version', 1,
+    'plantilla_pdf_version', COALESCE((privado.fondo_vigente(v_centro, 'ficha')).plantilla_version,
+                                      privado.ficha_plantilla_pdf_version()));
+END $function$;
+
 -- ---- 5. El fondo vigente del mandato, para el servidor ----
 CREATE OR REPLACE FUNCTION public.fondo_vigente_mandato(p_centro_id uuid)
  RETURNS TABLE(sha256 text, ruta text)
@@ -278,14 +329,21 @@ BEGIN
      OR has_function_privilege('anon', 'public.leer_ficha_firmada(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'public.leer_ficha_firmada perdió su forma (SECURITY DEFINER para authenticated)';
   END IF;
+  IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = 'public.ficha_para_firmar(uuid)'::regprocedure)
+     OR NOT has_function_privilege('authenticated', 'public.ficha_para_firmar(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.ficha_para_firmar(uuid)', 'EXECUTE')
+     OR has_function_privilege('service_role', 'public.ficha_para_firmar(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'public.ficha_para_firmar perdió su forma (SECURITY DEFINER solo para authenticated)';
+  END IF;
   IF position('privado.fondo_vigente(' IN (SELECT prosrc FROM pg_proc WHERE oid = 'privado.firmar_ficha_comun(uuid,text,text,text,inet,text,firma_metodo,tipo_vinculo,uuid)'::regprocedure)) = 0
-     OR position('fondo_sha256' IN (SELECT prosrc FROM pg_proc WHERE oid = 'public.leer_ficha_firmada(uuid)'::regprocedure)) = 0 THEN
-    RAISE EXCEPTION 'la firma o la lectura no quedaron con el fondo';
+     OR position('fondo_sha256' IN (SELECT prosrc FROM pg_proc WHERE oid = 'public.leer_ficha_firmada(uuid)'::regprocedure)) = 0
+     OR position('privado.fondo_vigente(' IN (SELECT prosrc FROM pg_proc WHERE oid = 'public.ficha_para_firmar(uuid)'::regprocedure)) = 0 THEN
+    RAISE EXCEPTION 'la firma, la lectura o ver para firmar no quedaron con el fondo';
   END IF;
   IF has_table_privilege('authenticated', 'public.plantillas_fondo', 'SELECT')
      OR has_table_privilege('service_role', 'public.plantillas_fondo', 'SELECT') THEN
     RAISE EXCEPTION 'public.plantillas_fondo tiene privilegios para alguien';
   END IF;
-  RAISE NOTICE 'guarda posterior: la columna con su FK y su CHECK, la sesión con sus diez columnas, 4 funciones en su sitio';
+  RAISE NOTICE 'guarda posterior: la columna con su FK y su CHECK, la sesión con sus diez columnas, 5 funciones en su sitio';
 END
 $guarda$;
