@@ -39,20 +39,25 @@ test('sonda: la profesora que es madre en su mismo centro', async ({ page }) => 
   await page.waitForLoadState('networkidle')
   apuntar(`P1 tras el login: ${ruta(page)}`)
 
-  const botones = page.getByRole('main').getByRole('button')
+  const botones = page.getByRole('button')
   const nombres = (await botones.allTextContents()).map((x) => x.trim())
   apuntar(`P2 botones del selector: ${JSON.stringify(nombres)}`)
 
   const tutor = page.getByRole('button', { name: 'Tutor legal', exact: true })
   if (await tutor.count()) {
     await tutor.click()
-    await page
-      .waitForURL((u) => !u.pathname.endsWith('/select-role'), { timeout: 30_000 })
-      .catch(() => {})
+    // La navegación es del cliente (router.push) y la puerta del layout redirige en el servidor: se espera a que
+    // la página pinte algo (un h1 o «No tienes acceso»), hasta 30 s, y se apunta lo que haya entonces.
+    const algo = page.getByRole('heading', { level: 1 }).or(page.getByText('No tienes acceso'))
+    const pinto = await algo
+      .first()
+      .waitFor({ timeout: 30_000 })
+      .then(() => true)
+      .catch(() => false)
     await page.waitForLoadState('networkidle')
     const prohibido = await page.getByText('No tienes acceso').count()
     apuntar(
-      `P3 tras pulsar «Tutor legal»: ${ruta(page)} · h1 «${await h1(page)}» · «No tienes acceso»: ${prohibido > 0}`
+      `P3 tras pulsar «Tutor legal»: ${ruta(page)} · pintó algo en 30 s: ${pinto} · h1 «${await h1(page)}» · «No tienes acceso»: ${prohibido > 0}`
     )
   } else apuntar('P3 no hay botón «Tutor legal»')
 
