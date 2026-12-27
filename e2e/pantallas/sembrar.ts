@@ -168,6 +168,14 @@ export default async function sembrar(): Promise<void> {
     autorizado: await cuentaCon('Autorizado Demo Pantallas', 'autorizado'),
     sinRol: await cuentaCon('Sin Rol Demo Pantallas', null),
   }
+  // SONDA profe-madre (no se mergea): la misma persona, profesora y tutora legal en este centro.
+  const profeMadre = await cuentaCon('Profe Madre Demo Pantallas', 'profe')
+  hecho(
+    await svc
+      .from('roles_usuario')
+      .insert({ usuario_id: profeMadre.id, centro_id: centroId, rol: 'tutor_legal' }),
+    'segundo rol de la profe-madre'
+  )
   hecho(
     await svc.from('profes_aulas').insert({
       profe_id: profeId,
@@ -215,6 +223,7 @@ export default async function sembrar(): Promise<void> {
     primeroDelMenu,
     diaMesSinPlantilla,
     cuentas,
+    profeMadre,
   }
   mkdirSync(path.dirname(ESTADO), { recursive: true })
   writeFileSync(ESTADO, JSON.stringify(estado))

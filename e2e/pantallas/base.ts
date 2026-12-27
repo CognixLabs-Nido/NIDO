@@ -30,6 +30,8 @@ export interface Sembrado {
     'titular' | 'directora' | 'superusuario' | 'tutor' | 'autorizado' | 'sinRol',
     Cuenta & { id: string }
   >
+  /** SONDA profe-madre (no se mergea): profe y tutor_legal en el MISMO centro, sin niño. */
+  profeMadre: Cuenta & { id: string }
   /** Mes con plantilla publicada: un día con menú y otro sin él, los dos laborables. */
   diaConMenu: string
   diaSinMenu: string
