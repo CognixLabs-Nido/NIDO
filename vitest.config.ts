@@ -20,7 +20,10 @@ const sharedEnv = {
 }
 
 export default defineConfig({
-  plugins: [react(), tsconfigPaths()],
+  // Solo el tsconfig de la raíz: sin `projects`, el plugin recorre el repo y
+  // lee también el de apps/mobile, que extiende `expo/tsconfig.base` y en el
+  // job de la web (sin las dependencias de la app) no se puede parsear.
+  plugins: [react(), tsconfigPaths({ projects: ['./tsconfig.json'] })],
   resolve: {
     alias: {
       // `import 'server-only'` lanza en cualquier entorno que no sea
