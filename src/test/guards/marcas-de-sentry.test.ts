@@ -19,6 +19,8 @@ import { TOPE_DEL_ARBOL } from './tope-del-arbol'
  * el intento de entrada, el avatar al listar y al borrar, los dos exports y la pasada de retención) y 16
  * `basta-sentry:` (el 16.º, el propio aviso de plataforma cuando no entra: es el último recurso).
  * Con `20270227120000`: 17 `aviso:` (el 17.º, la cuenta de Auth que no se borró ni se anonimizó).
+ * Con el PR 1 de la app móvil (2026-12-27): de 20 a 22 `aviso:` (salir desde la app: los dos de
+ * `sign-out.ts`, la misma llamada a Auth y el mismo reintento).
  */
 const RAIZ = path.resolve(__dirname, '../../..')
 const MARCA = /^\s*\/\/ (aviso|basta-sentry):\s*\S/gm
@@ -26,6 +28,7 @@ const MARCA = /^\s*\/\/ (aviso|basta-sentry):\s*\S/gm
 const ESPERADAS: Record<string, { aviso: number; bastaSentry: number }> = {
   'src/app/[locale]/export/[tipo]/[id]/route.ts': { aviso: 1, bastaSentry: 0 },
   'src/app/[locale]/export/me/route.ts': { aviso: 1, bastaSentry: 0 },
+  'src/app/api/app/v1/salir/route.ts': { aviso: 2, bastaSentry: 0 },
   'src/app/api/cron/retencion/route.ts': { aviso: 1, bastaSentry: 0 },
   'src/features/alta/lib/mandato-v3-servidor.ts': { aviso: 0, bastaSentry: 1 },
   'src/features/auth/actions/accept-invitation.ts': { aviso: 3, bastaSentry: 0 },
@@ -85,12 +88,12 @@ describe('las marcas aviso: / basta-sentry:', () => {
     }
   )
 
-  it('el total: 20 aviso: y 20 basta-sentry:', () => {
+  it('el total: 22 aviso: y 20 basta-sentry:', () => {
     const total = Object.values(ESPERADAS).reduce(
       (a, v) => ({ aviso: a.aviso + v.aviso, bastaSentry: a.bastaSentry + v.bastaSentry }),
       { aviso: 0, bastaSentry: 0 }
     )
-    expect(total).toEqual({ aviso: 20, bastaSentry: 20 })
+    expect(total).toEqual({ aviso: 22, bastaSentry: 20 })
   })
 
   it('la forma 7 está ENCENDIDA en la configuración del lint (PR 2): apagarla no deja pasar un sitio sin marca', () => {
