@@ -76,6 +76,26 @@ describe('listo.sh exige que cada check verde haya corrido tests', () => {
     expect(py).toContain("'fichero': 'pantallas-informe.json'")
   })
 
+  it('App móvil: el informe de jest y su glob son los que listo.py lee', () => {
+    // Decisión del 2026-12-27: el check de la app, declarado en listo.py desde su primer commit.
+    const jest = leer('apps/mobile/jest.config.js')
+    const paquete = JSON.parse(leer('apps/mobile/package.json')) as {
+      scripts: Record<string, string>
+    }
+    const py = leer('scripts/listo.py')
+    const yml = leer('.github/workflows/app-movil.yml')
+    // Premisa: se ha leído el testMatch de la app (si la forma cambia, el regex no casa y esto lo dice).
+    const testMatch = cadenas(/testMatch: \[([^\]]*)\]/.exec(jest)?.[1] ?? '')
+    expect(testMatch).toEqual(['<rootDir>/src/**/*.test.ts', '<rootDir>/src/**/*.test.tsx'])
+    expect(cadenas(/^GLOBS_APP = \[([^\]]*)\]/m.exec(py)?.[1] ?? '')).toEqual(
+      testMatch.map((g) => g.replace('<rootDir>', 'apps/mobile'))
+    )
+    expect(paquete.scripts['test:ci']).toBe('jest --ci --json --outputFile=app-movil-tests.json')
+    expect(yml).toMatch(/run: npm run test:ci/)
+    expect(yml).toMatch(/name: app-movil-tests\n\s+path: apps\/mobile\/app-movil-tests\.json/)
+    expect(py).toContain("'App móvil': {'artefacto': 'app-movil-tests', 'proyecto': 'app-movil'}")
+  })
+
   it('cada job de los workflows de pull_request está clasificado', () => {
     const r = listo('--censo')
     expect(r.stdout, r.stderr).toMatch(/censo: \d+ checks, 0 sin clasificar/)

@@ -1,0 +1,52 @@
+import { pedir } from '../cliente'
+
+const base = 'https://nido.test'
+
+function respuesta(status: number, cuerpo: unknown) {
+  return jest.fn(async () => new Response(JSON.stringify(cuerpo), { status }))
+}
+
+describe('el cliente de la API de la app', () => {
+  it('manda el token y el centro en sus cabeceras, y devuelve el dato', async () => {
+    const f = respuesta(200, { success: true, data: { area: 'familia' } })
+    const r = await pedir(
+      base,
+      'inicio',
+      { token: 'tok', centro: 'c-1' },
+      f as unknown as typeof fetch
+    )
+    expect(r).toEqual({ ok: true, data: { area: 'familia' } })
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('https://nido.test/api/app/v1/inicio')
+    expect(init.headers).toMatchObject({ authorization: 'Bearer tok', 'x-nido-centro': 'c-1' })
+  })
+
+  it('un error de la API llega con su clave y su estado', async () => {
+    const f = respuesta(401, { success: false, error: 'app.sin_sesion' })
+    expect(await pedir(base, 'yo', {}, f as unknown as typeof fetch)).toEqual({
+      ok: false,
+      error: 'app.sin_sesion',
+      status: 401,
+    })
+  })
+
+  it('sin red, o una respuesta que no es de la API: «no se ha podido conectar», nunca un dato vacío', async () => {
+    const caida = jest.fn(async () => {
+      throw new TypeError('Network request failed')
+    })
+    expect(await pedir(base, 'yo', {}, caida as unknown as typeof fetch)).toEqual({
+      ok: false,
+      error: 'app.sin_red',
+      status: 0,
+    })
+    const html = jest.fn(async () => new Response('<html>', { status: 502 }))
+    expect(await pedir(base, 'yo', {}, html as unknown as typeof fetch)).toEqual({
+      ok: false,
+      error: 'app.sin_red',
+      status: 502,
+    })
+    // Un 200 sin `success: true` tampoco es un dato.
+    const raro = respuesta(200, { data: [] })
+    expect((await pedir(base, 'yo', {}, raro as unknown as typeof fetch)).ok).toBe(false)
+  })
+})

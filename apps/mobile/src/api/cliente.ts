@@ -1,0 +1,48 @@
+/**
+ * El cliente de la API de la app (`/api/app/v1/…` de la web, decisión del 2026-12-27). Cada respuesta es el dato o
+ * la clave i18n del error, como la contesta la web; un fallo de red es `app.sin_red`, nunca «no hay».
+ */
+export type Respuesta<T> = { ok: true; data: T } | { ok: false; error: string; status: number }
+
+export interface Peticion {
+  metodo?: 'GET' | 'POST'
+  cuerpo?: unknown
+  token?: string | null
+  centro?: string | null
+}
+
+export async function pedir<T>(
+  base: string,
+  ruta: string,
+  { metodo = 'GET', cuerpo, token, centro }: Peticion = {},
+  hacerFetch: typeof fetch = fetch
+): Promise<Respuesta<T>> {
+  const headers: Record<string, string> = { accept: 'application/json' }
+  if (cuerpo !== undefined) headers['content-type'] = 'application/json'
+  if (token) headers.authorization = `Bearer ${token}`
+  if (centro) headers['x-nido-centro'] = centro
+  let r: Response
+  try {
+    r = await hacerFetch(`${base}/api/app/v1/${ruta}`, {
+      method: metodo,
+      headers,
+      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+    })
+  } catch {
+    return { ok: false, error: 'app.sin_red', status: 0 }
+  }
+  let json: unknown
+  try {
+    json = await r.json()
+  } catch {
+    // Una respuesta que no es de la API (un proxy, una página de error): no se sabe qué pasó.
+    return { ok: false, error: 'app.sin_red', status: r.status }
+  }
+  const j = json as { success?: unknown; data?: unknown; error?: unknown }
+  if (r.ok && j.success === true) return { ok: true, data: j.data as T }
+  return {
+    ok: false,
+    error: typeof j.error === 'string' ? j.error : 'app.sin_red',
+    status: r.status,
+  }
+}

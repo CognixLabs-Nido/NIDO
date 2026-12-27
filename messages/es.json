@@ -6299,5 +6299,71 @@
       "importe": "El importe no es válido.",
       "curso_cerrado": "Ese curso está cerrado: su importe ya no se cambia."
     }
+  },
+  "app": {
+    "nombre": "NIDO",
+    "destinos": {
+      "inicio": "Inicio",
+      "mensajes": "Mensajes",
+      "fotos": "Fotos",
+      "autorizaciones": "Autorizaciones",
+      "calendario": "Calendario",
+      "agenda_diaria": "Agenda diaria",
+      "pendientes": "Pendientes",
+      "ninos_familias": "Niños y familias",
+      "aulas": "Aulas",
+      "recibos": "Recibos",
+      "informes": "Informes",
+      "citas": "Citas",
+      "recordatorios": "Recordatorios",
+      "documentos_centro": "Documentos del centro",
+      "menu_comida": "Menú",
+      "servicios": "Servicios",
+      "centro": "Centro",
+      "familias": "Familias",
+      "organizacion": "Organización",
+      "entradas": "Entradas",
+      "dinero": "Dinero",
+      "autorizaciones_fotos": "Autorizaciones y fotos",
+      "comunicacion": "Comunicación",
+      "rgpd": "RGPD"
+    },
+    "menu": {
+      "titulo": "Menú",
+      "cambiar_perfil": "Cambiar de perfil",
+      "salir": "Salir",
+      "abrir": "Abrir el menú",
+      "cerrar": "Cerrar el menú",
+      "perfil": "Perfil",
+      "idioma": "Idioma"
+    },
+    "perfiles": {
+      "titulo": "¿Con qué perfil entras?",
+      "familia": "Familia",
+      "profesora": "Profesora",
+      "direccion": "Dirección",
+      "centro_sin_nombre": "Centro sin nombre",
+      "ninguno": "Tu cuenta no tiene ningún perfil en un centro."
+    },
+    "contadores": {
+      "no_leido": "No se ha podido leer"
+    },
+    "proximamente": "Esta parte llega en la próxima versión de la app. Mientras, está en la web.",
+    "abrir_en_la_web": "Abrir en la web",
+    "reintentar": "Reintentar",
+    "sin_red": "No se ha podido conectar con NIDO. Comprueba la conexión y vuelve a intentarlo.",
+    "sin_sesion": "Tu sesión ha terminado. Vuelve a entrar.",
+    "acuses_pendientes": "Antes de seguir tienes que aceptar los términos y la política de privacidad. Se abren en el navegador.",
+    "elegir_centro": "Elige primero en qué centro entras.",
+    "sin_area": "En este centro no tienes ningún perfil con el que entrar en la app.",
+    "entrar": {
+      "sin_sesion": "Has entrado, pero la app no ha recibido tu sesión. Vuelve a intentarlo."
+    },
+    "sin_config": "Esta versión de la app no sabe dónde está NIDO (falta EXPO_PUBLIC_NIDO_URL al construirla).",
+    "idiomas": {
+      "es": "Castellano",
+      "en": "English",
+      "va": "Valencià"
+    }
   }
 }

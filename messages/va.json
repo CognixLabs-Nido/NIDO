@@ -6299,5 +6299,71 @@
       "importe": "L’import no és vàlid.",
       "curso_cerrado": "Eixe curs està tancat: el seu import ja no es canvia."
     }
+  },
+  "app": {
+    "nombre": "NIDO",
+    "destinos": {
+      "inicio": "Inici",
+      "mensajes": "Missatges",
+      "fotos": "Fotos",
+      "autorizaciones": "Autoritzacions",
+      "calendario": "Calendari",
+      "agenda_diaria": "Agenda diària",
+      "pendientes": "Pendents",
+      "ninos_familias": "Xiquets i famílies",
+      "aulas": "Aules",
+      "recibos": "Rebuts",
+      "informes": "Informes",
+      "citas": "Cites",
+      "recordatorios": "Recordatoris",
+      "documentos_centro": "Documents del centre",
+      "menu_comida": "Menú",
+      "servicios": "Serveis",
+      "centro": "Centre",
+      "familias": "Famílies",
+      "organizacion": "Organització",
+      "entradas": "Entrades",
+      "dinero": "Diners",
+      "autorizaciones_fotos": "Autoritzacions i fotos",
+      "comunicacion": "Comunicació",
+      "rgpd": "RGPD"
+    },
+    "menu": {
+      "titulo": "Menú",
+      "cambiar_perfil": "Canviar de perfil",
+      "salir": "Eixir",
+      "abrir": "Obrir el menú",
+      "cerrar": "Tancar el menú",
+      "perfil": "Perfil",
+      "idioma": "Idioma"
+    },
+    "perfiles": {
+      "titulo": "Amb quin perfil entres?",
+      "familia": "Família",
+      "profesora": "Professora",
+      "direccion": "Direcció",
+      "centro_sin_nombre": "Centre sense nom",
+      "ninguno": "El teu compte no té cap perfil en un centre."
+    },
+    "contadores": {
+      "no_leido": "No s'ha pogut llegir"
+    },
+    "proximamente": "Aquesta part arriba en la pròxima versió de l'app. Mentrestant, està en la web.",
+    "abrir_en_la_web": "Obrir en la web",
+    "reintentar": "Tornar-ho a intentar",
+    "sin_red": "No s'ha pogut connectar amb NIDO. Comprova la connexió i torna-ho a intentar.",
+    "sin_sesion": "La teua sessió ha acabat. Torna a entrar.",
+    "acuses_pendientes": "Abans de continuar has d'acceptar els termes i la política de privacitat. S'obrin en el navegador.",
+    "elegir_centro": "Tria primer en quin centre entres.",
+    "sin_area": "En aquest centre no tens cap perfil amb què entrar en l'app.",
+    "entrar": {
+      "sin_sesion": "Has entrat, però l'app no ha rebut la teua sessió. Torna-ho a intentar."
+    },
+    "sin_config": "Aquesta versió de l'app no sap on està NIDO (falta EXPO_PUBLIC_NIDO_URL en construir-la).",
+    "idiomas": {
+      "es": "Castellano",
+      "en": "English",
+      "va": "Valencià"
+    }
   }
 }
