@@ -11,6 +11,7 @@ import { resolverCentroActivo, type CentroDelUsuario, type Rol } from './resolve
 import { CABECERA_RUTA_PEDIDA } from './ruta-pedida'
 import { esSuperusuario, leerCentrosDe } from './roles-del-usuario'
 import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
+import { sesionDeLaApp } from '@/lib/app-movil/sesion'
 
 /**
  * Punto único de la app para saber en qué centro está el usuario (multicentro · Fase 1).
@@ -74,7 +75,12 @@ export const getEstadoCentro = cache(async (): Promise<EstadoCentro> => {
   if (leido === null) return { tipo: 'sin_sesion' }
   const { centros, esSuperusuario: esSuper } = leido
 
-  const cookie = (await cookies()).get(COOKIE_CENTRO_ACTIVO)?.value
+  // La app móvil no tiene cookies: dice su centro en `X-Nido-Centro` (decisión del 2026-12-27). Vale lo mismo que la
+  // cookie: elige entre los centros de la persona, no autoriza nada.
+  const app = sesionDeLaApp()
+  const cookie = app
+    ? (app.centroId ?? undefined)
+    : (await cookies()).get(COOKIE_CENTRO_ACTIVO)?.value
   // El superusuario elige siempre (su entrada se audita al elegir), aunque haya un solo centro.
   const r = resolverCentroActivo(centros, cookie, { exigirEleccion: esSuper })
   if (r.tipo === 'sin_centro') return r

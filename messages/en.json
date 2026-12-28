@@ -6299,5 +6299,71 @@
       "importe": "The amount is not valid.",
       "curso_cerrado": "That year is closed: its amount can no longer be changed."
     }
+  },
+  "app": {
+    "nombre": "NIDO",
+    "destinos": {
+      "inicio": "Home",
+      "mensajes": "Messages",
+      "fotos": "Photos",
+      "autorizaciones": "Authorisations",
+      "calendario": "Calendar",
+      "agenda_diaria": "Daily agenda",
+      "pendientes": "Pending",
+      "ninos_familias": "Children and families",
+      "aulas": "Classrooms",
+      "recibos": "Receipts",
+      "informes": "Reports",
+      "citas": "Appointments",
+      "recordatorios": "Reminders",
+      "documentos_centro": "School documents",
+      "menu_comida": "Menu",
+      "servicios": "Services",
+      "centro": "School",
+      "familias": "Families",
+      "organizacion": "Organisation",
+      "entradas": "Admissions",
+      "dinero": "Money",
+      "autorizaciones_fotos": "Authorisations and photos",
+      "comunicacion": "Communication",
+      "rgpd": "GDPR"
+    },
+    "menu": {
+      "titulo": "Menu",
+      "cambiar_perfil": "Switch profile",
+      "salir": "Sign out",
+      "abrir": "Open the menu",
+      "cerrar": "Close the menu",
+      "perfil": "Profile",
+      "idioma": "Language"
+    },
+    "perfiles": {
+      "titulo": "Which profile do you want to use?",
+      "familia": "Family",
+      "profesora": "Teacher",
+      "direccion": "Management",
+      "centro_sin_nombre": "Unnamed school",
+      "ninguno": "Your account has no profile at any school."
+    },
+    "contadores": {
+      "no_leido": "Could not be read"
+    },
+    "proximamente": "This part arrives in the next version of the app. Meanwhile, it is on the website.",
+    "abrir_en_la_web": "Open on the website",
+    "reintentar": "Try again",
+    "sin_red": "Could not connect to NIDO. Check your connection and try again.",
+    "sin_sesion": "Your session has ended. Please sign in again.",
+    "acuses_pendientes": "Before you continue you need to accept the terms and the privacy policy. They open in the browser.",
+    "elegir_centro": "First choose which school you are entering.",
+    "sin_area": "At this school you have no profile you can use in the app.",
+    "entrar": {
+      "sin_sesion": "You signed in, but the app did not receive your session. Please try again."
+    },
+    "sin_config": "This version of the app does not know where NIDO is (EXPO_PUBLIC_NIDO_URL was missing when it was built).",
+    "idiomas": {
+      "es": "Castellano",
+      "en": "English",
+      "va": "Valencià"
+    }
   }
 }

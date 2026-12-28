@@ -4,11 +4,9 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
-import { createClient } from '@/lib/supabase/server'
-import { logger } from '@/shared/lib/logger'
-
 import { COOKIE_CENTRO_ACTIVO, OPCIONES_COOKIE_CENTRO_ACTIVO } from '../contexto/cookie'
 import { contextoEnCentro } from '../contexto/get-contexto-centro'
+import { registrarEntradaEnCentro } from '../lib/entrada-en-centro'
 import { rutaDeVuelta } from '../contexto/ruta-de-vuelta'
 import { falloDeLectura } from '@/shared/lib/frontera-lectura'
 
@@ -42,18 +40,8 @@ export async function elegirCentro(entrada: {
     const contexto = await contextoEnCentro(parsed.data.centroId)
     if (!contexto) return { success: false, error: 'centros.elegir.errors.no_es_tuyo' }
 
-    if (contexto.esSuperusuario) {
-      const supabase = await createClient()
-      const { error } = await supabase.rpc('registrar_entrada_superusuario', {
-        p_centro_id: contexto.centroId,
-      })
-      if (error) {
-        logger.warn('elegirCentro: no se pudo registrar la entrada del superusuario', {
-          code: error.code,
-        })
-        return { success: false, error: 'centros.elegir.errors.entrada_no_registrada' }
-      }
-    }
+    if ((await registrarEntradaEnCentro(contexto)) === 'no_registrada')
+      return { success: false, error: 'centros.elegir.errors.entrada_no_registrada' }
     // La del superusuario, de sesión (sin maxAge).
     const { maxAge, ...deSesion } = OPCIONES_COOKIE_CENTRO_ACTIVO
     const opciones = contexto.esSuperusuario ? deSesion : { ...deSesion, maxAge }

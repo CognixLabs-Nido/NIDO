@@ -17,6 +17,8 @@ const eslintConfig = defineConfig([
     'src/types/database.ts',
     // Los casos del codemod de lecturas: su texto exacto ES el caso (entrada y salida esperada).
     'scripts/codemods/casos-lectura/**',
+    // La app móvil (docs/specs/app-movil/): su propio lint, el de Expo, con su propia config y sus dependencias.
+    'apps/**',
   ]),
   {
     rules: {

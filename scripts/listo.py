@@ -337,6 +337,10 @@ CHECKS_CON_TESTS = {
     # Playwright, no vitest (decisión del 2026-12-19: «declara Pantallas con su recuento de tests, como los demás»).
     'Pantallas (app real)': {'artefacto': 'pantallas-informe', 'proyecto': 'pantallas',
                              'fichero': 'pantallas-informe.json'},
+    # La app móvil (decisión del 2026-12-27, «El check nuevo declarado en listo.py en su primer commit»): jest, cuyo
+    # informe JSON tiene la forma del de vitest; sus tests son `apps/mobile/src/**` (GLOBS_APP, el testMatch de
+    # apps/mobile/jest.config.js).
+    'App móvil': {'artefacto': 'app-movil-tests', 'proyecto': 'app-movil'},
 }
 CHECKS_SIN_TESTS = {
     'Cadena — se guardó y te digo que no': 'escáner estático (scripts/ci/cadena-tras-escritura.cjs), no corre tests',
@@ -350,12 +354,16 @@ CHECKS_SIN_TESTS = {
 GLOBS_RLS = ['src/test/rls/**/*.test.ts', 'src/test/audit/**/*.test.ts']
 GLOBS_UNIT = ['src/**/*.test.ts', 'src/**/*.test.tsx']
 GLOBS_PANTALLAS = ['e2e/pantallas/**/*.spec.ts']
+GLOBS_APP = ['apps/mobile/src/**/*.test.ts', 'apps/mobile/src/**/*.test.tsx']
 
 
 def ficheros_de_proyecto(proyecto, rutas):
     if proyecto == 'pantallas':
         pw = [glob_a_regex(g) for g in GLOBS_PANTALLAS]
         return sorted(f for f in rutas if any(r.match(f) for r in pw))
+    if proyecto == 'app-movil':
+        app = [glob_a_regex(g) for g in GLOBS_APP]
+        return sorted(f for f in rutas if any(r.match(f) for r in app))
     rls = [glob_a_regex(g) for g in GLOBS_RLS]
     es_rls = lambda f: any(r.match(f) for r in rls)  # noqa: E731
     if proyecto == 'rls':
@@ -379,7 +387,11 @@ def clase_de_check(nombre):
 
 
 def _relativa(ruta):
-    """El informe trae rutas absolutas del runner (…/NIDO/NIDO/src/…): desde `src/`."""
+    """El informe trae rutas absolutas del runner (…/NIDO/NIDO/src/…): desde `src/`. Las de la app móvil
+    (…/NIDO/NIDO/apps/mobile/src/…), desde `apps/`: si no, se leerían como un `src/` de la web."""
+    i = ruta.find('/apps/mobile/')
+    if i >= 0:
+        return ruta[i + 1:]
     i = ruta.find('/src/')
     return ruta[i + 1:] if i >= 0 else ruta
 
@@ -443,7 +455,8 @@ def verificar_recuentos(verdes, informes, rutas_repo):
             no_verif.append(f'{nombre}: {inf or "sin informe de tests"}')
             lineas.append(f'  ? NO LEÍDO    {nombre}  ({inf or "sin informe"})')
             continue
-        forma = 'Playwright' if info['proyecto'] == 'pantallas' else 'vitest'
+        forma = ('Playwright' if info['proyecto'] == 'pantallas' else
+                 'jest' if info['proyecto'] == 'app-movil' else 'vitest')
         try:
             ficheros, total, ok, fallidos, saltados, otra = (
                 _filas_playwright(inf) if forma == 'Playwright' else _filas_vitest(inf))
@@ -735,7 +748,7 @@ def censo_local(raiz=None):
 
 # ---------------------------------------------------------------- --sin-tests
 
-RE_RUNNER = re.compile(r'\b(vitest|playwright)\b')
+RE_RUNNER = re.compile(r'\b(vitest|playwright|jest)\b(?!-)')
 RE_NPM = re.compile(r'\bnpm\s+(?:(test|t)\b|run(?:-script)?\s+([\w:.-]+))')
 RE_GUION = re.compile(r'(?:\b(?:node|bash|sh|python3?)\s+|(?<![\w/])\./)((?:scripts|e2e)/[\w./-]+)')
 
@@ -1016,6 +1029,36 @@ def autotest():
     m, nv, _ = verificar_recuentos(v_pw, dict(buenos, **{pw: bien_pw | {'suites': None}}), repo_pw)
     caso('Playwright: informe sin la forma → NO VERIFICADO', (m, [x.split(':')[0] for x in nv]), ([], [pw]))
 
+    # La app móvil (decisión del 2026-12-27): jest, con la forma del informe de vitest; sus rutas, desde `apps/`.
+    app = 'App móvil'
+    repo_app = repo + ['apps/mobile/src/navegacion/__tests__/menus.test.ts', 'apps/mobile/src/b.test.tsx',
+                       'apps/mobile/src/navegacion/menus.ts', 'apps/mobile/node_modules/x/y.test.ts']
+    caso('app: el proyecto son los test de apps/mobile/src, ni su código ni node_modules',
+         ficheros_de_proyecto('app-movil', repo_app),
+         ['apps/mobile/src/b.test.tsx', 'apps/mobile/src/navegacion/__tests__/menus.test.ts'])
+    caso('app: sus tests no cuentan en el proyecto unit', ficheros_de_proyecto('unit', repo_app),
+         ficheros_de_proyecto('unit', repo))
+    caso('app: la ruta del informe, desde apps/ (no como un src/ de la web)',
+         _relativa(raiz + 'apps/mobile/src/b.test.tsx'), 'apps/mobile/src/b.test.tsx')
+    bien_app = informe(['apps/mobile/src/navegacion/__tests__/menus.test.ts', 'apps/mobile/src/b.test.tsx'])
+    v_app = verdes7 + [app]
+    m, nv, l = verificar_recuentos(v_app, dict(buenos, **{app: bien_app}), repo_app)
+    caso('app: control positivo, con su recuento y su cobertura',
+         (m, nv, any('✓ recuento    App móvil  (2 ficheros, 4 tests: 4 ok' in x for x in l),
+          any('✓ cobertura   app-movil: los 2 ficheros' in x for x in l)), ([], [], True, True))
+    m, nv, _ = verificar_recuentos(v_app, dict(buenos, **{app: informe([])}), repo_app)
+    caso('app: verde con 0 tests → NO LISTO', any(x.startswith(f'{app}: 0 tests') for x in m), True)
+    m, _, _ = verificar_recuentos(v_app, dict(buenos, **{app: informe(['apps/mobile/src/b.test.tsx'])}), repo_app)
+    caso('app: un test del árbol sin correr',
+         any('sin correr: apps/mobile/src/navegacion/__tests__/menus.test.ts' in x for x in m), True)
+    m, _, _ = verificar_recuentos(v_app, dict(buenos, **{app: bien_app | {'testResults': bien_app['testResults'] + [
+        {'name': raiz + 'src/x/__tests__/u.test.ts', 'assertionResults': [{'status': 'passed'}]}],
+        'numTotalTests': 5, 'numPassedTests': 5}}), repo_app)
+    caso('app: un test de la web en su informe', any('fuera del proyecto app-movil' in x for x in m), True)
+    m, nv, _ = verificar_recuentos(v_app, dict(buenos, **{app: {'numTotalTests': 3}}), repo_app)
+    caso('app: informe sin la forma → NO VERIFICADO, nombrando jest',
+         (m, any('la forma de jest' in x for x in nv)), ([], True))
+
     # El verificador de la rama (decisión del 2026-12-20): qué checks no conoce este, y el diff que se enseña.
     caso('no conoce: solo los sin clasificar', checks_que_no_conoce(['Typecheck, Lint, Test', 'Un job nuevo',
                                                                      'Suite RLS (efímera) / RLS shard 1/3']),
@@ -1045,6 +1088,8 @@ def autotest():
         caso('sin tests: un escáner que no arranca nada → 0 problemas',
              sin_tests([{'run': 'npm run build'}, {'run': 'node scripts/ci/escanea.mjs'}]), [])
         caso('sin tests: «npx playwright test» en el run → rojo', len(sin_tests([{'run': 'npx playwright test'}])), 1)
+        caso('sin tests: «npx jest» en el run → rojo', len(sin_tests([{'run': 'npx jest --ci'}])), 1)
+        caso('sin tests: «jest-dom» no es arrancar jest', sin_tests([{'run': 'echo @testing-library/jest-dom'}]), [])
         caso('sin tests: un script de npm que llama a otro que arranca playwright → rojo',
              'el script «test:e2e» de package.json' in ''.join(sin_tests([{'run': 'npm run medir'}])), True)
         caso('sin tests: un guion del repo que lanza vitest → rojo',

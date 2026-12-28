@@ -11,3 +11,9 @@ src/types/database.ts
 
 # Casos del codemod de lecturas: su texto exacto es el caso; reformatearlos lo rompe.
 scripts/codemods/casos-lectura/
+
+# La app móvil: lo que generan Expo y sus builds (el código de la app sí pasa por este prettier).
+apps/mobile/.expo/
+apps/mobile/dist/
+apps/mobile/ios/
+apps/mobile/android/

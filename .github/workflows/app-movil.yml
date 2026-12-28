@@ -1,0 +1,54 @@
+name: App móvil
+
+# La app móvil (apps/mobile, docs/specs/app-movil/): un proyecto npm APARTE, con su propio lock (decisión del
+# 2026-12-27). Corre en TODOS los PR, sin filtro de rutas: la app habla con la API de `src/app/api/app/`, así que un
+# cambio de la web también puede romperla. Declarado en `scripts/listo.py` («App móvil») desde su primer commit.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: app-movil-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app-movil:
+    name: App móvil
+    runs-on: ubuntu-24.04 # fijo, como `ci-pr.yml` (decisión del 2026-12-20, node y runner fijos)
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          # El mismo node que la web, con el npm 11.21.3 que exige el `devEngines` de la app.
+          node-version: 24.24.0
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+
+      # Solo el lock de la app: el de la raíz ni se instala ni se toca aquí.
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      # El informe de jest se sube como artefacto: `scripts/listo.sh` lo lee para saber que este check CORRIÓ tests,
+      # cuántos y de qué ficheros (un verde con cero tests no es LISTO; decisión del 2026-11-29).
+      - name: Tests
+        run: npm run test:ci
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-movil-tests
+          path: apps/mobile/app-movil-tests.json
+          if-no-files-found: ignore
