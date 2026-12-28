@@ -2,6 +2,8 @@
 
 - **Fecha:** 2026-12-27
 - **Quién decide:** el responsable.
+- **Cambiada el 2026-12-28** por `2026-12-28-pr-propio-antes-del-pr-2.md`: entre el PR 1 y el PR 2 entra uno
+  propio para la entrada de la profesora-madre.
 
 Literal:
 
