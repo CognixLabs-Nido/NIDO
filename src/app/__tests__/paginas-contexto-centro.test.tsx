@@ -39,6 +39,7 @@ function contexto(centroId: string, rol: ContextoCentro['rol']): ContextoCentro 
     centroId,
     rol,
     roles: [rol],
+    rolActivo: rol,
     esResponsable: rol === 'admin',
     esSuperusuario: false,
     centros: [

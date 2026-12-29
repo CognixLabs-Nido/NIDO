@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 
 import { firmarRutas } from '../lib/storage'
 import type { MediaFamiliaItem, PublicacionFamiliaItem } from '../types'
+import { alcanceComoFamilia } from '@/features/centros/contexto/alcance-como-familia'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
@@ -52,10 +53,23 @@ export async function getPublicacionesFamilia(
   // Sin join a `usuarios` (la RLS solo deja leer la fila propia/admin → un `!inner`
   // descartaría las publicaciones de la familia). El nombre del autor se resuelve con
   // service role abajo (patrón F9 `get-informe-pdf-data`).
-  const { data: pubs, error } = await supabase
+  // Con el perfil de familia de alguien del personal (la profesora que es madre en su centro), la RLS le daría también
+  // las de su aula, sin mirar el consentimiento de imagen: se piden solo las que pasan la rama de familia
+  // (`publicaciones_de_la_familia`, decisión del 2026-12-28). Para una familia, la consulta de siempre.
+  const alcance = await alcanceComoFamilia(ambito.centroId)
+  let consulta = supabase
     .from('publicaciones')
     .select('id, texto, created_at, autor_id')
     .eq('centro_id', ambito.centroId)
+  if (alcance) {
+    const { data: ids, error: errorIds } = await supabase.rpc('publicaciones_de_la_familia', {
+      p_centro_id: ambito.centroId,
+      p_limite: LIMITE_PUBLICACIONES,
+    })
+    if (errorIds) throw new LecturaFallida('getPublicacionesFamilia: como familia', errorIds)
+    consulta = consulta.in('id', ids ?? [])
+  }
+  const { data: pubs, error } = await consulta
     .order('created_at', { ascending: false })
     .limit(LIMITE_PUBLICACIONES)
   if (error) throw new LecturaFallida('getPublicacionesFamilia', error)

@@ -3,6 +3,7 @@ import 'server-only'
 import type { User } from '@supabase/supabase-js'
 
 import { acusesQueFaltan } from '@/features/auth/lib/acuse-de-la-cuenta'
+import { CABECERA_PERFIL, perfilElegido } from '@/features/centros/contexto/perfil-activo'
 import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 import { createClient } from '@/lib/supabase/server'
 import { esLecturaFallida } from '@/shared/lib/lectura-fallida'
@@ -50,6 +51,7 @@ export async function rutaDeLaApp(
     {
       token,
       centroId: centroDeLaCabecera(request.headers.get(CABECERA_CENTRO)),
+      perfil: perfilElegido(request.headers.get(CABECERA_PERFIL)),
       memoria: new Map(),
     },
     async () => {
@@ -67,7 +69,7 @@ export async function rutaDeLaApp(
 export async function rutaDeLaAppSinSesion(
   fn: (sesion: SesionDeLaApp) => Promise<Response>
 ): Promise<Response> {
-  const sesion: SesionDeLaApp = { token: null, centroId: null, memoria: new Map() }
+  const sesion: SesionDeLaApp = { token: null, centroId: null, perfil: null, memoria: new Map() }
   return enSesion(sesion, () => fn(sesion))
 }
 

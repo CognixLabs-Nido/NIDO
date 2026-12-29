@@ -8,6 +8,7 @@ import {
   rolDelPersonal,
   rolDeTitular,
 } from '../puertas-de-area'
+import { type PerfilElegido, rolActivo } from '../perfil-activo'
 import { centrosDelSuperusuario, centrosDelUsuario } from '../resolver'
 
 /**
@@ -19,17 +20,31 @@ import { centrosDelSuperusuario, centrosDelUsuario } from '../resolver'
 
 const CENTRO = '00000000-0000-4000-8000-000000000001'
 
-function desdeFila(rol: string, esSuperusuario = false) {
-  const [c] = centrosDelUsuario([{ centro_id: CENTRO, rol }])
-  return { rol: c!.rol, esResponsable: c!.esResponsable, esSuperusuario }
+/** El contexto que da la app desde las filas de `roles_usuario` de un centro, con el perfil elegido (o ninguno). */
+function desdeFilas(filas: string[], elegido: PerfilElegido | null = null, esSuperusuario = false) {
+  const [c] = centrosDelUsuario(filas.map((rol) => ({ centro_id: CENTRO, rol })))
+  return {
+    rol: c!.rol,
+    roles: c!.roles,
+    rolActivo: rolActivo(c!.roles, elegido),
+    esResponsable: c!.esResponsable,
+    esSuperusuario,
+  }
 }
+const desdeFila = (rol: string) => desdeFilas([rol])
 
 const QUIEN = {
   titular: desdeFila('admin'),
   directora: desdeFila('directora'),
   superusuario: (() => {
     const [c] = centrosDelSuperusuario([], [CENTRO])
-    return { rol: c!.rol, esResponsable: c!.esResponsable, esSuperusuario: true }
+    return {
+      rol: c!.rol,
+      roles: c!.roles,
+      rolActivo: rolActivo(c!.roles, null),
+      esResponsable: c!.esResponsable,
+      esSuperusuario: true,
+    }
   })(),
   profe: desdeFila('profe'),
   tutor_legal: desdeFila('tutor_legal'),
@@ -119,9 +134,21 @@ const ESPERADO: Record<
 
 describe('las puertas de cada área, rol por rol', () => {
   it('premisa: los contextos son los que da la app (la directora es Dirección sin ser responsable; el superusuario, responsable)', () => {
-    expect(QUIEN.titular).toEqual({ rol: 'admin', esResponsable: true, esSuperusuario: false })
-    expect(QUIEN.directora).toEqual({ rol: 'admin', esResponsable: false, esSuperusuario: false })
-    expect(QUIEN.superusuario).toEqual({ rol: 'admin', esResponsable: true, esSuperusuario: true })
+    expect(QUIEN.titular).toMatchObject({
+      rol: 'admin',
+      esResponsable: true,
+      esSuperusuario: false,
+    })
+    expect(QUIEN.directora).toMatchObject({
+      rol: 'admin',
+      esResponsable: false,
+      esSuperusuario: false,
+    })
+    expect(QUIEN.superusuario).toMatchObject({
+      rol: 'admin',
+      esResponsable: true,
+      esSuperusuario: true,
+    })
     expect(QUIEN.profe.rol).toBe('profe')
     expect(QUIEN.tutor_legal.rol).toBe('tutor_legal')
     expect(QUIEN.autorizado.rol).toBe('autorizado')
@@ -134,6 +161,53 @@ describe('las puertas de cada área, rol por rol', () => {
       )
       expect(obtenido).toEqual(esperado)
     })
+
+  describe('con dos perfiles en el mismo centro (decisiones del 2026-12-28)', () => {
+    it('premisa: la profesora-madre tiene profe y tutor_legal, y su rol más alto es profe', () => {
+      const c = desdeFilas(['profe', 'tutor_legal'])
+      expect(c.roles).toEqual(['profe', 'tutor_legal'])
+      expect(c.rol).toBe('profe')
+    })
+
+    it('la profesora-madre entra en /family como tutor legal, elija el perfil que elija', () => {
+      for (const elegido of [null, 'familia', 'profesora'] as const)
+        expect(rolDeFamilia(desdeFilas(['profe', 'tutor_legal'], elegido))).toBe('tutor_legal')
+      expect(rolDeFamilia(desdeFilas(['profe', 'autorizado'], 'familia'))).toBe('autorizado')
+    })
+
+    it('las comunicaciones la tratan con el perfil que lleva puesto; sin elegir, profe, como hasta ahora', () => {
+      expect(rolDeComunicaciones(desdeFilas(['profe', 'tutor_legal'], 'familia'))).toBe(
+        'tutor_legal'
+      )
+      expect(rolDeComunicaciones(desdeFilas(['profe', 'tutor_legal'], 'profesora'))).toBe('profe')
+      expect(rolDeComunicaciones(desdeFilas(['profe', 'tutor_legal'], null))).toBe('profe')
+    })
+
+    it('Dirección con un vínculo de familia en su centro no entra en /family: directora, admin y superusuario', () => {
+      const directora = desdeFilas(['directora', 'tutor_legal'], 'familia')
+      const titular = desdeFilas(['admin', 'tutor_legal'], 'familia')
+      // La premisa: las dos tienen tutor_legal entre sus roles; si no, el null no mediría nada.
+      expect(directora.roles).toContain('tutor_legal')
+      expect(titular.roles).toContain('tutor_legal')
+      const [s] = centrosDelSuperusuario(
+        [{ centroId: CENTRO, rol: 'tutor_legal', roles: ['tutor_legal'], esResponsable: false }],
+        [CENTRO]
+      )
+      const superusuario = {
+        rol: s!.rol,
+        roles: s!.roles,
+        rolActivo: rolActivo(s!.roles, 'familia'),
+        esResponsable: s!.esResponsable,
+        esSuperusuario: true,
+      }
+      expect(superusuario.roles).toContain('tutor_legal')
+      expect(rolDeFamilia(directora)).toBeNull()
+      expect(rolDeFamilia(titular)).toBeNull()
+      expect(rolDeFamilia(superusuario)).toBeNull()
+      // Y su perfil sigue siendo Dirección también en las comunicaciones.
+      expect(rolDeComunicaciones(directora)).toBe('admin')
+    })
+  })
 
   it('son las siete del módulo, y cada una tiene su fila', async () => {
     const modulo = await import('../puertas-de-area')

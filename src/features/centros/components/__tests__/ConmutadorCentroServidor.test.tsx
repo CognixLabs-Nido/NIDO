@@ -31,6 +31,7 @@ const { LimiteSeccion } = await import('@/shared/components/LimiteSeccion')
 const base = {
   rol: 'admin' as const,
   roles: ['admin' as const],
+  rolActivo: 'admin' as const,
   esResponsable: true,
   esSuperusuario: false,
 }

@@ -6,6 +6,7 @@ import { getTranslations } from 'next-intl/server'
 import { Button } from '@/components/ui/button'
 
 import { InformeView } from '@/features/informes/components/InformeView'
+import { alcanceComoFamilia, esDeSusHijos } from '@/features/centros/contexto/alcance-como-familia'
 import { ambitoFamiliar, esDelAmbito } from '@/features/centros/contexto/ambito-familiar'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
 import { getInformeEvolucionDetalle } from '@/features/informes/queries/get-informes-profe'
@@ -32,6 +33,9 @@ export default async function FamilyInformeDetallePage({ params }: PageProps) {
   if (!informe || informe.estado !== 'publicado') notFound()
   const { centroId } = await requireContextoCentro(locale)
   if (!esDelAmbito(await ambitoFamiliar(centroId), informe.centro_id)) notFound()
+  // Con el perfil de familia de alguien del personal, el informe de un alumno no se abre aquí: solo los de sus hijos
+  // (decisión del 2026-12-28).
+  if (!esDeSusHijos(await alcanceComoFamilia(centroId), informe.nino_id)) notFound()
 
   return (
     <div className="space-y-6">

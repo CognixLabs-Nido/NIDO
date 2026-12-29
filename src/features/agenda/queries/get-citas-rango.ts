@@ -1,5 +1,9 @@
 import 'server-only'
 
+import {
+  alcanceSiVaComoFamilia,
+  esCitaDeSuFamilia,
+} from '@/features/centros/contexto/alcance-como-familia'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 
@@ -42,7 +46,10 @@ export async function getCitasRango(
     throw new LecturaFallida('getCitasRango', error)
   }
 
-  return (data ?? []).map((c) => {
+  // Con el perfil de familia de alguien del personal, la RLS le da también las citas que organizó como profe y las del
+  // claustro: solo las de su familia (decisión del 2026-12-28). Para los demás, todas las de siempre.
+  const alcance = await alcanceSiVaComoFamilia(centroId)
+  const citas = (data ?? []).map((c) => {
     const invitados = (c.cita_invitados ?? []) as {
       usuario_id: string | null
       estado: RsvpEstado
@@ -64,4 +71,5 @@ export async function getCitasRango(
       mi_estado: miFila?.estado ?? null,
     }
   })
+  return citas.filter((c) => esCitaDeSuFamilia(alcance, c))
 }

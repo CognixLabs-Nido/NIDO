@@ -1,5 +1,9 @@
 import 'server-only'
 
+import {
+  alcanceSiVaComoFamilia,
+  esDeSuFamilia,
+} from '@/features/centros/contexto/alcance-como-familia'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 
@@ -61,6 +65,11 @@ export async function getAnuncioDetalle(
     throw new LecturaFallida('getAnuncioDetalle', error)
   }
   if (!anuncio) return null
+  // Con el perfil de familia de alguien del personal, el anuncio de su aula no se abre aquí: la misma regla que la
+  // lista (decisión del 2026-12-28).
+  const alcance = await alcanceSiVaComoFamilia(centroId)
+  if (!esDeSuFamilia(alcance, { ambito: anuncio.ambito, aula_id: anuncio.aula_id, nino_id: null }))
+    return null
 
   const esPropio = anuncio.autor_id === userId
 

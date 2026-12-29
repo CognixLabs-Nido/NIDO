@@ -44,6 +44,12 @@ vi.mock('@/features/autorizaciones/queries/get-autorizaciones-familia', () => ({
 vi.mock('@/features/centros/contexto/ambito-familiar', () => ({
   ambitoFamiliar: async (centroId: string) => ({ centroId, hijos: [] }),
 }))
+// Aquí se miden las lecturas caídas de una familia sin otro rol: su alcance es `null` (la consulta de siempre). El de la
+// profesora-madre lo mide `profe-madre.rls.test.ts`.
+vi.mock('@/features/centros/contexto/alcance-como-familia', async (orig) => ({
+  ...(await orig<typeof import('@/features/centros/contexto/alcance-como-familia')>()),
+  alcanceComoFamilia: async () => null,
+}))
 vi.mock('@/features/informes/queries/get-pendientes-campana-profe', () => ({
   getPendientesCampanaProfe: async () => null,
 }))

@@ -9,13 +9,22 @@ import type { Rol } from './resolver'
  * entra con sesión real por cada área.
  *
  * Lo que mira cada una es el contexto del centro activo (`requireContextoCentro`). `rol` es el de más privilegios en
- * ese centro; `'admin'` es Dirección, también la directora (`rolDeLaApp`) y el superusuario. Lo exclusivo de la admin
- * del centro va por `esResponsable`, que el superusuario también tiene. Con `null` (sin contexto), ninguna abre.
+ * ese centro (la familia mira además `roles`, y las comunicaciones `rolActivo`); `'admin'` es Dirección, también la
+ * directora (`rolDeLaApp`) y el superusuario. Lo exclusivo de la admin del centro va por `esResponsable`, que el
+ * superusuario también tiene. Con `null` (sin contexto), ninguna abre.
  *
  * Qué NO decide nada de esto: lo que la base deja leer o escribir. La RLS sigue autorizando cada fila.
  */
 
-type Contexto = { rol: Rol; esResponsable: boolean; esSuperusuario: boolean } | null
+type Contexto = {
+  rol: Rol
+  /** Todos sus roles en el centro, de más a menos privilegios. */
+  roles: readonly Rol[]
+  /** El rol con el que está ahora (`perfil-activo.ts`): elige entre `roles`, no autoriza. */
+  rolActivo: Rol
+  esResponsable: boolean
+  esSuperusuario: boolean
+} | null
 
 /** Dirección (`/admin`): la admin del centro, la directora y el superusuario. */
 export function rolDeDireccion(contexto: Contexto): 'admin' | null {
@@ -45,18 +54,29 @@ export function rolDeLaProfesora(contexto: Contexto): 'profe' | null {
 }
 
 /**
- * El área de la familia (`/family`: el layout y sus páginas): el tutor legal y el autorizado. Dirección no entra: el
- * proxy ya le cierra `/family` desde el #22, y las áreas no se cruzan (decisión del 2026-12-21, «Dirección se queda
- * fuera de /family»). Su calendario es `/admin/calendario`.
+ * El área de la familia (`/family`: el layout y sus páginas): quien tiene `tutor_legal` o `autorizado` en el centro, y
+ * no es Dirección en él. Mira TODOS sus roles, no el más alto: la profesora que es madre en su mismo centro entra
+ * como familia (decisión del 2026-12-28, «la profesora que es madre en su mismo centro entra como familia»).
+ *
+ * Dirección no entra, aunque tenga un vínculo de familia en el centro (decisión del 2026-12-28, «Dirección sigue fuera
+ * de /family, y ahora se sostiene sola»): una directora ya lee todo lo de su centro, así que entrar como familia no le
+ * añadiría pantallas sino confusión sobre con qué sombrero está actuando. El superusuario, igual. Su calendario es
+ * `/admin/calendario`.
  */
 export function rolDeFamilia(contexto: Contexto): 'tutor_legal' | 'autorizado' | null {
-  const rol = contexto?.rol
-  return rol === 'tutor_legal' || rol === 'autorizado' ? rol : null
+  if (!contexto || contexto.esSuperusuario || contexto.roles.includes('admin')) return null
+  if (contexto.roles.includes('tutor_legal')) return 'tutor_legal'
+  if (contexto.roles.includes('autorizado')) return 'autorizado'
+  return null
 }
 
-/** Las comunicaciones (`/messages`, `/citas`, `/reminders`): cualquiera con rol en el centro, de los cuatro. */
+/**
+ * Las comunicaciones (`/messages`, `/citas`, `/reminders`): cualquiera con rol en el centro, de los cuatro, con el
+ * perfil que lleva puesto (`rolActivo`): la profesora-madre que entró como familia lee y pinta aquí como familia
+ * (decisión del 2026-12-28, «las comunicaciones con el perfil de familia»).
+ */
 export function rolDeComunicaciones(contexto: Contexto): Rol | null {
-  const rol = contexto?.rol
+  const rol = contexto?.rolActivo
   return rol === 'admin' || rol === 'profe' || rol === 'tutor_legal' || rol === 'autorizado'
     ? rol
     : null

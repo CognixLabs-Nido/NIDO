@@ -20,6 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { createClient } from '@/lib/supabase/server'
 import { AltaEnCursoCard } from '@/features/alta/components/AltaEnCursoCard'
 import { estadoAltaFamilia } from '@/features/alta/lib/gate-familia'
+import { alcanceComoFamilia, esDeSusHijos } from '@/features/centros/contexto/alcance-como-familia'
 import { ambitoFamiliar, esDelAmbito } from '@/features/centros/contexto/ambito-familiar'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
 import { getNinoById, leerInfoMedicaParaEditar } from '@/features/ninos/queries/get-ninos'
@@ -86,6 +87,9 @@ export default async function FamilyNinoPage({ params, searchParams }: PageProps
   // Multicentro · Fase 2: un hijo de otro centro no se abre aquí, aunque sea suyo.
   const { centroId } = await requireContextoCentro(locale)
   if (!esDelAmbito(await ambitoFamiliar(centroId), nino.centro_id)) notFound()
+  // Con el perfil de familia de alguien del personal, la ficha de familia de un alumno no se abre: solo la de sus hijos
+  // (decisión del 2026-12-28). La RLS le deja leer al alumno como profe, no como familia.
+  if (!esDeSusHijos(await alcanceComoFamilia(centroId), id)) notFound()
 
   const { ninosEnAlta } = await estadoAltaFamilia(centroId)
   if (ninosEnAlta.includes(id)) {

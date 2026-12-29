@@ -1,5 +1,9 @@
 import 'server-only'
 
+import {
+  alcanceSiVaComoFamilia,
+  filtroDeRecordatoriosComoFamilia,
+} from '@/features/centros/contexto/alcance-como-familia'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
@@ -20,6 +24,23 @@ export async function contarRecordatoriosPendientes(centroId: string): Promise<n
     user: await usuarioOLanza(supabase, 'recordatorios/queries/contar-pendientes'),
   }
   if (!userData.user) return 0
+
+  // Con el perfil de familia de alguien del personal, la RPC cuenta también lo que le llega como profe (a ella, al
+  // claustro, los suyos): el contador de familia cuenta solo los de su familia, los mismos que su lista (decisión del
+  // 2026-12-28). Sin crear ella ninguno: como la RPC, lo que creó no le cuenta como pendiente suyo.
+  const alcance = await alcanceSiVaComoFamilia(centroId)
+  if (alcance) {
+    const { count, error } = await supabase
+      .from('recordatorios')
+      .select('id', { count: 'exact', head: true })
+      .eq('centro_id', centroId)
+      .eq('erroneo', false)
+      .is('completado_en', null)
+      .neq('creado_por', userData.user.id)
+      .or(filtroDeRecordatoriosComoFamilia(alcance))
+    if (error) throw new LecturaFallida('contarRecordatoriosPendientes: como familia', error)
+    return count ?? 0
+  }
 
   const { data, error } = await supabase.rpc('contar_recordatorios_pendientes', {
     p_centro_id: centroId,

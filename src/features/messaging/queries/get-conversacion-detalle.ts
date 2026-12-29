@@ -6,6 +6,10 @@ import {
   elegirPrincipal,
   ordenarConPrincipal,
 } from '@/features/profes-aulas/lib/personal-principal'
+import {
+  alcanceSiVaComoFamilia,
+  esDeSusHijos,
+} from '@/features/centros/contexto/alcance-como-familia'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 
@@ -80,6 +84,9 @@ export async function getConversacionDetalle(
   // (CHECK estructural de la migración 20260528100000). El tipo es
   // `string | null` por la columna nullable; lo cerramos aquí.
   if (!conv.nino_id) return null
+  // Con el perfil de familia de alguien del personal, la conversación de un alumno no se abre aquí: solo las de sus
+  // hijos (decisión del 2026-12-28). Como profe la sigue teniendo en su perfil de profesora.
+  if (!esDeSusHijos(await alcanceSiVaComoFamilia(centroId), conv.nino_id)) return null
 
   // RLS ya lo filtra: si llega aquí, el usuario puede leer la conversación.
   // Para saber si "participa" (puede escribir) re-evaluamos el helper SQL.

@@ -4,6 +4,11 @@ import { type NextRequest, NextResponse } from 'next/server'
 
 import { routing } from './i18n/routing'
 import { esRutaDePlataforma, requiredRolesFor } from './proxy-roles'
+import {
+  COOKIE_PERFIL_ACTIVO,
+  OPCIONES_COOKIE_PERFIL_ACTIVO,
+  perfilDeLaRuta,
+} from '@/features/centros/contexto/perfil-activo'
 import { acusesQueFaltan, RUTA_DEL_ACUSE } from '@/features/auth/lib/acuse-de-la-cuenta'
 import { leerUsuario } from '@/features/auth/lib/leer-usuario'
 import { CABECERA_RUTA_PEDIDA } from '@/features/centros/contexto/ruta-pedida'
@@ -186,6 +191,14 @@ export default async function proxy(request: NextRequest): Promise<NextResponse>
       url.search = ''
       return redirectConservandoCookies(url, response)
     }
+  }
+
+  // El perfil activo (decisión del 2026-12-28, «el perfil activo elige y no autoriza»): entrar en `/family` o en
+  // `/teacher` es elegir con qué sombrero se está en las comunicaciones. La cookie no autoriza nada: al leerla,
+  // `rolActivo` la valida contra los roles de la persona en el centro. Solo se escribe si cambia.
+  const perfil = perfilDeLaRuta(rest)
+  if (perfil && request.cookies.get(COOKIE_PERFIL_ACTIVO)?.value !== perfil) {
+    response.cookies.set(COOKIE_PERFIL_ACTIVO, perfil, OPCIONES_COOKIE_PERFIL_ACTIVO)
   }
 
   return response

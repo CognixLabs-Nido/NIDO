@@ -10,6 +10,8 @@ import { RecogidaLista } from '@/features/autorizaciones/components/RecogidaList
 import { RegistroAdministracionLista } from '@/features/autorizaciones/components/RegistroAdministracionLista'
 import { getAdministracionesPorAutorizacion } from '@/features/autorizaciones/queries/get-administraciones'
 import { getAutorizacionDetalle } from '@/features/autorizaciones/queries/get-autorizacion-detalle'
+import { deSuFamilia } from '@/features/autorizaciones/lib/de-su-familia'
+import { alcanceComoFamilia } from '@/features/centros/contexto/alcance-como-familia'
 import { ambitoFamiliar, esDelAmbito } from '@/features/centros/contexto/ambito-familiar'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
 import { rolDeFamilia } from '@/features/centros/contexto/puertas-de-area'
@@ -47,6 +49,10 @@ export default async function FamilyAutorizacionDetallePage({ params }: PageProp
   if (aut.es_plantilla) return <AccesoDenegado volverHref={`/${locale}/family/autorizaciones`} />
   // Multicentro · Fase 2: la de otro centro no se abre aquí, aunque sea suya.
   if (!esDelAmbito(await ambitoFamiliar(centroId), aut.centro_id)) notFound()
+  // Con el perfil de familia de alguien del personal, la de su aula o de un alumno no se abre aquí (decisión del
+  // 2026-12-28): la misma regla que la lista (`deSuFamilia`).
+  if ((await deSuFamilia(supabase, await alcanceComoFamilia(centroId), [aut])).length === 0)
+    return <AccesoDenegado volverHref={`/${locale}/family/autorizaciones`} />
 
   // Medicación: la familia VE el registro de administraciones de su hijo (transparencia).
   const esMedicacionInstancia = !aut.es_plantilla && aut.tipo === 'medicacion'

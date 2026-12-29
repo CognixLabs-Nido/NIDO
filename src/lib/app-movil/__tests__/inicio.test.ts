@@ -43,7 +43,14 @@ const { GET } = await import('@/app/api/app/v1/inicio/route')
 const CENTRO = '00000000-0000-4000-8000-0000000000c1'
 const activo = (rol: 'admin' | 'tutor_legal') => ({
   tipo: 'activo',
-  contexto: { centroId: CENTRO, rol, esResponsable: rol === 'admin', esSuperusuario: false },
+  contexto: {
+    centroId: CENTRO,
+    rol,
+    roles: [rol],
+    rolActivo: rol,
+    esResponsable: rol === 'admin',
+    esSuperusuario: false,
+  },
 })
 const falla = (donde: string) => Promise.reject(new LecturaFallida(donde, { message: 'x' }))
 

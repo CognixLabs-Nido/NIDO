@@ -2,6 +2,7 @@ import 'server-only'
 
 import { getAutorizacionesFamilia } from '@/features/autorizaciones/queries/get-autorizaciones-familia'
 import { hoyMadridYmd } from '@/features/autorizaciones/lib/server-helpers'
+import { alcanceComoFamilia, esDeSusHijos } from '@/features/centros/contexto/alcance-como-familia'
 import { ambitoFamiliar } from '@/features/centros/contexto/ambito-familiar'
 import { getPendientesCampanaProfe } from '@/features/informes/queries/get-pendientes-campana-profe'
 import { createClient } from '@/lib/supabase/server'
@@ -109,9 +110,13 @@ export async function getAvisosInicio(rol: RolNotif, centroId: string): Promise<
 
   const hoy = hoyMadridYmd()
 
+  // Con el perfil de familia de alguien del personal, la RLS le da también lo de sus alumnos: los avisos de familia se
+  // cuentan solo sobre sus hijos (decisión del 2026-12-28). Para todos los demás, `null`, y se cuenta como siempre.
+  const alcance = esStaff(rol) ? null : await alcanceComoFamilia(centroId)
+
   const meds = await supabase
     .from('autorizaciones')
-    .select('id', { count: 'exact', head: true })
+    .select('id, nino_id', { count: 'exact', head: !alcance })
     .eq('centro_id', centroId)
     .eq('tipo', 'medicacion')
     .eq('es_plantilla', false)
@@ -120,7 +125,9 @@ export async function getAvisosInicio(rol: RolNotif, centroId: string): Promise<
   // Censo C: antes, cada contador caído era un 0 («nada pendiente»). La página de inicio ya lanza con sus
   // otras lecturas (regla general): lo pinta su `error.tsx`.
   if (meds.error) throw new LecturaFallida('avisos: medicaciones activas', meds.error)
-  const medicacionesActivas = meds.count ?? 0
+  const medicacionesActivas = alcance
+    ? (meds.data ?? []).filter((m) => esDeSusHijos(alcance, m.nino_id)).length
+    : (meds.count ?? 0)
 
   if (esStaff(rol)) {
     const [pc, conf, nf, rev, archivar, vistas, campanaPendientes, domiciliaciones] =
@@ -239,18 +246,27 @@ export async function getAvisosInicio(rol: RolNotif, centroId: string): Promise<
   const [pub, vistos] = await Promise.all([
     supabase
       .from('informes_evolucion')
-      .select('id')
+      .select('id, nino_id')
       .eq('centro_id', ambito.centroId)
       .eq('estado', 'publicado'),
     getInformesVistos(),
   ])
   if (pub.error) throw new LecturaFallida('avisos: informes', pub.error)
-  const informesNuevos = contarNoVistas(pub.data ?? [], vistos)
+  const informesNuevos = contarNoVistas(
+    (pub.data ?? []).filter((i) => esDeSusHijos(alcance, i.nino_id)),
+    vistos
+  )
 
   // Publicaciones del blog visibles para esta familia (RLS → P2 aula actual +
   // P-histórico etiquetado, solo con `puede_ver_fotos`) que aún no ha abierto (F10-2).
+  // Con alcance, solo las que pasan la rama de familia, con el consentimiento de imagen (`publicaciones_de_la_familia`):
+  // la RLS le daría también las de su aula.
   const [fotos, fotosVistas] = await Promise.all([
-    supabase.from('publicaciones').select('id').eq('centro_id', ambito.centroId),
+    alcance
+      ? supabase
+          .rpc('publicaciones_de_la_familia', { p_centro_id: ambito.centroId, p_limite: 200 })
+          .then((r) => ({ data: (r.data ?? []).map((id) => ({ id })), error: r.error }))
+      : supabase.from('publicaciones').select('id').eq('centro_id', ambito.centroId),
     getFotosVistas(),
   ])
   if (fotos.error) throw new LecturaFallida('avisos: fotos', fotos.error)

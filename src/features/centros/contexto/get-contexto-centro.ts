@@ -7,6 +7,7 @@ import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 
 import { COOKIE_CENTRO_ACTIVO } from './cookie'
+import { COOKIE_PERFIL_ACTIVO, perfilElegido, rolActivo, type PerfilElegido } from './perfil-activo'
 import { resolverCentroActivo, type CentroDelUsuario, type Rol } from './resolver'
 import { CABECERA_RUTA_PEDIDA } from './ruta-pedida'
 import { esSuperusuario, leerCentrosDe } from './roles-del-usuario'
@@ -33,6 +34,11 @@ export interface ContextoCentro {
   rol: Rol
   /** Todos sus roles activos en este centro, de más a menos privilegios. */
   roles: Rol[]
+  /**
+   * El rol con el que está ahora: el del perfil que eligió (la cookie de la web, `X-Nido-Perfil` en la app), si es uno
+   * de `roles`; si no, `rol`. Elige, no autoriza (`perfil-activo.ts`). Lo miran las comunicaciones.
+   */
+  rolActivo: Rol
   /**
    * La admin de este centro o el superusuario: lo exclusivo de la admin (`es_responsable`). Con
    * `rol: 'admin'` y sin esto, es una directora: Dirección para el día a día.
@@ -70,6 +76,16 @@ const leerCentrosDelUsuario = cache(
   }
 )
 
+/**
+ * El perfil que la persona eligió: en la app, `X-Nido-Perfil`; en la web, la cookie que pone el proxy al entrar en
+ * `/family` o `/teacher`. Un valor que no es uno de los dos no cuenta.
+ */
+const leerPerfilElegido = cache(async (): Promise<PerfilElegido | null> => {
+  const app = sesionDeLaApp()
+  if (app) return app.perfil
+  return perfilElegido((await cookies()).get(COOKIE_PERFIL_ACTIVO)?.value)
+})
+
 export const getEstadoCentro = cache(async (): Promise<EstadoCentro> => {
   const leido = await leerCentrosDelUsuario()
   if (leido === null) return { tipo: 'sin_sesion' }
@@ -91,6 +107,7 @@ export const getEstadoCentro = cache(async (): Promise<EstadoCentro> => {
       centroId: r.centro.centroId,
       rol: r.centro.rol,
       roles: r.centro.roles,
+      rolActivo: rolActivo(r.centro.roles, await leerPerfilElegido()),
       esResponsable: r.centro.esResponsable,
       esSuperusuario: esSuper,
       centros,
@@ -129,6 +146,7 @@ export async function contextoEnCentro(centroId: string): Promise<ContextoCentro
     centroId,
     rol: centro.rol,
     roles: centro.roles,
+    rolActivo: rolActivo(centro.roles, await leerPerfilElegido()),
     esResponsable: centro.esResponsable,
     esSuperusuario: leido.esSuperusuario,
     centros: leido.centros,
