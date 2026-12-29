@@ -41,6 +41,8 @@ import {
 const sesion = vi.hoisted(() => ({
   actual: null as SupabaseClient<Database> | null,
   perfil: undefined as string | undefined,
+  // El centro activo (`nido_centro_activo`), que leen las páginas de `/family` (`requireContextoCentro`).
+  centro: null as string | null,
 }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => {
@@ -53,13 +55,48 @@ vi.mock('next/headers', () => ({
     get: (nombre: string) =>
       nombre === 'nido_perfil' && sesion.perfil !== undefined
         ? { value: sesion.perfil }
-        : undefined,
+        : nombre === 'nido_centro_activo' && sesion.centro
+          ? { value: sesion.centro }
+          : undefined,
     getAll: () => [],
   }),
   headers: async () => new Headers(),
 }))
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND')
+  },
+  redirect: (a: string) => {
+    throw new Error(`NEXT_REDIRECT:${a}`)
+  },
+}))
+vi.mock('next/cache', () => ({ revalidatePath: () => {} }))
+vi.mock('next-intl/server', () => ({
+  getTranslations: async () =>
+    Object.assign((k: string) => k, {
+      has: () => true,
+      rich: (k: string) => k,
+      raw: (k: string) => k,
+    }),
+}))
 
 const { ambitoFamiliar } = await import('@/features/centros/contexto/ambito-familiar')
+const { contextoEnCentro } = await import('@/features/centros/contexto/get-contexto-centro')
+const { getAutorizacionDetalle } =
+  await import('@/features/autorizaciones/queries/get-autorizacion-detalle')
+const { getInformeEvolucionDetalle } =
+  await import('@/features/informes/queries/get-informes-profe')
+const { getNinoById } = await import('@/features/ninos/queries/get-ninos')
+const { getEventosMes } = await import('@/features/eventos/queries/get-eventos-mes')
+const { AccesoDenegado } = await import('@/features/autorizaciones/components/AccesoDenegado')
+const { CalendarioConEventos } = await import('@/features/eventos/components/CalendarioConEventos')
+const paginas = {
+  informe: (await import('@/app/[locale]/family/informes/[id]/page')).default,
+  autorizacion: (await import('@/app/[locale]/family/autorizaciones/[id]/page')).default,
+  nino: (await import('@/app/[locale]/family/nino/[id]/page')).default,
+  calendario: (await import('@/app/[locale]/family/calendario/page')).default,
+}
+const { propsDe } = await import('./lectura-fallida')
 const { getPublicacionesFamilia } =
   await import('@/features/fotos/queries/get-publicaciones-familia')
 const { getInformesPublicadosFamilia } =
@@ -105,6 +142,8 @@ describe('La profesora-madre con el perfil de familia: lo de su hijo, no lo de s
   let autHijo: string
   let autAlumno: string
   let autAulaP: string
+  let medHijo: string // medicación activa de su hijo
+  let medAlumno: string // medicación activa de su alumno
   let anuncioP: string
   let anuncioH: string
   let anuncioCentro: string
@@ -114,6 +153,9 @@ describe('La profesora-madre con el perfil de familia: lo de su hijo, no lo de s
   let recAulaH: string
   let recAlumno: string
   let recHijo: string
+  let recClaustro: string // de Dirección a las profes del centro: le llega como profe, no como familia
+  let eventoP: string
+  let eventoH: string
   let citaAlumno: string
   let citaHijo: string
 
@@ -168,7 +210,7 @@ describe('La profesora-madre con el perfil de familia: lo de su hijo, no lo de s
   // Una instancia cuelga de su plantilla publicada (`autorizaciones_tipo_coherencia`): por niño, una recogida; por aula,
   // solo cabe la de imagen, sin firmar (no da permiso de imagen a nadie). La audiencia va por el ámbito, no por el tipo.
   async function plantillaAutorizacion(
-    tipo: 'recogida' | 'autorizacion_imagenes'
+    tipo: 'recogida' | 'autorizacion_imagenes' | 'medicacion'
   ): Promise<string> {
     const { data, error } = await serviceClient
       .from('autorizaciones')
@@ -192,13 +234,19 @@ describe('La profesora-madre con el perfil de familia: lo de su hijo, no lo de s
   async function autorizacion(
     ambito:
       | { ambito: 'nino'; nino_id: string; plantilla_id: string }
-      | { ambito: 'aula'; aula_id: string; plantilla_id: string }
+      | { ambito: 'aula'; aula_id: string; plantilla_id: string },
+    medicacion = false
   ): Promise<string> {
     const { data, error } = await serviceClient
       .from('autorizaciones')
       .insert({
         centro_id: centroId,
-        tipo: ambito.ambito === 'nino' ? 'recogida' : 'autorizacion_imagenes',
+        tipo: medicacion
+          ? 'medicacion'
+          : ambito.ambito === 'nino'
+            ? 'recogida'
+            : 'autorizacion_imagenes',
+        ...(medicacion ? { vigencia_desde: '2026-01-01', vigencia_hasta: '2099-12-31' } : {}),
         es_plantilla: false,
         titulo: 'Autorización de prueba',
         texto: 'Texto de prueba de la autorización, definitivo para el test.',
@@ -242,6 +290,7 @@ describe('La profesora-madre con el perfil de familia: lo de su hijo, no lo de s
     d:
       | { destinatario: 'familias_aula'; aula_id: string }
       | { destinatario: 'familia_individual'; nino_id: string }
+      | { destinatario: 'profes_centro' }
   ): Promise<string> {
     const { data, error } = await serviceClient
       .from('recordatorios')
@@ -249,6 +298,24 @@ describe('La profesora-madre con el perfil de familia: lo de su hijo, no lo de s
       .select('id')
       .single()
     if (error || !data) throw new Error(`recordatorio: ${error?.message}`)
+    return data.id
+  }
+
+  async function evento(aula: string): Promise<string> {
+    const { data, error } = await serviceClient
+      .from('eventos')
+      .insert({
+        centro_id: centroId,
+        creado_por: admin.id,
+        ambito: 'aula',
+        aula_id: aula,
+        tipo: 'otro',
+        titulo: 'Evento del aula',
+        fecha: '2099-06-10',
+      })
+      .select('id')
+      .single()
+    if (error || !data) throw new Error(`evento: ${error?.message}`)
     return data.id
   }
 
@@ -327,6 +394,15 @@ describe('La profesora-madre con el perfil de familia: lo de su hijo, no lo de s
       plantilla_id: plantillaRecogida,
     })
     autAulaP = await autorizacion({ ambito: 'aula', aula_id: aulaP, plantilla_id: plantillaImagen })
+    const plantillaMedicacion = await plantillaAutorizacion('medicacion')
+    medHijo = await autorizacion(
+      { ambito: 'nino', nino_id: hijo, plantilla_id: plantillaMedicacion },
+      true
+    )
+    medAlumno = await autorizacion(
+      { ambito: 'nino', nino_id: alumnoP, plantilla_id: plantillaMedicacion },
+      true
+    )
 
     anuncioP = await anuncio({ ambito: 'aula', aula_id: aulaP })
     anuncioH = await anuncio({ ambito: 'aula', aula_id: aulaH })
@@ -339,18 +415,25 @@ describe('La profesora-madre con el perfil de familia: lo de su hijo, no lo de s
     recAulaH = await recordatorio({ destinatario: 'familias_aula', aula_id: aulaH })
     recAlumno = await recordatorio({ destinatario: 'familia_individual', nino_id: alumnoP })
     recHijo = await recordatorio({ destinatario: 'familia_individual', nino_id: hijo })
+    recClaustro = await recordatorio({ destinatario: 'profes_centro' })
+
+    eventoP = await evento(aulaP)
+    eventoH = await evento(aulaH)
 
     citaAlumno = await cita(alumnoP)
     citaHijo = await cita(hijo)
 
     cProfeMadre = await clientFor(profeMadre)
     cFamiliaP = await clientFor(familiaP)
+    sesion.centro = centroId
   }, 120_000)
 
   afterAll(async () => {
     sesion.actual = null
     sesion.perfil = undefined
+    sesion.centro = null
     await serviceClient.from('citas').delete().eq('centro_id', centroId)
+    await serviceClient.from('eventos').delete().eq('centro_id', centroId)
     await serviceClient.from('recordatorios').delete().eq('centro_id', centroId)
     await serviceClient.from('publicaciones').delete().eq('centro_id', centroId)
     if (centroId) await deleteTestCentro(centroId)
@@ -423,22 +506,33 @@ describe('La profesora-madre con el perfil de familia: lo de su hijo, no lo de s
     expect(enFamilia.map((n) => n.ninoId)).toEqual([hijo])
   })
 
-  it('autorizaciones: la RLS le da la de su alumno y la de su aula; como familia, solo la de su hijo', async () => {
+  it('autorizaciones: la RLS le da las de su alumno y la de su aula; como familia, solo las de su hijo', async () => {
     const { data: todas } = await cProfeMadre
       .from('autorizaciones')
       .select('id')
       .eq('centro_id', centroId)
       .eq('es_plantilla', false)
-    expect(ids(todas ?? [])).toEqual([autHijo, autAlumno, autAulaP].sort())
+    expect(ids(todas ?? [])).toEqual([autHijo, autAlumno, autAulaP, medHijo, medAlumno].sort())
     comoFamilia()
-    expect(ids(await getAutorizacionesFamilia(await ambitoFamiliar(centroId)))).toEqual([autHijo])
+    expect(ids(await getAutorizacionesFamilia(await ambitoFamiliar(centroId)))).toEqual(
+      [autHijo, medHijo].sort()
+    )
   })
 
-  it('avisos del Inicio de la familia: informes y fotos, contados solo sobre lo de su hijo', async () => {
+  it('avisos del Inicio de la familia: informes, fotos y medicaciones, contados solo sobre lo de su hijo', async () => {
+    // Premisa: la RLS le da las dos medicaciones activas, la de su hijo y la de su alumno.
+    const { data: meds } = await cProfeMadre
+      .from('autorizaciones')
+      .select('id')
+      .eq('centro_id', centroId)
+      .eq('tipo', 'medicacion')
+      .eq('es_plantilla', false)
+    expect(ids(meds ?? [])).toEqual([medHijo, medAlumno].sort())
     comoFamilia()
     const avisos = await getAvisosInicio('tutor_legal', centroId)
     expect(avisos.informesNuevos).toBe(1)
     expect(avisos.fotosNuevas).toBe(1)
+    expect(avisos.medicacionesActivas).toBe(1)
   })
 
   it('anuncios: la RLS le da el de su aula; como familia, el del centro y el del aula de su hijo', async () => {
@@ -483,12 +577,18 @@ describe('La profesora-madre con el perfil de familia: lo de su hijo, no lo de s
     expect(comoMadre).toEqual({ conversaciones: 1, anuncios: 2, total: 3 })
   })
 
-  it('recordatorios: la RLS le da los de su aula y su alumno; como familia, los de su hijo y el aula de su hijo', async () => {
+  it('recordatorios: la RLS le da los de su aula, su alumno y el claustro; como familia, los de su hijo y el aula de su hijo', async () => {
     const { data: todos } = await cProfeMadre
       .from('recordatorios')
       .select('id')
       .eq('centro_id', centroId)
-    expect(ids(todos ?? [])).toEqual([recAulaP, recAulaH, recAlumno, recHijo].sort())
+    expect(ids(todos ?? [])).toEqual([recAulaP, recAulaH, recAlumno, recHijo, recClaustro].sort())
+    // Premisa: la rpc del contador le cuenta 3, lo de su hijo y el del claustro, que le llega como profe (las ramas de
+    // familia de la rpc ya dejan fuera los de su aula y su alumno). Sin el del claustro, la rpc y el cierre darían lo mismo.
+    const { data: rpc } = await cProfeMadre.rpc('contar_recordatorios_pendientes', {
+      p_centro_id: centroId,
+    })
+    expect(rpc).toBe(3)
     comoFamilia()
     expect(ids(await getRecordatoriosPendientesDeUsuario(centroId))).toEqual(
       [recAulaH, recHijo].sort()
@@ -502,5 +602,60 @@ describe('La profesora-madre con el perfil de familia: lo de su hijo, no lo de s
     comoFamilia()
     expect(ids(await getCitasRango(centroId, '2099-01-01', '2099-12-31'))).toEqual([citaHijo])
     expect(await contarInvitacionesPendientes(centroId)).toBe(1)
+  })
+
+  it('/family con el perfil de profesora todavía puesto (la primera carga): lo de su hijo, no lo de su aula', async () => {
+    sesion.actual = cProfeMadre
+    sesion.perfil = 'profesora'
+    // Premisa: con esa cookie está como profe. /family no mira el perfil: la primera petición trae todavía el de antes.
+    expect((await contextoEnCentro(centroId))?.rolActivo).toBe('profe')
+    expect(ids(await getPublicacionesFamilia(await ambitoFamiliar(centroId)))).toEqual([pubH])
+    const informes = await getInformesPublicadosFamilia(await ambitoFamiliar(centroId))
+    expect(informes.map((n) => n.ninoId)).toEqual([hijo])
+  })
+
+  it('/family/informes/[id]: abre el de su hijo; el de su alumno, no', async () => {
+    comoFamilia()
+    // Premisa: el informe del alumno lo lee (la RLS de profe) y está publicado: lo único que lo para es el cierre.
+    expect((await getInformeEvolucionDetalle(informeAlumno))?.estado).toBe('publicado')
+    const abrir = (id: string) => paginas.informe({ params: Promise.resolve({ id, locale: 'es' }) })
+    await expect(abrir(informeHijo)).resolves.toBeTruthy()
+    await expect(abrir(informeAlumno)).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('/family/autorizaciones/[id]: abre la de su hijo; la de su alumno, «sin acceso»', async () => {
+    comoFamilia()
+    // Premisa: la del alumno la lee (la RLS de profe) y es una instancia, no una plantilla.
+    expect((await getAutorizacionDetalle(autAlumno))?.es_plantilla).toBe(false)
+    const abrir = (id: string) =>
+      paginas.autorizacion({ params: Promise.resolve({ id, locale: 'es' }) })
+    expect(propsDe(await abrir(autHijo), AccesoDenegado)).toBeNull()
+    expect(propsDe(await abrir(autAlumno), AccesoDenegado)).not.toBeNull()
+  })
+
+  it('/family/nino/[id]: abre la ficha de su hijo; la de su alumno, no', async () => {
+    comoFamilia()
+    // Premisa: al alumno lo lee (la RLS de profe) y es del centro.
+    expect((await getNinoById(alumnoP))?.centro_id).toBe(centroId)
+    const abrir = (id: string) =>
+      paginas.nino({
+        params: Promise.resolve({ id, locale: 'es' }),
+        searchParams: Promise.resolve({}),
+      })
+    await expect(abrir(hijo)).resolves.toBeTruthy()
+    await expect(abrir(alumnoP)).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('/family/calendario: el evento del aula de su hijo, no el de su aula', async () => {
+    comoFamilia()
+    // Premisa: la RLS le da los dos eventos del mes.
+    expect(ids(await getEventosMes(centroId, 2099, 6))).toEqual([eventoP, eventoH].sort())
+    const pagina = await paginas.calendario({
+      params: Promise.resolve({ locale: 'es' }),
+      searchParams: Promise.resolve({ anio: '2099', mes: '6' }),
+    })
+    const props = propsDe<{ eventos: readonly { id: string }[] }>(pagina, CalendarioConEventos)
+    expect(props).not.toBeNull()
+    expect(ids(props!.eventos)).toEqual([eventoH])
   })
 })
