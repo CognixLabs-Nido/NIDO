@@ -38,6 +38,9 @@ vi.mock('@/lib/supabase/server', async () => {
 const centro = vi.hoisted(() => ({ id: '' }))
 vi.mock('@/features/centros/contexto/get-contexto-centro', () => ({
   requireContextoCentro: async () => ({ centroId: centro.id }),
+  // Las consultas de /family preguntan si quien lee es además profe del centro (`alcanceComoFamilia`); aquí lee una
+  // familia sin otro rol, y sin contexto el alcance es null: la consulta no se acota, como para cualquier familia.
+  contextoEnCentro: async () => null,
 }))
 vi.mock('next/navigation', () => ({
   notFound: () => {

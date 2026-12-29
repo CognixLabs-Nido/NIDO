@@ -165,16 +165,42 @@ describe('La profesora-madre con el perfil de familia: lo de su hijo, no lo de s
     return data.id
   }
 
-  async function autorizacion(
-    ambito: { ambito: 'nino'; nino_id: string } | { ambito: 'aula'; aula_id: string }
+  // Una instancia cuelga de su plantilla publicada (`autorizaciones_tipo_coherencia`): por niño, una recogida; por aula,
+  // solo cabe la de imagen, sin firmar (no da permiso de imagen a nadie). La audiencia va por el ámbito, no por el tipo.
+  async function plantillaAutorizacion(
+    tipo: 'recogida' | 'autorizacion_imagenes'
   ): Promise<string> {
     const { data, error } = await serviceClient
       .from('autorizaciones')
       .insert({
         centro_id: centroId,
-        tipo: 'salida',
+        tipo,
+        es_plantilla: true,
+        titulo: `Plantilla ${tipo}`,
+        texto: 'Texto de prueba de la plantilla, definitivo para el test.',
+        texto_version: 'v1',
+        texto_definitivo: true,
+        estado: 'publicada',
+        creado_por: admin.id,
+      })
+      .select('id')
+      .single()
+    if (error || !data) throw new Error(`plantilla de autorización: ${error?.message}`)
+    return data.id
+  }
+
+  async function autorizacion(
+    ambito:
+      | { ambito: 'nino'; nino_id: string; plantilla_id: string }
+      | { ambito: 'aula'; aula_id: string; plantilla_id: string }
+  ): Promise<string> {
+    const { data, error } = await serviceClient
+      .from('autorizaciones')
+      .insert({
+        centro_id: centroId,
+        tipo: ambito.ambito === 'nino' ? 'recogida' : 'autorizacion_imagenes',
         es_plantilla: false,
-        titulo: 'Salida de prueba',
+        titulo: 'Autorización de prueba',
         texto: 'Texto de prueba de la autorización, definitivo para el test.',
         texto_version: 'v1',
         texto_definitivo: true,
@@ -292,9 +318,15 @@ describe('La profesora-madre con el perfil de familia: lo de su hijo, no lo de s
     informeHijo = await informe(hijo, plantilla.id)
     informeAlumno = await informe(alumnoP, plantilla.id)
 
-    autHijo = await autorizacion({ ambito: 'nino', nino_id: hijo })
-    autAlumno = await autorizacion({ ambito: 'nino', nino_id: alumnoP })
-    autAulaP = await autorizacion({ ambito: 'aula', aula_id: aulaP })
+    const plantillaRecogida = await plantillaAutorizacion('recogida')
+    const plantillaImagen = await plantillaAutorizacion('autorizacion_imagenes')
+    autHijo = await autorizacion({ ambito: 'nino', nino_id: hijo, plantilla_id: plantillaRecogida })
+    autAlumno = await autorizacion({
+      ambito: 'nino',
+      nino_id: alumnoP,
+      plantilla_id: plantillaRecogida,
+    })
+    autAulaP = await autorizacion({ ambito: 'aula', aula_id: aulaP, plantilla_id: plantillaImagen })
 
     anuncioP = await anuncio({ ambito: 'aula', aula_id: aulaP })
     anuncioH = await anuncio({ ambito: 'aula', aula_id: aulaH })
@@ -436,7 +468,7 @@ describe('La profesora-madre con el perfil de familia: lo de su hijo, no lo de s
       .eq('centro_id', centroId)
     expect(ids(todas ?? [])).toEqual([convHijo, convAlumno].sort())
     comoFamilia()
-    expect((await getConversacionDetalle(convHijo, centroId))?.id).toBe(convHijo)
+    expect((await getConversacionDetalle(convHijo, centroId))?.header.id).toBe(convHijo)
     expect(await getConversacionDetalle(convAlumno, centroId)).toBeNull()
   })
 

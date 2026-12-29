@@ -33,6 +33,12 @@ import {
 const sesion = vi.hoisted(
   (): SesionConFallos => ({ actual: null, fallaTabla: null, fallaRpc: null, fallidas: 0 })
 )
+// `contextoEnCentro` calcula el perfil activo (`rolActivo`) leyendo la cookie, y aquí no hay petición: sin cookie, el
+// rol de siempre.
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: () => undefined }),
+  headers: async () => ({ get: () => null }),
+}))
 vi.mock('@/lib/supabase/server', async () => {
   const { clienteConFallos: con } = await import('./lectura-fallida')
   return { createClient: async () => con(sesion) }
