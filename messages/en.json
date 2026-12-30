@@ -6326,7 +6326,8 @@
       "dinero": "Money",
       "autorizaciones_fotos": "Authorisations and photos",
       "comunicacion": "Communication",
-      "rgpd": "GDPR"
+      "rgpd": "GDPR",
+      "perfil": "Profile"
     },
     "menu": {
       "titulo": "Menu",
@@ -6364,6 +6365,10 @@
       "es": "Castellano",
       "en": "English",
       "va": "Valencià"
-    }
+    },
+    "otra_area": "This part is not for the profile you are using. Change it in «Profile».",
+    "alta_pendiente": "Before going on you need to finish your child's enrolment. For now it is done on the website.",
+    "peticion_invalida": "The app sent a request NIDO does not understand. Update the app.",
+    "no_encontrado": "Not found, or you can no longer see it."
   }
 }

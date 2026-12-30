@@ -17,7 +17,8 @@ const IDIOMAS: Idioma[] = ['es', 'en', 'va']
 
 /**
  * El menú de las tres rayas (decisión del 2026-12-27): lo del área que no está en el menú inferior y, al pie, en las
- * tres áreas, Perfil, Cambiar de perfil, Idioma y Salir.
+ * tres áreas, Idioma y Salir. Perfil y Cambiar de perfil van en el quinto sitio del menú inferior (decisión del
+ * 2026-12-28).
  */
 export function MenuTresRayas({
   visible,
@@ -35,8 +36,8 @@ export function MenuTresRayas({
   area: Area
   perfil: { esResponsable: boolean; esSuperusuario: boolean }
   t: (c: string) => string
-  ir: (d: Destino | 'perfil') => void
-  accion: (a: Exclude<AccionDelPie, 'perfil' | 'idioma'>) => void
+  ir: (d: Destino) => void
+  accion: (a: Exclude<AccionDelPie, 'idioma'>) => void
   idioma: Idioma
   cambiarIdioma: (i: Idioma) => void
 }) {
@@ -74,11 +75,7 @@ export function MenuTresRayas({
                   ))}
               </View>
             ) : (
-              <Fila
-                key={a}
-                texto={t(`app.menu.${a}`)}
-                onPress={() => (a === 'perfil' ? ir('perfil') : accion(a))}
-              />
+              <Fila key={a} texto={t(`app.menu.${a}`)} onPress={() => accion(a)} />
             )
           )}
         </ScrollView>

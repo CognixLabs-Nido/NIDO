@@ -41,6 +41,10 @@ describe('los textos de la app, de los mensajes de la web (regla 7)', () => {
       'common.lectura_fallida',
       'centros.elegir.errors.no_es_tuyo',
       'centros.elegir.errors.entrada_no_registrada',
+      'app.otra_area',
+      'app.alta_pendiente',
+      'app.peticion_invalida',
+      'app.no_encontrado',
     ]
     for (const idioma of IDIOMAS) for (const c of claves) expect(texto(idioma, c)).not.toBe(c)
   })

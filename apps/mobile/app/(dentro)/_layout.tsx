@@ -1,4 +1,4 @@
-import { Redirect, Slot, useGlobalSearchParams, useRouter } from 'expo-router'
+import { Redirect, Slot, usePathname, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -17,7 +17,9 @@ export default function Dentro() {
   const { estado, salir } = useSesion()
   const { t, idioma, cambiar } = useIdioma()
   const router = useRouter()
-  const { destino } = useGlobalSearchParams<{ destino?: string }>()
+  // El sitio activo del menú inferior: el primer trozo de la ruta; una conversación o un anuncio son de Mensajes.
+  const primero = usePathname().split('/')[1] || 'inicio'
+  const activo = primero === 'conversacion' || primero === 'anuncio' ? 'mensajes' : primero
   const [menu, setMenu] = useState(false)
 
   if (estado.tipo !== 'dentro' || !estado.perfil) return <Redirect href="/" />
@@ -45,7 +47,7 @@ export default function Dentro() {
       <View style={estilos.cuerpo}>
         <Slot />
       </View>
-      <MenuInferior area={perfil.area} activo={destino ?? 'inicio'} t={t} ir={ir} />
+      <MenuInferior area={perfil.area} activo={activo} t={t} ir={ir} />
       <MenuTresRayas
         visible={menu}
         cerrar={() => setMenu(false)}
@@ -57,8 +59,7 @@ export default function Dentro() {
         cambiarIdioma={cambiar}
         accion={(a) => {
           setMenu(false)
-          if (a === 'cambiar_perfil') router.replace('/perfiles')
-          else void salir()
+          if (a === 'salir') void salir()
         }}
       />
     </SafeAreaView>

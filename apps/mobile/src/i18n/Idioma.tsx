@@ -11,11 +11,13 @@ import {
 
 import { guardado } from '../sesion/guardado'
 
+import { formatear, type Valores } from './formatear'
 import { idiomaDelDispositivo, texto, type Idioma } from './idioma'
 
 interface ContextoIdioma {
   idioma: Idioma
-  t(clave: string): string
+  /** El texto de la clave; con valores, formateado como en la web (`{n, plural, …}`). */
+  t(clave: string, valores?: Valores): string
   cambiar(i: Idioma): void
 }
 
@@ -42,7 +44,11 @@ export function IdiomaProvider({ children }: { children: ReactNode }) {
     void guardado.guardarIdioma(i)
   }, [])
   const valor = useMemo(
-    () => ({ idioma, t: (c: string) => texto(idioma, c), cambiar }),
+    () => ({
+      idioma,
+      t: (c: string, v?: Valores) => formatear(texto(idioma, c), v),
+      cambiar,
+    }),
     [idioma, cambiar]
   )
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>
