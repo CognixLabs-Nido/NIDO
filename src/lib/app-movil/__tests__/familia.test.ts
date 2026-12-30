@@ -273,6 +273,22 @@ describe('los mensajes', () => {
     })
   })
 
+  it.each(['ninos', 'direccion', 'anuncios'] as const)(
+    'la lista %s caída llega null, no vacía',
+    async (caida) => {
+      for (const k of ['ninos', 'direccion', 'anuncios'] as const) {
+        if (k === caida) m[k].mockImplementation(falla)
+        else m[k].mockResolvedValue([])
+      }
+      const r = await mensajes.GET(conToken('familia/mensajes'))
+      expect(r.status).toBe(200)
+      const data = (await cuerpo(r)).data as Record<string, unknown>
+      expect(data[caida]).toBeNull()
+      for (const k of ['ninos', 'direccion', 'anuncios'] as const)
+        if (k !== caida) expect(data[k]).toEqual([])
+    }
+  )
+
   it('una conversación: por su tipo, y la que no llega es 404 app.no_encontrado', async () => {
     m.tipo.mockResolvedValue({ data: { tipo_conversacion: 'profe_familia' }, error: null })
     m.detalle.mockResolvedValue({ header: { nino_nombre: 'Niño' }, mensajes: [], participo: true })
