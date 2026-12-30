@@ -1,0 +1,105 @@
+/**
+ * Lo que contestan las rutas de familia de la API (`/api/app/v1/familia/…`, spec `app-movil-familia.md`): el mismo
+ * dato que la página de la web, con los nombres de la web.
+ */
+
+export interface InicioFamilia {
+  avisos: {
+    pendientesFirma: number
+    firmadas: number
+    medicacionesActivas: number
+    informesNuevos: number
+    fotosNuevas: number
+    recibosNuevos: number
+  }
+  /** Por hijo, cuántos documentos del centro debe; `n: null` si no se pudo leer. */
+  documentosPorFirmar: { ninoId: string; nombre: string; n: number | null }[]
+  hijos: { id: string; nombre: string; apellidos: string | null; enAlta: boolean }[]
+}
+
+export interface MediaFamilia {
+  id: string
+  ancho: number | null
+  alto: number | null
+  url: string | null
+  urlMiniatura: string | null
+}
+
+export interface PublicacionFamilia {
+  id: string
+  texto: string | null
+  autorNombre: string | null
+  createdAt: string
+  media: MediaFamilia[]
+}
+
+export interface ConversacionDeHijo {
+  nino_id: string
+  nombre: string
+  apellidos: string
+  aula_nombre: string | null
+  conversacion_id: string | null
+  last_message_at: string | null
+  last_message_preview: string | null
+  unread_count: number
+}
+
+export interface ConversacionDeDireccion {
+  id: string
+  contraparte_nombre: string
+  expires_at: string
+  last_message_at: string | null
+  last_message_preview: string | null
+  unread_count: number
+}
+
+export interface AnuncioDeLaLista {
+  id: string
+  titulo: string
+  contenido: string
+  aula_nombre: string | null
+  autor_nombre: string
+  erroneo: boolean
+  created_at: string
+  leido: boolean
+}
+
+/** Cada lista, `null` si no se pudo leer (y las demás siguen); vacía es «no hay». */
+export interface ListasDeMensajes {
+  ninos: ConversacionDeHijo[] | null
+  direccion: ConversacionDeDireccion[] | null
+  anuncios: AnuncioDeLaLista[] | null
+}
+
+export interface Mensaje {
+  id: string
+  autor_nombre: string
+  autor_rol_label: 'profe' | 'tutor' | 'admin' | 'autor'
+  contenido: string
+  erroneo: boolean
+  created_at: string
+  es_propio: boolean
+}
+
+export type DetalleDeConversacion =
+  | {
+      tipo: 'profe'
+      header: { nino_nombre: string; nino_apellidos: string; aula_nombre: string | null }
+      mensajes: Mensaje[]
+    }
+  | {
+      tipo: 'direccion'
+      header: { admin_nombre: string; expires_at: string }
+      mensajes: Mensaje[]
+    }
+
+export interface AnuncioDetalle {
+  id: string
+  ambito: 'centro' | 'aula'
+  aula_nombre: string | null
+  titulo: string
+  contenido: string
+  erroneo: boolean
+  created_at: string
+  autor_nombre: string
+}

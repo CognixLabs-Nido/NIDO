@@ -1,7 +1,9 @@
 /**
  * Los menús de la app por área (decisión del 2026-12-27, «Los tres menús inferiores que propones, por buenos tal
- * cual»: docs/specs/app-movil/decisiones/2026-12-27-los-tres-menus-inferiores.md). Cada entrada es una clave de
- * destino; su texto sale de `app.destinos.<clave>` de los mensajes, en los tres idiomas.
+ * cual»: docs/specs/app-movil/decisiones/2026-12-27-los-tres-menus-inferiores.md; el quinto sitio, «Perfil», y lo
+ * que cae de cada menú, de la del 2026-12-28: 2026-12-28-el-boton-de-perfil-siempre-y-lo-que-cae-de-cada-menu.md).
+ * Cada entrada es una clave de destino; su texto sale de `app.destinos.<clave>` de los mensajes, en los tres
+ * idiomas.
  *
  * El área la decide el servidor con las mismas puertas que la web (`src/lib/app-movil/perfiles.ts`); aquí solo se
  * dice qué se enseña en cada una.
@@ -34,21 +36,27 @@ export type Destino =
   | 'autorizaciones_fotos'
   | 'comunicacion'
   | 'rgpd'
+  | 'perfil'
 
-/** El menú inferior: 5 sitios por área, en este orden. */
+/**
+ * El menú inferior: 5 sitios por área, en este orden. El quinto es «Perfil» en las tres (decisión del 2026-12-28):
+ * en familia cae Calendario, en la profesora Fotos y en Dirección Aulas, que ya está dentro de Organización.
+ */
 export const MENU_INFERIOR: Record<Area, readonly Destino[]> = {
-  familia: ['inicio', 'mensajes', 'fotos', 'autorizaciones', 'calendario'],
-  profesora: ['inicio', 'agenda_diaria', 'mensajes', 'fotos', 'autorizaciones'],
-  direccion: ['inicio', 'pendientes', 'mensajes', 'ninos_familias', 'aulas'],
+  familia: ['inicio', 'mensajes', 'fotos', 'autorizaciones', 'perfil'],
+  profesora: ['inicio', 'agenda_diaria', 'mensajes', 'autorizaciones', 'perfil'],
+  direccion: ['inicio', 'pendientes', 'mensajes', 'ninos_familias', 'perfil'],
 }
 
 /**
- * Lo que va en el menú de las tres rayas, en el orden de la decisión. Perfil, Cambiar de perfil, Idioma y Salir no
- * están aquí: van al pie de las tres rayas en las TRES áreas (`PIE_TRES_RAYAS`).
+ * Lo que va en el menú de las tres rayas, en el orden de la decisión, con lo que cae del menú inferior al principio.
+ * Idioma y Salir no están aquí: van al pie de las tres rayas en las TRES áreas (`PIE_TRES_RAYAS`). Perfil y Cambiar de
+ * perfil ya no van en las tres rayas: están en el quinto sitio (decisión del 2026-12-28).
  */
 export const MENU_TRES_RAYAS: Record<Area, readonly Destino[]> = {
-  familia: ['recibos', 'informes', 'citas', 'recordatorios', 'documentos_centro'],
+  familia: ['calendario', 'recibos', 'informes', 'citas', 'recordatorios', 'documentos_centro'],
   profesora: [
+    'fotos',
     'calendario',
     'menu_comida',
     'servicios',
@@ -69,14 +77,9 @@ export const MENU_TRES_RAYAS: Record<Area, readonly Destino[]> = {
   ],
 }
 
-export type AccionDelPie = 'perfil' | 'cambiar_perfil' | 'idioma' | 'salir'
+export type AccionDelPie = 'idioma' | 'salir'
 
-export const PIE_TRES_RAYAS: readonly AccionDelPie[] = [
-  'perfil',
-  'cambiar_perfil',
-  'idioma',
-  'salir',
-]
+export const PIE_TRES_RAYAS: readonly AccionDelPie[] = ['idioma', 'salir']
 
 /** El grupo RGPD de Dirección es solo de la titular del centro (la admin; ni la directora ni el superusuario). */
 export function menuTresRayas(

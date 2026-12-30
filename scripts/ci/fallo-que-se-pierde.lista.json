@@ -34,5 +34,9 @@
   "src/app/api/app/v1/inicio/route.ts|oNoLeido|NO_USA": {
     "n": 2,
     "motivo": "Límite conocido del escáner (2026-12-27, PR 1 de la app móvil): el null de oNoLeido(contarRecordatoriosPendientes) y oNoLeido(contarInvitacionesPendientes) no se pierde, viaja tal cual en el JSON de contadores (propiedad abreviada, que el escáner no sigue) y la app pinta «?» (Tarjeta). Lo fija src/lib/app-movil/__tests__/inicio.test.ts («con las lecturas caídas, los cuatro llegan null»); la mutación que los pasa a 0 lo pone rojo. Correcto."
+  },
+  "src/app/api/app/v1/familia/mensajes/route.ts|oNoLeido|NO_USA": {
+    "n": 3,
+    "motivo": "Límite conocido del escáner (2026-12-30, PR 2 de la app móvil, tramo 1): el null de oNoLeido en las tres listas (niños, Dirección, anuncios) no se pierde, viaja tal cual en el JSON (`data: { ninos, direccion, anuncios }`, que el escáner no sigue) y la app lo pinta como «no se ha podido leer» en su pestaña (Mensajes). Lo fija src/lib/app-movil/__tests__/familia.test.ts («la lista %s caída llega null, no vacía», una por lista); la mutación que pasa ninos y anuncios a `?? []` puso rojos exactamente esos dos. Correcto."
   }
 }

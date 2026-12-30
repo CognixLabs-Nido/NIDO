@@ -2332,7 +2332,7 @@
       "linea_failed": "No s'ha pogut guardar la línia.",
       "recibo_ya_existe": "Esta família ja té rebut este mes; edita'l des de la seua fila.",
       "recibo_vacio_creado": "La línia no s'ha guardat i el rebut s'ha quedat creat sense línies: torna a afegir-la en eixe rebut.",
-      "no_encontrado": "No s’ha trobat el rebut.",
+      "no_encontrado": "No s'ha trobat el rebut.",
       "no_regular": "Els rebuts esporàdics i les devolucions no es modifiquen des d’ací.",
       "no_confirmado": "Este rebut és un esborrany: edita’l directament.",
       "recibo_en_remesa": "Este rebut està en una remesa: ja no es pot modificar.",
@@ -3777,7 +3777,7 @@
       "ya_anulado": "Este recordatori ja s'ha anul·lat.",
       "nino_no_encontrado": "No s'ha trobat el xiquet.",
       "sin_centro": "No s'ha pogut determinar el teu centre.",
-      "aula_no_encontrada": "No s’ha trobat l’aula."
+      "aula_no_encontrada": "No s'ha trobat l’aula."
     },
     "badge_aria": "{n} recordatoris pendents",
     "empty_solo_lectura": "No tens recordatoris. Ací veuràs els que t’envien."
@@ -5439,7 +5439,7 @@
       "apellidos_tutor_largo": "Els cognoms són massa llargs"
     },
     "errors": {
-      "sin_centro": "No s’ha trobat el centre.",
+      "sin_centro": "No s'ha trobat el centre.",
       "crear_fallo": "No s’ha pogut afegir el prospecte.",
       "editar_fallo": "No s’ha pogut actualitzar el prospecte.",
       "descartar_fallo": "No s’ha pogut descartar el prospecte.",
@@ -6326,7 +6326,8 @@
       "dinero": "Diners",
       "autorizaciones_fotos": "Autoritzacions i fotos",
       "comunicacion": "Comunicació",
-      "rgpd": "RGPD"
+      "rgpd": "RGPD",
+      "perfil": "Perfil"
     },
     "menu": {
       "titulo": "Menú",
@@ -6364,6 +6365,10 @@
       "es": "Castellano",
       "en": "English",
       "va": "Valencià"
-    }
+    },
+    "otra_area": "Aquesta part no és del perfil amb què has entrat. Canvia'l en «Perfil».",
+    "alta_pendiente": "Abans de continuar has d'acabar l'alta del teu fill. De moment es fa en la web.",
+    "peticion_invalida": "L'app ha enviat una petició que NIDO no entén. Actualitza l'app.",
+    "no_encontrado": "No s'ha trobat, o ja no pots veure-ho."
   }
 }
