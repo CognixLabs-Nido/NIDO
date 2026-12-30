@@ -2,6 +2,8 @@
 
 - **Fecha:** 2026-12-30
 - **Quién decide:** el responsable.
+- **Sustituida en el cómo por:** `2026-12-30-el-apk-se-saca-en-local-como-en-vertex.md`: el APK no se hace con EAS,
+  se compila en local con `build-apk.sh`. El perfil `apk` sale de `eas.json`; el de producción para las tiendas se queda.
 - **Sustituye a:** `2026-12-30-jose-abre-la-app-ya-contra-produccion.md` en el cómo (Expo Go). Lo de abrirla ya
   contra producción sigue.
 
