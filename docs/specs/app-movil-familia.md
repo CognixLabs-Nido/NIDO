@@ -140,8 +140,9 @@ Más:
 ### 6. Dependencias nuevas de `apps/mobile`
 
 `react-native-svg`, `react-native-view-shot`, `expo-image-picker`, `expo-document-picker`, `expo-file-system`,
-`expo-sharing` y `expo-image`. Todas son módulos de la SDK 58 y se construyen con EAS en el APK (decisión
-`2026-12-30-jose-instala-un-apk-no-expo-go.md`); ninguna depende de Expo Go. Se instalan solo en `apps/mobile`, con npm 11.21.3, y el
+`expo-sharing` y `expo-image`. Todas son módulos de la SDK 58 y entran en el APK que se compila en local con
+`npx expo prebuild --platform android --clean && ./build-apk.sh` (decisión
+`2026-12-30-el-apk-se-saca-en-local-como-en-vertex.md`); ninguna depende de Expo Go. Se instalan solo en `apps/mobile`, con npm 11.21.3, y el
 lock de la raíz se queda idéntico byte a byte.
 
 ## Orden de los tramos (un solo PR, varios pushes)

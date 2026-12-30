@@ -2,6 +2,8 @@
 
 - **Fecha:** 2026-12-30
 - **Quién decide:** el responsable.
+- **Afinada por:** `2026-12-30-los-previews-van-contra-produccion-y-se-mira-con-la-i.md`: medido que van
+  contra producción; Jose ya no arranca Expo, mira la app con un APK.
 - **Sigue a:** `2026-12-30-ensenar-la-app-a-jose-en-cuanto-se-pueda-mirar.md`. Los despliegues de prueba de
   Vercel tienen la protección SSO y la API contesta con un 302 al login de Vercel.
 
