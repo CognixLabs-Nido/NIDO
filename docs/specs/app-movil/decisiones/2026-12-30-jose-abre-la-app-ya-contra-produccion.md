@@ -2,6 +2,8 @@
 
 - **Fecha:** 2026-12-30
 - **Quién decide:** el responsable.
+- **Sustituida en el cómo por:** `2026-12-30-jose-instala-un-apk-no-expo-go.md`: Jose no usa Expo Go, instala un
+  APK. Lo de abrirla ya contra producción sigue.
 - **Sigue a:** `2026-12-30-ensenar-la-app-a-jose-en-cuanto-se-pueda-mirar.md`. Producción ya sirve la API del
   PR 1 (#601).
 
