@@ -10,13 +10,6 @@
         "EXPO_PUBLIC_NIDO_URL": "https://app.nido03.es"
       }
     },
-    "apk": {
-      "extends": "base",
-      "distribution": "internal",
-      "android": {
-        "buildType": "apk"
-      }
-    },
     "production": {
       "extends": "base",
       "distribution": "store",
