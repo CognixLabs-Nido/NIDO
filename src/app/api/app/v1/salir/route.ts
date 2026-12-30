@@ -18,7 +18,7 @@ export const runtime = 'nodejs'
 export async function POST(request: Request): Promise<Response> {
   const token = tokenDeLaCabecera(request.headers.get('authorization'))
   if (!token) return contestar({ success: true, data: null })
-  await conSesionDeLaApp({ token, centroId: null, memoria: new Map() }, async () => {
+  await conSesionDeLaApp({ token, centroId: null, perfil: null, memoria: new Map() }, async () => {
     const supabase = await createClient()
     const { error } = await supabase.auth.signOut()
     if (error) {

@@ -37,6 +37,12 @@ import { insertarRecibos } from './remesa-como-sus-funciones'
  */
 
 const sesion = vi.hoisted(() => ({ actual: null as SupabaseClient<Database> | null }))
+// `contextoEnCentro` calcula el perfil activo (`rolActivo`) leyendo la cookie, y aquí no hay petición: sin cookie, el
+// rol de siempre.
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: () => undefined }),
+  headers: async () => ({ get: () => null }),
+}))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => {
     if (!sesion.actual) throw new Error('test: falta la sesión de quien actúa')

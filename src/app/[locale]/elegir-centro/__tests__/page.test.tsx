@@ -51,6 +51,7 @@ describe('selector de centro', () => {
         centroId: A,
         rol: 'admin',
         roles: ['admin'],
+        rolActivo: 'admin',
         esResponsable: true,
         esSuperusuario: false,
         centros: UNO,

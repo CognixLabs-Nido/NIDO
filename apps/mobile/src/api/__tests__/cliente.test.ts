@@ -21,6 +21,21 @@ describe('el cliente de la API de la app', () => {
     expect(init.headers).toMatchObject({ authorization: 'Bearer tok', 'x-nido-centro': 'c-1' })
   })
 
+  it('manda el perfil en X-Nido-Perfil solo si lo hay (la profesora-madre; decisión del 2026-12-28)', async () => {
+    const f = respuesta(200, { success: true, data: {} })
+    await pedir(
+      base,
+      'inicio',
+      { token: 'tok', centro: 'c-1', perfil: 'familia' },
+      f as unknown as typeof fetch
+    )
+    await pedir(base, 'inicio', { token: 'tok', centro: 'c-1' }, f as unknown as typeof fetch)
+    const [, conPerfil] = f.mock.calls[0] as unknown as [string, RequestInit]
+    const [, sinPerfil] = f.mock.calls[1] as unknown as [string, RequestInit]
+    expect(conPerfil.headers).toMatchObject({ 'x-nido-perfil': 'familia' })
+    expect(sinPerfil.headers).not.toHaveProperty('x-nido-perfil')
+  })
+
   it('un error de la API llega con su clave y su estado', async () => {
     const f = respuesta(401, { success: false, error: 'app.sin_sesion' })
     expect(await pedir(base, 'yo', {}, f as unknown as typeof fetch)).toEqual({

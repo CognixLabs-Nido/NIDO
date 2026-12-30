@@ -1,5 +1,9 @@
 import 'server-only'
 
+import {
+  alcanceSiVaComoFamilia,
+  filtroDeAnunciosComoFamilia,
+} from '@/features/centros/contexto/alcance-como-familia'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/shared/lib/logger'
 
@@ -27,7 +31,7 @@ export async function getAnunciosDelUsuario(centroId: string): Promise<AnuncioLi
   const userId = userData.user?.id
   if (!userId) return []
 
-  const { data: anuncios, error } = await supabase
+  let consulta = supabase
     .from('anuncios')
     .select(
       `
@@ -48,6 +52,12 @@ export async function getAnunciosDelUsuario(centroId: string): Promise<AnuncioLi
       `
     )
     .eq('centro_id', centroId)
+  // Con el perfil de familia de alguien del personal, la RLS le da también los anuncios de su aula: solo los del centro
+  // y los de las aulas de sus hijos (decisión del 2026-12-28), en la consulta, antes del límite. Para los demás, la de
+  // siempre.
+  const alcance = await alcanceSiVaComoFamilia(centroId)
+  if (alcance) consulta = consulta.or(filtroDeAnunciosComoFamilia(alcance))
+  const { data: anuncios, error } = await consulta
     .order('created_at', { ascending: false })
     .limit(100)
 

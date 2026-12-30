@@ -2,12 +2,14 @@ import 'server-only'
 
 import { AsyncLocalStorage } from 'node:async_hooks'
 
+import type { PerfilElegido } from '@/features/centros/contexto/perfil-activo'
+
 /**
  * La sesión de una petición de la app móvil (decisión del 2026-12-27, «La app va contra una API nueva dentro de
  * la web»: docs/specs/app-movil/decisiones/2026-12-27-la-app-va-contra-una-api-nueva-dentro-de-la-web.md).
  *
  * La web sabe quién es y en qué centro está por sus cookies; la app no tiene cookies: manda el token de Supabase
- * en `Authorization: Bearer …` y el centro en `X-Nido-Centro`. Esta sesión vive solo mientras corre una ruta de
+ * en `Authorization: Bearer …`, el centro en `X-Nido-Centro` y el perfil en `X-Nido-Perfil`. Esta sesión vive solo mientras corre una ruta de
  * `src/app/api/app/` (`rutaDeLaApp`), y con ella `createClient()` y `getEstadoCentro()` leen el token y el centro
  * de aquí en vez de las cookies. Así las lecturas y las acciones de `src/` son las MISMAS para la web y la app: lo
  * que ya está medido sigue siendo lo que corre.
@@ -19,6 +21,11 @@ export interface SesionDeLaApp {
   token: string | null
   /** El centro que la app dice tener elegido (`X-Nido-Centro`), o `null`. No autoriza nada: lo vale la RLS. */
   centroId: string | null
+  /**
+   * El perfil que la app dice llevar puesto (`X-Nido-Perfil`: `familia` o `profesora`), o `null`. Elige entre los roles
+   * de la persona en el centro, no autoriza nada (`perfil-activo.ts`).
+   */
+  perfil: PerfilElegido | null
   /**
    * El almacén de la sesión de Supabase de ESTA petición: lo comparten todos los clientes que se crean mientras
    * dura (`createClient`). Lo siembra el token; y en `entrar`, donde aún no hay token, es donde `signIn` deja la

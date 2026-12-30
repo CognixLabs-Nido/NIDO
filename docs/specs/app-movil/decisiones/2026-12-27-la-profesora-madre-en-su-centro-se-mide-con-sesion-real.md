@@ -2,6 +2,10 @@
 
 - **Fecha:** 2026-12-27
 - **Quién decide:** el responsable.
+- **Sustituida en parte el 2026-12-28** por
+  `2026-12-28-la-profesora-madre-entra-como-familia-y-el-cambio-de-perfil-va-abajo.md`: la profesora que es madre en
+  su mismo centro entra como familia, en la web y en la app; «la app hace de momento lo mismo que la web» ya no vale
+  para este caso.
 
 Literal:
 

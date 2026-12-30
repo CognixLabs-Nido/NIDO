@@ -183,6 +183,8 @@ export interface AutorizacionDetalle {
   firmantes_requeridos: PoliticaFirmantes
   evento_id: string | null
   nino_id: string | null
+  /** El aula de una autorización de ámbito aula (patrón A), o `null`. */
+  aula_id: string | null
   /** true = formato del catálogo (no firmable; se envía a una audiencia). */
   es_plantilla: boolean
   /** Audiencia de la instancia (niño/aula/centro); null en plantillas y salida. */

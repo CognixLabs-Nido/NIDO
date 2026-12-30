@@ -13,3 +13,9 @@ familia.
 Una comprobación antes de borrarla: mira qué enseñaba esa vista de Dirección del calendario de familia y si
 la directora tiene hoy lo mismo en su propio calendario. Si hay algo que solo estaba ahí, dímelo antes de
 quitarlo; si es lo mismo, fuera y listo.»
+
+## El motivo, desde el 2026-12-28
+
+La decisión sigue: Dirección no entra en `/family`. El motivo «las áreas y los centros no se cruzan» ya no vale para
+las áreas, porque la profesora que es madre en su centro entra como familia. Desde el 2026-12-28 se sostiene sola:
+`docs/specs/app-movil/decisiones/2026-12-28-direccion-fuera-de-family-se-sostiene-sola.md`.

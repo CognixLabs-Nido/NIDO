@@ -6745,6 +6745,10 @@ export type Database = {
         Args: { p_publicacion_id: string }
         Returns: boolean
       }
+      publicaciones_de_la_familia: {
+        Args: { p_centro_id: string; p_limite: number }
+        Returns: string[]
+      }
       puede_exportar_nino: { Args: { p_nino_id: string }; Returns: boolean }
       puede_participar_conversacion: {
         Args: { p_conversacion_id: string }

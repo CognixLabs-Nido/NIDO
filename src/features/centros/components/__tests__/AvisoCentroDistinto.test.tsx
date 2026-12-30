@@ -57,6 +57,7 @@ function activo(centroId: string, centros: (typeof centroA | typeof centroB)[]):
       centroId,
       rol: 'admin',
       roles: ['admin'],
+      rolActivo: 'admin',
       esResponsable: true,
       esSuperusuario: false,
       centros,

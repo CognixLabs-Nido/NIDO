@@ -13,6 +13,8 @@ const estado = vi.hoisted(() => ({
   usuario: 'u-1' as string | null,
   filas: [] as Array<{ centro_id: string; rol: string }>,
   cookie: undefined as string | undefined,
+  /** La cookie del perfil activo (`nido_perfil`), que pone el proxy al entrar en /family o /teacher. */
+  perfil: undefined as string | undefined,
   /** La ruta pedida que el proxy deja en la cabecera (`x-nido-ruta-pedida`). */
   rutaPedida: null as string | null,
   consultasRoles: 0,
@@ -55,7 +57,9 @@ vi.mock('next/headers', () => ({
     get: (nombre: string) =>
       nombre === 'nido_centro_activo' && estado.cookie !== undefined
         ? { value: estado.cookie }
-        : undefined,
+        : nombre === 'nido_perfil' && estado.perfil !== undefined
+          ? { value: estado.perfil }
+          : undefined,
   }),
   headers: async () => ({
     get: (nombre: string) => (nombre === 'x-nido-ruta-pedida' ? estado.rutaPedida : null),
@@ -80,6 +84,7 @@ beforeEach(() => {
   estado.usuario = 'u-1'
   estado.filas = DOS_CENTROS
   estado.cookie = undefined
+  estado.perfil = undefined
   estado.rutaPedida = null
   estado.consultasRoles = 0
   estado.superusuario = false
@@ -234,5 +239,40 @@ describe('la directora (PR 3 del modelo de roles): Dirección, sin ser responsab
   it('ancla: la admin de A, con esResponsable true', async () => {
     estado.filas = [{ centro_id: A, rol: 'admin' }]
     expect(await requireContextoCentro('es')).toMatchObject({ rol: 'admin', esResponsable: true })
+  })
+})
+
+describe('el perfil activo (decisión del 2026-12-28, «el perfil activo elige y no autoriza»)', () => {
+  const PROFE_MADRE = [
+    { centro_id: A, rol: 'profe' },
+    { centro_id: A, rol: 'tutor_legal' },
+  ]
+
+  it('premisa: la profesora-madre tiene los dos roles en A y, sin elegir, está como profe', async () => {
+    estado.filas = PROFE_MADRE
+    const ctx = await requireContextoCentro('es')
+    expect(ctx).toMatchObject({ centroId: A, rol: 'profe', roles: ['profe', 'tutor_legal'] })
+    expect(ctx.rolActivo).toBe('profe')
+  })
+
+  it('con la cookie de familia está como tutor legal, y el rol más alto no cambia', async () => {
+    estado.filas = PROFE_MADRE
+    estado.perfil = 'familia'
+    const ctx = await requireContextoCentro('es')
+    expect(ctx.rolActivo).toBe('tutor_legal')
+    expect(ctx.rol).toBe('profe')
+    expect((await contextoEnCentro(A))?.rolActivo).toBe('tutor_legal')
+  })
+
+  it('la cookie no da un rol que no tiene: la tutora de B con «profesora» sigue siendo tutora', async () => {
+    estado.cookie = B
+    estado.perfil = 'profesora'
+    expect((await requireContextoCentro('es')).rolActivo).toBe('tutor_legal')
+  })
+
+  it('un valor que no es uno de los dos no cuenta', async () => {
+    estado.filas = PROFE_MADRE
+    estado.perfil = 'admin'
+    expect((await requireContextoCentro('es')).rolActivo).toBe('profe')
   })
 })

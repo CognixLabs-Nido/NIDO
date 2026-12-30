@@ -25,6 +25,10 @@ import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
  *    por `ambito.hijos`.
  *
  * Decide QUÉ centro mira la familia; no da permisos. La BD sigue autorizando por RLS.
+ *
+ * Lo que este ámbito NO cubre: dentro de un centro, la profesora que es además madre en él. La RLS le da lo de su
+ * aula junto a lo de sus hijos, y el centro es el mismo; eso lo acota `alcanceComoFamilia` (decisiones del
+ * 2026-12-28, «la profesora que es madre en su mismo centro entra como familia»).
  */
 
 type TipoVinculo = Database['public']['Enums']['tipo_vinculo']

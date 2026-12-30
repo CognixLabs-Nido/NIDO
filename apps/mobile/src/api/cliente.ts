@@ -9,18 +9,25 @@ export interface Peticion {
   cuerpo?: unknown
   token?: string | null
   centro?: string | null
+  /**
+   * El perfil en ese centro (`X-Nido-Perfil`, decisión del 2026-12-28, «el perfil activo elige y no autoriza»): la
+   * profesora que es madre en su mismo centro tiene dos, y el servidor contesta con el que se dice aquí. Dirección no
+   * lo manda: tiene uno solo.
+   */
+  perfil?: 'familia' | 'profesora' | null
 }
 
 export async function pedir<T>(
   base: string,
   ruta: string,
-  { metodo = 'GET', cuerpo, token, centro }: Peticion = {},
+  { metodo = 'GET', cuerpo, token, centro, perfil }: Peticion = {},
   hacerFetch: typeof fetch = fetch
 ): Promise<Respuesta<T>> {
   const headers: Record<string, string> = { accept: 'application/json' }
   if (cuerpo !== undefined) headers['content-type'] = 'application/json'
   if (token) headers.authorization = `Bearer ${token}`
   if (centro) headers['x-nido-centro'] = centro
+  if (perfil) headers['x-nido-perfil'] = perfil
   let r: Response
   try {
     r = await hacerFetch(`${base}/api/app/v1/${ruta}`, {

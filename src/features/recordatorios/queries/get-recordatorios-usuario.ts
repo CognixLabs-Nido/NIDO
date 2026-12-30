@@ -2,6 +2,10 @@ import 'server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import {
+  alcanceSiVaComoFamilia,
+  filtroDeRecordatoriosComoFamilia,
+} from '@/features/centros/contexto/alcance-como-familia'
 import { createClient } from '@/lib/supabase/server'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import type { Database } from '@/types/db'
@@ -116,6 +120,10 @@ async function fetchLista(
     .select(SELECT_LIST)
     .eq('centro_id', centroId)
     .eq('erroneo', false)
+  // Con el perfil de familia de alguien del personal, la RLS le da también los de sus alumnos, su aula y el claustro:
+  // solo los de su familia (decisión del 2026-12-28), en la consulta, antes del límite. Para los demás, la de siempre.
+  const alcance = await alcanceSiVaComoFamilia(centroId)
+  if (alcance) query = query.or(filtroDeRecordatoriosComoFamilia(alcance))
 
   if (modo === 'pendientes') {
     query = query

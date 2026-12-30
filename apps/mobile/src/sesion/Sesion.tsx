@@ -15,6 +15,11 @@ import { urlDeNido } from '../config'
 import { guardado } from './guardado'
 import type { Perfil, Tokens, Yo } from './tipos'
 
+/** Lo que va en `X-Nido-Perfil` para un perfil: el área, salvo Dirección, que tiene uno solo en su centro. */
+function cabeceraDePerfil(perfil: Perfil | null): 'familia' | 'profesora' | null {
+  return perfil?.area === 'familia' || perfil?.area === 'profesora' ? perfil.area : null
+}
+
 /**
  * La sesión de la app: quién es (`/yo`), su perfil activo y cómo pedir a la API con su token. El token de acceso
  * solo en memoria; con un 401 se renueva una vez (`/renovar`) y se repite; si Auth dice que no, se sale.
@@ -36,7 +41,7 @@ interface ContextoSesion {
   recargar(): Promise<void>
   pedirConSesion<T>(
     ruta: string,
-    opciones?: Omit<Peticion, 'token' | 'centro'>
+    opciones?: Omit<Peticion, 'token' | 'centro' | 'perfil'>
   ): Promise<Respuesta<T>>
 }
 
@@ -53,6 +58,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<Estado>(base ? { tipo: 'cargando' } : { tipo: 'sin_config' })
   const acceso = useRef<string | null>(null)
   const centro = useRef<string | null>(null)
+  const perfilActivo = useRef<'familia' | 'profesora' | null>(null)
 
   const renovar = useCallback(async (): Promise<'ok' | 'fuera' | 'sin_red'> => {
     if (!base) return 'fuera'
@@ -75,11 +81,16 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   const pedirRenovando = useCallback(
     async <T,>(
       ruta: string,
-      opciones: Omit<Peticion, 'token' | 'centro'> = {}
+      opciones: Omit<Peticion, 'token' | 'centro' | 'perfil'> = {}
     ): Promise<{ r: Respuesta<T>; fuera: boolean }> => {
       if (!base) return { r: { ok: false, error: 'app.sin_red', status: 0 }, fuera: false }
       const una = () =>
-        pedir<T>(base, ruta, { ...opciones, token: acceso.current, centro: centro.current })
+        pedir<T>(base, ruta, {
+          ...opciones,
+          token: acceso.current,
+          centro: centro.current,
+          perfil: perfilActivo.current,
+        })
       const r = await una()
       if (r.ok || r.status !== 401) return { r, fuera: false }
       const renovada = await renovar()
@@ -96,7 +107,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   const pedirConSesion = useCallback(
     async <T,>(
       ruta: string,
-      opciones: Omit<Peticion, 'token' | 'centro'> = {}
+      opciones: Omit<Peticion, 'token' | 'centro' | 'perfil'> = {}
     ): Promise<Respuesta<T>> => {
       const { r, fuera } = await pedirRenovando<T>(ruta, opciones)
       if (fuera) setEstado({ tipo: 'fuera', error: 'app.sin_sesion' })
@@ -115,12 +126,16 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       return { tipo: 'error', error: r.error }
     }
     const yo = r.data
-    // El centro guardado, si sigue siendo uno de sus perfiles (nunca el del superusuario: no se guarda).
+    // El perfil guardado (centro y área), si sigue siendo uno de los suyos (nunca el del superusuario: no se guarda).
+    // Con el centro y sin el área, el primero de ese centro, como antes de que hubiera dos en uno.
     const guardadoCentro = yo.esSuperusuario ? null : await guardado.centro()
+    const guardadaArea = guardadoCentro ? await guardado.area() : null
     const perfil =
+      yo.perfiles.find((p) => p.centroId === guardadoCentro && p.area === guardadaArea) ??
       yo.perfiles.find((p) => p.centroId === guardadoCentro) ??
       (!yo.esSuperusuario && yo.perfiles.length === 1 ? yo.perfiles[0]! : null)
     centro.current = perfil?.centroId ?? null
+    perfilActivo.current = cabeceraDePerfil(perfil)
     return { tipo: 'dentro', yo, perfil }
   }, [pedirRenovando])
 
@@ -167,15 +182,24 @@ export function SesionProvider({ children }: { children: ReactNode }) {
 
   const elegir = useCallback(
     async (perfil: Perfil): Promise<string | null> => {
+      // El perfil va ya en esta petición: `centro` contesta con el área de ese perfil, no con la del anterior.
+      const anterior = perfilActivo.current
+      perfilActivo.current = cabeceraDePerfil(perfil)
       const r = await pedirConSesion<{ centroId: string }>('centro', {
         metodo: 'POST',
         cuerpo: { centroId: perfil.centroId },
       })
-      if (!r.ok) return r.error
+      if (!r.ok) {
+        perfilActivo.current = anterior
+        return r.error
+      }
       centro.current = perfil.centroId
       setEstado((e) => {
         if (e.tipo !== 'dentro') return e
-        if (!e.yo.esSuperusuario) void guardado.guardarCentro(perfil.centroId)
+        if (!e.yo.esSuperusuario) {
+          void guardado.guardarCentro(perfil.centroId)
+          void guardado.guardarArea(perfil.area)
+        }
         return { ...e, perfil }
       })
       return null
@@ -187,6 +211,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     await guardado.olvidar()
     acceso.current = null
     centro.current = null
+    perfilActivo.current = null
     setEstado({ tipo: 'fuera' })
   }, [])
 

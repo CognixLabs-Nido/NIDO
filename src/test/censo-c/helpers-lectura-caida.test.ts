@@ -16,6 +16,11 @@ const { estado } = vi.hoisted(() => ({
 vi.mock('@/features/centros/contexto/roles-del-usuario', () => ({
   rolesEnCentro: async () => ({ rol: 'tutor_legal' }),
 }))
+vi.mock('@/features/centros/contexto/get-contexto-centro', () => ({
+  // `countNoLeidos` pregunta si quien lee lleva puesto el perfil de familia siendo además profe
+  // (`alcanceSiVaComoFamilia`); aquí lee una familia sin otro rol, y sin contexto el alcance es null: no se acota.
+  contextoEnCentro: async () => null,
+}))
 vi.mock('@/features/messaging/queries/audiencia-anuncio', () => ({
   audienciaAnuncio: async () => new Set(['u-2']),
 }))

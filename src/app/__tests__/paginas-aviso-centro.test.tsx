@@ -79,6 +79,7 @@ const contextoEnA: ContextoCentro = {
   centroId: A,
   rol: 'tutor_legal',
   roles: ['tutor_legal'],
+  rolActivo: 'tutor_legal',
   esResponsable: false,
   esSuperusuario: false,
   centros: [

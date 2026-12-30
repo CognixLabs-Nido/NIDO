@@ -1,6 +1,11 @@
 import 'server-only'
 
 import { rolesEnCentro } from '@/features/centros/contexto/roles-del-usuario'
+import {
+  alcanceSiVaComoFamilia,
+  filtroDeAnunciosComoFamilia,
+  filtroDeConversacionesComoFamilia,
+} from '@/features/centros/contexto/alcance-como-familia'
 import { createClient } from '@/lib/supabase/server'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
@@ -45,7 +50,12 @@ export async function countNoLeidos(centroId: string): Promise<UnreadCounts> {
   // ven los suyos por RLS, pero de TODOS sus centros: se acotan al de la página (multicentro).
   const rol = (await rolesEnCentro(supabase, userId, centroId))?.rol ?? null
 
+  // Con el perfil de familia de alguien del personal, la RLS le da también las conversaciones y los anuncios de su
+  // aula: el contador de familia cuenta solo lo de sus hijos y su hilo con Dirección (decisión del 2026-12-28).
+  const alcance = await alcanceSiVaComoFamilia(centroId)
+
   let convQuery = supabase.from('conversaciones').select('id').eq('centro_id', centroId)
+  if (alcance) convQuery = convQuery.or(filtroDeConversacionesComoFamilia(alcance))
   if (rol === 'admin') {
     // Los hilos dirección↔familia de este centro (uno por familia, 20270225120000).
     convQuery = convQuery.eq('tipo_conversacion', 'admin_familia')
@@ -87,13 +97,14 @@ export async function countNoLeidos(centroId: string): Promise<UnreadCounts> {
 
   // --- Anuncios --------------------------------------------------------
   // La RLS deja leer los anuncios de todos sus centros: solo cuentan los del de la página.
-  const { data: anuncios, error: anErr } = await supabase
+  let anunciosQuery = supabase
     .from('anuncios')
     .select('id, autor_id, erroneo')
     .eq('centro_id', centroId)
     .eq('erroneo', false)
     .neq('autor_id', userId)
-    .limit(500)
+  if (alcance) anunciosQuery = anunciosQuery.or(filtroDeAnunciosComoFamilia(alcance))
+  const { data: anuncios, error: anErr } = await anunciosQuery.limit(500)
   // Censo C: antes un `warn` y los anuncios sin leer a 0. Lanza, como las otras lecturas de aquí; el badge
   // pinta «?» (`contadorNoLeido`).
   if (anErr) throw new LecturaFallida('countNoLeidos: anuncios', anErr)

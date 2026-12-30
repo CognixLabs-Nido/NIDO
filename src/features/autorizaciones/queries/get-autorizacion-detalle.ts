@@ -181,6 +181,7 @@ export async function getAutorizacionDetalle(
     firmantes_requeridos: aut.firmantes_requeridos,
     evento_id: aut.evento_id,
     nino_id: aut.nino_id,
+    aula_id: aut.aula_id,
     es_plantilla: aut.es_plantilla,
     ambito: aut.ambito,
     plantilla_id: aut.plantilla_id,

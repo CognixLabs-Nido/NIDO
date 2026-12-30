@@ -2,6 +2,8 @@
 
 - **Fecha:** 2026-12-27
 - **Quién decide:** el responsable.
+- **Sustituida en parte el 2026-12-28** por `2026-12-28-el-boton-de-perfil-siempre-y-lo-que-cae-de-cada-menu.md`: el
+  quinto sitio de cada menú es «Perfil», y Perfil y Cambiar de perfil salen de las tres rayas.
 
 Literal:
 

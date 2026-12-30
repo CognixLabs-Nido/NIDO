@@ -1,6 +1,7 @@
 import 'server-only'
 
 import type { AmbitoFamiliar } from '@/features/centros/contexto/ambito-familiar'
+import { alcanceComoFamilia, esDeSusHijos } from '@/features/centros/contexto/alcance-como-familia'
 import { createClient } from '@/lib/supabase/server'
 
 import {
@@ -62,7 +63,10 @@ export async function getInformesPublicadosFamilia(
     .order('publicado_at', { ascending: false })
   if (error) throw new LecturaFallida('getInformesPublicadosFamilia', error)
 
-  const rows = (data ?? []) as InformeFamiliaRow[]
+  // Con el perfil de familia de alguien del personal, la RLS le da también los informes de sus alumnos: solo los de
+  // sus hijos (decisión del 2026-12-28). Para una familia, sin cambio.
+  const alcance = await alcanceComoFamilia(ambito.centroId)
+  const rows = ((data ?? []) as InformeFamiliaRow[]).filter((r) => esDeSusHijos(alcance, r.nino_id))
 
   // niño → (curso → { nombre, items })
   const porNino = new Map<

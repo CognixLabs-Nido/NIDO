@@ -38,11 +38,12 @@ const URL_APP = 'http://localhost/api/app/v1'
 
 function peticion(
   ruta: string,
-  opciones: { token?: string; centro?: string; cuerpo?: unknown } = {}
+  opciones: { token?: string; centro?: string; perfil?: string; cuerpo?: unknown } = {}
 ) {
   const headers = new Headers({ 'content-type': 'application/json' })
   if (opciones.token) headers.set('authorization', `Bearer ${opciones.token}`)
   if (opciones.centro) headers.set('x-nido-centro', opciones.centro)
+  if (opciones.perfil) headers.set('x-nido-perfil', opciones.perfil)
   return new Request(`${URL_APP}/${ruta}`, {
     method: opciones.cuerpo === undefined ? 'GET' : 'POST',
     headers,
@@ -157,10 +158,35 @@ describe('La API de la app móvil, con sesión real por token', () => {
     )
   })
 
-  it('la profesora que es tutora legal en su mismo centro: un perfil, el de la profesora (como la web)', async () => {
+  it('la profesora que es tutora legal en su mismo centro: dos perfiles, profesora y familia (decisión del 2026-12-28)', async () => {
     const r = await leer(await yo(peticion('yo', { token: await tokenDe(profeMadre) })))
-    const d = r.cuerpo.data as { perfiles: { centroId: string; area: string }[] }
-    expect(d.perfiles.map((p) => [p.centroId, p.area])).toEqual([[a.id, 'profesora']])
+    const d = r.cuerpo.data as { perfiles: { centroId: string; area: string; rol: string }[] }
+    expect(d.perfiles.map((p) => [p.centroId, p.area, p.rol])).toEqual([
+      [a.id, 'profesora', 'profe'],
+      [a.id, 'familia', 'tutor_legal'],
+    ])
+  })
+
+  it('la profesora-madre: el Inicio es el del perfil que manda la app en X-Nido-Perfil; sin él, el de profesora', async () => {
+    const t = await tokenDe(profeMadre)
+    const area = async (perfil?: string) =>
+      (
+        (await leer(await inicio(peticion('inicio', { token: t, centro: a.id, perfil })))).cuerpo
+          .data as { area: string }
+      ).area
+    expect(await area()).toBe('profesora')
+    expect(await area('familia')).toBe('familia')
+    expect(await area('profesora')).toBe('profesora')
+    // La cabecera elige y no autoriza: la tutora de A no pasa a profesora por pedirlo.
+    expect(
+      (
+        (
+          await leer(
+            await inicio(peticion('inicio', { token: tDos, centro: a.id, perfil: 'profesora' }))
+          )
+        ).cuerpo.data as { area: string }
+      ).area
+    ).toBe('familia')
   })
 
   it('inicio: sin centro, «elige centro»; con un centro que no es suyo, tampoco entra', async () => {
