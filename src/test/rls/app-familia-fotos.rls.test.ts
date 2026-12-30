@@ -86,13 +86,16 @@ describe('App de la familia: ninguna foto con un niño sin permiso de imagen lle
   let tProfeMadre: string
   let tFamiliaH: string
 
-  async function publicacion(ruta: string, etiquetado?: string): Promise<string> {
+  // La base exige la ruta `{centro}/{aula}/{publicación}/{nombre}.jpg` (media_validar_ruta):
+  // se compone con el id que acaba de nacer.
+  async function publicacion(etiquetado?: string): Promise<{ id: string; ruta: string }> {
     const { data, error } = await serviceClient
       .from('publicaciones')
       .insert({ centro_id: centroId, aula_id: aulaH, autor_id: admin.id, texto: 'Día en el cole' })
       .select('id')
       .single()
     if (error || !data) throw new Error(`publicación: ${error?.message}`)
+    const ruta = `${centroId}/${aulaH}/${data.id}/${randomUUID()}.jpg`
     const subida = await serviceClient.storage
       .from('aula-fotos')
       .upload(ruta, JPG, { contentType: 'image/jpeg', upsert: true })
@@ -115,7 +118,7 @@ describe('App de la familia: ninguna foto con un niño sin permiso de imagen lle
         .insert({ media_id: m.data.id, nino_id: etiquetado, centro_id: centroId })
       if (e.error) throw new Error(`etiqueta: ${e.error.message}`)
     }
-    return data.id
+    return { id: data.id, ruta }
   }
 
   beforeAll(async () => {
@@ -141,11 +144,8 @@ describe('App de la familia: ninguna foto con un niño sin permiso de imagen lle
     await crearVinculo(alumnoH, familiaH.id, 'tutor_legal_principal', permisos)
     companeroSinPermiso = (await createTestNino(centroId, 'Compañero Sin Permiso')).id
     await matricular(companeroSinPermiso, aulaH, cursoId)
-
-    rutaH = `${centroId}/${aulaH}/${randomUUID()}/${randomUUID()}.jpg`
-    rutaSinPermiso = `${centroId}/${aulaH}/${randomUUID()}/${randomUUID()}.jpg`
-    pubH = await publicacion(rutaH)
-    pubSinPermiso = await publicacion(rutaSinPermiso, companeroSinPermiso)
+    ;({ id: pubH, ruta: rutaH } = await publicacion())
+    ;({ id: pubSinPermiso, ruta: rutaSinPermiso } = await publicacion(companeroSinPermiso))
 
     tProfeMadre = await tokenDe(profeMadre)
     tFamiliaH = await tokenDe(familiaH)
