@@ -329,7 +329,7 @@ describe('El detalle y la firma', () => {
   })
 
   it('recogida con la foto del DNI: su miniatura junto a SU persona, y tocarla abre la foto entera', async () => {
-    const abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+    const abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
     const personas = [
       { nombre: 'Abuela Demo', dni: '12345678Z' },
       { nombre: 'Tío Demo', dni: '87654321X' },
