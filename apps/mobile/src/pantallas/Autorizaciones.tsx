@@ -11,15 +11,22 @@ import { useLectura } from './useLectura'
 
 /**
  * Las autorizaciones de la familia (tramo 2 del PR 2), la lista de `/family/autorizaciones`: cada una con su tipo y
- * el estado de la firma propia; tocarla abre el detalle, donde se firma. Crear una recogida o una medicación llega
- * en la segunda entrega del tramo.
+ * el estado de la firma propia; tocarla abre el detalle, donde se firma. Arriba, crear una recogida o una medicación,
+ * como en la web: solo si el centro tiene ese formato publicado y la familia tiene hijos en él.
  */
 export function Autorizaciones() {
   const { t, idioma } = useIdioma()
   const router = useRouter()
   const lectura = useLectura<ListaDeAutorizaciones>('familia/autorizaciones')
   if (!lectura.datos) return <SinDatos lectura={lectura} />
-  const { autorizaciones } = lectura.datos
+  const { autorizaciones, recogida, medicacion } = lectura.datos
+  const crear = [
+    { tipo: 'recogida' as const, puede: recogida.plantillaDisponible && recogida.ninos.length > 0 },
+    {
+      tipo: 'medicacion' as const,
+      puede: medicacion.plantillaDisponible && medicacion.ninos.length > 0,
+    },
+  ].filter((c) => c.puede)
   return (
     <ScrollView
       contentContainerStyle={estilos.contenido}
@@ -27,6 +34,20 @@ export function Autorizaciones() {
         <RefreshControl refreshing={lectura.recargando} onRefresh={() => void lectura.recargar()} />
       }
     >
+      {crear.length > 0 && (
+        <View style={estilos.crear}>
+          {crear.map((c) => (
+            <Pressable
+              key={c.tipo}
+              accessibilityRole="button"
+              onPress={() => router.push(`/autorizar/${c.tipo}`)}
+              style={estilos.botonCrear}
+            >
+              <Text style={estilos.botonCrearTexto}>{t(`autorizaciones.${c.tipo}.crear`)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
       {autorizaciones.length === 0 ? (
         <Text style={estilos.vacia}>{t('autorizaciones.lista.vacia_familia')}</Text>
       ) : (
@@ -57,6 +78,14 @@ export function Autorizaciones() {
 
 const estilos = StyleSheet.create({
   contenido: { padding: 16, gap: 10 },
+  crear: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  botonCrear: {
+    backgroundColor: color.primario,
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  botonCrearTexto: { color: color.sobrePrimario, fontWeight: '700', fontSize: 15 },
   vacia: { fontSize: 15, color: color.suave, textAlign: 'center', marginTop: 24 },
   fila: {
     backgroundColor: color.tarjeta,

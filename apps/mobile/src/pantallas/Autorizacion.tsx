@@ -387,28 +387,15 @@ function FirmaDeUnNino({
           {esRecogida && (
             <EditorDePersonas personas={personas} onChange={setPersonas} disabled={enviando} />
           )}
-          <View style={estilos.casilla}>
-            <Switch
-              value={confirmo}
-              onValueChange={setConfirmo}
-              disabled={enviando}
-              accessibilityLabel={t('autorizaciones.firma.confirmo')}
-              testID="firma-confirmo"
-            />
-            <Text style={[estilos.texto, estilos.flex]}>{t('autorizaciones.firma.confirmo')}</Text>
-          </View>
-          <Text style={estilos.etiqueta}>{t('autorizaciones.firma.nombre')}</Text>
-          <TextInput
-            value={nombre}
-            onChangeText={setNombre}
-            maxLength={200}
-            editable={!enviando}
-            style={estilos.entrada}
-            accessibilityLabel={t('autorizaciones.firma.nombre')}
+          <CamposDeFirma
+            confirmo={confirmo}
+            onConfirmo={setConfirmo}
+            nombre={nombre}
+            onNombre={setNombre}
+            onFirma={setFirma}
+            onDibujando={onDibujando}
+            disabled={enviando}
           />
-          <Text style={estilos.suave}>{t('autorizaciones.firma.nombre_ayuda')}</Text>
-          <Text style={estilos.etiqueta}>{t('autorizaciones.firma.trazo')}</Text>
-          <Firma onChange={setFirma} onDibujando={onDibujando} disabled={enviando} />
           <View style={estilos.botones}>
             <Boton
               texto={t('autorizaciones.acciones.firmar')}
@@ -438,10 +425,61 @@ function FirmaDeUnNino({
 }
 
 /**
+ * Lo que pide toda firma de la familia, como en la web: la casilla de «confirmo», el nombre tecleado (tiene que
+ * coincidir con el del perfil) y el trazo. Lo usan la firma de una autorización y las creaciones de recogida y
+ * medicación.
+ */
+export function CamposDeFirma({
+  confirmo,
+  onConfirmo,
+  nombre,
+  onNombre,
+  onFirma,
+  onDibujando,
+  disabled,
+}: {
+  confirmo: boolean
+  onConfirmo(v: boolean): void
+  nombre: string
+  onNombre(v: string): void
+  onFirma(firma: string | null): void
+  onDibujando(d: boolean): void
+  disabled: boolean
+}) {
+  const { t } = useIdioma()
+  return (
+    <>
+      <View style={estilos.casilla}>
+        <Switch
+          value={confirmo}
+          onValueChange={onConfirmo}
+          disabled={disabled}
+          accessibilityLabel={t('autorizaciones.firma.confirmo')}
+          testID="firma-confirmo"
+        />
+        <Text style={[estilos.texto, estilos.flex]}>{t('autorizaciones.firma.confirmo')}</Text>
+      </View>
+      <Text style={estilos.etiqueta}>{t('autorizaciones.firma.nombre')}</Text>
+      <TextInput
+        value={nombre}
+        onChangeText={onNombre}
+        maxLength={200}
+        editable={!disabled}
+        style={estilos.entrada}
+        accessibilityLabel={t('autorizaciones.firma.nombre')}
+      />
+      <Text style={estilos.suave}>{t('autorizaciones.firma.nombre_ayuda')}</Text>
+      <Text style={estilos.etiqueta}>{t('autorizaciones.firma.trazo')}</Text>
+      <Firma onChange={onFirma} onDibujando={onDibujando} disabled={disabled} />
+    </>
+  )
+}
+
+/**
  * Las personas que pueden recoger (`PersonasAutorizadasEditor` de la web), solo con texto: la foto del DNI no se
  * adjunta desde la app todavía, y lo dice.
  */
-function EditorDePersonas({
+export function EditorDePersonas({
   personas,
   onChange,
   disabled,
@@ -510,7 +548,7 @@ function EditorDePersonas({
   )
 }
 
-function Boton({
+export function Boton({
   texto,
   onPress,
   disabled,
@@ -534,7 +572,8 @@ function Boton({
   )
 }
 
-const estilos = StyleSheet.create({
+/** Los estilos de la firma, que comparten las pantallas de crear una recogida o una medicación. */
+export const estilos = StyleSheet.create({
   contenido: { padding: 16, gap: 10 },
   persona: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   personaNombre: { flex: 1 },

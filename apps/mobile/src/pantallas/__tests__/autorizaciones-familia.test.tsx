@@ -10,11 +10,16 @@ import {
 import { Linking } from 'react-native'
 
 import type { Respuesta } from '../../api/cliente'
-import type { AutorizacionDetalle, DetalleDeAutorizacion } from '../../api/familia'
+import type {
+  AutorizacionDetalle,
+  DetalleDeAutorizacion,
+  ListaDeAutorizaciones,
+} from '../../api/familia'
 import { formatear, type Valores } from '../../i18n/formatear'
 import { texto } from '../../i18n/idioma'
 import { Autorizacion } from '../Autorizacion'
 import { Autorizaciones } from '../Autorizaciones'
+import { CrearAutorizacion } from '../CrearAutorizacion'
 
 // Autorizaciones de la familia (tramo 2 del PR 2): la lista y el detalle con la firma, con la misma lógica que
 // `FirmarAutorizacionPanel` de la web. La API se simula por ruta y método; el lienzo es el svg real y solo la
@@ -29,12 +34,17 @@ const mockPedir = jest.fn<
   [string, { metodo?: string; cuerpo?: unknown }?]
 >()
 const mockEmpujar = jest.fn()
+const mockReemplazar = jest.fn()
 
 jest.mock('react-native-view-shot', () => ({
   captureRef: () => Promise.resolve('data:image/png;base64,iVBORw0KGgo='),
 }))
 jest.mock('../../sesion/Sesion', () => ({
-  useSesion: () => ({ pedirConSesion: mockPedir, base: 'https://nido.test' }),
+  useSesion: () => ({
+    pedirConSesion: mockPedir,
+    base: 'https://nido.test',
+    estado: { tipo: 'dentro', yo: { usuario: { nombre: 'Tutora Demo' } } },
+  }),
 }))
 jest.mock('../../i18n/Idioma', () => {
   const { formatear: f } =
@@ -48,7 +58,10 @@ jest.mock('../../i18n/Idioma', () => {
     }),
   }
 })
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockEmpujar, replace: jest.fn() }) }))
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockEmpujar, replace: mockReemplazar }),
+  Redirect: () => null,
+}))
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }))
 
 const es = (c: string, v?: Valores) => formatear(texto('es', c), v)
@@ -72,6 +85,21 @@ function api(
 const posts = () => mockPedir.mock.calls.filter(([, op]) => op?.metodo === 'POST')
 const gets = (ruta: string) =>
   mockPedir.mock.calls.filter(([r, op]) => r === ruta && op?.metodo !== 'POST')
+
+const NINO_2 = '00000000-0000-4000-8000-00000000b002'
+/** La lista, sin nada que crear salvo lo que se diga. */
+function lista(cambios: Partial<ListaDeAutorizaciones> = {}): ListaDeAutorizaciones {
+  return {
+    autorizaciones: [],
+    recogida: { plantillaDisponible: false, ninos: [], prefillPorNino: {} },
+    medicacion: { plantillaDisponible: false, ninos: [] },
+    ...cambios,
+  }
+}
+const HIJOS = [
+  { id: NINO, nombre: 'Niño Demo 1', apellidos: 'Pruebas' },
+  { id: NINO_2, nombre: 'Niña Demo 2', apellidos: 'Pruebas' },
+]
 
 function detalle(
   cambios: Partial<AutorizacionDetalle> = {},
@@ -139,24 +167,27 @@ async function trazar() {
 beforeEach(() => {
   mockPedir.mockReset()
   mockEmpujar.mockReset()
+  mockReemplazar.mockReset()
 })
 
 describe('La lista de autorizaciones', () => {
   it('con dato: tipo, título y estado; tocar abre el detalle', async () => {
     api({
-      'familia/autorizaciones': ok({
-        autorizaciones: [
-          {
-            id: ID,
-            tipo: 'recogida',
-            titulo: 'Recogida de Niño Demo 1',
-            vigencia_desde: null,
-            vigencia_hasta: null,
-            created_at: '2026-12-30T10:00:00Z',
-            estado_firma: 'pendiente',
-          },
-        ],
-      }),
+      'familia/autorizaciones': ok(
+        lista({
+          autorizaciones: [
+            {
+              id: ID,
+              tipo: 'recogida',
+              titulo: 'Recogida de Niño Demo 1',
+              vigencia_desde: null,
+              vigencia_hasta: null,
+              created_at: '2026-12-30T10:00:00Z',
+              estado_firma: 'pendiente',
+            },
+          ],
+        })
+      ),
     })
     await render(<Autorizaciones />)
     expect(await screen.findByText('Recogida de Niño Demo 1')).toBeTruthy()
@@ -167,7 +198,7 @@ describe('La lista de autorizaciones', () => {
   })
 
   it('vacía: lo dice', async () => {
-    api({ 'familia/autorizaciones': ok({ autorizaciones: [] }) })
+    api({ 'familia/autorizaciones': ok(lista()) })
     await render(<Autorizaciones />)
     expect(await screen.findByText(es('autorizaciones.lista.vacia_familia'))).toBeTruthy()
   })
@@ -396,5 +427,186 @@ describe('El detalle y la firma', () => {
     await render(<Autorizacion id={ID} />)
     expect(await screen.findByText(es('app.no_encontrado'))).toBeTruthy()
     expect(screen.queryByText(es('autorizaciones.detalle.tu_firma'))).toBeNull()
+  })
+})
+
+describe('Crear una recogida o una medicación', () => {
+  it('la lista ofrece crear solo lo que tiene formato publicado y algún hijo; tocar abre la pantalla de crear', async () => {
+    api({
+      'familia/autorizaciones': ok(
+        lista({
+          recogida: { plantillaDisponible: true, ninos: HIJOS, prefillPorNino: {} },
+          // Formato publicado pero sin hijos en el centro: no se ofrece.
+          medicacion: { plantillaDisponible: true, ninos: [] },
+        })
+      ),
+    })
+    await render(<Autorizaciones />)
+    expect(await screen.findByText(es('autorizaciones.recogida.crear'))).toBeTruthy()
+    expect(screen.queryByText(es('autorizaciones.medicacion.crear'))).toBeNull()
+    await fireEvent.press(screen.getByText(es('autorizaciones.recogida.crear')))
+    expect(mockEmpujar).toHaveBeenCalledWith('/autorizar/recogida')
+  })
+
+  it('medicación: elige el niño, rellena, confirma y traza; manda la acción de la web y abre la creada', async () => {
+    const CREADA = '00000000-0000-4000-8000-00000000a009'
+    api(
+      {
+        'familia/autorizaciones': ok(
+          lista({ medicacion: { plantillaDisponible: true, ninos: HIJOS } })
+        ),
+      },
+      { 'familia/autorizaciones/medicacion': ok({ autorizacion_id: CREADA, firma_id: 'f9' }) }
+    )
+    await render(<CrearAutorizacion tipo="medicacion" />)
+    await fireEvent.press(await screen.findByText('Niña Demo 2 Pruebas'))
+    await fireEvent.changeText(
+      screen.getByLabelText(es('autorizaciones.medicacion.medicamento')),
+      'Apiretal'
+    )
+    await fireEvent.changeText(screen.getByLabelText(es('autorizaciones.medicacion.dosis')), '5 ml')
+    await fireEvent.changeText(
+      screen.getByLabelText(es('autorizaciones.medicacion.pauta')),
+      'cada 8 h'
+    )
+    await fireEvent.changeText(
+      screen.getByLabelText(es('autorizaciones.medicacion.fecha_fin')),
+      '2099-01-08'
+    )
+    await fireEvent(screen.getByTestId('firma-confirmo'), 'valueChange', true)
+    await trazar()
+    await fireEvent.press(screen.getByText(es('autorizaciones.acciones.firmar')))
+    await waitFor(() => expect(mockReemplazar).toHaveBeenCalledWith(`/autorizacion/${CREADA}`))
+    const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date())
+    expect(posts()).toEqual([
+      [
+        'familia/autorizaciones/medicacion',
+        {
+          metodo: 'POST',
+          cuerpo: {
+            nino_id: NINO_2,
+            nombre_tecleado: 'Tutora Demo',
+            firma_imagen: PNG,
+            comentario: null,
+            medicacion: {
+              medicamento: 'Apiretal',
+              dosis: '5 ml',
+              via: '',
+              pauta: 'cada 8 h',
+              fecha_inicio: hoy,
+              fecha_fin: '2099-01-08',
+            },
+          },
+        },
+      ],
+    ])
+  })
+
+  it('medicación sin pauta no se manda y lo dice', async () => {
+    api({
+      'familia/autorizaciones': ok(
+        lista({ medicacion: { plantillaDisponible: true, ninos: [HIJOS[0]!] } })
+      ),
+    })
+    await render(<CrearAutorizacion tipo="medicacion" />)
+    await fireEvent.changeText(
+      await screen.findByLabelText(es('autorizaciones.medicacion.medicamento')),
+      'Apiretal'
+    )
+    await fireEvent.changeText(screen.getByLabelText(es('autorizaciones.medicacion.dosis')), '5 ml')
+    await fireEvent.press(screen.getByText(es('autorizaciones.acciones.firmar')))
+    expect(
+      await screen.findByText(es('autorizaciones.validation.med_campos_requeridos'))
+    ).toBeTruthy()
+    expect(posts()).toHaveLength(0)
+  })
+
+  it('recogida: con un solo hijo, su lista habitual ya escrita; sin modalidad no se manda', async () => {
+    const habitual = [{ nombre: 'Abuela Demo', dni: '12345678Z', parentesco: 'abuela' }]
+    api(
+      {
+        'familia/autorizaciones': ok(
+          lista({
+            recogida: {
+              plantillaDisponible: true,
+              ninos: [HIJOS[0]!],
+              prefillPorNino: { [NINO]: habitual },
+            },
+          })
+        ),
+      },
+      { 'familia/autorizaciones/recogida': ok({ autorizacion_id: ID, firma_id: 'f1' }) }
+    )
+    await render(<CrearAutorizacion tipo="recogida" />)
+    expect(await screen.findByDisplayValue('Abuela Demo')).toBeTruthy()
+    await fireEvent(screen.getByTestId('firma-confirmo'), 'valueChange', true)
+    await trazar()
+    await fireEvent.press(screen.getByText(es('autorizaciones.acciones.firmar')))
+    expect(
+      await screen.findByText(es('autorizaciones.validation.modalidad_requerida'))
+    ).toBeTruthy()
+    expect(posts()).toHaveLength(0)
+
+    await fireEvent.press(screen.getByText(es('autorizaciones.recogida.modalidad_puntual')))
+    await fireEvent.press(screen.getByText(es('autorizaciones.acciones.firmar')))
+    await waitFor(() => expect(mockReemplazar).toHaveBeenCalledWith(`/autorizacion/${ID}`))
+    expect(posts()).toEqual([
+      [
+        'familia/autorizaciones/recogida',
+        {
+          metodo: 'POST',
+          cuerpo: {
+            nino_id: NINO,
+            nombre_tecleado: 'Tutora Demo',
+            firma_imagen: PNG,
+            comentario: null,
+            modalidad: 'puntual',
+            personas: habitual,
+          },
+        },
+      ],
+    ])
+  })
+
+  it('el no de la acción (422) se enseña con su texto y no se sale de la pantalla', async () => {
+    api(
+      {
+        'familia/autorizaciones': ok(
+          lista({ recogida: { plantillaDisponible: true, ninos: [HIJOS[0]!], prefillPorNino: {} } })
+        ),
+      },
+      {
+        'familia/autorizaciones/recogida': {
+          ok: false,
+          error: 'autorizaciones.errors.nombre_no_coincide',
+          status: 422,
+        },
+      }
+    )
+    await render(<CrearAutorizacion tipo="recogida" />)
+    await fireEvent.press(await screen.findByText(es('autorizaciones.recogida.modalidad_habitual')))
+    await fireEvent.changeText(
+      screen.getByLabelText(es('autorizaciones.recogida.nombre')),
+      'Tío Demo'
+    )
+    await fireEvent.changeText(
+      screen.getByLabelText(es('autorizaciones.recogida.dni')),
+      '87654321X'
+    )
+    await fireEvent(screen.getByTestId('firma-confirmo'), 'valueChange', true)
+    await trazar()
+    await fireEvent.press(screen.getByText(es('autorizaciones.acciones.firmar')))
+    expect(await screen.findByText(es('autorizaciones.errors.nombre_no_coincide'))).toBeTruthy()
+    expect(posts()).toHaveLength(1)
+    expect(mockReemplazar).not.toHaveBeenCalled()
+  })
+
+  it('sin formato publicado: lo dice, sin formulario', async () => {
+    api({ 'familia/autorizaciones': ok(lista()) })
+    await render(<CrearAutorizacion tipo="medicacion" />)
+    expect(
+      await screen.findByText(es('autorizaciones.errors.medicacion_sin_plantilla'))
+    ).toBeTruthy()
+    expect(screen.queryByText(es('autorizaciones.acciones.firmar'))).toBeNull()
   })
 })

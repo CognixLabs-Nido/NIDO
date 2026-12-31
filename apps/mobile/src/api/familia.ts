@@ -125,8 +125,23 @@ export interface AutorizacionDeLaLista {
   estado_firma?: EstadoFirma
 }
 
+/** Un hijo que se puede elegir al crear una recogida o una medicación. */
+export interface NinoParaElegir {
+  id: string
+  nombre: string
+  apellidos: string
+}
+
 export interface ListaDeAutorizaciones {
   autorizaciones: AutorizacionDeLaLista[]
+  /** Para crear una recogida (`RecogidaContextoFamilia` de la web). */
+  recogida: {
+    plantillaDisponible: boolean
+    ninos: NinoParaElegir[]
+    prefillPorNino: Record<string, PersonaAutorizada[]>
+  }
+  /** Para crear una medicación (`MedicacionContextoFamilia` de la web). */
+  medicacion: { plantillaDisponible: boolean; ninos: NinoParaElegir[] }
 }
 
 export interface PersonaAutorizada {
