@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import {
+  Image,
+  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -111,6 +113,10 @@ function ListaDeRecogida({ a }: { a: AutorizacionDetalle }) {
   const { t } = useIdioma()
   const personas = a.personas_vigentes ?? []
   const estado = a.estado_firma_nino
+  // Como `RecogidaLista` de la web: la foto se enlaza con la persona por su DNI.
+  const dniPorPersona = new Map(
+    (a.adjuntos_recogida ?? []).flatMap((f) => (f.dni ? [[f.dni, f] as const] : []))
+  )
   return (
     <View style={estilos.bloque}>
       <Text style={estilos.seccion}>{t('autorizaciones.recogida.lista_vigente')}</Text>
@@ -122,12 +128,32 @@ function ListaDeRecogida({ a }: { a: AutorizacionDetalle }) {
       ) : personas.length === 0 ? (
         <Text style={estilos.suave}>{t('autorizaciones.recogida.sin_firmar')}</Text>
       ) : (
-        personas.map((p, i) => (
-          <Text key={i} style={estilos.texto}>
-            {p.nombre} · {p.dni}
-            {p.parentesco ? ` · ${p.parentesco}` : ''}
-          </Text>
-        ))
+        personas.map((p, i) => {
+          const foto = dniPorPersona.get(p.dni)
+          const miniatura = foto?.urlMiniatura ?? foto?.url
+          return (
+            <View key={i} style={estilos.persona}>
+              <Text style={[estilos.texto, estilos.personaNombre]}>
+                {p.nombre} · {p.dni}
+                {p.parentesco ? ` · ${p.parentesco}` : ''}
+              </Text>
+              {foto?.url && miniatura ? (
+                <Pressable
+                  testID="recogida-dni-foto"
+                  accessibilityRole="link"
+                  accessibilityLabel={t('autorizaciones.recogida.dni_foto_ver')}
+                  onPress={() => void Linking.openURL(foto.url!)}
+                >
+                  <Image
+                    source={{ uri: miniatura }}
+                    accessibilityLabel={t('autorizaciones.recogida.dni_foto')}
+                    style={estilos.dni}
+                  />
+                </Pressable>
+              ) : null}
+            </View>
+          )
+        })
       )}
     </View>
   )
@@ -510,6 +536,9 @@ function Boton({
 
 const estilos = StyleSheet.create({
   contenido: { padding: 16, gap: 10 },
+  persona: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  personaNombre: { flex: 1 },
+  dni: { width: 56, height: 36, borderRadius: 4, borderWidth: 1, borderColor: color.borde },
   flex: { flex: 1 },
   titulo: { fontSize: 20, fontWeight: '700', color: color.texto },
   seccion: { fontSize: 16, fontWeight: '700', color: color.texto, marginTop: 8 },

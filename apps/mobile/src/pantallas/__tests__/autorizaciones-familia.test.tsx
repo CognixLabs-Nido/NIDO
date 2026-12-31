@@ -1,4 +1,13 @@
-import { act, configure, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import {
+  act,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react-native'
+import { Linking } from 'react-native'
 
 import type { Respuesta } from '../../api/cliente'
 import type { AutorizacionDetalle, DetalleDeAutorizacion } from '../../api/familia'
@@ -286,6 +295,39 @@ describe('El detalle y la firma', () => {
     await fireEvent.press(screen.getByText(es('autorizaciones.acciones.revocar')))
     expect(await screen.findByText(es('autorizaciones.acciones.revocada_toast'))).toBeTruthy()
     expect(posts()[0]).toEqual([`${RUTA}/revocar`, { metodo: 'POST', cuerpo: { nino_id: NINO } }])
+  })
+
+  it('recogida con la foto del DNI: su miniatura junto a SU persona, y tocarla abre la foto entera', async () => {
+    const abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+    const personas = [
+      { nombre: 'Abuela Demo', dni: '12345678Z' },
+      { nombre: 'Tío Demo', dni: '87654321X' },
+    ]
+    const adjuntos_recogida = [
+      {
+        dni: '12345678Z',
+        url: 'https://nido.test/dni.jpg',
+        urlMiniatura: 'https://nido.test/dni-min.jpg',
+      },
+    ]
+    api({
+      [RUTA]: ok(
+        detalle({ tipo: 'recogida', personas_vigentes: personas, adjuntos_recogida }, 'firmado')
+      ),
+    })
+    await render(<Autorizacion id={ID} />)
+    expect(await screen.findByText('Tío Demo · 87654321X')).toBeTruthy()
+    // Una sola miniatura: el tío no tiene foto. Y está en la fila de la abuela, no en la del tío.
+    const fotos = screen.getAllByTestId('recogida-dni-foto')
+    expect(fotos).toHaveLength(1)
+    const fila = fotos[0].parent!
+    expect(within(fila).getByText('Abuela Demo · 12345678Z')).toBeTruthy()
+    expect(within(fila).queryByText('Tío Demo · 87654321X')).toBeNull()
+    const img = within(fotos[0]).getByLabelText(es('autorizaciones.recogida.dni_foto'))
+    expect(img.props.source).toEqual({ uri: 'https://nido.test/dni-min.jpg' })
+    await fireEvent.press(fotos[0])
+    expect(abrir).toHaveBeenCalledWith('https://nido.test/dni.jpg')
+    abrir.mockRestore()
   })
 
   it('una salida firmada no se revoca desde aquí: se contacta con el centro', async () => {

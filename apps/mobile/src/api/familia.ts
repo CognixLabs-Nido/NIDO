@@ -158,6 +158,13 @@ export interface FilaDelRoster {
   firmantes: FirmanteRequerido[]
 }
 
+/** La foto del DNI de una persona autorizada (`AdjuntoDniFirmado` de la web). */
+export interface AdjuntoDniFirmado {
+  dni?: string
+  url: string | null
+  urlMiniatura: string | null
+}
+
 /** Lo que usa la app del detalle (`AutorizacionDetalle` de la web). */
 export interface AutorizacionDetalle {
   id: string
@@ -168,6 +175,8 @@ export interface AutorizacionDetalle {
   firmable: boolean
   roster: FilaDelRoster[]
   personas_vigentes?: PersonaAutorizada[]
+  /** Recogida: la foto del DNI de cada persona, con enlaces firmados que caducan. */
+  adjuntos_recogida?: AdjuntoDniFirmado[]
   medicacion_vigente?: MedicacionDatos | null
   integridad_ok?: boolean | null
   estado_firma_nino?: EstadoFirma
