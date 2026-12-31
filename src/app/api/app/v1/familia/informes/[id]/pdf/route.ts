@@ -8,9 +8,9 @@ export const runtime = 'nodejs'
 
 /**
  * El PDF de un informe, para la app (spec `app-movil-familia.md`, «Las subidas y los PDF»): con el token en la
- * cabecera, nunca en la URL. Primero el cierre de la familia (`informeDeFamilia`, el del detalle): la ruta de la web
- * es neutra de rol y solo mira la RLS, pero por aquí se entra como familia, y con ese perfil la profesora-madre no
- * baja el informe de un alumno. Después, el mismo generador que la web (`pdfInformePublicado`). Lo que no se abre,
+ * cabecera, nunca en la URL. Primero el cierre de la familia (`informeDeFamilia`, el del detalle): por aquí se entra
+ * como familia, y con ese perfil la profesora-madre no baja el informe de un alumno (la ruta de la web hace lo mismo
+ * con el perfil de familia, decisión del 2026-12-31). Después, el mismo generador que la web (`pdfInformePublicado`). Lo que no se abre,
  * 404 `app.no_encontrado` en JSON, como el resto de la API.
  */
 export async function GET(

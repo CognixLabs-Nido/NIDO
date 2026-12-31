@@ -96,6 +96,9 @@ const paginas = {
   nino: (await import('@/app/[locale]/family/nino/[id]/page')).default,
   calendario: (await import('@/app/[locale]/family/calendario/page')).default,
 }
+// La ruta del PDF de la web, neutra de rol (la enlazan /family y /teacher): con el perfil de familia pasa por el cierre
+// (decisión del 2026-12-31, «el PDF del informe en la web pasa por el cierre con el perfil de familia»).
+const { GET: pdfWeb } = await import('@/app/[locale]/informes/[id]/pdf/route')
 const { propsDe } = await import('./lectura-fallida')
 const { getPublicacionesFamilia } =
   await import('@/features/fotos/queries/get-publicaciones-familia')
@@ -621,6 +624,29 @@ describe('La profesora-madre con el perfil de familia: lo de su hijo, no lo de s
     const abrir = (id: string) => paginas.informe({ params: Promise.resolve({ id, locale: 'es' }) })
     await expect(abrir(informeHijo)).resolves.toBeTruthy()
     await expect(abrir(informeAlumno)).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  async function bajarPdf(id: string) {
+    const r = await pdfWeb(new Request(`http://localhost/es/informes/${id}/pdf`), {
+      params: Promise.resolve({ locale: 'es', id }),
+    })
+    return { status: r.status, tipo: r.headers.get('content-type') }
+  }
+
+  it('el PDF de la web con el perfil de familia: el de su hijo sale; el de su alumno, 404', async () => {
+    comoFamilia()
+    // Premisa: con esa cookie está como familia, y el informe del alumno lo lee la RLS (como profe) y está publicado.
+    expect((await contextoEnCentro(centroId))?.rolActivo).toBe('tutor_legal')
+    expect((await getInformeEvolucionDetalle(informeAlumno))?.estado).toBe('publicado')
+    expect(await bajarPdf(informeHijo)).toEqual({ status: 200, tipo: 'application/pdf' })
+    expect((await bajarPdf(informeAlumno)).status).toBe(404)
+  })
+
+  it('el PDF de la web con el perfil de profesora: el de su alumno sale, como hoy (el perfil no autoriza, restringe)', async () => {
+    sesion.actual = cProfeMadre
+    sesion.perfil = 'profesora'
+    expect((await contextoEnCentro(centroId))?.rolActivo).toBe('profe')
+    expect(await bajarPdf(informeAlumno)).toEqual({ status: 200, tipo: 'application/pdf' })
   })
 
   it('/family/autorizaciones/[id]: abre la de su hijo; la de su alumno, «sin acceso»', async () => {

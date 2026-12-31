@@ -73,6 +73,8 @@ Construir el PDF con primitivas (texto, líneas, páginas) usando **pdf-lib**.
 2. **Metadatos con service role** (`assembleInformePdfData`): centro, curso y **nombre del autor** se leen con el cliente service-role **solo tras autorizar** (hoy `createServiceRoleClient()` de `src/lib/supabase/admin.ts`; el `createServiceClient` original se eliminó en F11-D, #132), porque `usuarios` no es legible por la familia vía RLS. Mismo patrón "service role tras verificación" que el motor de push (ADR-0027): el service role nunca se expone al cliente y se usa en un helper server-side claramente acotado.
 3. **Generación** y respuesta `application/pdf` con `Content-Disposition: attachment` y `Cache-Control: private, no-store`.
 
+> **Completado el 2026-12-31** (PR #607, decisión `docs/specs/app-movil/decisiones/2026-12-31-el-pdf-del-informe-en-la-web-pasa-por-el-cierre-con-el-perfil-de-familia.md`): con el perfil activo de familia, antes del paso 1 el informe pasa por el cierre de la familia (`informeDeFamilia`); la RLS sigue siendo la frontera y el perfil solo restringe. Sin centro activo, 404.
+
 Es una de las **excepciones legítimas** a "Server Actions, no API routes" (convenciones): una descarga binaria necesita un route handler. La familia es el caso principal; **profe/admin** enlazan a la misma ruta (botón visible solo si el informe está publicado), reusando el generador.
 
 ## Consecuencias
