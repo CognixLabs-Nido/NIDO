@@ -45,6 +45,7 @@ function detalle(roster: RosterConfirmacion[], confirmaciones_leidas = true): Ev
       nino_id: null,
     },
     roster,
+    centro_id: 'c-1',
     es_autor: false,
     confirmaciones_leidas,
   }

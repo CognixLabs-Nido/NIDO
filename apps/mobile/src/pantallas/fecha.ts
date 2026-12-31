@@ -58,3 +58,19 @@ export function otroDia(dia: string, dias: number): string {
   dt.setUTCDate(dt.getUTCDate() + dias)
   return dt.toISOString().slice(0, 10)
 }
+
+/** El mes y el año, «enero de 2027», en el idioma de la app (la cabecera del calendario). */
+export function nombreDelMes(anio: number, mes: number, idioma: Idioma): string {
+  return new Intl.DateTimeFormat(INTL[idioma], {
+    timeZone: 'UTC',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(Date.UTC(anio, mes - 1, 15, 12)))
+}
+
+/** Los días de la semana en corto, de lunes a domingo (la cabecera de la rejilla del calendario). */
+export function semanaCorta(idioma: Idioma): string[] {
+  const fmt = new Intl.DateTimeFormat(INTL[idioma], { timeZone: 'UTC', weekday: 'short' })
+  // El 4 de enero de 2027 es lunes.
+  return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(Date.UTC(2027, 0, 4 + i, 12))))
+}

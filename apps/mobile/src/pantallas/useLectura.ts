@@ -9,6 +9,12 @@ export interface Lectura<T> {
   error: string | null
   recargando: boolean
   recargar(): Promise<void>
+  /**
+   * La ruta de la que salieron `datos` y `error`. Al cambiar la ruta se siguen enseñando los de la anterior mientras
+   * llega la nueva; quien cambia de ruta (el mes del calendario) mira esto para no pintar unos datos con otros.
+   */
+  datosDe: string | null
+  errorDe: string | null
 }
 
 /**
@@ -20,18 +26,25 @@ export function useLectura<T>(ruta: string): Lectura<T> {
   const [datos, setDatos] = useState<T | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [recargando, setRecargando] = useState(false)
+  const [datosDe, setDatosDe] = useState<string | null>(null)
+  const [errorDe, setErrorDe] = useState<string | null>(null)
 
-  const aplicar = useCallback((r: Respuesta<T>) => {
+  const aplicar = useCallback((de: string, r: Respuesta<T>) => {
     if (r.ok) {
       setDatos(r.data)
+      setDatosDe(de)
       setError(null)
-    } else setError(r.error)
+      setErrorDe(null)
+    } else {
+      setError(r.error)
+      setErrorDe(de)
+    }
   }, [])
 
   useEffect(() => {
     let vivo = true
     void pedirConSesion<T>(ruta).then((r) => {
-      if (vivo) aplicar(r)
+      if (vivo) aplicar(ruta, r)
     })
     return () => {
       vivo = false
@@ -41,11 +54,11 @@ export function useLectura<T>(ruta: string): Lectura<T> {
   const recargar = useCallback(async () => {
     setRecargando(true)
     try {
-      aplicar(await pedirConSesion<T>(ruta))
+      aplicar(ruta, await pedirConSesion<T>(ruta))
     } finally {
       setRecargando(false)
     }
   }, [aplicar, pedirConSesion, ruta])
 
-  return { datos, error, recargando, recargar }
+  return { datos, error, recargando, recargar, datosDe, errorDe }
 }

@@ -131,6 +131,7 @@ export async function getEventoDetalle(eventoId: string): Promise<EventoDetalle 
   return {
     evento,
     roster,
+    centro_id: ev.centro_id,
     es_autor: !!user && ev.creado_por === user.id,
     confirmaciones_leidas: confirmacionesLeidas,
   }

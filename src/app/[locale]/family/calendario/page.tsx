@@ -3,12 +3,10 @@ import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
 import { LeyendaTiposDia } from '@/features/calendario-centro/components/LeyendaTiposDia'
-import { getCalendarioMes } from '@/features/calendario-centro/queries/get-calendario-mes'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
-import { alcanceComoFamilia, esDeSuFamilia } from '@/features/centros/contexto/alcance-como-familia'
 import { rolDeFamilia } from '@/features/centros/contexto/puertas-de-area'
 import { CalendarioConEventos } from '@/features/eventos/components/CalendarioConEventos'
-import { getEventosMes } from '@/features/eventos/queries/get-eventos-mes'
+import { calendarioFamilia } from '@/features/eventos/lib/lectura-familia-calendario'
 
 interface PageProps {
   params: Promise<{ locale: string }>
@@ -45,14 +43,8 @@ export default async function FamilyCalendarioPage({ params, searchParams }: Pag
       ? Number(mesQ)
       : hoy.mes
 
-  const [overrides, todos, alcance] = await Promise.all([
-    getCalendarioMes(centroId, anioNum, mesNum),
-    getEventosMes(centroId, anioNum, mesNum),
-    alcanceComoFamilia(centroId),
-  ])
-  // Con el perfil de familia de alguien del personal, la RLS le da también los eventos de su aula y de sus alumnos:
-  // solo los de su familia (decisión del 2026-12-28). Para una familia, todos los que ya veía.
-  const eventos = todos.filter((e) => esDeSuFamilia(alcance, e))
+  // Los eventos, solo los de su familia (`calendarioFamilia`, el mismo cierre que la app).
+  const { overrides, eventos } = await calendarioFamilia(centroId, anioNum, mesNum)
 
   return (
     <div className="space-y-6">

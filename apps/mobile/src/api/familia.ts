@@ -412,3 +412,51 @@ export type FichaDelNino =
         | null
       lecturas: RegistroDeLecturas | null
     }
+
+/** Los tipos de día del calendario del centro (`TipoDiaCentro` de la web). */
+export type TipoDia =
+  | 'lectivo'
+  | 'festivo'
+  | 'vacaciones'
+  | 'escuela_verano'
+  | 'escuela_navidad'
+  | 'jornada_reducida'
+  | 'cerrado'
+
+/** Un evento del calendario (`EventoCalendario` de la web). */
+export interface EventoDelCalendario {
+  id: string
+  ambito: 'centro' | 'aula' | 'nino'
+  tipo: 'excursion' | 'reunion' | 'fiesta' | 'vacaciones' | 'otro'
+  titulo: string
+  descripcion: string | null
+  lugar: string | null
+  fecha: string
+  fecha_fin: string | null
+  hora_inicio: string | null
+  hora_fin: string | null
+  requiere_confirmacion: boolean
+  estado: 'programado' | 'cancelado'
+  aula_id: string | null
+  nino_id: string | null
+}
+
+/** `GET familia/calendario`: un mes, con cada día y su tipo ya resuelto por el servidor. */
+export interface CalendarioMes {
+  anio: number
+  mes: number
+  dias: { fecha: string; tipo: TipoDia; observaciones: string | null }[]
+  eventos: EventoDelCalendario[]
+}
+
+/** `GET familia/calendario/evento/[id]`: el evento, y los niños por los que confirma quien mira. */
+export interface EventoFamilia {
+  evento: EventoDelCalendario
+  roster: {
+    nino_id: string
+    nino_nombre: string
+    estado: 'pendiente' | 'confirmado' | 'rechazado'
+  }[]
+  confirmacionesLeidas: boolean
+  ventanaAbierta: boolean
+}
