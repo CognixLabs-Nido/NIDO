@@ -15,16 +15,23 @@ export interface Peticion {
    * lo manda: tiene uno solo.
    */
   perfil?: 'familia' | 'profesora' | null
+  /**
+   * Un fichero (el PDF de un informe, el registro de quién leyó la ficha): con un 2xx, `data` son sus bytes. Un error
+   * sigue llegando en JSON, con su clave, como el resto de la API.
+   */
+  binario?: boolean
 }
 
 export async function pedir<T>(
   base: string,
   ruta: string,
-  { metodo = 'GET', cuerpo, token, centro, perfil }: Peticion = {},
+  { metodo = 'GET', cuerpo, token, centro, perfil, binario = false }: Peticion = {},
   hacerFetch: typeof fetch = fetch
 ): Promise<Respuesta<T>> {
-  const headers: Record<string, string> = { accept: 'application/json' }
-  if (cuerpo !== undefined) headers['content-type'] = 'application/json'
+  // Un `FormData` (la subida de un fichero) va tal cual: el `content-type` con su `boundary` lo pone `fetch`.
+  const multipart = cuerpo instanceof FormData
+  const headers: Record<string, string> = { accept: binario ? '*/*' : 'application/json' }
+  if (cuerpo !== undefined && !multipart) headers['content-type'] = 'application/json'
   if (token) headers.authorization = `Bearer ${token}`
   if (centro) headers['x-nido-centro'] = centro
   if (perfil) headers['x-nido-perfil'] = perfil
@@ -33,10 +40,18 @@ export async function pedir<T>(
     r = await hacerFetch(`${base}/api/app/v1/${ruta}`, {
       method: metodo,
       headers,
-      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      body: cuerpo === undefined ? undefined : multipart ? cuerpo : JSON.stringify(cuerpo),
     })
   } catch {
     return { ok: false, error: 'app.sin_red', status: 0 }
+  }
+  if (binario && r.ok) {
+    try {
+      return { ok: true, data: new Uint8Array(await r.arrayBuffer()) as T }
+    } catch {
+      // La conexión se cortó a mitad del fichero.
+      return { ok: false, error: 'app.sin_red', status: r.status }
+    }
   }
   let json: unknown
   try {

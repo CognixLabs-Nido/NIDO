@@ -36,6 +36,30 @@ describe('el cliente de la API de la app', () => {
     expect(sinPerfil.headers).not.toHaveProperty('x-nido-perfil')
   })
 
+  it('un FormData (la foto del DNI) va tal cual y sin content-type: el boundary lo pone fetch', async () => {
+    const f = respuesta(200, { success: true, data: { path: 'x' } })
+    const form = new FormData()
+    form.append('nino_id', 'n-1')
+    await pedir(
+      base,
+      'subir',
+      { metodo: 'POST', cuerpo: form, token: 'tok' },
+      f as unknown as typeof fetch
+    )
+    await pedir(
+      base,
+      'json',
+      { metodo: 'POST', cuerpo: { a: 1 }, token: 'tok' },
+      f as unknown as typeof fetch
+    )
+    const [, multipart] = f.mock.calls[0] as unknown as [string, RequestInit]
+    const [, json] = f.mock.calls[1] as unknown as [string, RequestInit]
+    expect(multipart.body).toBe(form)
+    expect(multipart.headers).not.toHaveProperty('content-type')
+    expect(json.body).toBe('{"a":1}')
+    expect(json.headers).toMatchObject({ 'content-type': 'application/json' })
+  })
+
   it('un error de la API llega con su clave y su estado', async () => {
     const f = respuesta(401, { success: false, error: 'app.sin_sesion' })
     expect(await pedir(base, 'yo', {}, f as unknown as typeof fetch)).toEqual({
@@ -63,5 +87,24 @@ describe('el cliente de la API de la app', () => {
     // Un 200 sin `success: true` tampoco es un dato.
     const raro = respuesta(200, { data: [] })
     expect((await pedir(base, 'yo', {}, raro as unknown as typeof fetch)).ok).toBe(false)
+  })
+
+  it('un fichero (binario): con un 2xx, sus bytes; un error sigue llegando con su clave en JSON', async () => {
+    const pdf = jest.fn(async () => new Response(new Uint8Array([37, 80, 68, 70]), { status: 200 }))
+    const r = await pedir<Uint8Array>(
+      base,
+      'familia/informes/i-1/pdf',
+      { token: 'tok', binario: true },
+      pdf as unknown as typeof fetch
+    )
+    expect(r).toEqual({ ok: true, data: new Uint8Array([37, 80, 68, 70]) })
+    const [, init] = pdf.mock.calls[0] as unknown as [string, RequestInit]
+    expect(init.headers).toMatchObject({ accept: '*/*', authorization: 'Bearer tok' })
+    const no = respuesta(404, { success: false, error: 'app.no_encontrado' })
+    expect(await pedir(base, 'x', { binario: true }, no as unknown as typeof fetch)).toEqual({
+      ok: false,
+      error: 'app.no_encontrado',
+      status: 404,
+    })
   })
 })

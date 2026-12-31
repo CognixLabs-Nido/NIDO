@@ -515,7 +515,7 @@ interface CalendarioMensualProps {
 `src/features/calendario-centro/components/`:
 
 - `CalendarioCentroEditor.tsx` (Client) — wrapper específico admin: mete `<CalendarioMensual />`, maneja el popover de día y el dialog de rango, llama a server actions.
-- `CalendarioCentroReadOnly.tsx` (Server) — wrapper específico read-only para profe/familia: mete `<CalendarioMensual />` con `renderDia` que pinta el tipo + observaciones tooltip, sin handlers.
+- ~~`CalendarioCentroReadOnly.tsx`~~ — borrado el 2026-12-31 (PR #607): no lo usaba ninguna página (profe y familia pintan `CalendarioConEventos`) y cambiaba de mes sin pedir los datos del mes nuevo.
 - `DiaCentroPopover.tsx` (Client) — popover de edición de un día (select tipo + textarea + botones).
 - `RangoCentroDialog.tsx` (Client) — dialog modal para aplicar tipo a rango.
 - `LeyendaTiposDia.tsx` (Server) — leyenda de colores debajo del calendario.

@@ -1,4 +1,5 @@
 import { MENU_INFERIOR, MENU_TRES_RAYAS, PIE_TRES_RAYAS, menuTresRayas } from '../menus'
+import type { Destino } from '../menus'
 
 describe('los menús de cada área (decisiones del 2026-12-27 y del 2026-12-28)', () => {
   it('el menú inferior: familia, profesora y Dirección, con «Perfil» de quinto sitio en las tres', () => {
@@ -64,7 +65,9 @@ describe('los menús de cada área (decisiones del 2026-12-27 y del 2026-12-28)'
       'rgpd',
     ])
     for (const area of ['familia', 'profesora', 'direccion'] as const)
-      expect(MENU_TRES_RAYAS[area].filter((d) => MENU_INFERIOR[area].includes(d))).toEqual([])
+      expect(
+        MENU_TRES_RAYAS[area].filter((d) => (MENU_INFERIOR[area] as readonly Destino[]).includes(d))
+      ).toEqual([])
     // Perfil y Cambiar de perfil salen de las tres rayas: van en el quinto sitio (decisión del 2026-12-28).
     expect(PIE_TRES_RAYAS).toEqual(['idioma', 'salir'])
   })

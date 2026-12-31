@@ -12,6 +12,9 @@ import { Mensajes } from '../Mensajes'
 
 // En la máquina de 2 núcleos, el segundo `useLectura` de una pantalla puede tardar más de 1 s en pintarse.
 configure({ asyncUtilTimeout: 5000 })
+// Y el test entero, por encima de esa espera: con los dos topes en 5 s, un `findBy` lento moría por el tope del test
+// («Exceeded timeout of 5000 ms», medido el 2026-12-31 en esta máquina) antes de poder dar su propio error.
+jest.setTimeout(15_000)
 
 const mockPedir = jest.fn<Promise<Respuesta<unknown>>, [string, unknown?]>()
 const mockReemplazar = jest.fn()
@@ -235,5 +238,14 @@ describe('Inicio de familia', () => {
     expect(screen.getByText(es('family.alta_en_curso.etiqueta'))).toBeTruthy()
     await fireEvent.press(screen.getByText(fotos))
     expect(mockReemplazar).toHaveBeenCalledWith('/fotos')
+  })
+
+  it('cada hijo abre su ficha, también el del alta en curso (la ficha dice que siga el alta)', async () => {
+    api({ 'familia/inicio': ok(inicio), inicio: ok(contadores) })
+    await render(<InicioFamilia />)
+    await fireEvent.press(await screen.findByTestId('hijo-n1'))
+    expect(mockEmpujar).toHaveBeenCalledWith('/nino/n1')
+    await fireEvent.press(screen.getByTestId('hijo-n2'))
+    expect(mockEmpujar).toHaveBeenLastCalledWith('/nino/n2')
   })
 })

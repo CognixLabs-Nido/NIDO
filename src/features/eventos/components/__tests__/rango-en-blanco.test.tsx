@@ -11,7 +11,10 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (k: string, v?: Record<string, unknown>) =>
     v ? `${k}:${JSON.stringify(v)}` : k,
 }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+  usePathname: () => '/es/admin/calendario',
+}))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@/components/ui/select', () => import('@/test/mocks/select-nativo'))
 vi.mock('@/features/calendario-centro/actions/aplicar-tipo-a-rango', () => ({
@@ -45,8 +48,8 @@ const { CalendarioConEventos } = await import('../CalendarioConEventos')
 beforeEach(() => {
   h.aplicar.mockReset().mockResolvedValue({ success: true, data: { dias: 3 } })
   const props = {
-    mesInicial: 12,
-    anioInicial: 2026,
+    mes: 12,
+    anio: 2026,
     overrides: [],
     eventos: [],
     locale: 'es',

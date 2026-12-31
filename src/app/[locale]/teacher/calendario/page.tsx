@@ -76,8 +76,8 @@ export default async function TeacherCalendarioPage({ params, searchParams }: Pa
       </header>
 
       <CalendarioConEventos
-        mesInicial={mesNum}
-        anioInicial={anioNum}
+        mes={mesNum}
+        anio={anioNum}
         overrides={overrides}
         eventos={eventos}
         locale={locale as 'es' | 'en' | 'va'}

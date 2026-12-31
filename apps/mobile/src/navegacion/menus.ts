@@ -38,11 +38,24 @@ export type Destino =
   | 'rgpd'
   | 'perfil'
 
+/** Los destinos que pueden ir en el menú inferior: cada uno tiene su icono (`ICONO_INFERIOR`). */
+export type DestinoInferior = Extract<
+  Destino,
+  | 'inicio'
+  | 'mensajes'
+  | 'fotos'
+  | 'autorizaciones'
+  | 'agenda_diaria'
+  | 'pendientes'
+  | 'ninos_familias'
+  | 'perfil'
+>
+
 /**
  * El menú inferior: 5 sitios por área, en este orden. El quinto es «Perfil» en las tres (decisión del 2026-12-28):
  * en familia cae Calendario, en la profesora Fotos y en Dirección Aulas, que ya está dentro de Organización.
  */
-export const MENU_INFERIOR: Record<Area, readonly Destino[]> = {
+export const MENU_INFERIOR: Record<Area, readonly DestinoInferior[]> = {
   familia: ['inicio', 'mensajes', 'fotos', 'autorizaciones', 'perfil'],
   profesora: ['inicio', 'agenda_diaria', 'mensajes', 'autorizaciones', 'perfil'],
   direccion: ['inicio', 'pendientes', 'mensajes', 'ninos_familias', 'perfil'],

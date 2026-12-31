@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { marcarFotosVistas } from '@/features/notificaciones/actions/marcar-fotos-vistas'
 import { rutaDeFamilia } from '@/lib/app-movil/familia'
-import { contestar, error } from '@/lib/app-movil/ruta'
+import { contestarAccion, error } from '@/lib/app-movil/ruta'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -24,6 +24,6 @@ export async function POST(request: Request): Promise<Response> {
   if (!leido.success) return error('app.peticion_invalida', 400)
   return rutaDeFamilia(request, async () => {
     const r = await marcarFotosVistas(leido.data.ids)
-    return contestar(r, r.success ? 200 : r.error === 'common.lectura_fallida' ? 503 : 422)
+    return contestarAccion(r)
   })
 }

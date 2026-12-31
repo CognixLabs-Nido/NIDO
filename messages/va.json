@@ -6369,6 +6369,15 @@
     "otra_area": "Aquesta part no és del perfil amb què has entrat. Canvia'l en «Perfil».",
     "alta_pendiente": "Abans de continuar has d'acabar l'alta del teu fill. De moment es fa en la web.",
     "peticion_invalida": "L'app ha enviat una petició que NIDO no entén. Actualitza l'app.",
-    "no_encontrado": "No s'ha trobat, o ja no pots veure-ho."
+    "no_encontrado": "No s'ha trobat, o ja no pots veure-ho.",
+    "firma": {
+      "no_capturada": "No s'ha pogut guardar la signatura. Esborra-la i torna a dibuixar-la.",
+      "dni_camara": "Fer la foto",
+      "dni_camara_sin_permiso": "Sense permís per a usar la càmera no es pot fer la foto. Tria'n una de la galeria, o dona-li el permís en els ajustos del mòbil."
+    },
+    "descarga": {
+      "descargando": "Descarregant…",
+      "no_se_abre": "No s'ha pogut obrir el fitxer en aquest mòbil."
+    }
   }
 }

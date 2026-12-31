@@ -59,6 +59,8 @@ export interface RosterConfirmacion {
 export interface EventoDetalle {
   evento: EventoCalendario
   roster: RosterConfirmacion[]
+  /** El centro del evento: la familia solo abre los del centro en el que está (`eventoDeFamilia`). */
+  centro_id: string
   /** El usuario actual creó el evento. Junto a `esAdmin` gatea editar/cancelar (D8). */
   es_autor: boolean
   /**

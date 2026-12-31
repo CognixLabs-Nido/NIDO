@@ -16,8 +16,7 @@ interface Contadores {
 /**
  * El Inicio de familia: lo que enseña `/family` en la web. Los documentos del centro por firmar, los avisos (los
  * mismos que `AvisosInicio` le pinta a la familia, en su orden), las tarjetas con los contadores del menú y los
- * hijos del centro, con el que tiene el alta en curso marcado. Un aviso lleva a su pantalla; la ficha del niño
- * llega en el tramo 2.
+ * hijos del centro, con el que tiene el alta en curso marcado. Un aviso lleva a su pantalla, y cada hijo, a su ficha.
  */
 export function InicioFamilia() {
   const { t } = useIdioma()
@@ -134,7 +133,14 @@ export function InicioFamilia() {
         </View>
       ) : (
         hijos.map((h) => (
-          <View key={h.id} style={estilos.hijo}>
+          // Cada hijo abre su ficha. El del alta en curso, en la web, va al asistente: aquí la ficha lo dice y abre la web.
+          <Pressable
+            key={h.id}
+            accessibilityRole="button"
+            onPress={() => router.push(`/nino/${h.id}`)}
+            style={estilos.hijo}
+            testID={`hijo-${h.id}`}
+          >
             <Text style={estilos.nombre}>
               {h.nombre}
               {h.apellidos ? ` ${h.apellidos}` : ''}
@@ -146,7 +152,7 @@ export function InicioFamilia() {
                   : t('family.dashboard.datos_pendientes')}
               </Text>
             )}
-          </View>
+          </Pressable>
         ))
       )}
     </ScrollView>

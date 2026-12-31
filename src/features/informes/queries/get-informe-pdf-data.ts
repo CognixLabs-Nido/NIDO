@@ -53,7 +53,9 @@ export async function loadInformeParaPdf(
     .eq('id', id)
     .maybeSingle()
 
-  if (error || !data) return null
+  // Un fallo no es «no existe»: sin esto la descarga daba 404.
+  if (error) throw new LecturaFallida('loadInformeParaPdf', error)
+  if (!data) return null
   const row: InformeRowParaPdf = data
   // La familia nunca descarga un borrador (la RLS ya lo impide para ella; este guard
   // cubre además a un staff que llegara por la ruta a un borrador).

@@ -90,6 +90,7 @@ export function PersonasAutorizadasEditor({ value, onChange, disabled, ninoId }:
             {ninoId && (
               <SubirDniControl
                 ninoId={ninoId}
+                adjuntado={p.dni_adjunto !== undefined}
                 currentUrl={p.dni_url ?? null}
                 disabled={disabled}
                 onUploaded={(adj, url) => setAdjunto(i, adj, url)}
@@ -126,12 +127,15 @@ interface RespuestaError {
 /** Subida de la foto del DNI de UNA persona (F10-3). Sube antes de firmar. */
 function SubirDniControl({
   ninoId,
+  adjuntado,
   currentUrl,
   disabled,
   onUploaded,
   onRemove,
 }: {
   ninoId: string
+  /** La foto está subida y se firmará; la vista previa (`currentUrl`) puede faltar si no se pudo firmar su enlace. */
+  adjuntado: boolean
   currentUrl: string | null
   disabled?: boolean
   onUploaded: (adjunto: AdjuntoFirma, url: string | null) => void
@@ -167,15 +171,17 @@ function SubirDniControl({
     }
   }
 
-  if (currentUrl) {
+  if (adjuntado) {
     return (
       <div className="flex items-center gap-2">
-        {/* eslint-disable-next-line @next/next/no-img-element -- enlace firmado (cross-origin, caduca) */}
-        <img
-          src={currentUrl}
-          alt={t('recogida.dni_foto')}
-          className="h-10 w-16 rounded border object-cover"
-        />
+        {currentUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- enlace firmado (cross-origin, caduca)
+          <img
+            src={currentUrl}
+            alt={t('recogida.dni_foto')}
+            className="h-10 w-16 rounded border object-cover"
+          />
+        )}
         <span className="text-success-700 text-xs">{t('recogida.dni_foto_ok')}</span>
         <Button
           type="button"

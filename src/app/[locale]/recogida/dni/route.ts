@@ -10,6 +10,7 @@ import {
   rutasDniRecogida,
 } from '@/shared/lib/adjuntos/storage'
 import { LecturaFallida } from '@/shared/lib/lectura-fallida'
+import { siFallaTrasEscribir } from '@/shared/lib/tras-escritura'
 import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 export const dynamic = 'force-dynamic'
@@ -105,10 +106,13 @@ export async function POST(request: Request): Promise<Response> {
     return err('fotos.errors.subida_fallo', 500)
   }
 
-  const firmadas = await firmarRutasBucket(supabase, BUCKET_RECOGIDA_ADJUNTOS, [
-    rutas.original,
-    rutas.miniatura,
-  ])
+  // La foto ya está subida: si no se puede firmar la vista previa, la respuesta va sin ella y no con un 503 que
+  // diría que no se subió (y dejaría el fichero huérfano). El adjunto (ruta y hash) es lo que se firma después.
+  const firmadas = await siFallaTrasEscribir(
+    'recogida/dni: la vista previa',
+    firmarRutasBucket(supabase, BUCKET_RECOGIDA_ADJUNTOS, [rutas.original, rutas.miniatura]),
+    new Map<string, string>()
+  )
   return Response.json({
     success: true,
     adjunto: {

@@ -74,8 +74,8 @@ export default async function AdminCalendarioPage({ params, searchParams }: Page
       </header>
 
       <CalendarioConEventos
-        mesInicial={mesNum}
-        anioInicial={anioNum}
+        mes={mesNum}
+        anio={anioNum}
         overrides={overrides}
         eventos={eventos}
         locale={locale as 'es' | 'en' | 'va'}
