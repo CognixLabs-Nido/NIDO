@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import type { ComponentProps } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
@@ -50,7 +51,7 @@ vi.mock('@/shared/components/calendario/CalendarioMensual', () => ({
 
 const { CalendarioConEventos } = await import('../CalendarioConEventos')
 
-const props = {
+const props: ComponentProps<typeof CalendarioConEventos> = {
   mes: 12,
   anio: 2026,
   overrides: [],
@@ -59,7 +60,7 @@ const props = {
   esAdmin: false,
   esFamilia: false,
   centroId: 'c-1',
-} as const
+}
 
 beforeEach(() => {
   h.push.mockReset()
