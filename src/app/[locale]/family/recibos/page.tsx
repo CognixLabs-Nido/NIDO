@@ -1,24 +1,20 @@
 import { CoinsIcon, LandmarkIcon, PencilIcon } from 'lucide-react'
-import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { mandatoSeFirmaSobreFondo } from '@/features/alta/lib/mandato-v3-servidor'
-import { familiaTieneMandatoActivo } from '@/features/alta/queries/get-mandato-familia'
-import { ambitoFamiliar, familiaDelUsuarioEn } from '@/features/centros/contexto/ambito-familiar'
+import { ambitoFamiliar } from '@/features/centros/contexto/ambito-familiar'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
 import { MarcarRecibosVistosOnMount } from '@/features/notificaciones/components/MarcarRecibosVistosOnMount'
 import { DomiciliacionTutorDialog } from '@/features/recibos/components/DomiciliacionTutorDialog'
+import { domiciliacionDeLaFamilia } from '@/features/recibos/lib/domiciliacion-familia'
 import { ESTADO_BADGE_VARIANT, formatPeriodo } from '@/features/recibos/lib/formato'
 import { getRecibosFamilia, idsDeRecibos } from '@/features/recibos/queries/get-recibos-familia'
-import { createClient } from '@/lib/supabase/server'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { formatEuros } from '@/shared/lib/format-money'
 import { localeIntl } from '@/shared/lib/locale-intl'
-import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 interface PageProps {
   params: Promise<{ locale: string }>
@@ -42,41 +38,8 @@ export default async function FamilyRecibosPage({ params }: PageProps) {
   const ids = idsDeRecibos(recibos)
 
   // F-2c-4: domiciliación SEPA de la FAMILIA del tutor (ver + registrar/sustituir con firma
-  // digital). La familia es la suya en el centro activo, resuelta server-side desde auth.uid().
-  const supabase = await createClient()
-  const user = await usuarioOLanza(supabase, 'app/family/recibos/page')
-  const familia = await familiaDelUsuarioEn(centroId)
-  let dom: {
-    centroNombre: string
-    centroDireccion: string
-    /** Sin CID del centro no se firma ningún mandato (0c): no se ofrece domiciliar. */
-    centroCid: string | null
-    /** Con fondo del mandato, el PDF sale en castellano y el diálogo lo dice antes de firmar. */
-    enCastellano: boolean
-    userId: string
-    mandato: Awaited<ReturnType<typeof familiaTieneMandatoActivo>>
-  } | null = null
-  if (familia && user) {
-    const [{ data: centro, error: errCentro }, mandato, enCastellano] = await Promise.all([
-      supabase
-        .from('centros')
-        .select('nombre, direccion, identificador_acreedor')
-        .eq('id', familia.centroId)
-        .maybeSingle(),
-      familiaTieneMandatoActivo(familia.familiaId),
-      mandatoSeFirmaSobreFondo(familia.centroId),
-    ])
-    // Sin el centro leído, sin CID: no se ofrecería domiciliar, como si el centro no domiciliara.
-    if (errCentro) throw new LecturaFallida('recibos de la familia: centro', errCentro)
-    dom = {
-      centroNombre: centro?.nombre ?? '',
-      centroDireccion: centro?.direccion ?? '',
-      centroCid: centro?.identificador_acreedor?.trim() || null,
-      enCastellano,
-      userId: user.id,
-      mandato,
-    }
-  }
+  // digital). La misma lectura que la app (`domiciliacionDeLaFamilia`).
+  const dom = await domiciliacionDeLaFamilia(centroId)
   const fechaFirmaLegible = dom?.mandato?.fecha_firma
     ? new Intl.DateTimeFormat(localeIntl(locale), { dateStyle: 'long' }).format(
         new Date(dom.mandato.fecha_firma)
@@ -123,7 +86,7 @@ export default async function FamilyRecibosPage({ params }: PageProps) {
                   {dom.centroCid ? (
                     <DomiciliacionTutorDialog
                       locale={locale}
-                      centroId={familia!.centroId}
+                      centroId={dom.centroId}
                       centroNombre={dom.centroNombre}
                       centroDireccion={dom.centroDireccion}
                       centroCid={dom.centroCid}
@@ -146,7 +109,7 @@ export default async function FamilyRecibosPage({ params }: PageProps) {
                   {dom.centroCid ? (
                     <DomiciliacionTutorDialog
                       locale={locale}
-                      centroId={familia!.centroId}
+                      centroId={dom.centroId}
                       centroNombre={dom.centroNombre}
                       centroDireccion={dom.centroDireccion}
                       centroCid={dom.centroCid}

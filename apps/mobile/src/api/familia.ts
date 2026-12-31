@@ -489,3 +489,82 @@ export interface InformeDetalle {
   respuestas: Record<string, { valoracion: ValoracionItem; comentario?: string }>
   observaciones_generales: string | null
 }
+
+export type EstadoRecibo =
+  | 'borrador'
+  | 'pendiente_procesar'
+  | 'enviado_banco'
+  | 'devuelto'
+  | 'cobrado_manual'
+export type MetodoPago = 'sepa' | 'efectivo' | 'transferencia' | 'cheque_guarderia'
+
+/** Una fila de `/family/recibos` (`ReciboFamiliaItem`). */
+export interface ReciboDeLaLista {
+  id: string
+  anio: number
+  mes: number
+  estado: EstadoRecibo
+  metodo: MetodoPago | null
+  totalCentimos: number
+  esEsporadico: boolean
+  conceptoEsporadico: string | null
+  esRegiro: boolean
+  ninoId: string | null
+  ninoNombre: string | null
+}
+
+/** La domiciliación de la familia (`domiciliacionDeLaFamilia`): el mandato enmascarado, nunca el IBAN. */
+export interface Domiciliacion {
+  centroId: string
+  centroNombre: string
+  centroDireccion: string
+  /** Sin CID del centro no se firma ningún mandato: no se ofrece domiciliar. */
+  centroCid: string | null
+  /** El mandato saldrá en castellano (el fondo del centro): se dice antes de firmar. */
+  enCastellano: boolean
+  mandato: {
+    ultimos4: string | null
+    titular: string | null
+    identificador_mandato: string
+    fecha_firma: string | null
+  } | null
+}
+
+export interface ListaDeRecibos {
+  recibos: ReciboDeLaLista[]
+  /** `null` si no tiene familia en el centro (entonces la web no enseña la sección). */
+  domiciliacion: Domiciliacion | null
+}
+
+export interface LineaDeRecibo {
+  id: string
+  descripcion: string
+  cantidad: number
+  precioUnitarioCentimos: number
+  importeCentimos: number
+}
+
+/** Un recibo con su desglose por hijo y el bloque de la familia (`ReciboFamiliaDetalle`). */
+export interface ReciboDetalle {
+  id: string
+  anio: number
+  mes: number
+  estado: EstadoRecibo
+  metodo: MetodoPago | null
+  totalCentimos: number
+  esEsporadico: boolean
+  conceptoEsporadico: string | null
+  esRegiro: boolean
+  fechaEnvioBanco: string | null
+  fechaDevolucion: string | null
+  desglose: {
+    gruposHijo: {
+      ninoId: string
+      ninoNombre: string
+      lineas: LineaDeRecibo[]
+      subtotalCentimos: number
+    }[]
+    lineasFamiliares: LineaDeRecibo[]
+    subtotalFamiliarCentimos: number
+  }
+}
