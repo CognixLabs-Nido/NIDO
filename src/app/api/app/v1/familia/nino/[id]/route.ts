@@ -1,9 +1,11 @@
 import { hoyMadrid } from '@/features/agenda-diaria/lib/fecha'
 import { getMenuDelDia } from '@/features/menus/queries/get-menu-del-dia'
 import { accesoFamiliaNino, seccionesFamiliaNino } from '@/features/ninos/lib/lectura-familia-nino'
+import { agruparRecorridoFamilia, etiquetaRecorrido } from '@/features/ninos/lib/recorrido-familia'
 import { rutaDeFamilia } from '@/lib/app-movil/familia'
 import { contestar, error } from '@/lib/app-movil/ruta'
 import { oNoLeido } from '@/shared/lib/en-seccion'
+import { etiquetaIdiomaPrincipal, idiomasVisibles } from '@/shared/lib/idioma-centinela'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -18,6 +20,11 @@ export const runtime = 'nodejs'
  * - Cada sección lleva su «no se pudo leer» como la página: `null` en la foto, la agenda, las ausencias y el menú;
  *   `leida: false` en la ficha médica; `leidos: false` en los pedagógicos. Sin `puede_ver_agenda`, la agenda y el
  *   menú no se leen y van `null`: la app mira el permiso antes, como la página.
+ *
+ * Lo que la web decide al pintar lo decide aquí el servidor, con las mismas funciones, para no copiar reglas en la
+ * app: la etiqueta del idioma principal (`etiquetaIdiomaPrincipal`, nunca el centinela de la purga), los idiomas de
+ * casa sin ese centinela (`idiomasVisibles`) y el recorrido agrupado por curso con su etiqueta
+ * (`agruparRecorridoFamilia`, `etiquetaRecorrido`).
  *
  * Fuera de este tramo (spec app-movil-familia.md, «Orden de los tramos»): los documentos del centro, los gastos de
  * gestión y «escribir a la profe» (tramo 3); la tarjeta sanitaria, la copia y la refirma de la ficha firmada y
@@ -54,7 +61,7 @@ export async function GET(
           apellidos: nino.apellidos,
           fecha_nacimiento: nino.fecha_nacimiento,
           nacionalidad: nino.nacionalidad,
-          idioma_principal: nino.idioma_principal,
+          idioma_principal: etiquetaIdiomaPrincipal(nino.idioma_principal),
           puede_aparecer_en_fotos: nino.puede_aparecer_en_fotos,
         },
         permisos,
@@ -62,12 +69,33 @@ export async function GET(
         foto: s.foto,
         camposAlta: s.camposAlta,
         medica: s.medica,
-        pedagogicos: s.pedagogicos,
+        pedagogicos:
+          s.pedagogicos.leidos && s.pedagogicos.datos
+            ? {
+                leidos: true,
+                datos: {
+                  ...s.pedagogicos.datos,
+                  idiomas_casa: idiomasVisibles(s.pedagogicos.datos.idiomas_casa),
+                },
+              }
+            : s.pedagogicos,
         estadoImagen: s.estadoImagen,
         agenda: s.agenda,
         menu,
         ausencias: s.ausencias,
-        recorrido: s.recorrido,
+        recorrido:
+          s.recorrido &&
+          agruparRecorridoFamilia(s.recorrido).map((c) => ({
+            curso_id: c.curso_id,
+            curso_nombre: c.curso_nombre,
+            tramos: c.tramos.map((tramo) => ({
+              id: tramo.id,
+              aula_nombre: tramo.aula_nombre,
+              fecha_alta: tramo.fecha_alta,
+              fecha_baja: tramo.fecha_baja,
+              etiqueta: etiquetaRecorrido(tramo),
+            })),
+          })),
         lecturas: s.lecturas,
       },
     })

@@ -285,6 +285,85 @@ describe('el cierre de la ficha (accesoFamiliaNino)', () => {
   })
 })
 
+describe('lo que la web decide al pintar, decidido en el servidor', () => {
+  it('el idioma principal: su endónimo, y el centinela de la purga como «—»', async () => {
+    expect(
+      ((await cuerpo(await pedir(HIJO))).data!.nino as { idioma_principal: string })
+        .idioma_principal
+    ).toBe('Español')
+    m.nino.mockImplementation(async (id: string) => ({ ...ninoDe(id), idioma_principal: 'zz' }))
+    expect(
+      ((await cuerpo(await pedir(HIJO))).data!.nino as { idioma_principal: string })
+        .idioma_principal
+    ).toBe('—')
+  })
+
+  it('los idiomas de casa, sin el centinela de la purga', async () => {
+    m.ped.mockResolvedValue({
+      leidos: true,
+      datos: { nino_id: HIJO, idiomas_casa: ['es', 'zz', 'ar'] },
+    })
+    const d = (await cuerpo(await pedir(HIJO))).data!
+    expect(d.pedagogicos).toEqual({
+      leidos: true,
+      datos: { nino_id: HIJO, idiomas_casa: ['es', 'ar'] },
+    })
+  })
+
+  it('el recorrido: por curso, el más reciente primero, sin las altas a medias y con su etiqueta', async () => {
+    const tramo = (
+      id: string,
+      curso: string,
+      inicio: string,
+      estado: string,
+      fecha_baja: string | null
+    ) => ({
+      id,
+      aula_nombre: `Aula ${id}`,
+      curso_id: curso,
+      curso_nombre: `Curso ${curso}`,
+      curso_fecha_inicio: inicio,
+      fecha_alta: inicio,
+      fecha_baja,
+      estado,
+    })
+    m.recorrido.mockResolvedValue([
+      tramo('t1', 'c1', '2025-09-01', 'baja', '2026-06-30'),
+      tramo('t2', 'c2', '2026-09-01', 'activa', null),
+      tramo('t3', 'c2', '2026-09-01', 'pendiente', null),
+    ])
+    const d = (await cuerpo(await pedir(HIJO))).data!
+    expect(d.recorrido).toEqual([
+      {
+        curso_id: 'c2',
+        curso_nombre: 'Curso c2',
+        tramos: [
+          {
+            id: 't2',
+            aula_nombre: 'Aula t2',
+            fecha_alta: '2026-09-01',
+            fecha_baja: null,
+            etiqueta: 'en_curso',
+          },
+        ],
+      },
+      {
+        curso_id: 'c1',
+        curso_nombre: 'Curso c1',
+        tramos: [
+          {
+            id: 't1',
+            aula_nombre: 'Aula t1',
+            fecha_alta: '2025-09-01',
+            fecha_baja: '2026-06-30',
+            etiqueta: 'terminado',
+          },
+        ],
+      },
+    ])
+  })
+})
+
 describe('las secciones de la ficha', () => {
   it('el tutor legal: la forma del dato, con cada sección', async () => {
     const r = await pedir(HIJO, '?fecha=2027-01-04')
