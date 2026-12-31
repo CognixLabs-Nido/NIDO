@@ -322,7 +322,7 @@ describe('App de la familia: la profesora-madre abre lo de su hijo y no lo de su
     expect(JSON.parse(a.texto)).toEqual({ success: false, error: 'app.no_encontrado' })
   })
 
-  it('el calendario: el mes trae el evento del aula de su hijo y no el de su aula; el detalle, 200 y 404', async () => {
+  it('el calendario del mes: trae el evento del aula de su hijo y no el de su aula', async () => {
     const r = await rutas.calendario(
       peticion('familia/calendario?anio=2099&mes=6', {
         token: tProfeMadre,
@@ -335,7 +335,10 @@ describe('App de la familia: la profesora-madre abre lo de su hijo y no lo de su
     const eventos = (JSON.parse(texto) as { data: { eventos: { id: string }[] } }).data.eventos
     expect(eventos.map((e) => e.id)).toEqual([eventoH])
     expect(texto).not.toContain(eventoP)
+  })
 
+  // Aparte de la lista: el cierre del detalle es otra línea, y un rojo en la lista no dejaría correr este.
+  it('el detalle del evento: el del aula de su hijo, 200; el de su aula, 404', async () => {
     const h = await estado(
       rutas.evento,
       `familia/calendario/evento/${eventoH}`,
