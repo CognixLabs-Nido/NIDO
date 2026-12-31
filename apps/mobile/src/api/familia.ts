@@ -103,3 +103,91 @@ export interface AnuncioDetalle {
   created_at: string
   autor_nombre: string
 }
+
+/** Estado de firma de un niño en una autorización (`EstadoFirmaNino` de la web). */
+export type EstadoFirma = 'firmado' | 'pendiente' | 'rechazado' | 'revocado' | 'parcial'
+export type DecisionFirma = 'firmado' | 'rechazado' | 'revocado'
+export type TipoAutorizacion =
+  | 'salida'
+  | 'medicacion'
+  | 'recogida'
+  | 'autorizacion_imagenes'
+  | 'excursion'
+
+/** Una fila de la lista de `/family/autorizaciones` (`AutorizacionItem`). */
+export interface AutorizacionDeLaLista {
+  id: string
+  tipo: TipoAutorizacion
+  titulo: string
+  vigencia_desde: string | null
+  vigencia_hasta: string | null
+  created_at: string
+  estado_firma?: EstadoFirma
+}
+
+export interface ListaDeAutorizaciones {
+  autorizaciones: AutorizacionDeLaLista[]
+}
+
+export interface PersonaAutorizada {
+  nombre: string
+  dni: string
+  parentesco?: string
+}
+
+export interface MedicacionDatos {
+  medicamento: string
+  dosis: string
+  via?: string
+  pauta: string
+  fecha_inicio: string
+  fecha_fin: string
+}
+
+export interface FirmanteRequerido {
+  firmante_id: string
+  firmante_nombre: string
+  decision: DecisionFirma | null
+  firmado_at: string | null
+}
+
+export interface FilaDelRoster {
+  nino_id: string
+  nino_nombre: string
+  estado: EstadoFirma
+  firmantes: FirmanteRequerido[]
+}
+
+/** Lo que usa la app del detalle (`AutorizacionDetalle` de la web). */
+export interface AutorizacionDetalle {
+  id: string
+  tipo: TipoAutorizacion
+  titulo: string
+  texto: string
+  texto_version: string
+  firmable: boolean
+  roster: FilaDelRoster[]
+  personas_vigentes?: PersonaAutorizada[]
+  medicacion_vigente?: MedicacionDatos | null
+  integridad_ok?: boolean | null
+  estado_firma_nino?: EstadoFirma
+}
+
+export interface AdministracionDeMedicacion {
+  id: string
+  administrado_por_nombre: string
+  administrado_en: string
+  medicamento: string
+  dosis: string
+  notas: string | null
+  confirmado_por: string | null
+  confirmado_por_nombre: string | null
+  confirmado_at: string | null
+}
+
+export interface DetalleDeAutorizacion {
+  autorizacion: AutorizacionDetalle
+  administraciones: AdministracionDeMedicacion[]
+  usuarioId: string
+  nombre: string
+}

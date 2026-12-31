@@ -6369,6 +6369,10 @@
     "otra_area": "Aquesta part no és del perfil amb què has entrat. Canvia'l en «Perfil».",
     "alta_pendiente": "Abans de continuar has d'acabar l'alta del teu fill. De moment es fa en la web.",
     "peticion_invalida": "L'app ha enviat una petició que NIDO no entén. Actualitza l'app.",
-    "no_encontrado": "No s'ha trobat, o ja no pots veure-ho."
+    "no_encontrado": "No s'ha trobat, o ja no pots veure-ho.",
+    "firma": {
+      "no_capturada": "No s'ha pogut guardar la signatura. Esborra-la i torna a dibuixar-la.",
+      "dni_foto_en_la_web": "Des de l'app encara no es pot adjuntar la foto del DNI. Si vols adjuntar-la, signa des de la web."
+    }
   }
 }

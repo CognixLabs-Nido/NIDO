@@ -6369,6 +6369,10 @@
     "otra_area": "Esta parte no es del perfil con el que has entrado. Cámbialo en «Perfil».",
     "alta_pendiente": "Antes de seguir tienes que terminar el alta de tu hijo. De momento se hace en la web.",
     "peticion_invalida": "La app ha mandado una petición que NIDO no entiende. Actualiza la app.",
-    "no_encontrado": "No se ha encontrado, o ya no puedes verlo."
+    "no_encontrado": "No se ha encontrado, o ya no puedes verlo.",
+    "firma": {
+      "no_capturada": "No se ha podido guardar la firma. Bórrala y vuelve a dibujarla.",
+      "dni_foto_en_la_web": "Desde la app todavía no se puede adjuntar la foto del DNI. Si quieres adjuntarla, firma desde la web."
+    }
   }
 }

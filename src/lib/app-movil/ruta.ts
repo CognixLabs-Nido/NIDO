@@ -1,6 +1,7 @@
 import 'server-only'
 
 import type { User } from '@supabase/supabase-js'
+import type { z } from 'zod'
 
 import { acusesQueFaltan } from '@/features/auth/lib/acuse-de-la-cuenta'
 import { CABECERA_PERFIL, perfilElegido } from '@/features/centros/contexto/perfil-activo'
@@ -24,8 +25,55 @@ export function contestar(cuerpo: unknown, status = 200): Response {
   return Response.json(cuerpo, { status, headers: { 'cache-control': 'no-store' } })
 }
 
+/**
+ * La respuesta de una acción de la web (`ActionResult`) por la API: 200 si sale, 503 si cayó una lectura
+ * (`common.lectura_fallida`, «no se pudo leer», nunca «no hay») y 422 con su clave si la acción dice que no.
+ */
+export function contestarAccion(
+  r: { success: true; data?: unknown } | { success: false; error: string }
+): Response {
+  return contestar(r, r.success ? 200 : r.error === 'common.lectura_fallida' ? 503 : 422)
+}
+
 export function error(clave: string, status: number): Response {
   return contestar({ success: false, error: clave }, status)
+}
+
+/**
+ * El cuerpo JSON de una escritura, si es un objeto; si no (no es JSON, es una lista, es `null`), la respuesta 400
+ * `app.peticion_invalida`. Va antes de abrir la sesión: no depende de quién pide.
+ */
+export async function cuerpoObjeto(request: Request): Promise<object | Response> {
+  let cuerpo: unknown
+  try {
+    cuerpo = await request.json()
+  } catch {
+    return error('app.peticion_invalida', 400)
+  }
+  if (typeof cuerpo !== 'object' || cuerpo === null || Array.isArray(cuerpo))
+    return error('app.peticion_invalida', 400)
+  return cuerpo
+}
+
+/**
+ * Validar con el schema zod de la acción de la web, el mismo que ella vuelve a aplicar: así el dato llega tipado a
+ * la acción, sin castear el cuerpo (`check-doble-cast-lecturas`). Si no valida, la respuesta es la que daría la
+ * acción: 422 con la clave del primer fallo (o `falloPorDefecto`). Va dentro de la ruta, después de las puertas.
+ */
+export function validarCuerpo<S extends z.ZodType>(
+  schema: S,
+  valor: unknown,
+  falloPorDefecto: string
+): { ok: true; data: z.output<S> } | { ok: false; respuesta: Response } {
+  const leido = schema.safeParse(valor)
+  if (leido.success) return { ok: true, data: leido.data }
+  return {
+    ok: false,
+    respuesta: contestarAccion({
+      success: false,
+      error: leido.error.issues[0]?.message ?? falloPorDefecto,
+    }),
+  }
 }
 
 /**

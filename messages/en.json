@@ -6369,6 +6369,10 @@
     "otra_area": "This part is not for the profile you are using. Change it in «Profile».",
     "alta_pendiente": "Before going on you need to finish your child's enrolment. For now it is done on the website.",
     "peticion_invalida": "The app sent a request NIDO does not understand. Update the app.",
-    "no_encontrado": "Not found, or you can no longer see it."
+    "no_encontrado": "Not found, or you can no longer see it.",
+    "firma": {
+      "no_capturada": "The signature could not be saved. Clear it and draw it again.",
+      "dni_foto_en_la_web": "You can't attach a photo of the ID from the app yet. If you want to attach it, sign on the website."
+    }
   }
 }
