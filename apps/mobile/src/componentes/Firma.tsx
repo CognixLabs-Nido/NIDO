@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type GestureResponderEvent,
+  type HostInstance,
+} from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { captureRef } from 'react-native-view-shot'
 
@@ -24,7 +31,7 @@ type Estado = 'vacia' | 'con_trazo' | 'no_capturada'
  */
 export function Firma({ onChange, onDibujando, disabled = false }: Props) {
   const { t } = useIdioma()
-  const lienzo = useRef<View>(null)
+  const lienzo = useRef<HostInstance>(null)
   const [trazos, setTrazos] = useState<string[]>([])
   const [actual, setActual] = useState<string | null>(null)
   const [estado, setEstado] = useState<Estado>('vacia')
