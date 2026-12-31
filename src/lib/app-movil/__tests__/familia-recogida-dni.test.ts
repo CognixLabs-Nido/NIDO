@@ -15,6 +15,7 @@ const m = vi.hoisted(() => ({
   procesar: vi.fn(),
   subir: vi.fn(),
   borrar: vi.fn(),
+  firmarEnlaces: vi.fn(),
 }))
 
 const USUARIO = '00000000-0000-4000-8000-0000000000aa'
@@ -33,10 +34,7 @@ vi.mock('@/lib/supabase/server', () => ({
         upload: (ruta: string, _bytes: unknown, opciones: unknown) =>
           m.subir(bucket, ruta, opciones),
         remove: (rutas: string[]) => m.borrar(bucket, rutas),
-        createSignedUrls: async (rutas: string[]) => ({
-          data: rutas.map((path) => ({ path, signedUrl: `https://firmada.test/${path}` })),
-          error: null,
-        }),
+        createSignedUrls: (rutas: string[]) => m.firmarEnlaces(rutas),
       }),
     },
   }),
@@ -106,6 +104,10 @@ beforeEach(() => {
   })
   m.subir.mockResolvedValue({ data: {}, error: null })
   m.borrar.mockResolvedValue({ data: [], error: null })
+  m.firmarEnlaces.mockImplementation(async (rutas: string[]) => ({
+    data: rutas.map((path) => ({ path, signedUrl: `https://firmada.test/${path}` })),
+    error: null,
+  }))
 })
 
 describe('POST familia/autorizaciones/recogida/dni', () => {
@@ -128,6 +130,27 @@ describe('POST familia/autorizaciones/recogida/dni', () => {
         urlMiniatura: `https://firmada.test/${miniatura}`,
       },
     })
+  })
+
+  it('subida ya hecha y la vista previa sin firmar: 200 con el adjunto y sin enlaces, nunca un 503', async () => {
+    m.firmarEnlaces.mockResolvedValue({ data: null, error: { message: 'caída', code: '57014' } })
+    const r = await POST(subida(formulario()))
+    // Premisa: la subida se hizo, y la firma de los enlaces se intentó.
+    expect(m.subir).toHaveBeenCalledTimes(2)
+    expect(m.firmarEnlaces).toHaveBeenCalledTimes(1)
+    const [[, original]] = m.subir.mock.calls as [string, string][]
+    expect(r.status).toBe(200)
+    expect(await r.json()).toEqual({
+      success: true,
+      data: {
+        bucket: 'recogida-adjuntos',
+        path: original,
+        hash: HASH,
+        url: null,
+        urlMiniatura: null,
+      },
+    })
+    expect(m.borrar).not.toHaveBeenCalled()
   })
 
   it('sin token: 401 y no llega al handler', async () => {

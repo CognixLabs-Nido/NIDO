@@ -5,7 +5,6 @@
   "src/app/[locale]/alta/[ninoId]/libro-familia/route.ts#POST": "Fichero huérfano, la base no cambió: la subida se hizo y la autorización de después falla; la pantalla dice «no» con verdad. El fichero lo recoge el barrido de los 8 buckets (#549).",
   "src/app/[locale]/alta/[ninoId]/mandato-sepa/route.ts#POST": "Falso positivo: la escritura está en la rama presencial, que devuelve antes de la lectura (orden de texto, no de flujo).",
   "src/app/[locale]/alta/[ninoId]/tarjeta-sanitaria/route.ts#POST": "Falso positivo: fijar_sip_documento_nino contestó cola_validacion (no guardó); lo de después es la cola.",
-  "src/app/[locale]/recogida/dni/route.ts#POST": "Fichero huérfano, la base no cambió (la referencia la guarda la firma, después). Lo recoge el barrido de los 8 buckets (#549).",
   "src/app/[locale]/usuarios/[id]/avatar/route.ts#POST": "Fichero huérfano, la base no cambió (la lectura de la foto anterior va antes del update de foto_url). Lo recoge el barrido de los 8 buckets (#549).",
   "src/features/alta/actions/guardar-datos-tutor.ts#guardarDatosTutor": "Falso positivo: el checker resuelve la llamada al núcleo con el mismo nombre a la propia acción.",
   "src/features/alta/actions/otorgar-imagen-alta.ts#otorgarConsentimientoImagenAlta": "Falso positivo: la «escritura» es otorgar_consentimiento_imagen contestando 42501 (no guardó); esSuperusuario solo elige qué motivo se da, y si no se puede leer lo dice falloDeLectura. Desde 2026-12-03 esSuperusuario lanza cuando no hay fila propia y la consulta cae (PR 1, censo de lo que queda).",
