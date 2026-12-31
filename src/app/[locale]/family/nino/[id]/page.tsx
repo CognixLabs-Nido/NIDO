@@ -19,48 +19,35 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { createClient } from '@/lib/supabase/server'
 import { AltaEnCursoCard } from '@/features/alta/components/AltaEnCursoCard'
-import { estadoAltaFamilia } from '@/features/alta/lib/gate-familia'
-import { alcanceComoFamilia, esDeSusHijos } from '@/features/centros/contexto/alcance-como-familia'
-import { ambitoFamiliar, esDelAmbito } from '@/features/centros/contexto/ambito-familiar'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
-import { getNinoById, leerInfoMedicaParaEditar } from '@/features/ninos/queries/get-ninos'
+import { accesoFamiliaNino, seccionesFamiliaNino } from '@/features/ninos/lib/lectura-familia-nino'
 import { leerTarjetaSanitariaDe } from '@/features/ninos/lib/tarjeta-sanitaria'
-import { esTutorLegalDe } from '@/features/ninos/lib/es-tutor-legal'
 import { TarjetaSanitariaCard } from '@/features/ninos/components/TarjetaSanitariaCard'
 import { GastosGestionFamilia } from '@/features/gastos-gestion/components/GastosGestionFamilia'
 import { leerGastosGestion } from '@/features/gastos-gestion/queries/leer-gastos-gestion'
 import { BUCKET_SIP_NINOS, firmarRuta } from '@/shared/lib/adjuntos/storage'
-import { getRecorridoNinoFamilia } from '@/features/ninos/queries/get-recorrido-familia'
 import { RecorridoFamilia } from '@/features/ninos/components/RecorridoFamilia'
-import { firmarFotoNino } from '@/features/ninos/queries/get-foto-nino'
 import { SubirFotoNino } from '@/features/ninos/components/SubirFotoNino'
 import { AvisoFichaFirmada, RefirmaFicha } from '@/features/alta/components/AvisoFichaFirmada'
 import { CopiaFichaFirmada } from '@/features/alta/components/CopiaFichaFirmada'
 import { leerEstadoFirmaFicha, leerUltimaFirmaFicha } from '@/features/alta/lib/ficha-firmada'
 import { estadoMatriculaVigente } from '@/features/alta/lib/matricula-vigente'
 import { ImagenAutorizacionTutor } from '@/features/ninos/components/ImagenAutorizacionTutor'
-import { getEstadoImagenNino } from '@/features/ninos/queries/get-estado-imagen-nino'
 import { BorrarInfoMedica } from '@/features/ninos/components/BorrarInfoMedica'
 import { FichaMedicaBloqueada } from '@/features/ninos/components/FichaMedicaBloqueada'
 import { EditarInfoMedica } from '@/features/ninos/components/EditarInfoMedica'
 import { LecturasFichaMedica } from '@/features/ninos/components/LecturasFichaMedica'
-import { getLecturasFichaMedica } from '@/features/ninos/queries/get-lecturas-ficha-medica'
-import { leerCamposAltaFicha } from '@/features/ninos/lib/campos-ficha-familia'
 import { DatosPedagogicosReadOnly } from '@/features/datos-pedagogicos/components/DatosPedagogicosReadOnly'
-import { getDatosPedagogicos } from '@/features/datos-pedagogicos/queries/get-datos-pedagogicos'
 import { AgendaFamiliaSinPermiso } from '@/features/agenda-diaria/components/AgendaFamiliaSinPermiso'
 import { AgendaFamiliaView } from '@/features/agenda-diaria/components/AgendaFamiliaView'
 import { hoyMadrid } from '@/features/agenda-diaria/lib/fecha'
-import { getAgendaDelDia } from '@/features/agenda-diaria/queries/get-agenda-del-dia'
 import { AusenciasFamiliaSection } from '@/features/ausencias/components/AusenciasFamiliaSection'
-import { getAusenciasNino } from '@/features/ausencias/queries/get-ausencias-nino'
 import { MenuDelDiaWidget } from '@/features/menus/components/MenuDelDiaWidget'
 import { etiquetaIdiomaPrincipal } from '@/shared/lib/idioma-centinela'
 import { DocumentosCentroNino } from '@/features/documentos-centro/components/DocumentosCentroNino'
 import { leerDocumentosNino } from '@/features/documentos-centro/lib/firmar-documentos'
 import { NoSePudoLeer } from '@/shared/components/NoSePudoLeer'
 import { oNoLeido } from '@/shared/lib/en-seccion'
-import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 
 interface PageProps {
   params: Promise<{ id: string; locale: string }>
@@ -71,9 +58,6 @@ export default async function FamilyNinoPage({ params, searchParams }: PageProps
   const { id, locale } = await params
   const { fecha: fechaQuery } = await searchParams
 
-  // El gate del alta (P3c) es per-hijo: el layout solo redirige si no hay ningún hijo
-  // activo. Si ESTE hijo tiene el alta en curso, la ficha (que asume matrícula activa)
-  // se sustituye por la tarjeta «alta en curso» con acceso a su asistente.
   const t = await getTranslations('family.nino')
   const tNav = await getTranslations('family.nav')
   const tTabs = await getTranslations('family.nino.tabs')
@@ -82,17 +66,13 @@ export default async function FamilyNinoPage({ params, searchParams }: PageProps
   const tFotos = await getTranslations('fotos.nino')
   const tPed = await getTranslations('pedagogico')
   const tCopia = await getTranslations('alta.firma.copia')
-  const nino = await getNinoById(id)
-  if (!nino) notFound()
-  // Multicentro · Fase 2: un hijo de otro centro no se abre aquí, aunque sea suyo.
+  // El cierre (quién abre esta ficha) y las secciones que comparte con la app viven en `lectura-familia-nino.ts`
+  // (spec app-movil-familia.md, comportamiento 2). Sin acceso es `notFound()`; con el alta de ESTE hijo en curso
+  // (P3c, per-hijo), la tarjeta «alta en curso» con acceso a su asistente.
   const { centroId } = await requireContextoCentro(locale)
-  if (!esDelAmbito(await ambitoFamiliar(centroId), nino.centro_id)) notFound()
-  // Con el perfil de familia de alguien del personal, la ficha de familia de un alumno no se abre: solo la de sus hijos
-  // (decisión del 2026-12-28). La RLS le deja leer al alumno como profe, no como familia.
-  if (!esDeSusHijos(await alcanceComoFamilia(centroId), id)) notFound()
-
-  const { ninosEnAlta } = await estadoAltaFamilia(centroId)
-  if (ninosEnAlta.includes(id)) {
+  const acceso = await accesoFamiliaNino(id, centroId)
+  if (acceso.tipo === 'sin_acceso') notFound()
+  if (acceso.tipo === 'en_alta') {
     return (
       <div className="space-y-6">
         <Link
@@ -102,48 +82,16 @@ export default async function FamilyNinoPage({ params, searchParams }: PageProps
           <ChevronLeftIcon className="size-4" />
           {tNav('dashboard')}
         </Link>
-        <AltaEnCursoCard ninoId={id} nombre={nino.nombre} locale={locale} />
+        <AltaEnCursoCard ninoId={id} nombre={acceso.nino.nombre} locale={locale} />
       </div>
     )
   }
+  const { nino, userId, permisos, esTutorLegal } = acceso
 
   // Default: hoy hora Madrid. Si llega ?fecha=YYYY-MM-DD válida, la usamos.
   const fecha = fechaQuery && /^\d{4}-\d{2}-\d{2}$/.test(fechaQuery) ? fechaQuery : hoyMadrid()
 
-  // Una sola lectura (cada una queda registrada), que distingue «no hay ficha» de «no se leyó». El
-  // editor guarda en modo reemplazar: sobre una ficha que no se leyó (fallo, o el tutor legal sin
-  // `puede_ver_info_medica`), una alergia tecleada vaciaba el resto (2026-11-12, medido). Sin leerla
-  // no se ofrece editar, y se dice. Bloqueada (20261204120000): ni se lee ni se edita, y se dice
-  // desde cuándo.
-  const medica = await leerInfoMedicaParaEditar(id, 'ficha')
-  const medicaBloqueadaDesde = medica.leida ? null : medica.bloqueadaDesde
-  const medicaNoLeida = !medica.leida && !medicaBloqueadaDesde
-  const infoMedica = medica.leida ? medica.ficha : null
-
-  const lecturaPed = await getDatosPedagogicos(id)
-  const datosPed = lecturaPed.leidos ? lecturaPed.datos : null
-
   const supabase = await createClient()
-  const userData = { user: await usuarioOLanza(supabase, 'app/family/nino/[id]/page') }
-  const userId = userData.user?.id
-
-  let permisos: Record<string, boolean> = {}
-  // Tutor legal (principal/secundario) → puede retirar la info médica voluntaria (Flag-2 / F11-F2). Lo dice la base
-  // (`es_tutor_legal_de`, la puerta de las funciones que lo exigen), no la página (decisión del 2026-12-21).
-  let esTutorLegal = false
-  if (userId) {
-    const { data: vinculo, error: errVinculo } = await supabase
-      .from('vinculos_familiares')
-      .select('permisos')
-      .eq('usuario_id', userId)
-      .eq('nino_id', id)
-      .is('deleted_at', null)
-      .maybeSingle()
-    // Sin leerlo, sin permisos y sin ser tutor legal: la ficha escondería lo que sí puede ver.
-    if (errVinculo) throw new LecturaFallida('ficha del niño: vínculo', errVinculo)
-    permisos = (vinculo?.permisos as Record<string, boolean> | null) ?? {}
-    esTutorLegal = await esTutorLegalDe(supabase, id)
-  }
 
   // Fase 10b-2: la ficha firmada, al tutor legal. Con la matrícula en `lista` y la firma vigente, cambiar
   // un dato firmado la deja sin valor: se avisa ANTES (decisión del 2026-11-17). Con la refirma pedida
@@ -179,43 +127,10 @@ export default async function FamilyNinoPage({ params, searchParams }: PageProps
       ? await supabase.from('usuarios').select('nombre_completo').eq('id', userId).maybeSingle()
       : { data: null }
 
-  // Autorización de imagen: solo la gestiona el tutor legal (revocar / volver a autorizar).
-  const estadoImagen =
-    esTutorLegal && userId
-      ? await getEstadoImagenNino(id, nino.puede_aparecer_en_fotos === true, userId)
-      : null
-
-  // Agenda del día: cargamos siempre la estructura (RLS filtra si no hay
-  // permiso); el render decide qué mostrar.
-  // Censo C (B1): la agenda es una sección de esta pantalla diaria; si no se lee, lo dice ahí y la ficha sigue.
-  const agendaDelDia = permisos.puede_ver_agenda
-    ? await oNoLeido(getAgendaDelDia(id, fecha), 'ficha del niño: agenda del día')
-    : null
-
-  // Ausencias: dependen de `puede_ver_agenda` (compartido con la agenda)
-  // para leer; `puede_reportar_ausencias` para reportar/cancelar.
-  // Censo C (2026-11-25): pantalla diaria, por sección. Las ausencias, la foto y la imagen de la tarjeta son
-  // secundarias: si no se leen, lo dicen en su sitio y la ficha sigue (`null` = no se pudo leer).
-  const ausencias = permisos.puede_ver_agenda
-    ? await oNoLeido(getAusenciasNino(id), 'ficha del niño: ausencias')
-    : []
-  const puedeReportarAusencias = Boolean(permisos.puede_reportar_ausencias)
-
-  // F-8 (familia): el recorrido por cursos/aulas solo lo ve el tutor legal (la RPC lo
-  // vuelve a comprobar con `es_tutor_legal_de`).
-  const recorrido = esTutorLegal ? await getRecorridoNinoFamilia(id) : null
-
-  // Quién ha leído la ficha médica de su hijo: lo ve el tutor legal (la RPC lo vuelve a comprobar).
-  const lecturas = esTutorLegal ? await getLecturasFichaMedica(id) : null
-
-  const foto = await oNoLeido(firmarFotoNino(nino.foto_url), 'ficha del niño: foto')
-
   // Los documentos del centro, para firmarlos fuera del alta (fase 4, 4c): los firma el tutor legal
   // (la base vuelve a mirarlo). El autorizado ni los lee.
   const documentosCentro = esTutorLegal ? await leerDocumentosNino(supabase, id) : null
 
-  // Fase 5 (decisión del 2026-11-11): el lugar de nacimiento, todos; el resto, el tutor legal.
-  const camposAlta = await leerCamposAltaFicha(supabase, id, esTutorLegal)
   // Fase 7: la tarjeta sanitaria, al tutor legal (`sip_de_ninos`; el autorizado no recibe filas).
   const tarjeta = esTutorLegal ? ((await leerTarjetaSanitariaDe(supabase, id)) ?? null) : undefined
   const urlTarjetaLeida = tarjeta?.sip_documento_path
@@ -228,6 +143,27 @@ export default async function FamilyNinoPage({ params, searchParams }: PageProps
   // Fase 9: los gastos de gestión del alta, al tutor legal (`gastos_gestion_nino`; el autorizado,
   // 42501: no se le pregunta). Sin gastos (el curso no tiene importe), no sale nada.
   const gastos = esTutorLegal ? await leerGastosGestion(supabase, id) : null
+  // Las secciones compartidas, DESPUÉS de todo lo que puede parar la página: leen la ficha médica, que deja su fila
+  // en `lecturas_ficha_medica`, y una lectura caída después daría error con la lectura ya registrada.
+  // La ficha médica: el editor guarda en modo reemplazar, y sobre una ficha que no se leyó (fallo, o el tutor legal
+  // sin `puede_ver_info_medica`) una alergia tecleada vaciaba el resto (2026-11-12, medido). Sin leerla no se ofrece
+  // editar, y se dice. Bloqueada (20261204120000): ni se lee ni se edita, y se dice desde cuándo.
+  const {
+    medica,
+    pedagogicos: lecturaPed,
+    estadoImagen,
+    agenda: agendaDelDia,
+    ausencias,
+    recorrido,
+    lecturas,
+    foto,
+    camposAlta,
+  } = await seccionesFamiliaNino(acceso, fecha)
+  const medicaBloqueadaDesde = medica.leida ? null : medica.bloqueadaDesde
+  const medicaNoLeida = !medica.leida && !medicaBloqueadaDesde
+  const infoMedica = medica.leida ? medica.ficha : null
+  const datosPed = lecturaPed.leidos ? lecturaPed.datos : null
+  const puedeReportarAusencias = Boolean(permisos.puede_reportar_ausencias)
   const tMenor = await getTranslations('alta.menor')
   const comoNosConocio = camposAlta?.como_nos_conocio
     ? camposAlta.como_nos_conocio === 'otro'
