@@ -22,6 +22,7 @@ import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-
 import {
   accesoFamiliaNino,
   firmaFichaFamilia,
+  matriculaEnListaFamilia,
   seccionesFamiliaNino,
 } from '@/features/ninos/lib/lectura-familia-nino'
 import { leerTarjetaSanitariaDe } from '@/features/ninos/lib/tarjeta-sanitaria'
@@ -97,7 +98,10 @@ export default async function FamilyNinoPage({ params, searchParams }: PageProps
 
   // Fase 10b-2: la ficha firmada y el aviso antes de editar un dato firmado (`firmaFichaFamilia`, que comparte con la
   // app). Con la refirma pedida por Dirección y la firma sin valor, se ofrece firmar aquí.
-  const { estadoFirma, avisoFirma } = await firmaFichaFamilia(acceso)
+  const { estadoFirma, avisoFirma } = await firmaFichaFamilia(
+    acceso,
+    await matriculaEnListaFamilia(acceso)
+  )
   // 10c: la copia firmada, al tutor legal que puede leer la ficha médica (lo mismo que exige la base).
   const ultimaFirma =
     estadoFirma?.firmada && estadoFirma.puedeFirmar !== 'sin_acceso_ficha_medica'

@@ -84,24 +84,38 @@ export async function accesoFamiliaNino(id: string, centroId: string): Promise<A
  * la matrícula en `lista` y la firma vigente, cambiarlo la deja sin valor (decisión del 2026-11-17). Lo usan la
  * página y la ruta de la app, que edita la ficha médica.
  *
- * - Si el estado de la firma no se lee, no hay estado: ni aviso ni firma (como la página).
- * - Sin leer la matrícula no se sabe si está en `lista`, y sin eso no se avisa: lanza (censo C, 2026-12-03).
- * - Al autorizado no se le pregunta nada: `estadoFirma` `null` y sin aviso.
+ * Va en dos porque una puede parar y la otra no:
+ *
+ * - `matriculaEnListaFamilia`: sin leer la matrícula no se sabe si está en `lista`, y sin eso no se avisa: lanza
+ *   (censo C, 2026-12-03). Quien llama la pone ANTES de leer la ficha médica, que deja su lectura registrada.
+ * - `firmaFichaFamilia`: si el estado de la firma no se lee, no hay estado: ni aviso ni firma (como la página). No
+ *   para, y puede ir después. `estado_firma_ficha` solo lee, pero no está marcada STABLE y el escáner de cadena la
+ *   cuenta como escritura: delante de las secciones daría «se guardó y te digo que no».
+ * - Al autorizado no se le pregunta nada: ni matrícula ni firma, `estadoFirma` `null` y sin aviso.
  */
-export async function firmaFichaFamilia(acceso: Extract<AccesoFamiliaNino, { tipo: 'ok' }>) {
-  if (!acceso.esTutorLegal) return { estadoFirma: null, avisoFirma: false }
-  const id = acceso.nino.id
+export async function matriculaEnListaFamilia(
+  acceso: Extract<AccesoFamiliaNino, { tipo: 'ok' }>
+): Promise<boolean> {
+  if (!acceso.esTutorLegal) return false
   const supabase = await createClient()
-  const firmaFicha = await leerEstadoFirmaFicha(supabase, id)
-  const estadoFirma = firmaFicha.ok ? firmaFicha.data : null
   const { data: matriculasNino, error: errMatriculas } = await supabase
     .from('matriculas')
     .select('estado')
-    .eq('nino_id', id)
+    .eq('nino_id', acceso.nino.id)
     .is('fecha_baja', null)
     .is('deleted_at', null)
   if (errMatriculas) throw new LecturaFallida('ficha del niño: matrícula', errMatriculas)
-  const enLista = estadoMatriculaVigente(matriculasNino ?? []) === 'lista'
+  return estadoMatriculaVigente(matriculasNino ?? []) === 'lista'
+}
+
+export async function firmaFichaFamilia(
+  acceso: Extract<AccesoFamiliaNino, { tipo: 'ok' }>,
+  enLista: boolean
+) {
+  if (!acceso.esTutorLegal) return { estadoFirma: null, avisoFirma: false }
+  const supabase = await createClient()
+  const firmaFicha = await leerEstadoFirmaFicha(supabase, acceso.nino.id)
+  const estadoFirma = firmaFicha.ok ? firmaFicha.data : null
   return { estadoFirma, avisoFirma: enLista && estadoFirma?.vigente === true }
 }
 

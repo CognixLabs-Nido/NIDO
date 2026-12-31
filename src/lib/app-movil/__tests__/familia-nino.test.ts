@@ -500,8 +500,8 @@ describe('el aviso antes de editar la ficha médica con la ficha del alta firmad
   it('si la matrícula no se lee, 503, y antes de leer la ficha médica (que deja su lectura registrada)', async () => {
     m.matriculas.mockResolvedValue({ data: null, error: { message: 'x' } })
     const r = await pedir(HIJO)
-    // La premisa: se llegó a preguntar por la firma.
-    expect(m.firma).toHaveBeenCalled()
+    // La premisa: se llegó a preguntar por la matrícula.
+    expect(m.matriculas).toHaveBeenCalled()
     expect(r.status).toBe(503)
     expect((await cuerpo(r)).error).toBe('common.lectura_fallida')
     expect(m.medica).not.toHaveBeenCalled()

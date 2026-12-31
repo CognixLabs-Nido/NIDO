@@ -3,6 +3,7 @@ import { getMenuDelDia } from '@/features/menus/queries/get-menu-del-dia'
 import {
   accesoFamiliaNino,
   firmaFichaFamilia,
+  matriculaEnListaFamilia,
   seccionesFamiliaNino,
 } from '@/features/ninos/lib/lectura-familia-nino'
 import { agruparRecorridoFamilia, etiquetaRecorrido } from '@/features/ninos/lib/recorrido-familia'
@@ -53,10 +54,11 @@ export async function GET(
         data: { estado: 'en_alta', nino: { id, nombre: acceso.nino.nombre } },
       })
     const { nino, permisos, esTutorLegal } = acceso
-    // El aviso de la ficha firmada ANTES de las secciones: estas leen la ficha médica, que deja su lectura, y la
-    // matrícula de aquí puede parar (como en la página).
-    const { avisoFirma } = await firmaFichaFamilia(acceso)
+    // La matrícula del aviso de la ficha firmada ANTES de las secciones: estas leen la ficha médica, que deja su
+    // lectura, y la matrícula puede parar. El estado de la firma, DESPUÉS: no para (ver `firmaFichaFamilia`).
+    const enLista = await matriculaEnListaFamilia(acceso)
     const s = await seccionesFamiliaNino(acceso, fecha)
+    const { avisoFirma } = await firmaFichaFamilia(acceso, enLista)
     const menu = permisos.puede_ver_agenda
       ? await oNoLeido(getMenuDelDia(nino.centro_id, fecha), 'app ficha del niño: menú')
       : null
