@@ -1,7 +1,7 @@
 'use client'
 
 import { Trash2Icon } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState, useTransition } from 'react'
 import { toast } from 'sonner'
@@ -39,8 +39,9 @@ import { EventoDetalleDialog } from './EventoDetalleDialog'
 import { EventoFormDialog } from './EventoFormDialog'
 
 interface Props {
-  mesInicial: number
-  anioInicial: number
+  /** El mes de `overrides` y `eventos`: la rejilla pinta este y ningún otro. */
+  mes: number
+  anio: number
   overrides: OverrideMes[]
   eventos: EventoCalendario[]
   locale: 'es' | 'en' | 'va'
@@ -66,8 +67,8 @@ function contarDias(desde: Date, hasta: Date): number {
  * diálogo de detalle (carga roster/confirmación bajo demanda).
  */
 export function CalendarioConEventos({
-  mesInicial,
-  anioInicial,
+  mes,
+  anio,
   overrides,
   eventos,
   locale,
@@ -79,8 +80,7 @@ export function CalendarioConEventos({
   const tCal = useTranslations('calendario')
   const tToast = useTranslations()
   const router = useRouter()
-  const [mes, setMes] = useState(mesInicial)
-  const [anio, setAnio] = useState(anioInicial)
+  const pathname = usePathname()
   const [diaSel, setDiaSel] = useState<string | null>(null)
   const [detalle, setDetalle] = useState<EventoDetalle | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -231,10 +231,11 @@ export function CalendarioConEventos({
         locale={locale}
         ariaLabel={t('calendario.aria')}
         labels={{ anterior: tCal('selector.anterior'), siguiente: tCal('selector.siguiente') }}
+        // Cambiar de mes es pedir sus datos: la página los lee de `?anio&mes`. Antes el mes se cambiaba aquí
+        // dentro y la rejilla pintaba días por defecto y ningún evento de un mes que nadie había leído.
         onCambioMes={(m, a) => {
-          setMes(m)
-          setAnio(a)
           setDiaSel(null)
+          router.push(`${pathname}?anio=${a}&mes=${m}`, { scroll: false })
         }}
         onClickDia={(fecha) => setDiaSel(ymd(fecha))}
         onSeleccionRango={esAdmin ? (desde, hasta) => abrirDialogRango(desde, hasta) : undefined}

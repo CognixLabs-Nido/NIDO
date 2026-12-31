@@ -57,8 +57,8 @@ export default async function FamilyCalendarioPage({ params, searchParams }: Pag
       </header>
 
       <CalendarioConEventos
-        mesInicial={mesNum}
-        anioInicial={anioNum}
+        mes={mesNum}
+        anio={anioNum}
         overrides={overrides}
         eventos={eventos}
         locale={locale as 'es' | 'en' | 'va'}
