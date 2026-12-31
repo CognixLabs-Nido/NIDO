@@ -22,7 +22,8 @@ export const ICONO_INFERIOR: Record<
   agenda_diaria: { lleno: 'journal', contorno: 'journal-outline' },
   pendientes: { lleno: 'checkbox', contorno: 'checkbox-outline' },
   ninos_familias: { lleno: 'people', contorno: 'people-outline' },
-  // El avatar (decisión del 2026-12-31).
+  // El avatar (decisión del 2026-12-31). En el tramo 3, con la subida del avatar, el botón enseña la foto de la persona
+  // y este icono queda de respaldo (2026-12-31-el-boton-de-perfil-ensenara-la-foto-cuando-haya-avatar.md).
   perfil: { lleno: 'person-circle', contorno: 'person-circle-outline' },
 }
 

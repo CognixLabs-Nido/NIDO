@@ -40,6 +40,8 @@ Las decisiones que obligan están en `docs/specs/app-movil/decisiones/`:
 - `2026-12-30-ninguna-foto-sin-permiso-llega-a-una-pantalla-de-familia.md`.
 - `2026-12-30-ensenar-la-app-a-jose-en-cuanto-se-pueda-mirar.md`.
 - `2026-12-31-el-menu-inferior-lleva-iconos.md`: el icono arriba y la palabra debajo, en los tres menús.
+- `2026-12-31-el-boton-de-perfil-ensenara-la-foto-cuando-haya-avatar.md`: en el tramo 3 (C4), el botón de Perfil
+  enseña la foto de la persona; el icono queda de respaldo.
 
 ## User stories
 

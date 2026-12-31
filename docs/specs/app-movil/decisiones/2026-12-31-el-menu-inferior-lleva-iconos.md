@@ -24,4 +24,5 @@ Literal:
 ## Lo que NO cubre
 
 - Los iconos en las líneas del menú de las tres rayas: no se han pedido.
-- La foto del avatar de cada persona en el botón de Perfil: la subida del avatar es del tramo 3 (C4).
+- La foto del avatar de cada persona en el botón de Perfil: llega en el tramo 3, con la subida del avatar (C4), y el
+  icono queda de respaldo. Decisión aparte: `2026-12-31-el-boton-de-perfil-ensenara-la-foto-cuando-haya-avatar.md`.
