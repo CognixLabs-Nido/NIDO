@@ -23,8 +23,10 @@ export async function pedir<T>(
   { metodo = 'GET', cuerpo, token, centro, perfil }: Peticion = {},
   hacerFetch: typeof fetch = fetch
 ): Promise<Respuesta<T>> {
+  // Un `FormData` (la subida de un fichero) va tal cual: el `content-type` con su `boundary` lo pone `fetch`.
+  const multipart = cuerpo instanceof FormData
   const headers: Record<string, string> = { accept: 'application/json' }
-  if (cuerpo !== undefined) headers['content-type'] = 'application/json'
+  if (cuerpo !== undefined && !multipart) headers['content-type'] = 'application/json'
   if (token) headers.authorization = `Bearer ${token}`
   if (centro) headers['x-nido-centro'] = centro
   if (perfil) headers['x-nido-perfil'] = perfil
@@ -33,7 +35,7 @@ export async function pedir<T>(
     r = await hacerFetch(`${base}/api/app/v1/${ruta}`, {
       method: metodo,
       headers,
-      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      body: cuerpo === undefined ? undefined : multipart ? cuerpo : JSON.stringify(cuerpo),
     })
   } catch {
     return { ok: false, error: 'app.sin_red', status: 0 }

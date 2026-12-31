@@ -6372,7 +6372,8 @@
     "no_encontrado": "No se ha encontrado, o ya no puedes verlo.",
     "firma": {
       "no_capturada": "No se ha podido guardar la firma. Bórrala y vuelve a dibujarla.",
-      "dni_foto_en_la_web": "Desde la app todavía no se puede adjuntar la foto del DNI. Si quieres adjuntarla, firma desde la web."
+      "dni_camara": "Hacer la foto",
+      "dni_camara_sin_permiso": "Sin permiso para usar la cámara no se puede hacer la foto. Elige una de la galería, o dale el permiso en los ajustes del móvil."
     }
   }
 }

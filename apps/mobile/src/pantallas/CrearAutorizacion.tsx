@@ -7,12 +7,14 @@ import type {
   MedicacionDatos,
   NinoParaElegir,
   PersonaAutorizada,
+  PersonaEnEdicion,
 } from '../api/familia'
 import { useIdioma } from '../i18n/Idioma'
 import { useSesion } from '../sesion/Sesion'
 
 import { Boton, CamposDeFirma, EditorDePersonas, estilos } from './Autorizacion'
 import { hoyMadrid } from './fecha'
+import { adjuntosParaFirmar, personasParaFirmar } from './personas-recogida'
 import { SinDatos } from './SinDatos'
 import { useLectura } from './useLectura'
 
@@ -70,7 +72,7 @@ function Formulario({
   const [ninoId, setNinoId] = useState(ninos.length === 1 ? ninos[0]!.id : '')
   // En blanco, como en la web (decisión de Jose del 2026-11-25): la modalidad la elige la familia.
   const [modalidad, setModalidad] = useState<Modalidad | null>(null)
-  const [personas, setPersonas] = useState<PersonaAutorizada[]>(() =>
+  const [personas, setPersonas] = useState<PersonaEnEdicion[]>(() =>
     ninos.length === 1 ? prellenar(prefill[ninos[0]!.id]) : [personaVacia()]
   )
   const [med, setMed] = useState<MedicacionDatos>(medicacionVacia)
@@ -81,14 +83,13 @@ function Formulario({
   const [enviando, setEnviando] = useState(false)
   const [resultado, setResultado] = useState<Resultado>(null)
 
+  // Cambiar de niño vuelve a la lista de ese niño: así una foto del DNI subida en la carpeta de otro no se firma.
   function elegirNino(id: string) {
     setNinoId(id)
     if (esRecogida) setPersonas(prellenar(prefill[id]))
   }
 
-  const personasValidas = personas
-    .map((p) => ({ ...p, nombre: p.nombre.trim(), dni: p.dni.trim() }))
-    .filter((p) => p.nombre.length > 0 && p.dni.length > 0)
+  const personasValidas = personasParaFirmar(personas)
 
   const fallo = (clave: string) => setResultado({ tipo: 'error', texto: t(clave) })
 
@@ -109,7 +110,7 @@ function Formulario({
       comentario: null,
     }
     const cuerpo = esRecogida
-      ? { ...comun, modalidad, personas: personasValidas }
+      ? { ...comun, modalidad, personas: personasValidas, adjuntos: adjuntosParaFirmar(personas) }
       : { ...comun, medicacion: med }
     setEnviando(true)
     setResultado(null)
@@ -163,7 +164,12 @@ function Formulario({
               />
             ))}
           </View>
-          <EditorDePersonas personas={personas} onChange={setPersonas} disabled={enviando} />
+          <EditorDePersonas
+            personas={personas}
+            onChange={setPersonas}
+            ninoId={ninoId || undefined}
+            disabled={enviando}
+          />
         </>
       ) : (
         <View style={estilos.bloque}>

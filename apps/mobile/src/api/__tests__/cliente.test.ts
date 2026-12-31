@@ -36,6 +36,30 @@ describe('el cliente de la API de la app', () => {
     expect(sinPerfil.headers).not.toHaveProperty('x-nido-perfil')
   })
 
+  it('un FormData (la foto del DNI) va tal cual y sin content-type: el boundary lo pone fetch', async () => {
+    const f = respuesta(200, { success: true, data: { path: 'x' } })
+    const form = new FormData()
+    form.append('nino_id', 'n-1')
+    await pedir(
+      base,
+      'subir',
+      { metodo: 'POST', cuerpo: form, token: 'tok' },
+      f as unknown as typeof fetch
+    )
+    await pedir(
+      base,
+      'json',
+      { metodo: 'POST', cuerpo: { a: 1 }, token: 'tok' },
+      f as unknown as typeof fetch
+    )
+    const [, multipart] = f.mock.calls[0] as unknown as [string, RequestInit]
+    const [, json] = f.mock.calls[1] as unknown as [string, RequestInit]
+    expect(multipart.body).toBe(form)
+    expect(multipart.headers).not.toHaveProperty('content-type')
+    expect(json.body).toBe('{"a":1}')
+    expect(json.headers).toMatchObject({ 'content-type': 'application/json' })
+  })
+
   it('un error de la API llega con su clave y su estado', async () => {
     const f = respuesta(401, { success: false, error: 'app.sin_sesion' })
     expect(await pedir(base, 'yo', {}, f as unknown as typeof fetch)).toEqual({

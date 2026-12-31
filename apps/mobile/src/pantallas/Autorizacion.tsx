@@ -1,3 +1,4 @@
+import * as ImagePicker from 'expo-image-picker'
 import { useState } from 'react'
 import {
   Image,
@@ -18,8 +19,10 @@ import type {
   DecisionFirma,
   DetalleDeAutorizacion,
   FilaDelRoster,
+  DniSubido,
   MedicacionDatos,
   PersonaAutorizada,
+  PersonaEnEdicion,
 } from '../api/familia'
 import { color } from '../componentes/estilo'
 import { Firma } from '../componentes/Firma'
@@ -27,6 +30,7 @@ import { useIdioma } from '../i18n/Idioma'
 import { useSesion } from '../sesion/Sesion'
 
 import { fechaYHora, hoyMadrid } from './fecha'
+import { adjuntosParaFirmar, personasParaFirmar } from './personas-recogida'
 import { SinDatos } from './SinDatos'
 import { useLectura } from './useLectura'
 
@@ -108,7 +112,7 @@ function Integridad({ ok }: { ok: boolean | null | undefined }) {
   return null
 }
 
-/** La lista de personas vigente (`RecogidaLista` de la web). La foto del DNI no se enseña aquí todavía. */
+/** La lista de personas vigente (`RecogidaLista` de la web), con la miniatura del DNI de cada persona que la tenga. */
 function ListaDeRecogida({ a }: { a: AutorizacionDetalle }) {
   const { t } = useIdioma()
   const personas = a.personas_vigentes ?? []
@@ -299,7 +303,7 @@ function FirmaDeUnNino({
   const [confirmo, setConfirmo] = useState(false)
   const [nombre, setNombre] = useState(nombrePerfil)
   const [firma, setFirma] = useState<string | null>(null)
-  const [personas, setPersonas] = useState<PersonaAutorizada[]>(
+  const [personas, setPersonas] = useState<PersonaEnEdicion[]>(
     a.personas_vigentes && a.personas_vigentes.length > 0
       ? a.personas_vigentes
       : [{ nombre: '', dni: '', parentesco: '' }]
@@ -307,9 +311,7 @@ function FirmaDeUnNino({
   const [enviando, setEnviando] = useState(false)
   const [resultado, setResultado] = useState<Resultado>(null)
 
-  const personasValidas = personas
-    .map((p) => ({ ...p, nombre: p.nombre.trim(), dni: p.dni.trim() }))
-    .filter((p) => p.nombre.length > 0 && p.dni.length > 0)
+  const personasValidas = personasParaFirmar(personas)
 
   async function mandar(accion: 'firmar' | 'rechazar' | 'revocar', cuerpo: object, bien: string) {
     setEnviando(true)
@@ -347,7 +349,9 @@ function FirmaDeUnNino({
       {
         nombre_tecleado: nombre.trim(),
         firma_imagen: firma,
-        ...(esRecogida ? { personas: personasValidas } : {}),
+        ...(esRecogida
+          ? { personas: personasValidas, adjuntos: adjuntosParaFirmar(personas) }
+          : {}),
         ...(esMedicacion && a.medicacion_vigente ? { medicacion: a.medicacion_vigente } : {}),
       },
       'autorizaciones.acciones.firmada_toast'
@@ -385,7 +389,12 @@ function FirmaDeUnNino({
       {a.firmable && !yaFirmado && (
         <View style={estilos.bloque}>
           {esRecogida && (
-            <EditorDePersonas personas={personas} onChange={setPersonas} disabled={enviando} />
+            <EditorDePersonas
+              personas={personas}
+              onChange={setPersonas}
+              ninoId={fila.nino_id}
+              disabled={enviando}
+            />
           )}
           <CamposDeFirma
             confirmo={confirmo}
@@ -476,26 +485,31 @@ export function CamposDeFirma({
 }
 
 /**
- * Las personas que pueden recoger (`PersonasAutorizadasEditor` de la web), solo con texto: la foto del DNI no se
- * adjunta desde la app todavía, y lo dice.
+ * Las personas que pueden recoger (`PersonasAutorizadasEditor` de la web): nombre, DNI y parentesco y, con el niño
+ * ya elegido (`ninoId`), la foto del DNI opcional de cada una, que se sube antes de firmar y se ata a la firma.
  */
 export function EditorDePersonas({
   personas,
   onChange,
+  ninoId,
   disabled,
 }: {
-  personas: PersonaAutorizada[]
-  onChange(p: PersonaAutorizada[]): void
+  personas: PersonaEnEdicion[]
+  onChange(p: PersonaEnEdicion[]): void
+  /** El niño que firma: sin él (aún sin elegir), no se ofrece la foto, como en la web. */
+  ninoId?: string
   disabled: boolean
 }) {
   const { t } = useIdioma()
   const cambiar = (i: number, campo: keyof PersonaAutorizada, valor: string) =>
     onChange(personas.map((p, j) => (j === i ? { ...p, [campo]: valor } : p)))
+  const ponerFoto = (i: number, foto: DniSubido | undefined) =>
+    onChange(personas.map((p, j) => (j === i ? { ...p, dni_foto: foto } : p)))
   return (
     <View style={estilos.bloque}>
       <Text style={estilos.seccion}>{t('autorizaciones.recogida.lista')}</Text>
       <Text style={estilos.suave}>{t('autorizaciones.recogida.rgpd_terceros')}</Text>
-      <Text style={estilos.suave}>{t('app.firma.dni_foto_en_la_web')}</Text>
+      {ninoId && <Text style={estilos.suave}>{t('autorizaciones.recogida.dni_aviso')}</Text>}
       {personas.map((p, i) => (
         <View key={i} style={estilos.caja}>
           <TextInput
@@ -526,6 +540,14 @@ export function EditorDePersonas({
             editable={!disabled}
             style={estilos.entrada}
           />
+          {ninoId && (
+            <FotoDelDni
+              ninoId={ninoId}
+              foto={p.dni_foto}
+              onFoto={(f) => ponerFoto(i, f)}
+              disabled={disabled}
+            />
+          )}
           {personas.length > 1 && (
             <Boton
               texto={t('autorizaciones.recogida.quitar')}
@@ -543,6 +565,110 @@ export function EditorDePersonas({
           disabled={disabled}
           onPress={() => onChange([...personas, { nombre: '', dni: '', parentesco: '' }])}
         />
+      )}
+    </View>
+  )
+}
+
+/**
+ * La foto del DNI de UNA persona (`SubirDniControl` de la web): de la galería o con la cámara, se sube en el acto a
+ * `familia/autorizaciones/recogida/dni` (el handler de la web) y se guarda lo que devuelve, que se firma después. Ya
+ * subida, se ve la miniatura y se puede quitar. Un fallo se dice con la clave del servidor.
+ */
+function FotoDelDni({
+  ninoId,
+  foto,
+  onFoto,
+  disabled,
+}: {
+  ninoId: string
+  foto: DniSubido | undefined
+  onFoto(f: DniSubido | undefined): void
+  disabled: boolean
+}) {
+  const { t } = useIdioma()
+  const { pedirConSesion } = useSesion()
+  const [subiendo, setSubiendo] = useState(false)
+  const [fallo, setFallo] = useState<string | null>(null)
+
+  async function elegir(origen: 'galeria' | 'camara') {
+    setFallo(null)
+    setSubiendo(true)
+    try {
+      if (origen === 'camara') {
+        const permiso = await ImagePicker.requestCameraPermissionsAsync()
+        if (!permiso.granted) return setFallo(t('app.firma.dni_camara_sin_permiso'))
+      }
+      const opciones: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5 }
+      const r =
+        origen === 'camara'
+          ? await ImagePicker.launchCameraAsync(opciones)
+          : await ImagePicker.launchImageLibraryAsync(opciones)
+      const archivo = r.canceled ? undefined : r.assets[0]
+      if (!archivo) return
+      const form = new FormData()
+      form.append('file', {
+        uri: archivo.uri,
+        name: archivo.fileName ?? 'dni.jpg',
+        type: archivo.mimeType ?? 'image/jpeg',
+      })
+      form.append('nino_id', ninoId)
+      const subida = await pedirConSesion<DniSubido>('familia/autorizaciones/recogida/dni', {
+        metodo: 'POST',
+        cuerpo: form,
+      })
+      if (!subida.ok) return setFallo(t(subida.error))
+      onFoto(subida.data)
+    } catch {
+      setFallo(t('autorizaciones.recogida.dni_foto_fallo'))
+    } finally {
+      setSubiendo(false)
+    }
+  }
+
+  const miniatura = foto ? (foto.urlMiniatura ?? foto.url) : null
+  return (
+    <View style={estilos.bloque}>
+      {foto ? (
+        <View style={estilos.persona}>
+          {miniatura && (
+            <Image
+              source={{ uri: miniatura }}
+              accessibilityLabel={t('autorizaciones.recogida.dni_foto')}
+              style={estilos.dni}
+              testID="dni-foto-subida"
+            />
+          )}
+          <Text style={[estilos.bien, estilos.flex]}>
+            {t('autorizaciones.recogida.dni_foto_ok')}
+          </Text>
+          <Boton
+            texto={t('autorizaciones.recogida.dni_foto_quitar')}
+            secundario
+            disabled={disabled || subiendo}
+            onPress={() => onFoto(undefined)}
+          />
+        </View>
+      ) : (
+        <View style={estilos.botones}>
+          <Boton
+            texto={t('autorizaciones.recogida.dni_foto_subir')}
+            secundario
+            disabled={disabled || subiendo}
+            onPress={() => void elegir('galeria')}
+          />
+          <Boton
+            texto={t('app.firma.dni_camara')}
+            secundario
+            disabled={disabled || subiendo}
+            onPress={() => void elegir('camara')}
+          />
+        </View>
+      )}
+      {fallo && (
+        <Text style={estilos.error} accessibilityRole="alert">
+          {fallo}
+        </Text>
       )}
     </View>
   )

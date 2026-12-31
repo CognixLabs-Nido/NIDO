@@ -63,6 +63,14 @@ jest.mock('expo-router', () => ({
   Redirect: () => null,
 }))
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }))
+const mockGaleria = jest.fn()
+const mockCamara = jest.fn()
+const mockPermisoCamara = jest.fn()
+jest.mock('expo-image-picker', () => ({
+  launchImageLibraryAsync: (...a: unknown[]) => mockGaleria(...a),
+  launchCameraAsync: (...a: unknown[]) => mockCamara(...a),
+  requestCameraPermissionsAsync: () => mockPermisoCamara(),
+}))
 
 const es = (c: string, v?: Valores) => formatear(texto('es', c), v)
 const ok = <T,>(data: T): Respuesta<T> => ({ ok: true, data })
@@ -283,7 +291,7 @@ describe('El detalle y la firma', () => {
       { [`${RUTA}/firmar`]: ok({ firma_id: 'f3' }) }
     )
     await render(<Autorizacion id={ID} />)
-    expect(await screen.findByText(es('app.firma.dni_foto_en_la_web'))).toBeTruthy()
+    expect(await screen.findByText(es('autorizaciones.recogida.dni_aviso'))).toBeTruthy()
     await fireEvent.changeText(
       screen.getByLabelText(es('autorizaciones.recogida.nombre')),
       'Abuela Demo'
@@ -301,6 +309,7 @@ describe('El detalle y la firma', () => {
       nombre_tecleado: 'Tutora Demo',
       firma_imagen: PNG,
       personas: [{ nombre: 'Abuela Demo', dni: '12345678Z', parentesco: '' }],
+      adjuntos: [],
     })
   })
 
@@ -562,6 +571,7 @@ describe('Crear una recogida o una medicación', () => {
             comentario: null,
             modalidad: 'puntual',
             personas: habitual,
+            adjuntos: [],
           },
         },
       ],
@@ -608,5 +618,203 @@ describe('Crear una recogida o una medicación', () => {
       await screen.findByText(es('autorizaciones.errors.medicacion_sin_plantilla'))
     ).toBeTruthy()
     expect(screen.queryByText(es('autorizaciones.acciones.firmar'))).toBeNull()
+  })
+})
+
+describe('La foto del DNI de la recogida', () => {
+  const SUBIR = 'familia/autorizaciones/recogida/dni'
+  const CENTRO = '00000000-0000-4000-8000-00000000d001'
+  const elegida = {
+    canceled: false,
+    assets: [
+      { uri: 'file:///cache/dni-abuela.jpg', fileName: 'dni-abuela.jpg', mimeType: 'image/jpeg' },
+    ],
+  }
+  const subida = (nino: string) => ({
+    bucket: 'recogida-adjuntos',
+    path: `${CENTRO}/${nino}/abuela`,
+    hash: 'a'.repeat(64),
+    url: 'https://firmada.test/abuela',
+    urlMiniatura: 'https://firmada.test/abuela-mini',
+  })
+  const ABUELA = { nombre: 'Abuela Demo', dni: '12345678Z', parentesco: 'abuela' }
+  const TIO = { nombre: 'Tío Demo', dni: '87654321X', parentesco: 'tío' }
+
+  beforeEach(() => {
+    mockGaleria.mockReset()
+    mockCamara.mockReset()
+    mockPermisoCamara.mockReset()
+  })
+  afterEach(() => jest.restoreAllMocks())
+
+  /** La fila del editor de UNA persona: la caja que tiene su nombre escrito. */
+  async function filaDe(nombre: string) {
+    const entrada = await screen.findByDisplayValue(nombre)
+    let nodo = entrada.parent
+    while (nodo && within(nodo).queryAllByLabelText(es('autorizaciones.recogida.dni')).length === 0)
+      nodo = nodo.parent
+    return within(nodo!)
+  }
+
+  it('de la galería: se sube con el niño, se ve, y al firmar va atada al DNI de SU persona', async () => {
+    const anadir = jest.spyOn(FormData.prototype, 'append')
+    mockGaleria.mockResolvedValue(elegida)
+    api(
+      { [RUTA]: ok(detalle({ tipo: 'recogida', personas_vigentes: [ABUELA, TIO] })) },
+      { [SUBIR]: ok(subida(NINO)), [`${RUTA}/firmar`]: ok({ firma_id: 'f9' }) }
+    )
+    await render(<Autorizacion id={ID} />)
+    const abuela = await filaDe('Abuela Demo')
+    // Premisa: cada persona tiene su botón, y aún no hay ninguna foto.
+    expect(screen.getAllByText(es('autorizaciones.recogida.dni_foto_subir'))).toHaveLength(2)
+    expect(screen.queryByTestId('dni-foto-subida')).toBeNull()
+    await fireEvent.press(abuela.getByText(es('autorizaciones.recogida.dni_foto_subir')))
+    expect(await abuela.findByTestId('dni-foto-subida')).toBeTruthy()
+    expect(abuela.getByTestId('dni-foto-subida').props.source).toEqual({
+      uri: 'https://firmada.test/abuela-mini',
+    })
+    expect(screen.getAllByTestId('dni-foto-subida')).toHaveLength(1)
+    expect(posts()[0]![0]).toBe(SUBIR)
+    expect(posts()[0]![1]?.cuerpo).toBeInstanceOf(FormData)
+    expect(anadir.mock.calls).toEqual([
+      ['file', { uri: 'file:///cache/dni-abuela.jpg', name: 'dni-abuela.jpg', type: 'image/jpeg' }],
+      ['nino_id', NINO],
+    ])
+
+    await fireEvent(screen.getByTestId('firma-confirmo'), 'valueChange', true)
+    await trazar()
+    await fireEvent.press(screen.getByText(es('autorizaciones.acciones.firmar')))
+    expect(await screen.findByText(es('autorizaciones.acciones.firmada_toast'))).toBeTruthy()
+    expect(posts()[1]).toEqual([
+      `${RUTA}/firmar`,
+      {
+        metodo: 'POST',
+        cuerpo: {
+          nino_id: NINO,
+          nombre_tecleado: 'Tutora Demo',
+          firma_imagen: PNG,
+          personas: [ABUELA, TIO],
+          adjuntos: [
+            {
+              bucket: 'recogida-adjuntos',
+              path: `${CENTRO}/${NINO}/abuela`,
+              hash: 'a'.repeat(64),
+              metadata: { tipo: 'dni_recogida', dni: '12345678Z' },
+            },
+          ],
+        },
+      },
+    ])
+  })
+
+  it('quitada antes de firmar, no se firma', async () => {
+    mockGaleria.mockResolvedValue(elegida)
+    api(
+      { [RUTA]: ok(detalle({ tipo: 'recogida', personas_vigentes: [ABUELA] })) },
+      { [SUBIR]: ok(subida(NINO)), [`${RUTA}/firmar`]: ok({ firma_id: 'f9' }) }
+    )
+    await render(<Autorizacion id={ID} />)
+    await fireEvent.press(await screen.findByText(es('autorizaciones.recogida.dni_foto_subir')))
+    expect(await screen.findByTestId('dni-foto-subida')).toBeTruthy()
+    await fireEvent.press(screen.getByText(es('autorizaciones.recogida.dni_foto_quitar')))
+    expect(screen.queryByTestId('dni-foto-subida')).toBeNull()
+    await fireEvent(screen.getByTestId('firma-confirmo'), 'valueChange', true)
+    await trazar()
+    await fireEvent.press(screen.getByText(es('autorizaciones.acciones.firmar')))
+    expect(await screen.findByText(es('autorizaciones.acciones.firmada_toast'))).toBeTruthy()
+    expect(posts()[1]![1]?.cuerpo).toMatchObject({ personas: [ABUELA], adjuntos: [] })
+  })
+
+  it('la cámara sin permiso: lo dice y no abre la cámara ni sube nada', async () => {
+    mockPermisoCamara.mockResolvedValue({ granted: false })
+    api({ [RUTA]: ok(detalle({ tipo: 'recogida', personas_vigentes: [ABUELA] })) })
+    await render(<Autorizacion id={ID} />)
+    await fireEvent.press(await screen.findByText(es('app.firma.dni_camara')))
+    expect(await screen.findByText(es('app.firma.dni_camara_sin_permiso'))).toBeTruthy()
+    expect(mockPermisoCamara).toHaveBeenCalledTimes(1)
+    expect(mockCamara).not.toHaveBeenCalled()
+    expect(posts()).toHaveLength(0)
+  })
+
+  it('con permiso, la cámara hace la foto y se sube', async () => {
+    mockPermisoCamara.mockResolvedValue({ granted: true })
+    mockCamara.mockResolvedValue(elegida)
+    api(
+      { [RUTA]: ok(detalle({ tipo: 'recogida', personas_vigentes: [ABUELA] })) },
+      { [SUBIR]: ok(subida(NINO)) }
+    )
+    await render(<Autorizacion id={ID} />)
+    await fireEvent.press(await screen.findByText(es('app.firma.dni_camara')))
+    expect(await screen.findByTestId('dni-foto-subida')).toBeTruthy()
+    expect(mockCamara).toHaveBeenCalledTimes(1)
+    expect(mockGaleria).not.toHaveBeenCalled()
+    expect(posts().map(([r]) => r)).toEqual([SUBIR])
+  })
+
+  it('si el servidor la rechaza: su texto, sin foto, y se puede volver a intentar', async () => {
+    mockGaleria.mockResolvedValue(elegida)
+    api(
+      { [RUTA]: ok(detalle({ tipo: 'recogida', personas_vigentes: [ABUELA] })) },
+      { [SUBIR]: { ok: false, error: 'fotos.validation.tamano_max', status: 400 } }
+    )
+    await render(<Autorizacion id={ID} />)
+    await fireEvent.press(await screen.findByText(es('autorizaciones.recogida.dni_foto_subir')))
+    expect(await screen.findByText(es('fotos.validation.tamano_max'))).toBeTruthy()
+    expect(screen.queryByTestId('dni-foto-subida')).toBeNull()
+    expect(screen.getByText(es('autorizaciones.recogida.dni_foto_subir'))).toBeTruthy()
+  })
+
+  it('cancelar la galería no sube nada', async () => {
+    mockGaleria.mockResolvedValue({ canceled: true, assets: null })
+    api({ [RUTA]: ok(detalle({ tipo: 'recogida', personas_vigentes: [ABUELA] })) })
+    await render(<Autorizacion id={ID} />)
+    await fireEvent.press(await screen.findByText(es('autorizaciones.recogida.dni_foto_subir')))
+    await waitFor(() => expect(mockGaleria).toHaveBeenCalledTimes(1))
+    expect(posts()).toHaveLength(0)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('al crear: sin niño elegido no se ofrece; elegido, se sube con él; cambiar de niño la quita', async () => {
+    const anadir = jest.spyOn(FormData.prototype, 'append')
+    mockGaleria.mockResolvedValue(elegida)
+    api(
+      {
+        'familia/autorizaciones': ok(
+          lista({
+            recogida: {
+              plantillaDisponible: true,
+              ninos: HIJOS,
+              prefillPorNino: { [NINO]: [ABUELA], [NINO_2]: [ABUELA] },
+            },
+          })
+        ),
+      },
+      {
+        [SUBIR]: ok(subida(NINO)),
+        'familia/autorizaciones/recogida': ok({ autorizacion_id: ID, firma_id: 'f1' }),
+      }
+    )
+    await render(<CrearAutorizacion tipo="recogida" />)
+    // Premisa: con dos hijos y ninguno elegido, el editor está y la foto no.
+    expect(await screen.findByLabelText(es('autorizaciones.recogida.dni'))).toBeTruthy()
+    expect(screen.queryByText(es('autorizaciones.recogida.dni_foto_subir'))).toBeNull()
+
+    await fireEvent.press(screen.getByText('Niño Demo 1 Pruebas'))
+    await fireEvent.press(await screen.findByText(es('autorizaciones.recogida.dni_foto_subir')))
+    expect(await screen.findByTestId('dni-foto-subida')).toBeTruthy()
+    expect(anadir.mock.calls).toContainEqual(['nino_id', NINO])
+
+    await fireEvent.press(screen.getByText('Niña Demo 2 Pruebas'))
+    expect(screen.queryByTestId('dni-foto-subida')).toBeNull()
+    await fireEvent.press(screen.getByText(es('autorizaciones.recogida.modalidad_habitual')))
+    await fireEvent(screen.getByTestId('firma-confirmo'), 'valueChange', true)
+    await trazar()
+    await fireEvent.press(screen.getByText(es('autorizaciones.acciones.firmar')))
+    await waitFor(() => expect(mockReemplazar).toHaveBeenCalledWith(`/autorizacion/${ID}`))
+    expect(posts()[1]![1]?.cuerpo).toMatchObject({
+      nino_id: NINO_2,
+      personas: [ABUELA],
+      adjuntos: [],
+    })
   })
 })

@@ -150,6 +150,20 @@ export interface PersonaAutorizada {
   parentesco?: string
 }
 
+/** La foto del DNI recién subida (`familia/autorizaciones/recogida/dni`), antes de firmar: el `adjunto` de la web. */
+export interface DniSubido {
+  bucket: string
+  path: string
+  hash: string
+  url: string | null
+  urlMiniatura: string | null
+}
+
+/** Una persona en el editor de la recogida: lo que se firma y, si la hay, la foto de su DNI ya subida. */
+export interface PersonaEnEdicion extends PersonaAutorizada {
+  dni_foto?: DniSubido
+}
+
 export interface MedicacionDatos {
   medicamento: string
   dosis: string
