@@ -163,7 +163,9 @@ export async function getInformeEvolucionDetalle(
     .eq('id', id)
     .maybeSingle()
 
-  if (error || !data) return null
+  // Un fallo no es «no existe»: sin esto el detalle daba 404 (`notFound()`, y en la app `app.no_encontrado`).
+  if (error) throw new LecturaFallida('getInformeEvolucionDetalle', error)
+  if (!data) return null
   const row: InformeDetalleRow = data
 
   const { data: puede, error: errorLectura } = await supabase.rpc('es_redactor_de_nino', {

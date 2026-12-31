@@ -6,10 +6,8 @@ import { getTranslations } from 'next-intl/server'
 import { Button } from '@/components/ui/button'
 
 import { InformeView } from '@/features/informes/components/InformeView'
-import { alcanceComoFamilia, esDeSusHijos } from '@/features/centros/contexto/alcance-como-familia'
-import { ambitoFamiliar, esDelAmbito } from '@/features/centros/contexto/ambito-familiar'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
-import { getInformeEvolucionDetalle } from '@/features/informes/queries/get-informes-profe'
+import { informeDeFamilia } from '@/features/informes/lib/lectura-familia-informe'
 import { MarcarInformeVistoOnMount } from '@/features/notificaciones/components/MarcarInformeVistoOnMount'
 
 interface PageProps {
@@ -17,25 +15,19 @@ interface PageProps {
 }
 
 /**
- * Detalle de un informe publicado — vista de familia (F9-3). Solo lectura. La RLS
- * de `informes_evolucion` garantiza que la familia solo accede a publicados de sus
- * hijos: si el id no es legible (borrador, otro niño), la query devuelve null → 404. Un
- * informe de su hijo en OTRO centro sí es legible, y también da 404: aquí solo se abre lo del
- * centro activo (multicentro · Fase 2). Al montar se marca como visto (baja el aviso de inicio).
+ * Detalle de un informe publicado — vista de familia (F9-3). Solo lectura. Lo que se abre lo decide
+ * `informeDeFamilia` (la RLS, publicado, el centro activo y los hijos de quien mira); lo que no, 404.
+ * Al montar se marca como visto (baja el aviso de inicio).
  */
 export default async function FamilyInformeDetallePage({ params }: PageProps) {
   const { id, locale } = await params
   const t = await getTranslations('informes')
 
-  const informe = await getInformeEvolucionDetalle(id)
-  // Defensa en profundidad: la familia nunca debe abrir un borrador (la RLS ya lo
-  // impide; este guard cubre el caso de un staff que llegara por esta ruta).
-  if (!informe || informe.estado !== 'publicado') notFound()
   const { centroId } = await requireContextoCentro(locale)
-  if (!esDelAmbito(await ambitoFamiliar(centroId), informe.centro_id)) notFound()
-  // Con el perfil de familia de alguien del personal, el informe de un alumno no se abre aquí: solo los de sus hijos
-  // (decisión del 2026-12-28).
-  if (!esDeSusHijos(await alcanceComoFamilia(centroId), informe.nino_id)) notFound()
+  // El cierre de la familia (publicado, del centro activo y, con el perfil de familia del personal, de sus hijos) es
+  // el mismo que el de la app: `informeDeFamilia`.
+  const informe = await informeDeFamilia(id, centroId)
+  if (!informe) notFound()
 
   return (
     <div className="space-y-6">
