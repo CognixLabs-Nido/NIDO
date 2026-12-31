@@ -10,7 +10,6 @@ import {
   MessageCircleIcon,
   PencilIcon,
 } from 'lucide-react'
-import { LecturaFallida } from '@/shared/lib/lectura-fallida'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -20,7 +19,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { createClient } from '@/lib/supabase/server'
 import { AltaEnCursoCard } from '@/features/alta/components/AltaEnCursoCard'
 import { requireContextoCentro } from '@/features/centros/contexto/get-contexto-centro'
-import { accesoFamiliaNino, seccionesFamiliaNino } from '@/features/ninos/lib/lectura-familia-nino'
+import {
+  accesoFamiliaNino,
+  firmaFichaFamilia,
+  seccionesFamiliaNino,
+} from '@/features/ninos/lib/lectura-familia-nino'
 import { leerTarjetaSanitariaDe } from '@/features/ninos/lib/tarjeta-sanitaria'
 import { TarjetaSanitariaCard } from '@/features/ninos/components/TarjetaSanitariaCard'
 import { GastosGestionFamilia } from '@/features/gastos-gestion/components/GastosGestionFamilia'
@@ -30,8 +33,7 @@ import { RecorridoFamilia } from '@/features/ninos/components/RecorridoFamilia'
 import { SubirFotoNino } from '@/features/ninos/components/SubirFotoNino'
 import { AvisoFichaFirmada, RefirmaFicha } from '@/features/alta/components/AvisoFichaFirmada'
 import { CopiaFichaFirmada } from '@/features/alta/components/CopiaFichaFirmada'
-import { leerEstadoFirmaFicha, leerUltimaFirmaFicha } from '@/features/alta/lib/ficha-firmada'
-import { estadoMatriculaVigente } from '@/features/alta/lib/matricula-vigente'
+import { leerUltimaFirmaFicha } from '@/features/alta/lib/ficha-firmada'
 import { ImagenAutorizacionTutor } from '@/features/ninos/components/ImagenAutorizacionTutor'
 import { BorrarInfoMedica } from '@/features/ninos/components/BorrarInfoMedica'
 import { FichaMedicaBloqueada } from '@/features/ninos/components/FichaMedicaBloqueada'
@@ -93,30 +95,15 @@ export default async function FamilyNinoPage({ params, searchParams }: PageProps
 
   const supabase = await createClient()
 
-  // Fase 10b-2: la ficha firmada, al tutor legal. Con la matrícula en `lista` y la firma vigente, cambiar
-  // un dato firmado la deja sin valor: se avisa ANTES (decisión del 2026-11-17). Con la refirma pedida
-  // por Dirección y la firma sin valor, se ofrece firmar aquí. Si no se lee, ni aviso ni firma.
-  const firmaFicha = esTutorLegal ? await leerEstadoFirmaFicha(supabase, id) : null
-  const estadoFirma = firmaFicha?.ok ? firmaFicha.data : null
+  // Fase 10b-2: la ficha firmada y el aviso antes de editar un dato firmado (`firmaFichaFamilia`, que comparte con la
+  // app). Con la refirma pedida por Dirección y la firma sin valor, se ofrece firmar aquí.
+  const { estadoFirma, avisoFirma } = await firmaFichaFamilia(acceso)
   // 10c: la copia firmada, al tutor legal que puede leer la ficha médica (lo mismo que exige la base).
   const ultimaFirma =
     estadoFirma?.firmada && estadoFirma.puedeFirmar !== 'sin_acceso_ficha_medica'
       ? await leerUltimaFirmaFicha(supabase, id)
       : null
   const copiaFirmada = ultimaFirma?.ok ? ultimaFirma.data : null
-  // Sin leer la matrícula no se sabe si está en `lista`, y sin eso no se avisa de que cambiar un dato firmado
-  // deja la ficha sin valor (2026-12-03, censo C: la lectura iba dentro de un ternario y el lint no la veía).
-  const { data: matriculasNino, error: errMatriculas } = esTutorLegal
-    ? await supabase
-        .from('matriculas')
-        .select('estado')
-        .eq('nino_id', id)
-        .is('fecha_baja', null)
-        .is('deleted_at', null)
-    : { data: null, error: null }
-  if (errMatriculas) throw new LecturaFallida('ficha del niño: matrícula', errMatriculas)
-  const enLista = estadoMatriculaVigente(matriculasNino ?? []) === 'lista'
-  const avisoFirma = enLista && estadoFirma?.vigente === true
   const refirmaPedida =
     estadoFirma !== null &&
     estadoFirma.refirmaPedida &&

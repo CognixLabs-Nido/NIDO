@@ -1,6 +1,8 @@
 import 'server-only'
 
+import { leerEstadoFirmaFicha } from '@/features/alta/lib/ficha-firmada'
 import { estadoAltaFamilia } from '@/features/alta/lib/gate-familia'
+import { estadoMatriculaVigente } from '@/features/alta/lib/matricula-vigente'
 import { usuarioOLanza } from '@/features/auth/lib/leer-usuario'
 import { getAgendaDelDia } from '@/features/agenda-diaria/queries/get-agenda-del-dia'
 import { getAusenciasNino } from '@/features/ausencias/queries/get-ausencias-nino'
@@ -75,6 +77,32 @@ export async function accesoFamiliaNino(id: string, centroId: string): Promise<A
     esTutorLegal = await esTutorLegalDe(supabase, id)
   }
   return { tipo: 'ok', nino, userId, permisos, esTutorLegal }
+}
+
+/**
+ * La ficha firmada del alta, al tutor legal (fase 10b-2), y el aviso que se da ANTES de editar un dato firmado: con
+ * la matrícula en `lista` y la firma vigente, cambiarlo la deja sin valor (decisión del 2026-11-17). Lo usan la
+ * página y la ruta de la app, que edita la ficha médica.
+ *
+ * - Si el estado de la firma no se lee, no hay estado: ni aviso ni firma (como la página).
+ * - Sin leer la matrícula no se sabe si está en `lista`, y sin eso no se avisa: lanza (censo C, 2026-12-03).
+ * - Al autorizado no se le pregunta nada: `estadoFirma` `null` y sin aviso.
+ */
+export async function firmaFichaFamilia(acceso: Extract<AccesoFamiliaNino, { tipo: 'ok' }>) {
+  if (!acceso.esTutorLegal) return { estadoFirma: null, avisoFirma: false }
+  const id = acceso.nino.id
+  const supabase = await createClient()
+  const firmaFicha = await leerEstadoFirmaFicha(supabase, id)
+  const estadoFirma = firmaFicha.ok ? firmaFicha.data : null
+  const { data: matriculasNino, error: errMatriculas } = await supabase
+    .from('matriculas')
+    .select('estado')
+    .eq('nino_id', id)
+    .is('fecha_baja', null)
+    .is('deleted_at', null)
+  if (errMatriculas) throw new LecturaFallida('ficha del niño: matrícula', errMatriculas)
+  const enLista = estadoMatriculaVigente(matriculasNino ?? []) === 'lista'
+  return { estadoFirma, avisoFirma: enLista && estadoFirma?.vigente === true }
 }
 
 /**

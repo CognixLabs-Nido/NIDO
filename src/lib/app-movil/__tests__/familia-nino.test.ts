@@ -24,6 +24,8 @@ const m = vi.hoisted(() => ({
   foto: vi.fn(),
   campos: vi.fn(),
   menu: vi.fn(),
+  firma: vi.fn(),
+  matriculas: vi.fn(),
   consultas: [] as string[],
 }))
 
@@ -41,6 +43,9 @@ vi.mock('@/lib/supabase/server', () => ({
         },
         is: () => q,
         maybeSingle: () => m.vinculo(),
+        // Solo la de las matrículas (el aviso de la ficha firmada) se espera sin `maybeSingle`.
+        then: (ok: (v: unknown) => unknown, ko: (e: unknown) => unknown) =>
+          tabla === 'matriculas' ? Promise.resolve(m.matriculas()).then(ok, ko) : ok(q),
       }
       return q
     },
@@ -67,6 +72,7 @@ vi.mock('@/features/ninos/queries/get-ninos', () => ({
   getNinoById: m.nino,
   leerInfoMedicaParaEditar: m.medica,
 }))
+vi.mock('@/features/alta/lib/ficha-firmada', () => ({ leerEstadoFirmaFicha: m.firma }))
 vi.mock('@/features/ninos/lib/es-tutor-legal', () => ({ esTutorLegalDe: m.esTutor }))
 vi.mock('@/features/datos-pedagogicos/queries/get-datos-pedagogicos', () => ({
   getDatosPedagogicos: m.ped,
@@ -171,6 +177,8 @@ beforeEach(() => {
   m.foto.mockResolvedValue({ url: 'https://firmada/o', urlMiniatura: 'https://firmada/t' })
   m.campos.mockResolvedValue({ lugar_nacimiento: 'Valencia', dni: '12345678Z' })
   m.menu.mockResolvedValue({ kind: 'dia_sin_menu' })
+  m.firma.mockResolvedValue({ ok: true, data: { firmada: false, vigente: false } })
+  m.matriculas.mockResolvedValue({ data: [{ estado: 'activa' }], error: null })
 })
 
 describe('las puertas comunes de familia/nino/[id]', () => {
@@ -278,7 +286,7 @@ describe('el cierre de la ficha (accesoFamiliaNino)', () => {
 
   it('los permisos salen del vínculo de quien mira con ESTE niño', async () => {
     await pedir(HIJO)
-    expect(m.consultas).toEqual([
+    expect(m.consultas.filter((c) => c.startsWith('vinculos_familiares.'))).toEqual([
       `vinculos_familiares.usuario_id=${USUARIO}`,
       `vinculos_familiares.nino_id=${HIJO}`,
     ])
@@ -454,6 +462,48 @@ describe('las secciones de la ficha', () => {
     expect(r.status).toBe(503)
     // La premisa: lo de antes sí se leyó.
     expect(m.ped).toHaveBeenCalled()
+    expect(m.medica).not.toHaveBeenCalled()
+  })
+})
+
+describe('el aviso antes de editar la ficha médica con la ficha del alta firmada (firmaFichaFamilia, el de la página)', () => {
+  const FIRMADA = { ok: true, data: { firmada: true, vigente: true } }
+
+  it('en `lista` y con la firma vigente, `avisoFirma: true`; en `activa`, sin firma vigente o sin leerla, no', async () => {
+    m.firma.mockResolvedValue(FIRMADA)
+    m.matriculas.mockResolvedValue({ data: [{ estado: 'lista' }], error: null })
+    expect((await cuerpo(await pedir(HIJO))).data?.avisoFirma).toBe(true)
+
+    for (const [firma, estado] of [
+      [FIRMADA, 'activa'],
+      [{ ok: true, data: { firmada: true, vigente: false } }, 'lista'],
+      [{ ok: false, error: 'alta.firma.errors.leer' }, 'lista'],
+    ] as const) {
+      m.firma.mockResolvedValue(firma)
+      m.matriculas.mockResolvedValue({ data: [{ estado }], error: null })
+      const r = await pedir(HIJO)
+      expect(r.status).toBe(200)
+      expect((await cuerpo(r)).data?.avisoFirma).toBe(false)
+    }
+  })
+
+  it('al autorizado no se le pregunta por la firma: sin aviso', async () => {
+    m.esTutor.mockResolvedValue(false)
+    m.firma.mockResolvedValue(FIRMADA)
+    m.matriculas.mockResolvedValue({ data: [{ estado: 'lista' }], error: null })
+    const r = await pedir(HIJO)
+    expect((await cuerpo(r)).data?.avisoFirma).toBe(false)
+    expect(m.firma).not.toHaveBeenCalled()
+    expect(m.matriculas).not.toHaveBeenCalled()
+  })
+
+  it('si la matrícula no se lee, 503, y antes de leer la ficha médica (que deja su lectura registrada)', async () => {
+    m.matriculas.mockResolvedValue({ data: null, error: { message: 'x' } })
+    const r = await pedir(HIJO)
+    // La premisa: se llegó a preguntar por la firma.
+    expect(m.firma).toHaveBeenCalled()
+    expect(r.status).toBe(503)
+    expect((await cuerpo(r)).error).toBe('common.lectura_fallida')
     expect(m.medica).not.toHaveBeenCalled()
   })
 })

@@ -1,6 +1,10 @@
 import { hoyMadrid } from '@/features/agenda-diaria/lib/fecha'
 import { getMenuDelDia } from '@/features/menus/queries/get-menu-del-dia'
-import { accesoFamiliaNino, seccionesFamiliaNino } from '@/features/ninos/lib/lectura-familia-nino'
+import {
+  accesoFamiliaNino,
+  firmaFichaFamilia,
+  seccionesFamiliaNino,
+} from '@/features/ninos/lib/lectura-familia-nino'
 import { agruparRecorridoFamilia, etiquetaRecorrido } from '@/features/ninos/lib/recorrido-familia'
 import { rutaDeFamilia } from '@/lib/app-movil/familia'
 import { contestar, error } from '@/lib/app-movil/ruta'
@@ -20,6 +24,9 @@ export const runtime = 'nodejs'
  * - Cada sección lleva su «no se pudo leer» como la página: `null` en la foto, la agenda, las ausencias y el menú;
  *   `leida: false` en la ficha médica; `leidos: false` en los pedagógicos. Sin `puede_ver_agenda`, la agenda y el
  *   menú no se leen y van `null`: la app mira el permiso antes, como la página.
+ *
+ * - `avisoFirma`: con la matrícula en `lista` y la ficha firmada vigente, editar la ficha médica la deja sin valor, y
+ *   se avisa antes (`firmaFichaFamilia`, el de la página).
  *
  * Lo que la web decide al pintar lo decide aquí el servidor, con las mismas funciones, para no copiar reglas en la
  * app: la etiqueta del idioma principal (`etiquetaIdiomaPrincipal`, nunca el centinela de la purga), los idiomas de
@@ -46,6 +53,9 @@ export async function GET(
         data: { estado: 'en_alta', nino: { id, nombre: acceso.nino.nombre } },
       })
     const { nino, permisos, esTutorLegal } = acceso
+    // El aviso de la ficha firmada ANTES de las secciones: estas leen la ficha médica, que deja su lectura, y la
+    // matrícula de aquí puede parar (como en la página).
+    const { avisoFirma } = await firmaFichaFamilia(acceso)
     const s = await seccionesFamiliaNino(acceso, fecha)
     const menu = permisos.puede_ver_agenda
       ? await oNoLeido(getMenuDelDia(nino.centro_id, fecha), 'app ficha del niño: menú')
@@ -66,6 +76,7 @@ export async function GET(
         },
         permisos,
         esTutorLegal,
+        avisoFirma,
         foto: s.foto,
         camposAlta: s.camposAlta,
         medica: s.medica,
