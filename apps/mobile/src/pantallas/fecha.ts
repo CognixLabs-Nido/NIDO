@@ -23,3 +23,38 @@ export function hoyMadrid(ahora: Date = new Date()): string {
     timeZone: 'Europe/Madrid',
   }).format(ahora)
 }
+
+/** Un día sin hora (`AAAA-MM-DD`) en largo, leído y escrito en UTC para que no cambie de día (la ficha médica bloqueada). */
+export function diaLargo(dia: string, idioma: Idioma): string {
+  return new Intl.DateTimeFormat(INTL[idioma], { timeZone: 'UTC', dateStyle: 'long' }).format(
+    new Date(`${dia}T00:00:00Z`)
+  )
+}
+
+/** Un instante con fecha media y hora corta, en Madrid (quién ha leído la ficha médica, como la web). */
+export function instante(iso: string, idioma: Idioma): string {
+  return new Intl.DateTimeFormat(INTL[idioma], {
+    timeZone: 'Europe/Madrid',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(iso))
+}
+
+/** El día de la agenda como lo dice la web (`formatearFechaHumano`): «martes, 12 de enero». */
+export function diaDeLaSemana(dia: string, idioma: Idioma): string {
+  const [y, m, d] = dia.split('-').map(Number)
+  return new Intl.DateTimeFormat(INTL[idioma], {
+    timeZone: 'Europe/Madrid',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)))
+}
+
+/** Otro día, `dias` antes o después (a las 12:00 UTC, sin saltos por el cambio de hora; `offsetDias` de la web). */
+export function otroDia(dia: string, dias: number): string {
+  const [y, m, d] = dia.split('-').map(Number)
+  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0))
+  dt.setUTCDate(dt.getUTCDate() + dias)
+  return dt.toISOString().slice(0, 10)
+}

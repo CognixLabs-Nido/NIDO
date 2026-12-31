@@ -239,4 +239,13 @@ describe('Inicio de familia', () => {
     await fireEvent.press(screen.getByText(fotos))
     expect(mockReemplazar).toHaveBeenCalledWith('/fotos')
   })
+
+  it('cada hijo abre su ficha, también el del alta en curso (la ficha dice que siga el alta)', async () => {
+    api({ 'familia/inicio': ok(inicio), inicio: ok(contadores) })
+    await render(<InicioFamilia />)
+    await fireEvent.press(await screen.findByTestId('hijo-n1'))
+    expect(mockEmpujar).toHaveBeenCalledWith('/nino/n1')
+    await fireEvent.press(screen.getByTestId('hijo-n2'))
+    expect(mockEmpujar).toHaveBeenLastCalledWith('/nino/n2')
+  })
 })

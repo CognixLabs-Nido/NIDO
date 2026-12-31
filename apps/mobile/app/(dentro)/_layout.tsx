@@ -19,9 +19,15 @@ export default function Dentro() {
   const { estado, salir } = useSesion()
   const { t, idioma, cambiar } = useIdioma()
   const router = useRouter()
-  // El sitio activo del menú inferior: el primer trozo de la ruta; una conversación o un anuncio son de Mensajes.
+  // El sitio activo del menú inferior: el primer trozo de la ruta; una conversación o un anuncio son de Mensajes, y la
+  // ficha de un hijo, de Inicio (de donde se abre).
   const primero = usePathname().split('/')[1] || 'inicio'
-  const activo = primero === 'conversacion' || primero === 'anuncio' ? 'mensajes' : primero
+  const activo =
+    primero === 'conversacion' || primero === 'anuncio'
+      ? 'mensajes'
+      : primero === 'nino'
+        ? 'inicio'
+        : primero
   const [menu, setMenu] = useState(false)
 
   if (estado.tipo !== 'dentro' || !estado.perfil) return <Redirect href="/" />
