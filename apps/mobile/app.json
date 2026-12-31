@@ -6,13 +6,7 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "plugins": [
-      "expo-router",
-      "expo-font",
-      "expo-asset",
-      "expo-image-picker",
-      "expo-sharing"
-    ],
+    "plugins": ["expo-router", "expo-font", "expo-asset", "expo-image-picker", "expo-sharing"],
     "android": {
       "package": "es.nido03.app"
     }
