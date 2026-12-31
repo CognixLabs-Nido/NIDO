@@ -12,6 +12,9 @@ import { Mensajes } from '../Mensajes'
 
 // En la máquina de 2 núcleos, el segundo `useLectura` de una pantalla puede tardar más de 1 s en pintarse.
 configure({ asyncUtilTimeout: 5000 })
+// Y el test entero, por encima de esa espera: con los dos topes en 5 s, un `findBy` lento moría por el tope del test
+// («Exceeded timeout of 5000 ms», medido el 2026-12-31 en esta máquina) antes de poder dar su propio error.
+jest.setTimeout(15_000)
 
 const mockPedir = jest.fn<Promise<Respuesta<unknown>>, [string, unknown?]>()
 const mockReemplazar = jest.fn()

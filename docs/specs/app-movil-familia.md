@@ -3,7 +3,7 @@ feature: app-movil-familia
 wave: 1
 status: draft
 priority: high
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 related_adrs: []
 related_specs:
   [
@@ -39,6 +39,7 @@ Las decisiones que obligan están en `docs/specs/app-movil/decisiones/`:
 - `2026-12-30-el-perfil-activo-manda-tambien-por-la-api.md`.
 - `2026-12-30-ninguna-foto-sin-permiso-llega-a-una-pantalla-de-familia.md`.
 - `2026-12-30-ensenar-la-app-a-jose-en-cuanto-se-pueda-mirar.md`.
+- `2026-12-31-el-menu-inferior-lleva-iconos.md`: el icono arriba y la palabra debajo, en los tres menús.
 
 ## User stories
 
@@ -140,7 +141,10 @@ Más:
 ### 6. Dependencias nuevas de `apps/mobile`
 
 `react-native-svg`, `react-native-view-shot`, `expo-image-picker`, `expo-document-picker`, `expo-file-system`,
-`expo-sharing` y `expo-image`. Todas son módulos de la SDK 58 y entran en el APK que se compila en local con
+`expo-sharing` y `expo-image`. Y, por la decisión `2026-12-31-el-menu-inferior-lleva-iconos.md` (el menú inferior con
+iconos, una sola familia: Ionicons), `@expo/vector-icons` con `expo-font` y `expo-asset`, declaradas las tres: `expo-font`
+importa `expo-asset` sin pedirla como peer, y sin ella la app no arranca (lo cazó el test del menú con el Ionicons de
+verdad). Todas son módulos de la SDK 58 y entran en el APK que se compila en local con
 `npx expo prebuild --platform android --clean && ./build-apk.sh` (decisión
 `2026-12-30-el-apk-se-saca-en-local-como-en-vertex.md`); ninguna depende de Expo Go. Se instalan solo en `apps/mobile`, con npm 11.21.3, y el
 lock de la raíz se queda idéntico byte a byte.

@@ -1,9 +1,11 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { Redirect, Slot, usePathname, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { color } from '../../src/componentes/estilo'
+import { ICONO_TRES_RAYAS } from '../../src/componentes/iconos'
 import { MenuInferior } from '../../src/componentes/MenuInferior'
 import { MenuTresRayas } from '../../src/componentes/MenuTresRayas'
 import { useIdioma } from '../../src/i18n/Idioma'
@@ -38,7 +40,7 @@ export default function Dentro() {
           onPress={() => setMenu(true)}
           style={estilos.rayas}
         >
-          <Text style={estilos.icono}>☰</Text>
+          <Ionicons name={ICONO_TRES_RAYAS} size={26} color={color.texto} />
         </Pressable>
         <Text style={estilos.centro} numberOfLines={1}>
           {perfil.centro ?? t('app.perfiles.centro_sin_nombre')}
@@ -78,7 +80,6 @@ const estilos = StyleSheet.create({
     backgroundColor: color.tarjeta,
   },
   rayas: { padding: 8 },
-  icono: { fontSize: 24, color: color.texto },
   centro: { flex: 1, fontSize: 17, fontWeight: '600', color: color.texto, marginLeft: 4 },
   cuerpo: { flex: 1 },
 })

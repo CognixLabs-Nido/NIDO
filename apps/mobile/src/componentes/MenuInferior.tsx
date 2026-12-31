@@ -1,11 +1,16 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { MENU_INFERIOR, type Area, type Destino } from '../navegacion/menus'
 
 import { color } from './estilo'
+import { ICONO_INFERIOR } from './iconos'
 
-/** El menú inferior del área: sus cinco sitios (decisión del 2026-12-27), el activo marcado. */
+/**
+ * El menú inferior del área: sus cinco sitios (decisión del 2026-12-27), cada uno con su icono arriba y la palabra
+ * debajo (decisión del 2026-12-31). El activo, con el icono lleno y el color primario.
+ */
 export function MenuInferior({
   area,
   activo,
@@ -33,6 +38,14 @@ export function MenuInferior({
             onPress={() => ir(d)}
             style={estilos.sitio}
           >
+            <Ionicons
+              testID={`icono-${d}`}
+              name={es ? ICONO_INFERIOR[d].lleno : ICONO_INFERIOR[d].contorno}
+              size={24}
+              color={es ? color.primario : color.suave}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+            />
             <Text style={[estilos.texto, es && estilos.activo]} numberOfLines={2}>
               {t(`app.destinos.${d}`)}
             </Text>
@@ -52,6 +65,6 @@ const estilos = StyleSheet.create({
     paddingTop: 8,
   },
   sitio: { flex: 1, alignItems: 'center', paddingHorizontal: 2 },
-  texto: { fontSize: 12, color: color.suave, textAlign: 'center' },
+  texto: { fontSize: 12, color: color.suave, textAlign: 'center', marginTop: 2 },
   activo: { color: color.primario, fontWeight: '700' },
 })
