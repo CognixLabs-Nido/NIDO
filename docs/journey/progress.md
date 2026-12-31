@@ -424,7 +424,7 @@ F4.5a + F4.5b (rediseño): calendario laboral del centro primero, luego menú me
   - Schemas Zod con cross-field rules (rango invertido, span máximo).
 - UI:
   - `/admin/calendario` con `CalendarioCentroEditor`: dialog de día (select tipo + textarea + guardar/eliminar/cancelar) y dialog de rango (resumen "Vas a marcar N días como Tipo" + select + textarea + aplicar).
-  - `/teacher/calendario` y `/family/calendario` con `CalendarioCentroReadOnly` (navegación entre meses, sin handlers).
+  - `/teacher/calendario` y `/family/calendario` con `CalendarioCentroReadOnly` (navegación entre meses, sin handlers). _Nota 2026-12-31: no era así; esas páginas pintan `CalendarioConEventos`, y `CalendarioCentroReadOnly`, sin ningún uso y con el mismo defecto de cambio de mes, se borró en el PR #607._
   - `<LeyendaTiposDia />` visible siempre debajo del calendario en las 3 rutas (NO un tooltip oculto — accesibilidad).
   - `<ProximosDiasCerradosWidget />` montado en `/family` y `/teacher` con empty state amable.
   - Sidebars admin/teacher/family ganan item "Calendario".
