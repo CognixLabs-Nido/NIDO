@@ -88,4 +88,23 @@ describe('el cliente de la API de la app', () => {
     const raro = respuesta(200, { data: [] })
     expect((await pedir(base, 'yo', {}, raro as unknown as typeof fetch)).ok).toBe(false)
   })
+
+  it('un fichero (binario): con un 2xx, sus bytes; un error sigue llegando con su clave en JSON', async () => {
+    const pdf = jest.fn(async () => new Response(new Uint8Array([37, 80, 68, 70]), { status: 200 }))
+    const r = await pedir<Uint8Array>(
+      base,
+      'familia/informes/i-1/pdf',
+      { token: 'tok', binario: true },
+      pdf as unknown as typeof fetch
+    )
+    expect(r).toEqual({ ok: true, data: new Uint8Array([37, 80, 68, 70]) })
+    const [, init] = pdf.mock.calls[0] as unknown as [string, RequestInit]
+    expect(init.headers).toMatchObject({ accept: '*/*', authorization: 'Bearer tok' })
+    const no = respuesta(404, { success: false, error: 'app.no_encontrado' })
+    expect(await pedir(base, 'x', { binario: true }, no as unknown as typeof fetch)).toEqual({
+      ok: false,
+      error: 'app.no_encontrado',
+      status: 404,
+    })
+  })
 })

@@ -6374,6 +6374,10 @@
       "no_capturada": "No s'ha pogut guardar la signatura. Esborra-la i torna a dibuixar-la.",
       "dni_camara": "Fer la foto",
       "dni_camara_sin_permiso": "Sense permís per a usar la càmera no es pot fer la foto. Tria'n una de la galeria, o dona-li el permís en els ajustos del mòbil."
+    },
+    "descarga": {
+      "descargando": "Descarregant…",
+      "no_se_abre": "No s'ha pogut obrir el fitxer en aquest mòbil."
     }
   }
 }

@@ -460,3 +460,32 @@ export interface EventoFamilia {
   confirmacionesLeidas: boolean
   ventanaAbierta: boolean
 }
+
+export type PeriodoInforme = 'trimestre_1' | 'trimestre_2' | 'trimestre_3' | 'fin_curso'
+export type ValoracionItem = 'conseguido' | 'en_proceso' | 'no_iniciado'
+
+/** Los informes publicados de cada hijo, por curso y período (`getInformesPublicadosFamilia`). */
+export interface ListaDeInformes {
+  ninos: {
+    ninoId: string
+    nombre: string
+    apellidos: string | null
+    cursos: {
+      cursoId: string
+      /** null si la familia no puede leer el nombre del curso. */
+      cursoNombre: string | null
+      items: { id: string; periodo: PeriodoInforme; publicado_at: string | null }[]
+    }[]
+  }[]
+}
+
+/** Un informe publicado: la estructura congelada, con la valoración y el comentario de cada ítem. */
+export interface InformeDetalle {
+  id: string
+  nino_nombre: string
+  periodo: PeriodoInforme
+  publicado_at: string | null
+  estructura: { titulo: string; items: { id: string; texto: string }[] }[]
+  respuestas: Record<string, { valoracion: ValoracionItem; comentario?: string }>
+  observaciones_generales: string | null
+}

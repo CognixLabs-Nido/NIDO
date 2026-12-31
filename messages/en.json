@@ -6374,6 +6374,10 @@
       "no_capturada": "The signature could not be saved. Clear it and draw it again.",
       "dni_camara": "Take the photo",
       "dni_camara_sin_permiso": "Without permission to use the camera the photo can't be taken. Choose one from the gallery, or give the permission in the phone settings."
+    },
+    "descarga": {
+      "descargando": "Downloading…",
+      "no_se_abre": "The file could not be opened on this phone."
     }
   }
 }

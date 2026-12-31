@@ -6374,6 +6374,10 @@
       "no_capturada": "No se ha podido guardar la firma. Bórrala y vuelve a dibujarla.",
       "dni_camara": "Hacer la foto",
       "dni_camara_sin_permiso": "Sin permiso para usar la cámara no se puede hacer la foto. Elige una de la galería, o dale el permiso en los ajustes del móvil."
+    },
+    "descarga": {
+      "descargando": "Descargando…",
+      "no_se_abre": "No se ha podido abrir el fichero en este móvil."
     }
   }
 }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Text, TextInput, View } from 'react-native'
 
 import type { FichaDelNino, FichaMedica as Ficha, RegistroDeLecturas } from '../../api/familia'
+import { Descargar } from '../../componentes/Descargar'
 import { useIdioma } from '../../i18n/Idioma'
 import { Boton, estilos } from '../Autorizacion'
 import { diaLargo, instante } from '../fecha'
@@ -105,7 +106,7 @@ export function FichaMedica({ datos, onHecho }: { datos: DeLaFicha; onHecho(): P
 
       <TextoDelResultado resultado={accion.resultado} />
 
-      {lecturas && <Lecturas registro={lecturas} />}
+      {lecturas && <Lecturas registro={lecturas} ninoId={nino.id} />}
     </View>
   )
 }
@@ -221,10 +222,10 @@ function BorrarFicha({
 
 /**
  * Quién ha leído la ficha médica (`LecturasFichaMedica` de la web): el nombre, el rol (del personal, a la familia) o
- * «cuenta borrada», cuándo, desde dónde y qué vio. A quien no le toca, nada. La descarga del registro llega con la
- * de los informes.
+ * «cuenta borrada», cuándo, desde dónde y qué vio. A quien no le toca, nada. Con el registro leído, su descarga en el
+ * HTML imprimible de la web, en el idioma de la app («Descargar el registro», como la familia en la web).
  */
-function Lecturas({ registro }: { registro: RegistroDeLecturas }) {
+function Lecturas({ registro, ninoId }: { registro: RegistroDeLecturas; ninoId: string }) {
   const { t, idioma } = useIdioma()
   if (registro.tipo === 'no_autorizado') return null
   const tl = (c: string) => t(`ficha_medica_lecturas.${c}`)
@@ -232,6 +233,14 @@ function Lecturas({ registro }: { registro: RegistroDeLecturas }) {
     <View style={estilos.bloque} testID="lecturas-ficha-medica">
       <Text style={estilos.etiqueta}>{tl('titulo')}</Text>
       <Text style={estilos.suave}>{tl('explicacion')}</Text>
+      {registro.tipo === 'ok' && (
+        <Descargar
+          ruta={`familia/nino/${ninoId}/lecturas?idioma=${idioma}`}
+          nombre="registro-ficha-medica.html"
+          mimeType="text/html"
+          etiqueta={tl('descargar_guardar')}
+        />
+      )}
       {registro.tipo === 'error' ? (
         <Text style={estilos.error} accessibilityRole="alert">
           {tl('error')}

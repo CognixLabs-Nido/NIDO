@@ -40,6 +40,10 @@ jest.mock('expo-image-picker', () => ({
   launchCameraAsync: jest.fn(),
   requestCameraPermissionsAsync: jest.fn(),
 }))
+const mockAbrir = jest.fn()
+jest.mock('../../api/descargar', () => ({
+  guardarYAbrir: (...a: unknown[]) => mockAbrir(...a),
+}))
 
 const es = (c: string, v?: Valores) => formatear(texto('es', c), v)
 const ok = <T,>(data: T): Respuesta<T> => ({ ok: true, data })
@@ -217,6 +221,7 @@ const gets = () => mockPedir.mock.calls.filter(([, op]) => op?.metodo !== 'POST'
 beforeEach(() => {
   mockPedir.mockReset()
   mockGaleria.mockReset()
+  mockAbrir.mockReset()
 })
 
 describe('La ficha del niño: lectura', () => {
@@ -410,6 +415,40 @@ describe('La ficha del niño: lectura', () => {
     await fireEvent.press(await screen.findByText(es('agenda.selector.anterior')))
     expect(await screen.findByTestId('ficha-error-recarga')).toHaveTextContent(es('app.sin_red'))
     expect(screen.getByText('Niño Demo 1 Pruebas')).toBeTruthy()
+  })
+})
+
+describe('La ficha del niño: descargar el registro de quién leyó la ficha médica', () => {
+  const LECTURAS = `${RUTA}/lecturas?idioma=es`
+
+  it('con el registro leído: el botón pide el HTML en el idioma de la app y lo abre', async () => {
+    const html = new Uint8Array([60, 104, 116, 109, 108, 62])
+    api({ [RUTA]: ok(ficha()), [LECTURAS]: ok(html) })
+    mockAbrir.mockResolvedValue(null)
+    await render(<FichaNino id={N} />)
+    await fireEvent.press(await screen.findByText(es('ficha_medica_lecturas.descargar_guardar')))
+    expect(mockPedir).toHaveBeenCalledWith(LECTURAS, { binario: true })
+    expect(mockAbrir).toHaveBeenCalledWith(html, 'registro-ficha-medica.html', 'text/html')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('si la descarga no llega, su error debajo, sin abrir nada; si no se puede abrir, lo dice', async () => {
+    api({ [RUTA]: ok(ficha()), [LECTURAS]: no('app.no_encontrado', 404) })
+    await render(<FichaNino id={N} />)
+    await fireEvent.press(await screen.findByText(es('ficha_medica_lecturas.descargar_guardar')))
+    expect(await screen.findByText(es('app.no_encontrado'))).toBeTruthy()
+    expect(mockAbrir).not.toHaveBeenCalled()
+    api({ [RUTA]: ok(ficha()), [LECTURAS]: ok(new Uint8Array([1])) })
+    mockAbrir.mockResolvedValue('app.descarga.no_se_abre')
+    await fireEvent.press(screen.getByText(es('ficha_medica_lecturas.descargar_guardar')))
+    expect(await screen.findByText(es('app.descarga.no_se_abre'))).toBeTruthy()
+  })
+
+  it('sin el registro leído (no se pudo leer), ni el botón', async () => {
+    api({ [RUTA]: ok(ficha({ lecturas: { tipo: 'error' } })) })
+    await render(<FichaNino id={N} />)
+    expect(await screen.findByText(es('ficha_medica_lecturas.error'))).toBeTruthy()
+    expect(screen.queryByText(es('ficha_medica_lecturas.descargar_guardar'))).toBeNull()
   })
 })
 
