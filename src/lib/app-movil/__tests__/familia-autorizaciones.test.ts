@@ -18,6 +18,8 @@ const m = vi.hoisted(() => ({
   firmar: vi.fn(),
   rechazar: vi.fn(),
   revocar: vi.fn(),
+  crearMedicacion: vi.fn(),
+  crearRecogida: vi.fn(),
 }))
 
 const USUARIO = '00000000-0000-4000-8000-0000000000aa'
@@ -57,6 +59,12 @@ vi.mock('@/features/autorizaciones/actions/firmar-autorizacion', () => ({
   rechazarAutorizacion: m.rechazar,
   revocarFirma: m.revocar,
 }))
+vi.mock('@/features/autorizaciones/actions/crear-medicacion', () => ({
+  crearMedicacion: m.crearMedicacion,
+}))
+vi.mock('@/features/autorizaciones/actions/crear-recogida', () => ({
+  crearRecogida: m.crearRecogida,
+}))
 vi.mock('@/shared/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }))
@@ -66,6 +74,8 @@ const detalle = await import('@/app/api/app/v1/familia/autorizaciones/[id]/route
 const firmar = await import('@/app/api/app/v1/familia/autorizaciones/[id]/firmar/route')
 const rechazar = await import('@/app/api/app/v1/familia/autorizaciones/[id]/rechazar/route')
 const revocar = await import('@/app/api/app/v1/familia/autorizaciones/[id]/revocar/route')
+const crearMed = await import('@/app/api/app/v1/familia/autorizaciones/medicacion/route')
+const crearRec = await import('@/app/api/app/v1/familia/autorizaciones/recogida/route')
 
 const CENTRO = '00000000-0000-4000-8000-0000000000c1'
 const ID = '00000000-0000-4000-8000-0000000000d1'
@@ -133,6 +143,64 @@ const ESCRITURAS = [
   },
 ]
 
+// Las dos creaciones (`CrearMedicacionDialog` y `CrearRecogidaDialog` de la web): sin id en la ruta.
+const PNG = 'data:image/png;base64,AAAA'
+const CREACIONES = [
+  {
+    nombre: 'familia/autorizaciones/medicacion',
+    llamar: (r: Request) => crearMed.POST(r),
+    accion: () => m.crearMedicacion,
+    valido: {
+      nino_id: NINO,
+      medicacion: {
+        medicamento: 'Apiretal',
+        dosis: '5 ml',
+        via: 'oral',
+        pauta: 'cada 8 horas',
+        fecha_inicio: '2027-01-04',
+        fecha_fin: '2027-01-08',
+      },
+      nombre_tecleado: 'Ana Pérez',
+      firma_imagen: PNG,
+      comentario: null,
+    },
+    invalido: {
+      nino_id: NINO,
+      medicacion: {
+        medicamento: 'Apiretal',
+        dosis: '5 ml',
+        pauta: 'cada 8 horas',
+        fecha_inicio: '2027-01-08',
+        fecha_fin: '2027-01-04',
+      },
+      nombre_tecleado: 'Ana Pérez',
+      firma_imagen: PNG,
+    },
+    clave: 'autorizaciones.validation.med_fechas_incoherentes',
+  },
+  {
+    nombre: 'familia/autorizaciones/recogida',
+    llamar: (r: Request) => crearRec.POST(r),
+    accion: () => m.crearRecogida,
+    valido: {
+      nino_id: NINO,
+      modalidad: 'habitual',
+      personas: [{ nombre: 'Abuela Demo', dni: '12345678Z', parentesco: 'abuela' }],
+      nombre_tecleado: 'Ana Pérez',
+      firma_imagen: PNG,
+      comentario: null,
+    },
+    invalido: {
+      nino_id: NINO,
+      modalidad: 'habitual',
+      personas: [],
+      nombre_tecleado: 'Ana Pérez',
+      firma_imagen: PNG,
+    },
+    clave: 'autorizaciones.validation.personas_vacio',
+  },
+]
+
 async function cuerpo(r: Response) {
   return (await r.json()) as { success: boolean; data?: unknown; error?: string }
 }
@@ -152,6 +220,7 @@ describe('las puertas comunes de las rutas de Autorizaciones', () => {
       nombre: `familia/autorizaciones/[id]/${e.nombre}`,
       llamar: (r: Request) => e.ruta.POST(r, params),
     })),
+    ...CREACIONES,
   ]
 
   it.each(TODAS)('$nombre: sin token, 401 app.sin_sesion, sin leer nada', async ({ llamar }) => {
@@ -179,7 +248,15 @@ describe('las puertas comunes de las rutas de Autorizaciones', () => {
         expect(r.status).toBe(403)
         expect((await cuerpo(r)).error).toBe('app.otra_area')
       }
-      for (const f of [m.lista, m.lectura, m.firmar, m.rechazar, m.revocar])
+      for (const f of [
+        m.lista,
+        m.lectura,
+        m.firmar,
+        m.rechazar,
+        m.revocar,
+        m.crearMedicacion,
+        m.crearRecogida,
+      ])
         expect(f).not.toHaveBeenCalled()
     }
   )
@@ -299,6 +376,49 @@ describe.each(ESCRITURAS)('$nombre', ({ ruta, accion, valido, invalido, clave })
     'un cuerpo que no es un objeto (%s): 400 app.peticion_invalida, sin llamar a la acción',
     async (malo) => {
       const r = await ruta.POST(post(malo), params)
+      expect(r.status).toBe(400)
+      expect((await cuerpo(r)).error).toBe('app.peticion_invalida')
+      expect(accion()).not.toHaveBeenCalled()
+    }
+  )
+})
+
+describe.each(CREACIONES)('$nombre', ({ llamar, accion, valido, invalido, clave }) => {
+  it('llama a la acción de la web con lo que acepta su schema, y contesta su resultado', async () => {
+    accion().mockResolvedValue({ success: true, data: { autorizacion_id: ID, firma_id: 'f' } })
+    const r = await llamar(post(valido))
+    expect(r.status).toBe(200)
+    expect(await cuerpo(r)).toEqual({ success: true, data: { autorizacion_id: ID, firma_id: 'f' } })
+    expect(accion()).toHaveBeenCalledWith(valido)
+  })
+
+  it('un cuerpo que su schema no acepta: 422 con la clave del schema, sin llamar a la acción', async () => {
+    const r = await llamar(post(invalido))
+    expect(r.status).toBe(422)
+    expect((await cuerpo(r)).error).toBe(clave)
+    expect(accion()).not.toHaveBeenCalled()
+  })
+
+  it('si la acción dice que no, 422 con su clave', async () => {
+    accion().mockResolvedValue({
+      success: false,
+      error: 'autorizaciones.errors.nombre_no_coincide',
+    })
+    const r = await llamar(post(valido))
+    expect(r.status).toBe(422)
+    expect((await cuerpo(r)).error).toBe('autorizaciones.errors.nombre_no_coincide')
+  })
+
+  it('si la acción no pudo leer, 503 common.lectura_fallida', async () => {
+    accion().mockResolvedValue({ success: false, error: 'common.lectura_fallida' })
+    const r = await llamar(post(valido))
+    expect(r.status).toBe(503)
+  })
+
+  it.each(['no es json', '[1,2]', 'null'])(
+    'un cuerpo que no es un objeto (%s): 400 app.peticion_invalida, sin llamar a la acción',
+    async (malo) => {
+      const r = await llamar(post(malo))
       expect(r.status).toBe(400)
       expect((await cuerpo(r)).error).toBe('app.peticion_invalida')
       expect(accion()).not.toHaveBeenCalled()
