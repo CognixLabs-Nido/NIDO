@@ -74,3 +74,29 @@ export function semanaCorta(idioma: Idioma): string[] {
   // El 4 de enero de 2027 es lunes.
   return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(Date.UTC(2027, 0, 4 + i, 12))))
 }
+
+/** Un importe en céntimos, en euros (`formatEuros` de la web): «320,00 €», «€320.00». */
+export function euros(centimos: number, idioma: Idioma): string {
+  return new Intl.NumberFormat(INTL[idioma], {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(centimos / 100)
+}
+
+/** El período de un recibo, «Diciembre 2026» (`formatPeriodo` de la web: el mes con mayúscula y el año). */
+export function periodoDelRecibo(anio: number, mes: number, idioma: Idioma): string {
+  const m = new Intl.DateTimeFormat(INTL[idioma], { timeZone: 'UTC', month: 'long' }).format(
+    new Date(Date.UTC(2000, mes - 1, 15, 12))
+  )
+  return `${m.charAt(0).toUpperCase()}${m.slice(1)} ${anio}`
+}
+
+/** Una fecha en largo, en Madrid (desde cuándo está la domiciliación, como la web: `dateStyle: 'long'`). */
+export function fechaLarga(iso: string, idioma: Idioma): string {
+  return new Intl.DateTimeFormat(INTL[idioma], {
+    timeZone: 'Europe/Madrid',
+    dateStyle: 'long',
+  }).format(new Date(iso))
+}

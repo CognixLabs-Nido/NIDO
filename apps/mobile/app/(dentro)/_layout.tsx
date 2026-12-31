@@ -20,7 +20,8 @@ export default function Dentro() {
   const { t, idioma, cambiar } = useIdioma()
   const router = useRouter()
   // El sitio activo del menú inferior: el primer trozo de la ruta; una conversación o un anuncio son de Mensajes, y la
-  // ficha de un hijo, de Inicio (de donde se abre), un evento, del Calendario, y un informe, de Informes.
+  // ficha de un hijo, de Inicio (de donde se abre), un evento, del Calendario, un informe, de Informes, y un recibo y
+  // la domiciliación, de Recibos.
   const primero = usePathname().split('/')[1] || 'inicio'
   const activo =
     primero === 'conversacion' || primero === 'anuncio'
@@ -31,7 +32,9 @@ export default function Dentro() {
           ? 'calendario'
           : primero === 'informe'
             ? 'informes'
-            : primero
+            : primero === 'recibo' || primero === 'domiciliar'
+              ? 'recibos'
+              : primero
   const [menu, setMenu] = useState(false)
 
   if (estado.tipo !== 'dentro' || !estado.perfil) return <Redirect href="/" />
